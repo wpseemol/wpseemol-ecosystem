@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -11,6 +10,7 @@ import { introDone } from "@/lib/intro";
 import { LoadIn, MaskReveal, SplitReveal } from "./Reveal";
 import { StatCounter } from "./Section";
 import Magnetic from "./Magnetic";
+import FlairButton from "./FlairButton";
 import { ArrowIcon, ArrowUpRightIcon } from "./Icons";
 import ScrambleText from "./ScrambleText";
 import HeroRainAtmosphere from "./parallax/HeroRainAtmosphere";
@@ -324,21 +324,15 @@ export default function Hero() {
                             stagger={0.08}
                         >
                             <Magnetic strength={0.32}>
-                                <Link
-                                    href="/contact"
-                                    className="btn btn-primary"
-                                >
+                                <FlairButton href="/contact" variant="primary">
                                     Hire me <ArrowIcon width={17} height={17} />
-                                </Link>
+                                </FlairButton>
                             </Magnetic>
                             <Magnetic strength={0.32}>
-                                <Link
-                                    href="/projects"
-                                    className="btn btn-ghost"
-                                >
+                                <FlairButton href="/projects" variant="ghost">
                                     View work{" "}
                                     <ArrowUpRightIcon width={16} height={16} />
-                                </Link>
+                                </FlairButton>
                             </Magnetic>
                         </LoadIn>
 

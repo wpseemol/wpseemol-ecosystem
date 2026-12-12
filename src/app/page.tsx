@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import site from "@/data/site.json";
 import {
@@ -27,6 +26,7 @@ import {
 } from "@/components/Blocks";
 import WorkingProjectStage from "@/components/WorkingProjectStage";
 import SkillsStage from "@/components/SkillsStage";
+import FlairButton from "@/components/FlairButton";
 import { ArrowIcon } from "@/components/Icons";
 import ScrambleText from "@/components/ScrambleText";
 
@@ -90,10 +90,10 @@ export default function HomePage() {
                     </div>
                     <WorkingProjectStage projects={working} />
                     <Reveal className="shell mt-8 flex justify-center sm:mt-10">
-                        <Link href="/projects" className="btn btn-ghost">
+                        <FlairButton href="/projects" variant="ghost">
                             All projects
                             <ArrowIcon width={16} height={16} />
-                        </Link>
+                        </FlairButton>
                     </Reveal>
                 </section>
             ) : null}
@@ -134,13 +134,10 @@ export default function HomePage() {
                 </Reveal>
 
                 <Reveal className="mt-10">
-                    <Link
-                        href="/services"
-                        className="inline-flex items-center gap-2 text-sm font-semibold text-brand-ink transition-colors hover:text-accent-500"
-                    >
+                    <FlairButton href="/services" variant="ghost">
                         See how each engagement works{" "}
                         <ArrowIcon width={16} height={16} />
-                    </Link>
+                    </FlairButton>
                 </Reveal>
             </section>
 

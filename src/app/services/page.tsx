@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import site from "@/data/site.json";
 import {
     abs,
@@ -13,6 +12,7 @@ import {
 import Reveal from "@/components/Reveal";
 import { RouteLabel, SectionHead } from "@/components/Section";
 import { CtaBand, ProcessList } from "@/components/Blocks";
+import FlairButton from "@/components/FlairButton";
 import { ArrowIcon, CheckIcon } from "@/components/Icons";
 import ScrambleText from "@/components/ScrambleText";
 
@@ -138,13 +138,14 @@ export default function ServicesPage() {
                                             </li>
                                         ))}
                                     </ul>
-                                    <Link
+                                    <FlairButton
                                         href={`/contact?service=${s.slug}`}
-                                        className="mt-7 inline-flex items-center gap-1.5 border-t pt-5 text-sm font-semibold text-brand-ink transition-colors hover:text-accent-500"
+                                        variant="ghost"
+                                        className="mt-7"
                                     >
                                         Ask about this{" "}
                                         <ArrowIcon width={15} height={15} />
-                                    </Link>
+                                    </FlairButton>
                                 </div>
                             </div>
                         </article>

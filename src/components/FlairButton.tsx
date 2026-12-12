@@ -10,21 +10,33 @@ import {
 } from "react";
 import { gsap } from "gsap";
 
+type Variant = "stroke" | "solid" | "primary" | "ghost";
+
 type Common = {
   children: ReactNode;
   className?: string;
-  /** Solid fill behind the white flair circle (default brand). */
+  /** Solid fill behind the flair circle. */
   flairColor?: string;
-  variant?: "stroke" | "solid";
+  variant?: Variant;
 };
 
 type AsLink = Common & {
   href: string;
-} & Omit<ComponentPropsWithoutRef<typeof Link>, "href" | "className" | "children">;
+} & Omit<
+  ComponentPropsWithoutRef<typeof Link>,
+  "href" | "className" | "children"
+>;
 
 type AsButton = Common & {
   href?: undefined;
 } & Omit<ComponentPropsWithoutRef<"button">, "className" | "children">;
+
+const FLAIR_DEFAULTS: Record<Variant, string> = {
+  stroke: "#ffffff",
+  solid: "#0a0a0a",
+  primary: "#ffffff",
+  ghost: "#0a0a0a",
+};
 
 /**
  * GSAP-site `button__flair` — circular fill expands from the pointer.
@@ -34,8 +46,8 @@ export default function FlairButton(props: AsLink | AsButton) {
   const {
     children,
     className = "",
-    flairColor = "#ffffff",
     variant = "stroke",
+    flairColor = FLAIR_DEFAULTS[variant],
     ...rest
   } = props;
   const rootRef = useRef<HTMLElement>(null);
@@ -107,11 +119,7 @@ export default function FlairButton(props: AsLink | AsButton) {
     };
   }, []);
 
-  const classes = [
-    "button",
-    variant === "stroke" ? "button--stroke" : "button--solid",
-    className,
-  ]
+  const classes = ["button", `button--${variant}`, className]
     .filter(Boolean)
     .join(" ");
 

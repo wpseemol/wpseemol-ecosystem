@@ -17,8 +17,8 @@ const NAV = [
 
 /**
  * Adobe-style footer: black content plate scrolls over a bottom-pinned
- * WPSEEMOL mark. `--footer-logo-entry-progress` (0→100) lifts the mark
- * so it appears from behind as the user scrolls the footer.
+ * full-vw `wpSeemol` mark. `--footer-logo-entry-progress` (0→100) lifts
+ * it so the wordmark appears from behind as the user scrolls.
  */
 export default function Footer() {
   const p = site.profile;
@@ -36,12 +36,17 @@ export default function Footer() {
     if (!root || !logo || !mark || !slot) return;
 
     const fitWidth = () => {
-      mark.style.fontSize = "100px";
-      const target = root.clientWidth * 0.96;
-      const measured = mark.scrollWidth || 1;
-      mark.style.fontSize = `${Math.max(40, (100 * target) / measured)}px`;
-      // Keep the in-flow slot the same height as the pinned mark
-      slot.style.height = `${logo.offsetHeight}px`;
+      const vw = window.innerWidth;
+      // Tall Adobe-scale glyphs, then scaleX so ink spans exactly 100vw
+      const size = Math.max(96, Math.round(vw * 0.22));
+      mark.style.fontSize = `${size}px`;
+      mark.style.setProperty("--mark-scale-x", "1");
+      const measured = Math.max(1, mark.scrollWidth);
+      mark.style.setProperty("--mark-scale-x", String(vw / measured));
+      const band = Math.max(120, Math.round(size * 0.7));
+      logo.style.height = `${band}px`;
+      slot.style.height = `${band}px`;
+      root.style.setProperty("--footer-logo-band", `${band}px`);
     };
 
     const update = () => {
@@ -65,15 +70,17 @@ export default function Footer() {
       }
     };
 
-    fitWidth();
-    update();
-
-    const ro = new ResizeObserver(() => {
+    const runFit = () => {
       fitWidth();
       update();
-    });
+    };
+    runFit();
+    void document.fonts.ready.then(runFit);
+
+    const ro = new ResizeObserver(runFit);
     ro.observe(root);
     ro.observe(mark);
+    window.addEventListener("resize", runFit, { passive: true });
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       logo.style.setProperty("--footer-logo-entry-progress", "100");
@@ -109,6 +116,7 @@ export default function Footer() {
       ro.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", runFit);
       clearInterval(lenisTimer);
       lenisUnsub?.();
     };
@@ -117,26 +125,37 @@ export default function Footer() {
   return (
     <footer ref={rootRef} className="relative mt-24 bg-black text-white">
       {/* In-flow height reserve so the page can scroll past the pinned mark */}
-      <div ref={slotRef} aria-hidden className="pointer-events-none h-[min(28vw,11rem)]" />
+      <div
+        ref={slotRef}
+        aria-hidden
+        className="pointer-events-none"
+        style={{ height: "var(--footer-logo-band, 28vw)" }}
+      />
 
-      {/* Pinned mark — sits behind the content plate */}
+      {/* Pinned full-vw mark — scaleX locks glyph width to 100vw */}
       <div
         ref={logoRef}
-        className="feds-footer-logo pointer-events-none absolute inset-x-0 bottom-0 z-0 flex h-[min(28vw,11rem)] w-full items-end overflow-hidden select-none"
-        style={{ ["--footer-logo-entry-progress" as string]: 0 }}
+        className="feds-footer-logo pointer-events-none absolute inset-x-0 bottom-0 z-0 w-screen overflow-hidden select-none"
+        style={{
+          ["--footer-logo-entry-progress" as string]: 0,
+          height: "var(--footer-logo-band, 28vw)",
+        }}
         aria-hidden
       >
         <p
           ref={markRef}
-          className="feds-footer-logo__mark w-full origin-bottom whitespace-nowrap text-center font-display font-extrabold uppercase leading-none tracking-[-0.045em] text-white will-change-transform"
+          className="feds-footer-logo__mark w-max origin-bottom whitespace-nowrap text-center font-display font-extrabold leading-none tracking-[-0.07em] text-white will-change-transform"
         >
-          WPSEEMOL
+          wpSeemol
         </p>
       </div>
 
       {/* Content scrolls over the mark (reveals it from behind) */}
-      <div className="relative z-10 -mt-[min(28vw,11rem)] bg-black">
-        <div className="shell relative pt-16 pb-10 sm:pt-20 sm:pb-12">
+      <div
+        className="relative z-10"
+        style={{ marginTop: "calc(var(--footer-logo-band, 28vw) * -1)" }}
+      >
+        <div className="shell relative bg-black pt-16 pb-10 sm:pt-20 sm:pb-12">
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
             <div className="sm:col-span-2 lg:col-span-1">
               <p className="font-display text-lg font-semibold tracking-tight">
@@ -286,7 +305,8 @@ export default function Footer() {
         {/* Clearance band — scrolling here uncovers the pinned mark behind */}
         <div
           aria-hidden
-          className="h-[min(36vw,14rem)] bg-transparent"
+          className="bg-transparent"
+          style={{ height: "calc(var(--footer-logo-band, 28vw) * 1.35)" }}
         />
       </div>
     </footer>

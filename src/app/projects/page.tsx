@@ -17,6 +17,7 @@ import Reveal from "@/components/Reveal";
 import { SectionHead } from "@/components/Section";
 import { CtaBand, ProjectCard, TechMarquee } from "@/components/Blocks";
 import ProjectsPager from "@/components/ProjectsPager";
+import FlairButton from "@/components/FlairButton";
 import { ArrowUpRightIcon, GithubIcon } from "@/components/Icons";
 import ScrambleText from "@/components/ScrambleText";
 
@@ -74,16 +75,16 @@ export default function ProjectsPage() {
                 </Reveal>
 
                 <Reveal className="mt-8">
-                    <a
+                    <FlairButton
                         href={github}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="btn btn-ghost"
+                        variant="ghost"
                     >
                         <GithubIcon width={17} height={17} />
                         More on GitHub
                         <ArrowUpRightIcon width={15} height={15} />
-                    </a>
+                    </FlairButton>
                 </Reveal>
 
                 {working.length > 0 ? (

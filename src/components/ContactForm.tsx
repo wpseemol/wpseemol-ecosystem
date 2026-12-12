@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import site from '@/data/site.json';
+import FlairButton from './FlairButton';
 import { ArrowIcon, CheckIcon } from './Icons';
 
 type Status = 'idle' | 'sending' | 'sent' | 'mailto' | 'error';
@@ -133,13 +134,14 @@ export default function ContactForm() {
           Thanks — it&apos;s in my inbox. I reply to everything within one working day, usually
           sooner.
         </p>
-        <button
+        <FlairButton
           type="button"
+          variant="ghost"
+          className="mt-7"
           onClick={() => setStatus('idle')}
-          className="btn btn-ghost mt-7"
         >
           Send another
-        </button>
+        </FlairButton>
       </div>
     );
   }
@@ -253,10 +255,15 @@ export default function ContactForm() {
       </div>
 
       <div className="mt-7 flex flex-wrap items-center gap-4">
-        <button type="submit" disabled={status === 'sending'} className="btn btn-primary disabled:opacity-60">
+        <FlairButton
+          type="submit"
+          variant="primary"
+          disabled={status === 'sending'}
+          className="disabled:opacity-60"
+        >
           {status === 'sending' ? 'Sending…' : 'Send message'}
           {status !== 'sending' && <ArrowIcon width={17} height={17} />}
-        </button>
+        </FlairButton>
         <a href={`mailto:${site.profile.email}`} className="text-sm text-muted transition-colors hover:text-body">
           or email {site.profile.email}
         </a>

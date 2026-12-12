@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import site from "@/data/site.json";
 import {
     abs,
@@ -15,6 +14,7 @@ import { asset } from "@/lib/asset";
 import Reveal from "@/components/Reveal";
 import { SectionHead, StatCounter } from "@/components/Section";
 import { CtaBand, ProcessList, StackBars } from "@/components/Blocks";
+import FlairButton from "@/components/FlairButton";
 import { ArrowIcon } from "@/components/Icons";
 import ScrambleText from "@/components/ScrambleText";
 import FloatingBadge from "@/components/parallax/FloatingBadge";
@@ -158,13 +158,13 @@ export default function AboutPage() {
                         </dl>
 
                         <div className="mt-9 flex flex-wrap gap-3">
-                            <Link href="/contact" className="btn btn-primary">
+                            <FlairButton href="/contact" variant="primary">
                                 Work with me{" "}
                                 <ArrowIcon width={17} height={17} />
-                            </Link>
-                            <Link href="/projects" className="btn btn-ghost">
+                            </FlairButton>
+                            <FlairButton href="/projects" variant="ghost">
                                 See the work
-                            </Link>
+                            </FlairButton>
                         </div>
                     </Reveal>
 

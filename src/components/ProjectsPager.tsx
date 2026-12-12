@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { WorkingProject } from "@/lib/working-projects";
 import WorkingProjects from "./WorkingProjects";
+import FlairButton from "./FlairButton";
 import { ArrowIcon } from "./Icons";
 
 export default function ProjectsPager({
@@ -37,9 +38,10 @@ export default function ProjectsPager({
                     </p>
 
                     <div className="flex items-center gap-2">
-                        <button
+                        <FlairButton
                             type="button"
-                            className="btn btn-ghost px-4 py-2 disabled:pointer-events-none disabled:opacity-40"
+                            variant="ghost"
+                            className="px-4 py-2 disabled:pointer-events-none disabled:opacity-40"
                             disabled={page <= 0}
                             onClick={() => setPage((p) => Math.max(0, p - 1))}
                             aria-label="Previous projects page"
@@ -50,10 +52,11 @@ export default function ProjectsPager({
                                 className="rotate-180"
                             />
                             Prev
-                        </button>
-                        <button
+                        </FlairButton>
+                        <FlairButton
                             type="button"
-                            className="btn btn-ghost px-4 py-2 disabled:pointer-events-none disabled:opacity-40"
+                            variant="ghost"
+                            className="px-4 py-2 disabled:pointer-events-none disabled:opacity-40"
                             disabled={page >= totalPages - 1}
                             onClick={() =>
                                 setPage((p) => Math.min(totalPages - 1, p + 1))
@@ -62,7 +65,7 @@ export default function ProjectsPager({
                         >
                             Next
                             <ArrowIcon width={15} height={15} />
-                        </button>
+                        </FlairButton>
                     </div>
                 </div>
             ) : null}

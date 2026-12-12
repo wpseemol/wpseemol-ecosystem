@@ -12,6 +12,7 @@ import {
   meta,
 } from "./skillsData";
 import { asset } from "@/lib/asset";
+import FlairButton from "@/components/FlairButton";
 import { useTheme } from "@/components/ThemeProvider";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -472,25 +473,27 @@ function MobileSkillBook() {
           <PageFace content={faces[index]!} side="right" />
         </div>
         <div className="mt-5 flex items-center justify-between gap-3">
-          <button
+          <FlairButton
             type="button"
-            className="btn btn-ghost px-4! py-2!"
+            variant="ghost"
+            className="px-4! py-2! disabled:pointer-events-none disabled:opacity-40"
             disabled={index === 0}
             onClick={() => setIndex((i) => Math.max(0, i - 1))}
           >
             Prev
-          </button>
+          </FlairButton>
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
             Page {index + 1} of {faces.length}
           </p>
-          <button
+          <FlairButton
             type="button"
-            className="btn btn-ghost px-4! py-2!"
+            variant="ghost"
+            className="px-4! py-2! disabled:pointer-events-none disabled:opacity-40"
             disabled={index >= faces.length - 1}
             onClick={() => setIndex((i) => Math.min(faces.length - 1, i + 1))}
           >
             Next
-          </button>
+          </FlairButton>
         </div>
       </div>
     </section>

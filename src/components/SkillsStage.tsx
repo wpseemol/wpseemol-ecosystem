@@ -7,6 +7,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import skillsJson from "@/data/skills.json";
 import { SKILL_ACCENT, SKILL_ICON } from "@/components/ui/SkillIcons";
 import { SectionHead } from "@/components/Section";
+import FlairButton from "@/components/FlairButton";
 import ScrambleText from "@/components/ScrambleText";
 import { scrollToY } from "@/lib/lenis";
 import {
@@ -424,25 +425,27 @@ export default function SkillsStage() {
                 </div>
 
                 <div className="mt-5 flex items-center justify-between gap-2 sm:mt-6 sm:gap-3">
-                  <button
+                  <FlairButton
                     type="button"
-                    className="btn btn-ghost min-h-11 px-5! py-2.5! sm:min-h-0 sm:px-4!"
+                    variant="ghost"
+                    className="min-h-11 px-5! py-2.5! sm:min-h-0 sm:px-4! disabled:pointer-events-none disabled:opacity-40"
                     disabled={active === 0}
                     onClick={() => goToSkill(active - 1)}
                   >
                     Prev
-                  </button>
+                  </FlairButton>
                   <p className="truncate px-1 text-center font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
                     {skill.name}
                   </p>
-                  <button
+                  <FlairButton
                     type="button"
-                    className="btn btn-ghost min-h-11 px-5! py-2.5! sm:min-h-0 sm:px-4!"
+                    variant="ghost"
+                    className="min-h-11 px-5! py-2.5! sm:min-h-0 sm:px-4! disabled:pointer-events-none disabled:opacity-40"
                     disabled={active >= total - 1}
                     onClick={() => goToSkill(active + 1)}
                   >
                     Next
-                  </button>
+                  </FlairButton>
                 </div>
               </article>
 

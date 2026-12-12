@@ -375,7 +375,8 @@
   .button--stroke {
     color: #fff;
   }
-  .button--stroke::after {
+  .button--stroke::after,
+  .button--ghost::after {
     border: 0.125rem solid currentColor;
     border-radius: 6.25rem;
     bottom: 0;
@@ -392,6 +393,16 @@
     color: #0a0a0a;
   }
 
+  .button--primary {
+    background: var(--brand-600);
+    color: #fff;
+  }
+
+  .button--ghost {
+    background: var(--c-elev);
+    color: inherit;
+  }
+
   .button__label {
     position: relative;
     text-align: center;
@@ -406,8 +417,16 @@
     .button--solid:hover {
       color: #fff;
     }
+    .button--primary:hover {
+      color: var(--brand-900, #0a0a0a);
+    }
+    .button--ghost:hover {
+      color: #fff;
+    }
     .button--stroke:hover .button__label,
-    .button--solid:hover .button__label {
+    .button--solid:hover .button__label,
+    .button--primary:hover .button__label,
+    .button--ghost:hover .button__label {
       transition: color 0.15s cubic-bezier(0.645, 0.045, 0.355, 1);
     }
   }
@@ -438,7 +457,7 @@
     width: 170%;
   }
 
-  /* Adobe feds-footer-logo — pinned under content; progress 0→100 lifts it */
+  /* Adobe feds-footer-logo — full-vw mark pinned under content */
   .feds-footer-logo {
     --footer-logo-entry-progress: 0;
   }
@@ -448,16 +467,24 @@
     left: 0;
     right: 0;
     bottom: 0;
+    width: 100vw;
+    transform: none;
     z-index: 0;
   }
 
   .feds-footer-logo__mark {
-    /* Starts sunk; rises to rest as --footer-logo-entry-progress → 100 */
+    --mark-scale-x: 1;
+    /* scaleX from bottom-left → exact 100vw; progress lifts from behind */
+    left: 0;
+    position: absolute;
+    bottom: 0;
+    transform-origin: bottom left;
     transform: translate3d(
-      0,
-      calc((100 - var(--footer-logo-entry-progress)) * 0.7%),
-      0
-    );
+        0,
+        calc((100 - var(--footer-logo-entry-progress)) * 0.55%),
+        0
+      )
+      scaleX(var(--mark-scale-x));
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -7,6 +7,7 @@ import { gsap } from "gsap";
 import ThemeToggle from "./ThemeToggle";
 import Logo from "./Logo";
 import Magnetic from "./Magnetic";
+import FlairButton from "./FlairButton";
 import { CloseIcon, MenuIcon } from "./Icons";
 
 const LINKS = [
@@ -206,12 +207,13 @@ export default function Nav() {
                 and the cascade decides by stylesheet order, not class order. */}
                         <span className="hidden sm:inline-block">
                             <Magnetic strength={0.3}>
-                                <Link
+                                <FlairButton
                                     href="/contact"
-                                    className="btn btn-primary px-5! py-2.5!"
+                                    variant="primary"
+                                    className="px-5! py-2.5!"
                                 >
                                     Hire me
-                                </Link>
+                                </FlairButton>
                             </Magnetic>
                         </span>
                         <button
@@ -272,13 +274,14 @@ export default function Nav() {
                             </li>
                         ))}
                     </ul>
-                    <Link
+                    <FlairButton
                         href="/contact"
-                        className="btn btn-primary mt-6 w-full"
+                        variant="primary"
+                        className="mt-6 w-full"
                         data-drawer-item
                     >
                         Hire me
-                    </Link>
+                    </FlairButton>
                 </nav>
             </div>
         </>
