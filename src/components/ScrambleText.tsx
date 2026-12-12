@@ -1,7 +1,7 @@
 // components/ScrambleText.tsx
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const GLYPHS = "{}[]<>/\\|$#*+=~^&%";
 
@@ -19,13 +19,42 @@ export default function ScrambleText({
     triggerOnHover = true,
 }: ScrambleTextProps) {
     const [display, setDisplay] = useState(text);
-    const frame = useRef<number>(0);
+    const frame = useRef(0);
+    const busy = useRef(false);
+    const rootRef = useRef<HTMLSpanElement>(null);
+
+    // Lock width to the real word so glyph swaps can't shrink the hit box
+    // and re-fire pointerenter forever under a still cursor.
+    useLayoutEffect(() => {
+        const el = rootRef.current;
+        if (!el) return;
+        setDisplay(text);
+        const probe = document.createElement("span");
+        const cs = getComputedStyle(el);
+        probe.style.cssText = [
+            "position:absolute",
+            "visibility:hidden",
+            "pointer-events:none",
+            "white-space:nowrap",
+            `font:${cs.font}`,
+            `letter-spacing:${cs.letterSpacing}`,
+            `text-transform:${cs.textTransform}`,
+        ].join(";");
+        probe.textContent = text;
+        document.body.appendChild(probe);
+        const w = probe.getBoundingClientRect().width;
+        probe.remove();
+        if (w > 0) el.style.minWidth = `${Math.ceil(w)}px`;
+    }, [text]);
 
     const scramble = useCallback(() => {
         if (typeof window === "undefined") return;
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
             return;
+        // Ignore re-entry while running — width flicker used to restart forever
+        if (busy.current) return;
 
+        busy.current = true;
         cancelAnimationFrame(frame.current);
         const start = performance.now();
 
@@ -37,7 +66,6 @@ export default function ScrambleText({
                 text
                     .split("")
                     .map((ch, i) => {
-                        // Keep actual spaces intact so words don't jump
                         if (ch === " ") return " ";
                         return i < settled
                             ? ch
@@ -50,16 +78,23 @@ export default function ScrambleText({
                 frame.current = requestAnimationFrame(tick);
             } else {
                 setDisplay(text);
+                busy.current = false;
             }
         };
 
         frame.current = requestAnimationFrame(tick);
     }, [text, duration]);
 
-    useEffect(() => () => cancelAnimationFrame(frame.current), []);
+    useEffect(() => {
+        return () => {
+            cancelAnimationFrame(frame.current);
+            busy.current = false;
+        };
+    }, []);
 
     return (
         <span
+            ref={rootRef}
             className={`inline-block cursor-default select-none tabular-nums ${className}`}
             onPointerEnter={triggerOnHover ? scramble : undefined}
         >

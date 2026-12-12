@@ -62,17 +62,21 @@ export default function Logo({
   const [word, setWord] = useState(WORD);
   const [selfHover, setSelfHover] = useState(false);
   const frame = useRef<number>(0);
+  const busy = useRef(false);
   const active = hovered ?? selfHover;
 
   /**
    * Resolve-from-noise on hover: each character settles into place left to
    * right, like text arriving over a slow connection. Runs on a plain rAF loop
    * rather than GSAP so the header never waits on the animation bundle.
+   * `busy` blocks re-entry so glyph width flicker can't restart forever.
    */
   const scramble = useCallback(() => {
     if (typeof window === 'undefined') return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (busy.current) return;
 
+    busy.current = true;
     cancelAnimationFrame(frame.current);
     const start = performance.now();
     const DURATION = 460;
@@ -90,13 +94,22 @@ export default function Logo({
       );
 
       if (t < 1) frame.current = requestAnimationFrame(tick);
-      else setWord(WORD);
+      else {
+        setWord(WORD);
+        busy.current = false;
+      }
     };
 
     frame.current = requestAnimationFrame(tick);
   }, []);
 
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frame.current);
+      busy.current = false;
+    },
+    [],
+  );
 
   return (
     <span

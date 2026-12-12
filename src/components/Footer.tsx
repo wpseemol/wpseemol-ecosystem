@@ -21,11 +21,11 @@ const NAV = [
 ];
 
 /**
- * Adobe footer reveal:
- * - Black plate = z-1 (scrolls over the mark)
- * - `wpSeemol` = z-0, fixed inside the footer stacking context so the plate
- *   always covers it (portal-to-body was painting the mark on top).
- * - Transparent reveal hole under the plate; GSAP ScrollTrigger scrubs the rise.
+ * Footer reveal:
+ * - Root = relative
+ * - Plate = z-1 (on top)
+ * - Hole = z-0 with absolute `wpSeemol` (behind / only visible in the hole)
+ * - ScrollTrigger scrubs a short rise as the hole enters view
  */
 export default function Footer() {
     const p = site.profile;
@@ -47,8 +47,7 @@ export default function Footer() {
         ).matches;
 
         let band = 120;
-
-        const TOP_GAP = 1; // px space above the wordmark under the plate
+        const TOP_GAP = 4;
 
         const fitWidth = () => {
             const vw = window.innerWidth;
@@ -59,7 +58,6 @@ export default function Footer() {
             mark.style.bottom = "0px";
             mark.style.fontSize = "200px";
             const measured = Math.max(1, mark.scrollWidth);
-            // Side inset so the final "l" stays inside the viewport
             let size = Math.max(48, (200 * (vw - 12)) / measured);
             mark.style.fontSize = `${size}px`;
             mark.style.width = "";
@@ -73,17 +71,17 @@ export default function Footer() {
                 ink = range.getBoundingClientRect();
             }
 
-            // Glyph ink can hang below the layout box — lift the mark by that descent
             const box = mark.getBoundingClientRect();
             const descent = Math.max(0, ink.bottom - box.bottom);
             mark.style.bottom = `${Math.ceil(descent)}px`;
 
-            // Full ink + 4px top gap — entire wpSeemol visible, no crop
-            band = Math.max(96, Math.ceil(ink.height + TOP_GAP));
-            logo.style.height = `${band}px`;
+            // Full glyph ink + top gap — keep the whole word visible (no crop)
+            band = Math.max(120, Math.ceil(ink.height + TOP_GAP + descent));
+            const h = `${band}px`;
+            logo.style.height = h;
             logo.style.paddingTop = `${TOP_GAP}px`;
-            reveal.style.height = `${band}px`;
-            root.style.setProperty("--footer-logo-band", `${band}px`);
+            reveal.style.height = h;
+            root.style.setProperty("--footer-logo-band", h);
             mark.style.transform = prevTransform;
         };
 
@@ -101,22 +99,16 @@ export default function Footer() {
         ro.observe(mark);
 
         if (reduce) {
-            gsap.set(mark, { y: 0, scale: 1, opacity: 1 });
-            logo.style.opacity = "1";
-            logo.style.visibility = "visible";
+            gsap.set(mark, { y: 0, scale: 1 });
             return () => ro.disconnect();
         }
 
-        // Pixel sink (not yPercent) so capital "S" isn't crushed while rising
-        const sink = () => band * 0.4;
+        const sink = () => band * 0.35;
         gsap.set(mark, {
             y: sink(),
-            scale: 0.96,
-            opacity: 1,
+            scale: 0.97,
             transformOrigin: "50% 100%",
         });
-        logo.style.opacity = "0";
-        logo.style.visibility = "hidden";
 
         const st = ScrollTrigger.create({
             trigger: reveal,
@@ -124,37 +116,18 @@ export default function Footer() {
             end: "bottom bottom",
             scrub: true,
             onUpdate: (self) => {
-                const p = self.progress;
+                const t = self.progress;
                 gsap.set(mark, {
-                    y: (1 - p) * sink(),
-                    scale: 0.96 + p * 0.04,
-                    opacity: 1,
+                    y: (1 - t) * sink(),
+                    scale: 0.97 + t * 0.03,
                 });
-                // Show as soon as the reveal hole opens
-                const open = p > 0.02;
-                logo.style.opacity = open ? "1" : "0";
-                logo.style.visibility =
-                    self.isActive || open ? "visible" : "hidden";
-            },
-            onEnter: () => {
-                logo.style.visibility = "visible";
-            },
-            onLeaveBack: () => {
-                logo.style.opacity = "0";
-                logo.style.visibility = "hidden";
-                gsap.set(mark, { y: sink(), scale: 0.96 });
             },
             onRefresh: (self) => {
-                // Landing already at the bottom (or resize) — force final state
-                if (self.progress > 0.02) {
-                    logo.style.opacity = "1";
-                    logo.style.visibility = "visible";
-                    gsap.set(mark, {
-                        y: (1 - self.progress) * sink(),
-                        scale: 0.96 + self.progress * 0.04,
-                        opacity: 1,
-                    });
-                }
+                const t = self.progress;
+                gsap.set(mark, {
+                    y: (1 - t) * sink(),
+                    scale: 0.97 + t * 0.03,
+                });
             },
         });
 
@@ -167,8 +140,8 @@ export default function Footer() {
     }, []);
 
     return (
-        <footer ref={rootRef} className="relative z-1 mt-24 text-white">
-            {/* z-1 plate — scrolls; covers the fixed mark until the reveal opens */}
+        <footer ref={rootRef} className="relative mt-24 text-white">
+            {/* z-1 plate */}
             <div className="relative z-1 bg-black">
                 <div className="shell pt-16 pb-0 sm:pt-20">
                     <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
@@ -336,26 +309,24 @@ export default function Footer() {
                 </div>
             </div>
 
-            {/* Transparent hole — fixed mark lives here (z-0) under the plate */}
+            {/* z-0 hole — absolute wpSeemol lives here, behind the plate */}
             <div
                 ref={revealRef}
                 aria-hidden
-                className="pointer-events-none relative z-0 bg-transparent"
+                className="pointer-events-none relative z-0 overflow-hidden bg-black"
                 style={{ height: "var(--footer-logo-band, 22vw)" }}
             >
                 <div
                     ref={logoRef}
-                    className="pointer-events-none fixed inset-x-0 bottom-0 z-0 box-border w-screen overflow-hidden bg-black select-none"
+                    className="absolute inset-x-0 bottom-0 z-0 box-border w-full overflow-hidden select-none"
                     style={{
                         height: "var(--footer-logo-band, 22vw)",
                         paddingTop: 4,
-                        visibility: "hidden",
-                        opacity: 0,
                     }}
                 >
                     <p
                         ref={markRef}
-                        className="absolute right-0 bottom-0 left-0 w-full whitespace-nowrap text-center font-display font-extrabold leading-none text-white will-change-transform"
+                        className="absolute right-0 bottom-0 left-0 z-0 w-full whitespace-nowrap text-center font-display font-extrabold leading-none text-white will-change-transform"
                         style={{ letterSpacing: "4px" }}
                     >
                         wpSeemol
