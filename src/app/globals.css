@@ -438,16 +438,24 @@
     width: 170%;
   }
 
-  /* Adobe feds-footer-logo — scroll progress 0→100 lifts the mark from below */
+  /* Adobe feds-footer-logo — pinned under content; progress 0→100 lifts it */
   .feds-footer-logo {
     --footer-logo-entry-progress: 0;
   }
 
+  .feds-footer-logo.is-pinned {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 0;
+  }
+
   .feds-footer-logo__mark {
-    /* At 0: sunk 50%; at 100: resting. Same idea as Adobe’s sticky logo rise. */
+    /* Starts sunk; rises to rest as --footer-logo-entry-progress → 100 */
     transform: translate3d(
       0,
-      calc((100 - var(--footer-logo-entry-progress)) * 0.5%),
+      calc((100 - var(--footer-logo-entry-progress)) * 0.7%),
       0
     );
   }
