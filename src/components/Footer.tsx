@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import site from "@/data/site.json";
@@ -23,10 +22,10 @@ const NAV = [
 
 /**
  * Adobe footer reveal:
- * - Black plate = z-1 (scrolls)
- * - `wpSeemol` = z-0, fixed to the viewport (ported to <body> so Lenis/GSAP
- *   transforms never drag it). Scroll opens a hole under the plate; scroll
- *   back covers it again. GSAP ScrollTrigger scrubs the rise.
+ * - Black plate = z-1 (scrolls over the mark)
+ * - `wpSeemol` = z-0, fixed inside the footer stacking context so the plate
+ *   always covers it (portal-to-body was painting the mark on top).
+ * - Transparent reveal hole under the plate; GSAP ScrollTrigger scrubs the rise.
  */
 export default function Footer() {
     const p = site.profile;
@@ -35,14 +34,8 @@ export default function Footer() {
     const revealRef = useRef<HTMLDivElement>(null);
     const logoRef = useRef<HTMLDivElement>(null);
     const markRef = useRef<HTMLParagraphElement>(null);
-    const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
-        setMounted(true);
-    }, []);
-
-    useEffect(() => {
-        if (!mounted) return;
         const root = rootRef.current;
         const reveal = revealRef.current;
         const logo = logoRef.current;
@@ -171,34 +164,12 @@ export default function Footer() {
             ro.disconnect();
             st.kill();
         };
-    }, [mounted]);
-
-    const mark = (
-        <div
-            ref={logoRef}
-            className="pointer-events-none fixed inset-x-0 bottom-0 z-0 box-border w-screen overflow-hidden bg-black select-none"
-            style={{
-                height: "var(--footer-logo-band, 22vw)",
-                paddingTop: 4,
-                visibility: "hidden",
-                opacity: 0,
-            }}
-            aria-hidden
-        >
-            <p
-                ref={markRef}
-                className="absolute right-0 bottom-0 left-0 w-full whitespace-nowrap text-center font-display font-extrabold leading-none text-white will-change-transform"
-                style={{ letterSpacing: "4px" }}
-            >
-                wpSeemol
-            </p>
-        </div>
-    );
+    }, []);
 
     return (
-        <footer ref={rootRef} className="relative z-[1] mt-24 text-white">
+        <footer ref={rootRef} className="relative z-1 mt-24 text-white">
             {/* z-1 plate — scrolls; covers the fixed mark until the reveal opens */}
-            <div className="relative z-[1] bg-black">
+            <div className="relative z-1 bg-black">
                 <div className="shell pt-16 pb-0 sm:pt-20">
                     <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
                         <div className="sm:col-span-2 lg:col-span-1">
@@ -365,16 +336,32 @@ export default function Footer() {
                 </div>
             </div>
 
-            {/* Transparent hole — shows the fixed mark's black bg (same as the plate) */}
+            {/* Transparent hole — fixed mark lives here (z-0) under the plate */}
             <div
                 ref={revealRef}
                 aria-hidden
                 className="pointer-events-none relative z-0 bg-transparent"
                 style={{ height: "var(--footer-logo-band, 22vw)" }}
-            />
-
-            {/* Portaled to <body> so no Lenis/GSAP ancestor can make it scroll */}
-            {mounted ? createPortal(mark, document.body) : null}
+            >
+                <div
+                    ref={logoRef}
+                    className="pointer-events-none fixed inset-x-0 bottom-0 z-0 box-border w-screen overflow-hidden bg-black select-none"
+                    style={{
+                        height: "var(--footer-logo-band, 22vw)",
+                        paddingTop: 4,
+                        visibility: "hidden",
+                        opacity: 0,
+                    }}
+                >
+                    <p
+                        ref={markRef}
+                        className="absolute right-0 bottom-0 left-0 w-full whitespace-nowrap text-center font-display font-extrabold leading-none text-white will-change-transform"
+                        style={{ letterSpacing: "4px" }}
+                    >
+                        wpSeemol
+                    </p>
+                </div>
+            </div>
         </footer>
     );
 }

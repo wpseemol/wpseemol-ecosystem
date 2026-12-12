@@ -183,8 +183,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <Intro />
           <Nav />
           <div className="relative">
-            {/* z-[1] covers fixed wpSeemol (z-0) until the footer reveal opens */}
-            <main id="main" className="relative z-[1] bg-ink">
+            {/* z-1 covers fixed wpSeemol (z-0) until the footer reveal opens */}
+            <main id="main" className="relative z-1 bg-ink">
               {children}
             </main>
             <Footer />
