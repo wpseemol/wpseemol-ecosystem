@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import site from "@/data/site.json";
-import Magnetic from "./Magnetic";
 import FlairButton from "./FlairButton";
 import { ArrowUpRightIcon, CheckIcon } from "./Icons";
 import ScrambleText from "./ScrambleText";
@@ -552,19 +551,15 @@ export function CtaBand() {
                         code.
                     </p>
                     <div className="mt-8 flex flex-wrap justify-center gap-3">
-                        <Magnetic strength={0.3}>
-                            <FlairButton href="/contact" variant="primary">
-                                Start a project
-                            </FlairButton>
-                        </Magnetic>
-                        <Magnetic strength={0.3}>
-                            <FlairButton
-                                href={`mailto:${site.profile.email}`}
-                                variant="ghost"
-                            >
-                                {site.profile.email}
-                            </FlairButton>
-                        </Magnetic>
+                        <FlairButton href="/contact" variant="primary">
+                            Start a project
+                        </FlairButton>
+                        <FlairButton
+                            href={`mailto:${site.profile.email}`}
+                            variant="ghost"
+                        >
+                            {site.profile.email}
+                        </FlairButton>
                     </div>
                 </div>
             </div>

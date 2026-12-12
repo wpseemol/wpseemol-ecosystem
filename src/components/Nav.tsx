@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import ThemeToggle from "./ThemeToggle";
 import Logo from "./Logo";
-import Magnetic from "./Magnetic";
 import FlairButton from "./FlairButton";
 import { CloseIcon, MenuIcon } from "./Icons";
 
@@ -202,19 +201,14 @@ export default function Nav() {
 
                     <div className="flex items-center gap-2">
                         <ThemeToggle />
-                        {/* The wrapper owns the breakpoint. Putting `hidden` on Magnetic
-                itself loses to its own `inline-block`, since both set display
-                and the cascade decides by stylesheet order, not class order. */}
                         <span className="hidden sm:inline-block">
-                            <Magnetic strength={0.3}>
-                                <FlairButton
-                                    href="/contact"
-                                    variant="primary"
-                                    className="px-5! py-2.5!"
-                                >
-                                    Hire me
-                                </FlairButton>
-                            </Magnetic>
+                            <FlairButton
+                                href="/contact"
+                                variant="primary"
+                                className="px-5! py-2.5!"
+                            >
+                                Hire me
+                            </FlairButton>
                         </span>
                         <button
                             type="button"

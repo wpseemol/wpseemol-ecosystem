@@ -37,14 +37,17 @@ export default function Footer() {
 
     const fitWidth = () => {
       const vw = window.innerWidth;
-      // Intrinsic probe (max-content) — avoids scrollWidth === container width
+      // 4px tracking, exact full-vw fit — tight crop, no empty padding
       mark.style.width = "max-content";
+      mark.style.letterSpacing = "4px";
       mark.style.fontSize = "200px";
       const measured = Math.max(1, mark.scrollWidth);
-      const size = Math.max(72, (200 * vw) / measured);
+      // +8px target cancels trailing letter-spacing so ink hits both edges
+      const size = Math.max(48, (200 * (vw + 8)) / measured);
       mark.style.fontSize = `${size}px`;
       mark.style.width = "";
-      const band = Math.max(120, Math.round(size * 0.68));
+      // Tall crop — letter tops kiss the footer plate; bottoms clip at floor
+      const band = Math.max(96, Math.round(size * 0.82));
       logo.style.height = `${band}px`;
       slot.style.height = `${band}px`;
       root.style.setProperty("--footer-logo-band", `${band}px`);
@@ -145,7 +148,8 @@ export default function Footer() {
       >
         <p
           ref={markRef}
-          className="feds-footer-logo__mark whitespace-nowrap text-center font-display font-extrabold leading-none tracking-[-0.08em] text-white will-change-transform"
+          className="feds-footer-logo__mark whitespace-nowrap text-center font-display font-extrabold text-white will-change-transform"
+          style={{ letterSpacing: "4px" }}
         >
           wpSeemol
         </p>
@@ -303,11 +307,11 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Clearance band — scrolling here uncovers the pinned mark behind */}
+        {/* Clearance = band height — mark fills it, no empty gap above/below */}
         <div
           aria-hidden
           className="bg-transparent"
-          style={{ height: "calc(var(--footer-logo-band, 28vw) * 1.35)" }}
+          style={{ height: "var(--footer-logo-band, 28vw)" }}
         />
       </div>
     </footer>

@@ -9,7 +9,6 @@ import { asset } from "@/lib/asset";
 import { introDone } from "@/lib/intro";
 import { LoadIn, MaskReveal, SplitReveal } from "./Reveal";
 import { StatCounter } from "./Section";
-import Magnetic from "./Magnetic";
 import FlairButton from "./FlairButton";
 import { ArrowIcon, ArrowUpRightIcon } from "./Icons";
 import ScrambleText from "./ScrambleText";
@@ -323,17 +322,13 @@ export default function Hero() {
                             delay={0.62}
                             stagger={0.08}
                         >
-                            <Magnetic strength={0.32}>
-                                <FlairButton href="/contact" variant="primary">
-                                    Hire me <ArrowIcon width={17} height={17} />
-                                </FlairButton>
-                            </Magnetic>
-                            <Magnetic strength={0.32}>
-                                <FlairButton href="/projects" variant="ghost">
-                                    View work{" "}
-                                    <ArrowUpRightIcon width={16} height={16} />
-                                </FlairButton>
-                            </Magnetic>
+                            <FlairButton href="/contact" variant="primary">
+                                Hire me <ArrowIcon width={17} height={17} />
+                            </FlairButton>
+                            <FlairButton href="/projects" variant="ghost">
+                                View work{" "}
+                                <ArrowUpRightIcon width={16} height={16} />
+                            </FlairButton>
                         </LoadIn>
 
                         <LoadIn delay={0.78}>
