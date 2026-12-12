@@ -458,44 +458,6 @@
     width: 170%;
   }
 
-  /* Adobe feds-footer-logo — full-vw mark pinned under content */
-  .feds-footer-logo {
-    --footer-logo-entry-progress: 0;
-  }
-
-  .feds-footer-logo.is-pinned {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: 100vw;
-    transform: none;
-    z-index: 0;
-  }
-
-  .feds-footer-logo__mark {
-    /* Sit flush to the floor — kill empty gap under glyphs */
-    bottom: -0.08em;
-    left: 0;
-    position: absolute;
-    right: 0;
-    width: 100%;
-    line-height: 1;
-    margin-right: -4px; /* cancel trailing letter-spacing on last glyph */
-    transform-origin: bottom center;
-    /* Parallax: stays pinned; rises from behind as progress 0→100 */
-    transform: translate3d(
-      0,
-      calc((100 - var(--footer-logo-entry-progress)) * 0.38%),
-      0
-    );
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .feds-footer-logo__mark {
-      transform: none;
-    }
-  }
 }
 
 /* ==========================================================================

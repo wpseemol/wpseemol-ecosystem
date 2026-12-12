@@ -1,11 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import site from "@/data/site.json";
-import { getLenis } from "@/lib/lenis";
 import { SOCIAL_ICONS } from "./Icons";
 import FlairButton from "./FlairButton";
+
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(ScrollTrigger);
+}
 
 const NAV = [
   { href: "/", label: "Home" },
@@ -16,151 +22,183 @@ const NAV = [
 ];
 
 /**
- * Adobe-style footer: black content plate scrolls over a bottom-pinned
- * full-vw `wpSeemol` mark. `--footer-logo-entry-progress` (0→100) lifts
- * it so the wordmark appears from behind as the user scrolls.
+ * Adobe footer reveal:
+ * - Black plate = z-1 (scrolls)
+ * - `wpSeemol` = z-0, fixed to the viewport (ported to <body> so Lenis/GSAP
+ *   transforms never drag it). Scroll opens a hole under the plate; scroll
+ *   back covers it again. GSAP ScrollTrigger scrubs the rise.
  */
 export default function Footer() {
   const p = site.profile;
   const year = new Date().getFullYear();
   const rootRef = useRef<HTMLElement>(null);
+  const revealRef = useRef<HTMLDivElement>(null);
   const logoRef = useRef<HTMLDivElement>(null);
   const markRef = useRef<HTMLParagraphElement>(null);
-  const slotRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!mounted) return;
     const root = rootRef.current;
+    const reveal = revealRef.current;
     const logo = logoRef.current;
     const mark = markRef.current;
-    const slot = slotRef.current;
-    if (!root || !logo || !mark || !slot) return;
+    if (!root || !reveal || !logo || !mark) return;
+
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    let band = 120;
+
+    const TOP_GAP = 4; // px space above the wordmark under the plate
 
     const fitWidth = () => {
       const vw = window.innerWidth;
-      // 4px tracking, exact full-vw fit — tight crop, no empty padding
+      const prevTransform = mark.style.transform;
       mark.style.width = "max-content";
       mark.style.letterSpacing = "4px";
+      mark.style.transform = "none";
+      mark.style.bottom = "0px";
       mark.style.fontSize = "200px";
       const measured = Math.max(1, mark.scrollWidth);
-      // +8px target cancels trailing letter-spacing so ink hits both edges
-      const size = Math.max(48, (200 * (vw + 8)) / measured);
+      // Side inset so the final "l" stays inside the viewport
+      let size = Math.max(48, (200 * (vw - 12)) / measured);
       mark.style.fontSize = `${size}px`;
       mark.style.width = "";
-      // Tall crop — letter tops kiss the footer plate; bottoms clip at floor
-      const band = Math.max(96, Math.round(size * 0.82));
-      logo.style.height = `${band}px`;
-      slot.style.height = `${band}px`;
-      root.style.setProperty("--footer-logo-band", `${band}px`);
-    };
 
-    const update = () => {
-      const rect = root.getBoundingClientRect();
-      const vh = window.innerHeight;
-      const travel = Math.max(1, Math.min(rect.height, vh * 1.25));
-      const raw = ((vh - rect.top) / travel) * 100;
-      const progress = Math.max(0, Math.min(100, raw));
-      logo.style.setProperty(
-        "--footer-logo-entry-progress",
-        progress.toFixed(4),
-      );
-
-      // Pin to viewport bottom while the footer intersects the screen —
-      // content (z-10) scrolls over it; mark shows from behind.
-      const visible = rect.top < vh && rect.bottom > 0;
-      if (visible) {
-        logo.classList.add("is-pinned");
-      } else {
-        logo.classList.remove("is-pinned");
+      const range = document.createRange();
+      range.selectNodeContents(mark);
+      let ink = range.getBoundingClientRect();
+      if (ink.width > vw - 4) {
+        size *= (vw - 4) / ink.width;
+        mark.style.fontSize = `${size}px`;
+        ink = range.getBoundingClientRect();
       }
+
+      // Glyph ink can hang below the layout box — lift the mark by that descent
+      const box = mark.getBoundingClientRect();
+      const descent = Math.max(0, ink.bottom - box.bottom);
+      mark.style.bottom = `${Math.ceil(descent)}px`;
+
+      // Full ink + 4px top gap — entire wpSeemol visible, no crop
+      band = Math.max(96, Math.ceil(ink.height + TOP_GAP));
+      logo.style.height = `${band}px`;
+      logo.style.paddingTop = `${TOP_GAP}px`;
+      reveal.style.height = `${band}px`;
+      root.style.setProperty("--footer-logo-band", `${band}px`);
+      mark.style.transform = prevTransform;
     };
 
-    const runFit = () => {
+    fitWidth();
+    void document.fonts.ready.then(() => {
       fitWidth();
-      update();
-    };
-    runFit();
-    void document.fonts.ready.then(runFit);
+      ScrollTrigger.refresh();
+    });
 
-    const ro = new ResizeObserver(runFit);
+    const ro = new ResizeObserver(() => {
+      fitWidth();
+      ScrollTrigger.refresh();
+    });
     ro.observe(root);
     ro.observe(mark);
-    window.addEventListener("resize", runFit, { passive: true });
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      logo.style.setProperty("--footer-logo-entry-progress", "100");
-      logo.classList.add("is-pinned");
+    if (reduce) {
+      gsap.set(mark, { y: 0, scale: 1, opacity: 1 });
+      logo.style.opacity = "1";
+      logo.style.visibility = "visible";
       return () => ro.disconnect();
     }
 
-    let ticking = false;
-    const onScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => {
-        update();
-        ticking = false;
-      });
-    };
+    // Pixel sink (not yPercent) so capital "S" isn't crushed while rising
+    const sink = () => band * 0.4;
+    gsap.set(mark, {
+      y: sink(),
+      scale: 0.96,
+      opacity: 1,
+      transformOrigin: "50% 100%",
+    });
+    logo.style.opacity = "0";
+    logo.style.visibility = "hidden";
 
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
+    const st = ScrollTrigger.create({
+      trigger: reveal,
+      start: "top bottom",
+      end: "bottom bottom",
+      scrub: true,
+      onUpdate: (self) => {
+        const p = self.progress;
+        gsap.set(mark, {
+          y: (1 - p) * sink(),
+          scale: 0.96 + p * 0.04,
+          opacity: 1,
+        });
+        // Show as soon as the reveal hole opens
+        const open = p > 0.02;
+        logo.style.opacity = open ? "1" : "0";
+        logo.style.visibility = self.isActive || open ? "visible" : "hidden";
+      },
+      onEnter: () => {
+        logo.style.visibility = "visible";
+      },
+      onLeaveBack: () => {
+        logo.style.opacity = "0";
+        logo.style.visibility = "hidden";
+        gsap.set(mark, { y: sink(), scale: 0.96 });
+      },
+      onRefresh: (self) => {
+        // Landing already at the bottom (or resize) — force final state
+        if (self.progress > 0.02) {
+          logo.style.opacity = "1";
+          logo.style.visibility = "visible";
+          gsap.set(mark, {
+            y: (1 - self.progress) * sink(),
+            scale: 0.96 + self.progress * 0.04,
+            opacity: 1,
+          });
+        }
+      },
+    });
 
-    let lenisUnsub: (() => void) | undefined;
-    const attachLenis = () => {
-      const lenis = getLenis();
-      if (!lenis || lenisUnsub) return;
-      lenis.on("scroll", onScroll);
-      lenisUnsub = () => lenis.off("scroll", onScroll);
-    };
-    attachLenis();
-    const lenisTimer = window.setInterval(attachLenis, 200);
-    window.setTimeout(() => clearInterval(lenisTimer), 2500);
+    ScrollTrigger.refresh();
 
     return () => {
       ro.disconnect();
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      window.removeEventListener("resize", runFit);
-      clearInterval(lenisTimer);
-      lenisUnsub?.();
+      st.kill();
     };
-  }, []);
+  }, [mounted]);
+
+  const mark = (
+    <div
+      ref={logoRef}
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-0 box-border w-screen overflow-hidden bg-black select-none"
+      style={{
+        height: "var(--footer-logo-band, 22vw)",
+        paddingTop: 4,
+        visibility: "hidden",
+        opacity: 0,
+      }}
+      aria-hidden
+    >
+      <p
+        ref={markRef}
+        className="absolute right-0 bottom-0 left-0 w-full whitespace-nowrap text-center font-display font-extrabold leading-none text-white will-change-transform"
+        style={{ letterSpacing: "4px" }}
+      >
+        wpSeemol
+      </p>
+    </div>
+  );
 
   return (
-    <footer ref={rootRef} className="relative mt-24 bg-black text-white">
-      {/* In-flow height reserve so the page can scroll past the pinned mark */}
-      <div
-        ref={slotRef}
-        aria-hidden
-        className="pointer-events-none"
-        style={{ height: "var(--footer-logo-band, 28vw)" }}
-      />
-
-      {/* Pinned full-vw mark — scaleX locks glyph width to 100vw */}
-      <div
-        ref={logoRef}
-        className="feds-footer-logo pointer-events-none absolute inset-x-0 bottom-0 z-0 w-screen overflow-hidden select-none"
-        style={{
-          ["--footer-logo-entry-progress" as string]: 0,
-          height: "var(--footer-logo-band, 28vw)",
-        }}
-        aria-hidden
-      >
-        <p
-          ref={markRef}
-          className="feds-footer-logo__mark whitespace-nowrap text-center font-display font-extrabold text-white will-change-transform"
-          style={{ letterSpacing: "4px" }}
-        >
-          wpSeemol
-        </p>
-      </div>
-
-      {/* Content scrolls over the mark (reveals it from behind) */}
-      <div
-        className="relative z-10"
-        style={{ marginTop: "calc(var(--footer-logo-band, 28vw) * -1)" }}
-      >
-        <div className="shell relative bg-black pt-16 pb-10 sm:pt-20 sm:pb-12">
+    <footer ref={rootRef} className="relative z-[1] mt-24 text-white">
+      {/* z-1 plate — scrolls; covers the fixed mark until the reveal opens */}
+      <div className="relative z-[1] bg-black">
+        <div className="shell pt-16 pb-0 sm:pt-20">
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
             <div className="sm:col-span-2 lg:col-span-1">
               <p className="font-display text-lg font-semibold tracking-tight">
@@ -264,7 +302,7 @@ export default function Footer() {
             </ul>
           </div>
 
-          <div className="mt-10 flex flex-col gap-5 border-t border-white/10 pt-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="mt-10 flex flex-col gap-5 border-t border-white/10 pt-6 pb-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-col gap-2 text-xs text-white/45 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
               <p>
                 © {year} {p.name}
@@ -306,14 +344,18 @@ export default function Footer() {
             </div>
           </div>
         </div>
-
-        {/* Clearance = band height — mark fills it, no empty gap above/below */}
-        <div
-          aria-hidden
-          className="bg-transparent"
-          style={{ height: "var(--footer-logo-band, 28vw)" }}
-        />
       </div>
+
+      {/* Transparent hole — shows the fixed mark's black bg (same as the plate) */}
+      <div
+        ref={revealRef}
+        aria-hidden
+        className="pointer-events-none relative z-0 bg-transparent"
+        style={{ height: "var(--footer-logo-band, 22vw)" }}
+      />
+
+      {/* Portaled to <body> so no Lenis/GSAP ancestor can make it scroll */}
+      {mounted ? createPortal(mark, document.body) : null}
     </footer>
   );
 }

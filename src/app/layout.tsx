@@ -182,8 +182,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <SmoothScroll />
           <Intro />
           <Nav />
-          <div className="relative bg-ink">
-            <main id="main">{children}</main>
+          <div className="relative">
+            {/* z-[1] covers fixed wpSeemol (z-0) until the footer reveal opens */}
+            <main id="main" className="relative z-[1] bg-ink">
+              {children}
+            </main>
             <Footer />
           </div>
           <ChatFlairButton />
