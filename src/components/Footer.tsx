@@ -37,13 +37,14 @@ export default function Footer() {
 
     const fitWidth = () => {
       const vw = window.innerWidth;
-      // Tall Adobe-scale glyphs, then scaleX so ink spans exactly 100vw
-      const size = Math.max(96, Math.round(vw * 0.22));
-      mark.style.fontSize = `${size}px`;
-      mark.style.setProperty("--mark-scale-x", "1");
+      // Intrinsic probe (max-content) — avoids scrollWidth === container width
+      mark.style.width = "max-content";
+      mark.style.fontSize = "200px";
       const measured = Math.max(1, mark.scrollWidth);
-      mark.style.setProperty("--mark-scale-x", String(vw / measured));
-      const band = Math.max(120, Math.round(size * 0.7));
+      const size = Math.max(72, (200 * vw) / measured);
+      mark.style.fontSize = `${size}px`;
+      mark.style.width = "";
+      const band = Math.max(120, Math.round(size * 0.68));
       logo.style.height = `${band}px`;
       slot.style.height = `${band}px`;
       root.style.setProperty("--footer-logo-band", `${band}px`);
@@ -144,7 +145,7 @@ export default function Footer() {
       >
         <p
           ref={markRef}
-          className="feds-footer-logo__mark w-max origin-bottom whitespace-nowrap text-center font-display font-extrabold leading-none tracking-[-0.07em] text-white will-change-transform"
+          className="feds-footer-logo__mark whitespace-nowrap text-center font-display font-extrabold leading-none tracking-[-0.08em] text-white will-change-transform"
         >
           wpSeemol
         </p>

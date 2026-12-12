@@ -473,18 +473,17 @@
   }
 
   .feds-footer-logo__mark {
-    --mark-scale-x: 1;
-    /* scaleX from bottom-left → exact 100vw; progress lifts from behind */
+    bottom: 0;
     left: 0;
     position: absolute;
-    bottom: 0;
-    transform-origin: bottom left;
+    right: 0;
+    width: 100%;
+    transform-origin: bottom center;
     transform: translate3d(
-        0,
-        calc((100 - var(--footer-logo-entry-progress)) * 0.55%),
-        0
-      )
-      scaleX(var(--mark-scale-x));
+      0,
+      calc((100 - var(--footer-logo-entry-progress)) * 0.55%),
+      0
+    );
   }
 
   @media (prefers-reduced-motion: reduce) {
