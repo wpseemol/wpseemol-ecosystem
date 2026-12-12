@@ -5,12 +5,8 @@ import './globals.css';
 
 import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
-import CanvasField from '@/components/CanvasField';
-import Cursor from '@/components/Cursor';
 import Intro from '@/components/Intro';
 import SmoothScroll from '@/components/SmoothScroll';
-import CelestialParallaxSky from '@/components/parallax/CelestialParallaxSky';
-import ScrollParallaxDecorations from '@/components/parallax/ScrollParallaxDecorations';
 import { ThemeProvider, themeInitScript } from '@/components/ThemeProvider';
 
 import seo from '@/data/seo.json';
@@ -180,16 +176,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             color="var(--brand)"
             height={2}
             showSpinner={false}
-            shadow="0 0 10px var(--brand),0 0 5px var(--brand)"
+            shadow={false}
           />
           <SmoothScroll />
           <Intro />
-          <CelestialParallaxSky />
-          <CanvasField />
-          <Cursor />
           <Nav />
-          <div className="relative">
-            <ScrollParallaxDecorations />
+          <div className="relative bg-ink">
             <main id="main">{children}</main>
             <Footer />
           </div>

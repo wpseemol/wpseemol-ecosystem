@@ -5,8 +5,8 @@
 
 /* ==========================================================================
    BRAND
-   Change --brand and everything downstream re-tints: logo, gradients, glow,
-   focus rings, canvas particles, scrollbar, selection.
+   Solid colors only — no gradient fills. Change --brand and downstream
+   utilities re-tint: logo, focus rings, scrollbar, selection.
    ========================================================================== */
 :root {
   --font-display: 'Bricolage Grotesque';
@@ -28,22 +28,20 @@
 
   --brand: var(--brand-500);
 
-  /* Phosphor cyan — the only secondary. Terminals glow; this is that glow. */
-  --accent-300: #7df0ff;
-  --accent-400: #43e4ff;
-  --accent-500: #12d3f5;
-  --accent-600: #00a8cc;
+  /* Secondary stays in the same blue family — no cyan “glow” accent. */
+  --accent-300: #7aa2ff;
+  --accent-400: #4f80ff;
+  --accent-500: #1b63ff;
+  --accent-600: #0b4ae6;
 
   /* Status green — reserved for "available", never decoration. */
-  --signal: #3ddc97;
+  --signal: #2f9e6b;
   /* Errors get their own colour so they can never be mistaken for brand. */
-  --danger: #ff5d73;
+  --danger: #d6455d;
 
-  --grad: linear-gradient(102deg, var(--brand-600) 0%, var(--brand-500) 45%, var(--accent-400) 100%);
-  /* Buttons stay inside the blue range. The cyan end of --grad drops white
-     text to about 1.9:1, so it is reserved for type and graphics that are not
-     carrying a label. */
-  --grad-solid: linear-gradient(102deg, var(--brand-700) 0%, var(--brand-500) 100%);
+  /* Legacy aliases kept solid so old `var(--grad)` call sites stay flat. */
+  --grad: var(--brand-500);
+  --grad-solid: var(--brand-600);
 }
 
 /* ---- Light: cool blue paper -------------------------------------------- */
@@ -59,24 +57,24 @@
   /* Brand tuned for type contrast against the current surface. */
   --c-brand-ink: var(--brand-700);
   --c-glow-a: 27 99 255;
-  --c-glow-b: 18 211 245;
+  --c-glow-b: 11 74 230;
 
   color-scheme: light;
 }
 
 /* ---- Dark: navy-black with a blue cast --------------------------------- */
 .dark {
-  --c-bg: #05070f;
-  --c-elev: #0a0e1b;
-  --c-surface: #0e1425;
-  --c-text: #e6ecfa;
-  --c-muted: #8e9bba;
+  --c-bg: #07090f;
+  --c-elev: #0c1018;
+  --c-surface: #121826;
+  --c-text: #e8ecf4;
+  --c-muted: #8b93a7;
   --c-line: 255 255 255;
   --c-line-a: 0.1;
 
   --c-brand-ink: var(--brand-300);
   --c-glow-a: 27 99 255;
-  --c-glow-b: 67 228 255;
+  --c-glow-b: 79 128 255;
 
   color-scheme: dark;
 }
@@ -264,7 +262,7 @@
     background: var(--c-bg);
   }
   ::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, var(--brand-500), var(--accent-400));
+    background: var(--brand-600);
     border-radius: 99px;
     border: 3px solid var(--c-bg);
   }
@@ -307,40 +305,40 @@
   }
 
   .card {
-    @apply relative rounded-card border bg-elev/70 backdrop-blur-xs;
-    transition: transform 0.45s var(--ease-fluid), border-color 0.3s ease, box-shadow 0.45s ease;
+    @apply relative rounded-card border bg-elev;
+    transition: transform 0.35s var(--ease-fluid), border-color 0.25s ease, box-shadow 0.35s ease;
   }
   .card:hover {
-    transform: translateY(-4px);
-    border-color: color-mix(in oklab, var(--brand-500) 45%, transparent);
-    box-shadow: 0 18px 44px -22px rgb(var(--c-glow-a) / 0.55);
+    transform: translateY(-2px);
+    border-color: color-mix(in oklab, var(--brand-500) 35%, transparent);
+    box-shadow: 0 12px 28px -20px rgb(0 0 0 / 0.45);
   }
 
+  /* Kept class name for call sites — solid brand ink, not clipped gradient type. */
   .grad-text {
-    background: var(--grad);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: var(--c-brand-ink);
+    background: none;
   }
 
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold;
-    transition: transform 0.25s var(--ease-fluid), box-shadow 0.25s ease, background-color 0.25s ease,
-      color 0.25s ease;
+    transition: transform 0.2s var(--ease-fluid), background-color 0.2s ease, color 0.2s ease,
+      border-color 0.2s ease;
   }
   .btn-primary {
-    background: var(--grad-solid);
+    background: var(--brand-600);
     color: #fff;
-    box-shadow: 0 10px 30px -12px rgb(var(--c-glow-a) / 0.9);
+    box-shadow: none;
   }
   .btn-primary:hover {
-    box-shadow: 0 16px 38px -12px rgb(var(--c-glow-b) / 0.7);
+    background: var(--brand-500);
+    box-shadow: none;
   }
   .btn-ghost {
-    @apply border bg-elev/60 text-body backdrop-blur-sm;
+    @apply border bg-elev text-body;
   }
   .btn-ghost:hover {
-    border-color: color-mix(in oklab, var(--brand-500) 55%, transparent);
+    border-color: color-mix(in oklab, var(--brand-500) 45%, transparent);
   }
 
   .chip {
@@ -349,13 +347,7 @@
 
   .hairline {
     height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      rgb(var(--c-line) / calc(var(--c-line-a) * 2.4)) 18%,
-      rgb(var(--c-line) / calc(var(--c-line-a) * 2.4)) 82%,
-      transparent
-    );
+    background: rgb(var(--c-line) / calc(var(--c-line-a) * 2));
   }
 }
 

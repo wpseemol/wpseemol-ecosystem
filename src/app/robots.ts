@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import seo from '@/data/seo.json';
 import { abs } from '@/lib/seo';
 
-// Required by `output: export` — emit this as a static file at build time.
+// Metadata route — static at build is fine under SSR hosting too.
 export const dynamic = "force-static";
 
 /**

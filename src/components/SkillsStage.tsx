@@ -331,7 +331,7 @@ export default function SkillsStage() {
                         onClick={() => goToSkill(i)}
                         className={`flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-2 text-left font-mono text-[12px] transition-colors lg:min-h-0 lg:w-full lg:rounded-lg lg:border-transparent lg:px-2.5 ${
                           on
-                            ? "border-brand-500/40 bg-elev text-body shadow-[0_8px_24px_-16px_rgb(var(--c-glow-a)/0.7)] lg:shadow-none"
+                            ? "border-brand-500/40 bg-elev text-body"
                             : "border-transparent bg-elev/50 text-muted hover:bg-elev hover:text-body lg:bg-transparent"
                         }`}
                       >

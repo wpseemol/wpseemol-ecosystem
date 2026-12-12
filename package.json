@@ -8,9 +8,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "node --disable-wasm-trap-handler server.js",
+    "start": "next start",
     "lint": "next lint",
-    "start:plain": "next start",
     "sync:projects": "node scripts/sync-projects.mjs"
   },
   "overrides": {

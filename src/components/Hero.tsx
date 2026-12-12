@@ -13,14 +13,7 @@ import { StatCounter } from "./Section";
 import Magnetic from "./Magnetic";
 import { ArrowIcon, ArrowUpRightIcon } from "./Icons";
 import ScrambleText from "./ScrambleText";
-import FloatingBadge from "./parallax/FloatingBadge";
-import {
-    BeeHoneycombIcon,
-    FastExpressTruckIcon,
-    HoneyDropIcon,
-    LeafFloatIcon,
-    OrganicShieldBadge,
-} from "./ui/icons";
+import HeroRainAtmosphere from "./parallax/HeroRainAtmosphere";
 
 if (typeof window !== "undefined") {
     gsap.registerPlugin(ScrollTrigger);
@@ -30,11 +23,11 @@ type Token = { t: string; v: string };
 
 const TOKEN_CLASS: Record<string, string> = {
     kw: "text-[#7DA2FF]",
-    var: "text-[#43E4FF]",
-    prop: "text-[#8CE8D0]",
-    str: "text-[#FFCF8B]",
+    var: "text-[#9BB6FF]",
+    prop: "text-[#A8B8D8]",
+    str: "text-[#C4CEDF]",
     fn: "text-[#85A6FF]",
-    plain: "text-slate-400",
+    plain: "text-slate-500",
 };
 
 /** Types the snippet out character by character, once the intro clears. */
@@ -132,7 +125,7 @@ function CodeCard() {
     return (
         <div
             ref={cardRef}
-            className="card overflow-hidden bg-[#060A16]/92! shadow-[0_30px_80px_-40px_rgb(var(--c-glow-a)/0.9)]"
+            className="card overflow-hidden bg-[#0a0e16]! shadow-none"
             style={{ transformStyle: "preserve-3d", perspective: 900 }}
         >
             <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
@@ -254,15 +247,17 @@ export default function Hero() {
 
     return (
         <section
-            className="relative pt-32 sm:pt-40"
+            className="relative isolate min-h-[100svh] overflow-hidden bg-ink pt-32 pb-16 sm:pt-40 sm:pb-20"
             aria-labelledby="hero-heading"
         >
-            <div className="shell">
+            {/* Opaque plate — hides global sky / glyph field; rain is the only atmosphere */}
+            <HeroRainAtmosphere />
+            <div className="shell relative z-10">
                 <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
                     {/* ---------------------------------------------- copy column */}
                     <div>
                         <LoadIn>
-                            <span className="inline-flex items-center gap-2.5 rounded-full border bg-elev/60 px-3.5 py-1.5 font-mono text-2xs uppercase tracking-[0.14em] text-muted backdrop-blur-sm">
+                            <span className="inline-flex items-center gap-2.5 rounded-full border bg-elev px-3.5 py-1.5 font-mono text-2xs uppercase tracking-[0.14em] text-muted">
                                 <span className="relative flex h-2 w-2">
                                     <span className="absolute inline-flex h-full w-full animate-pulse-dot rounded-full bg-signal" />
                                     <span className="relative inline-flex h-2 w-2 rounded-full bg-signal" />
@@ -351,8 +346,7 @@ export default function Hero() {
                             {/* Tells people the background is a thing they can touch. */}
                             <p className="mt-6 font-mono text-2xs text-muted/70">
                                 <span className="text-brand-ink">{"//"}</span>{" "}
-                                move the cursor to push the field — hold to pull
-                                it back
+                                01 10
                             </p>
                         </LoadIn>
 
@@ -382,69 +376,11 @@ export default function Hero() {
                                 perspective: 1000,
                             }}
                         >
-                            <FloatingBadge
-                                className="pointer-events-none absolute -left-3 top-6 z-10 hidden sm:block"
-                                delay={0.2}
-                            >
-                                <span className="grid place-items-center rounded-2xl border bg-elev/80 p-2 shadow-[0_12px_32px_-18px_rgb(var(--c-glow-a)/0.7)] backdrop-blur-sm">
-                                    <HoneyDropIcon
-                                        width={28}
-                                        height={28}
-                                        className="text-amber-500"
-                                    />
-                                </span>
-                            </FloatingBadge>
-
-                            <FloatingBadge
-                                className="pointer-events-none absolute -right-2 top-16 z-10 hidden sm:block"
-                                delay={1.1}
-                                amplitude={5}
-                                duration={4.4}
-                            >
-                                <span className="grid place-items-center rounded-2xl border bg-elev/80 p-2 text-emerald-600 shadow-[0_12px_32px_-18px_rgb(var(--c-glow-b)/0.55)] backdrop-blur-sm dark:text-emerald-400">
-                                    <LeafFloatIcon width={26} height={26} />
-                                </span>
-                            </FloatingBadge>
-
-                            <FloatingBadge
-                                className="pointer-events-none absolute bottom-24 -left-4 z-10 hidden md:block"
-                                delay={0.6}
-                                duration={3.6}
-                            >
-                                <OrganicShieldBadge
-                                    width={48}
-                                    height={48}
-                                    className="text-emerald-700 drop-shadow-md dark:text-emerald-300"
-                                />
-                            </FloatingBadge>
-
-                            <FloatingBadge
-                                className="pointer-events-none absolute bottom-8 right-2 z-10 hidden sm:block"
-                                delay={1.6}
-                                amplitude={7}
-                            >
-                                <span className="inline-flex items-center gap-1.5 rounded-full border bg-elev/85 px-2.5 py-1.5 text-brand-ink shadow-sm backdrop-blur-sm">
-                                    <FastExpressTruckIcon
-                                        width={18}
-                                        height={18}
-                                    />
-                                    <BeeHoneycombIcon
-                                        width={16}
-                                        height={16}
-                                        className="text-amber-500/80"
-                                    />
-                                </span>
-                            </FloatingBadge>
-
                             <div
                                 ref={portraitRef}
-                                className="relative ml-auto w-[62%] animate-floaty"
+                                className="relative ml-auto w-[62%]"
                             >
-                                <div
-                                    className="absolute -inset-3 rounded-[28px] opacity-70 blur-2xl"
-                                    style={{ background: "var(--grad)" }}
-                                />
-                                <div className="relative overflow-hidden rounded-[22px] border">
+                                <div className="relative overflow-hidden rounded-[22px] border border-line bg-elev">
                                     <Image
                                         src={asset(p.portraitMono)}
                                         alt={p.portraitMonoAlt}
@@ -453,13 +389,6 @@ export default function Hero() {
                                         priority
                                         sizes="(max-width: 1024px) 45vw, 300px"
                                         className="h-auto w-full object-cover"
-                                    />
-                                    <div
-                                        className="pointer-events-none absolute inset-0 mix-blend-soft-light"
-                                        style={{
-                                            background:
-                                                "linear-gradient(150deg, var(--brand-500), transparent 55%, var(--accent-400))",
-                                        }}
                                     />
                                 </div>
                             </div>

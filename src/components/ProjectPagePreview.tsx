@@ -235,34 +235,24 @@ export default function ProjectPagePreview({
         />
       </div>
 
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 z-1 h-10 bg-gradient-to-b from-elev/80 to-transparent"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-1 h-20 bg-gradient-to-t from-elev via-elev/70 to-transparent"
-      />
-
       <div className="pointer-events-none absolute left-3 top-3 z-2">
         {live ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-elev/85 px-2.5 py-0.5 font-mono text-2xs uppercase tracking-[0.14em] text-brand-ink backdrop-blur-sm">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-elev px-2.5 py-0.5 font-mono text-2xs uppercase tracking-[0.14em] text-brand-ink">
             <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-500 opacity-60" />
               <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand-500" />
             </span>
             Live preview
           </span>
         ) : (
-          <span className="chip bg-elev/85 backdrop-blur-sm">Source</span>
+          <span className="chip bg-elev">Source</span>
         )}
       </div>
 
       <div className="pointer-events-none absolute inset-x-3 bottom-3 z-2 flex items-end justify-between gap-3">
         <div
-          className={`rounded-full border border-white/15 bg-elev/90 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] backdrop-blur-sm transition-all duration-300 ${
+          className={`rounded-full border border-line bg-elev px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-opacity duration-300 ${
             scrolling || canScroll
-              ? "translate-y-0 opacity-100"
+              ? "opacity-100"
               : "opacity-0 group-hover/preview:opacity-100"
           }`}
         >
@@ -270,7 +260,7 @@ export default function ProjectPagePreview({
             <span className="text-brand-ink">End of page · scroll for next</span>
           ) : scrolling ? (
             <span className="inline-flex items-center gap-2 text-brand-ink">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500" />
+              <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
               Scrolling · {Math.round(progress * 100)}%
             </span>
           ) : canScroll ? (
@@ -282,16 +272,12 @@ export default function ProjectPagePreview({
 
         <span
           aria-hidden
-          className="relative h-14 w-1.5 overflow-hidden rounded-full bg-line/90"
+          className="relative h-14 w-1.5 overflow-hidden rounded-full bg-line"
         >
           <span
-            className="absolute inset-x-0 top-0 w-full rounded-full transition-[height] duration-100"
+            className="absolute inset-x-0 top-0 w-full rounded-full bg-brand-600 transition-[height] duration-100"
             style={{
               height: `${Math.max(12, progress * 100)}%`,
-              background: "var(--grad)",
-              boxShadow: scrolling
-                ? "0 0 12px rgb(var(--c-glow-a) / 0.7)"
-                : undefined,
             }}
           />
         </span>

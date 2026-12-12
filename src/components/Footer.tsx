@@ -23,7 +23,7 @@ export default function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="relative mt-28 overflow-hidden border-t bg-elev/40 backdrop-blur-sm">
+    <footer className="relative mt-28 overflow-hidden border-t bg-elev">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         <FloatingBadge className="absolute left-[6%] top-8 opacity-30" delay={0.3}>
           <LeafFloatIcon width={28} height={28} className="text-emerald-500" />

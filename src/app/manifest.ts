@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import seo from '@/data/seo.json';
 import { asset } from '@/lib/asset';
 
-// Required by `output: export` — emit this as a static file at build time.
+// Metadata route — static at build is fine under SSR hosting too.
 export const dynamic = "force-static";
 
 export default function manifest(): MetadataRoute.Manifest {

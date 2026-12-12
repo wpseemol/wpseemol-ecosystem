@@ -148,7 +148,7 @@ export default function Nav() {
                 ref={headerRef}
                 className={`fixed inset-x-0 top-0 z-50 will-change-transform transition duration-500 ${
                     open || (navVisible && !atTop)
-                        ? "border-b bg-ink/85 backdrop-blur-xl supports-backdrop-filter:bg-ink/72"
+                        ? "border-b bg-ink"
                         : "border-b border-transparent"
                 }`}
                 style={{ transitionTimingFunction: "var(--ease-fluid)" }}
@@ -220,7 +220,7 @@ export default function Nav() {
                             aria-expanded={open}
                             aria-controls="mobile-menu"
                             aria-label={open ? "Close menu" : "Open menu"}
-                            className="grid h-10 w-10 place-items-center rounded-full border bg-elev/70 backdrop-blur-sm md:hidden"
+                            className="grid h-10 w-10 place-items-center rounded-full border bg-elev md:hidden"
                         >
                             {open ? <CloseIcon /> : <MenuIcon />}
                         </button>
@@ -243,13 +243,13 @@ export default function Nav() {
             >
                 <div
                     onClick={() => setOpen(false)}
-                    className={`absolute inset-0 bg-ink/70 backdrop-blur-md transition-opacity duration-300 ${
+                    className={`absolute inset-0 bg-ink/80 transition-opacity duration-300 ${
                         open ? "opacity-100" : "opacity-0"
                     }`}
                 />
                 <nav
                     ref={drawerRef}
-                    className={`absolute inset-x-0 top-17 border-b bg-elev/95 px-5 pt-4 pb-7 shadow-2xl backdrop-blur-xl transition-all duration-500 ${
+                    className={`absolute inset-x-0 top-17 border-b bg-elev px-5 pt-4 pb-7 shadow-lg transition-all duration-500 ${
                         open
                             ? "translate-y-0 opacity-100"
                             : "-translate-y-4 opacity-0"

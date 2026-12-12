@@ -12,24 +12,13 @@ export default function ThemeToggle({ className = '' }: { className?: string }) 
       onClick={(e) => toggle({ x: e.clientX, y: e.clientY })}
       aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
       title={dark ? 'Switch to light theme' : 'Switch to dark theme'}
-      className={`group relative grid h-10 w-10 place-items-center overflow-hidden rounded-full border bg-elev/70 backdrop-blur-sm transition-all duration-300 ease-out hover:border-brand-500/50 hover:shadow-[0_0_0_4px_rgb(var(--c-glow-a)/0.14)] ${className}`}
+      className={`group relative grid h-10 w-10 place-items-center overflow-hidden rounded-full border bg-elev transition-colors duration-200 ease-out hover:border-brand-500/50 ${className}`}
     >
-      {/* gradient bloom on hover */}
-      <span
-        aria-hidden
-        className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-        style={{
-          background:
-            'radial-gradient(circle at 50% 120%, rgb(var(--c-glow-b) / 0.32), transparent 65%)',
-        }}
-      />
-
       <span
         aria-hidden
         className="relative h-5 w-5 transition-transform duration-500 ease-out"
         style={{ transform: ready ? `rotate(${dark ? 0 : 180}deg)` : undefined }}
       >
-        {/* Sun ↔ moon morph: the mask circle slides in to bite a crescent */}
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none">
           <defs>
             <mask id="tt-moon">
@@ -49,18 +38,12 @@ export default function ThemeToggle({ className = '' }: { className?: string }) 
             cy="12"
             r={dark ? 8.4 : 5.2}
             mask="url(#tt-moon)"
-            fill="url(#tt-grad)"
+            fill="var(--brand-500)"
             style={{ transition: 'r 0.5s cubic-bezier(0.16,1,0.3,1)' }}
           />
 
-          <linearGradient id="tt-grad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="var(--brand-400)" />
-            <stop offset="100%" stopColor="var(--accent-400)" />
-          </linearGradient>
-
-          {/* Sun rays — scale away in dark mode */}
           <g
-            stroke="url(#tt-grad)"
+            stroke="var(--brand-500)"
             strokeWidth="1.9"
             strokeLinecap="round"
             style={{

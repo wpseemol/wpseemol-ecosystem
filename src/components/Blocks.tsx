@@ -213,15 +213,11 @@ export function ServiceCard({
     return (
         <article
             id={service.slug}
-            className="group card relative scroll-mt-28 overflow-hidden p-6 sm:p-7 transition duration-500 hover:-translate-y-1 hover:border-[color-mix(in_oklab,var(--brand-500)_45%,transparent)] hover:shadow-[0_18px_44px_-22px_rgb(var(--c-glow-a)/0.55)]"
+            className="group card relative scroll-mt-28 overflow-hidden p-6 sm:p-7 transition duration-300 hover:-translate-y-0.5 hover:border-[color-mix(in_oklab,var(--brand-500)_40%,transparent)]"
         >
             <div
                 aria-hidden="true"
-                className={`pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full bg-gradient-to-br ${accent.halo} opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-100`}
-            />
-            <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-6 -left-4 opacity-14 transition-all duration-500 group-hover:opacity-30 group-hover:scale-110"
+                className="pointer-events-none absolute -bottom-6 -left-4 opacity-10 transition-opacity duration-300 group-hover:opacity-20"
             >
                 <AccentIcon width={88} height={88} className={accent.tint} />
             </div>
@@ -231,11 +227,7 @@ export function ServiceCard({
                     {String(index + 1).padStart(2, "0")}
                 </span>
                 <span
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-[11px] text-white opacity-90 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-6"
-                    style={{
-                        background: `linear-gradient(${135 + index * 25}deg, var(--brand-600), var(--accent-400))`,
-                        boxShadow: `0 8px 20px -10px ${accent.glow}`,
-                    }}
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-[11px] bg-brand-600 text-white opacity-95 transition-transform duration-300 group-hover:scale-105"
                 >
                     <AccentIcon width={18} height={18} className="text-white" />
                 </span>
@@ -292,18 +284,10 @@ export function ProjectCard({ project }: { project: Project }) {
     );
 
     return (
-        <article className="card group relative flex flex-col overflow-hidden p-6 sm:p-7 transition duration-500 hover:-translate-y-1 hover:border-[color-mix(in_oklab,var(--brand-500)_45%,transparent)] hover:shadow-[0_18px_44px_-22px_rgb(var(--c-glow-a)/0.55)]">
+        <article className="card group relative flex flex-col overflow-hidden p-6 sm:p-7 transition duration-300 hover:-translate-y-0.5 hover:border-[color-mix(in_oklab,var(--brand-500)_40%,transparent)]">
             <div
                 aria-hidden="true"
-                className={`pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b opacity-0 transition-opacity duration-500 group-hover:opacity-100 ${
-                    coastal
-                        ? "from-accent-400/20 via-accent-400/5 to-transparent"
-                        : "from-amber-400/20 via-amber-300/5 to-transparent"
-                }`}
-            />
-            <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-3 top-3 opacity-0 transition-all duration-500 group-hover:opacity-40 group-hover:scale-110"
+                className="pointer-events-none absolute -right-3 top-3 opacity-0 transition-opacity duration-300 group-hover:opacity-35"
             >
                 {coastal ? (
                     <FishRippleIcon

@@ -411,7 +411,7 @@ export default function WorkingProjectStage({
                                         aria-pressed={on}
                                         className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-400 ${
                                             on
-                                                ? "border-[color-mix(in_oklab,var(--brand-500)_50%,transparent)] bg-elev/90 text-brand-ink shadow-[0_10px_28px_-16px_rgb(var(--c-glow-a)/0.7)]"
+                                                ? "border-brand-500/50 bg-elev text-brand-ink"
                                                 : "opacity-55 hover:opacity-90"
                                         }`}
                                     >
@@ -435,15 +435,6 @@ export default function WorkingProjectStage({
                         ref={stageRef}
                         className="relative mx-auto w-full max-w-3xl will-change-transform"
                     >
-                        <div
-                            aria-hidden
-                            className="absolute -inset-8 rounded-[40px] opacity-55 blur-3xl"
-                            style={{
-                                background:
-                                    "radial-gradient(circle at 50% 30%, rgb(var(--c-glow-a) / 0.28), transparent 65%)",
-                            }}
-                        />
-
                         {/* Behind deck — click to open that project */}
                         <div
                             ref={scatterRef}
@@ -457,7 +448,7 @@ export default function WorkingProjectStage({
                                     data-index={i}
                                     onClick={() => selectProject(i)}
                                     aria-label={`Show ${p.name} preview`}
-                                    className="absolute h-[78%] w-[84%] cursor-pointer overflow-hidden rounded-[22px] border bg-elev/85 text-left shadow-[0_18px_40px_-24px_rgb(0_0_0/0.55)] backdrop-blur-sm transition-shadow duration-300 will-change-transform hover:shadow-[0_22px_48px_-18px_rgb(var(--c-glow-a)/0.45)]"
+                                    className="absolute h-[78%] w-[84%] cursor-pointer overflow-hidden rounded-[22px] border bg-elev text-left shadow-[0_12px_28px_-20px_rgb(0_0_0/0.5)] transition-shadow duration-300 will-change-transform hover:shadow-[0_16px_32px_-18px_rgb(0_0_0/0.55)]"
                                     style={{ opacity: 0 }}
                                 >
                                     <div className="relative h-36 overflow-hidden border-b sm:h-40">
@@ -488,7 +479,7 @@ export default function WorkingProjectStage({
                         >
                             <article
                                 ref={cardRef}
-                                className="group relative mx-auto w-full overflow-hidden rounded-[28px] border bg-elev/90 shadow-[0_28px_70px_-36px_rgb(var(--c-glow-a)/0.8)] backdrop-blur-md will-change-transform"
+                                className="group relative mx-auto w-full overflow-hidden rounded-[28px] border bg-elev shadow-[0_16px_40px_-28px_rgb(0_0_0/0.55)] will-change-transform"
                             >
                                 <ProjectPagePreview
                                     key={project.slug}

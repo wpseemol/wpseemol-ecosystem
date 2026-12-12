@@ -147,7 +147,7 @@ function orderBySlugs(
         .filter((p): p is WorkingProject => Boolean(p));
 }
 
-/** Read data/projects/*.json at build time — safe for `output: "export"`. */
+/** Read data/projects/*.json at build time (also fine under Vercel SSR). */
 export function getWorkingProjects(options?: {
     featuredOnly?: boolean;
     limit?: number;
