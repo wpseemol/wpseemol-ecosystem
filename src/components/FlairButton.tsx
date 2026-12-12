@@ -1,0 +1,157 @@
+"use client";
+
+import Link from "next/link";
+import {
+  useEffect,
+  useRef,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { gsap } from "gsap";
+
+type Common = {
+  children: ReactNode;
+  className?: string;
+  /** Solid fill behind the white flair circle (default brand). */
+  flairColor?: string;
+  variant?: "stroke" | "solid";
+};
+
+type AsLink = Common & {
+  href: string;
+} & Omit<ComponentPropsWithoutRef<typeof Link>, "href" | "className" | "children">;
+
+type AsButton = Common & {
+  href?: undefined;
+} & Omit<ComponentPropsWithoutRef<"button">, "className" | "children">;
+
+/**
+ * GSAP-site `button__flair` — circular fill expands from the pointer.
+ * @see https://codepen.io/GreenSock/pen/MWRPXMr
+ */
+export default function FlairButton(props: AsLink | AsButton) {
+  const {
+    children,
+    className = "",
+    flairColor = "#ffffff",
+    variant = "stroke",
+    ...rest
+  } = props;
+  const rootRef = useRef<HTMLElement>(null);
+  const flairRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const button = rootRef.current;
+    const flair = flairRef.current;
+    if (!button || !flair) return;
+    if (window.matchMedia("(hover: none)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const xSet = gsap.quickSetter(flair, "xPercent");
+    const ySet = gsap.quickSetter(flair, "yPercent");
+
+    const getXY = (e: MouseEvent) => {
+      const { left, top, width, height } = button.getBoundingClientRect();
+      const x = gsap.utils.clamp(
+        0,
+        100,
+        gsap.utils.mapRange(0, width, 0, 100, e.clientX - left),
+      );
+      const y = gsap.utils.clamp(
+        0,
+        100,
+        gsap.utils.mapRange(0, height, 0, 100, e.clientY - top),
+      );
+      return { x, y };
+    };
+
+    const onEnter = (e: MouseEvent) => {
+      const { x, y } = getXY(e);
+      xSet(x);
+      ySet(y);
+      gsap.to(flair, { scale: 1, duration: 0.4, ease: "power2.out" });
+    };
+
+    const onLeave = (e: MouseEvent) => {
+      const { x, y } = getXY(e);
+      gsap.killTweensOf(flair);
+      gsap.to(flair, {
+        xPercent: x > 90 ? x + 20 : x < 10 ? x - 20 : x,
+        yPercent: y > 90 ? y + 20 : y < 10 ? y - 20 : y,
+        scale: 0,
+        duration: 0.3,
+        ease: "power2.out",
+      });
+    };
+
+    const onMove = (e: MouseEvent) => {
+      const { x, y } = getXY(e);
+      gsap.to(flair, {
+        xPercent: x,
+        yPercent: y,
+        duration: 0.4,
+        ease: "power2",
+      });
+    };
+
+    button.addEventListener("mouseenter", onEnter);
+    button.addEventListener("mouseleave", onLeave);
+    button.addEventListener("mousemove", onMove);
+
+    return () => {
+      button.removeEventListener("mouseenter", onEnter);
+      button.removeEventListener("mouseleave", onLeave);
+      button.removeEventListener("mousemove", onMove);
+      gsap.killTweensOf(flair);
+    };
+  }, []);
+
+  const classes = [
+    "button",
+    variant === "stroke" ? "button--stroke" : "button--solid",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const inner = (
+    <>
+      <span
+        ref={flairRef}
+        className="button__flair"
+        aria-hidden
+        style={{ ["--flair-fill" as string]: flairColor }}
+      />
+      <span className="button__label relative z-1 inline-flex items-center gap-2">
+        {children}
+      </span>
+    </>
+  );
+
+  if ("href" in props && props.href) {
+    const { href, ...linkRest } = rest as AsLink;
+    return (
+      <Link
+        ref={rootRef as RefObject<HTMLAnchorElement>}
+        href={href}
+        className={classes}
+        {...linkRest}
+      >
+        {inner}
+      </Link>
+    );
+  }
+
+  const buttonRest = rest as AsButton;
+  return (
+    <button
+      ref={rootRef as RefObject<HTMLButtonElement>}
+      type={buttonRest.type ?? "button"}
+      className={classes}
+      {...buttonRest}
+    >
+      {inner}
+    </button>
+  );
+}

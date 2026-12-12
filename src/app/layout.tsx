@@ -5,6 +5,7 @@ import './globals.css';
 
 import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
+import ChatFlairButton from '@/components/ChatFlairButton';
 import Intro from '@/components/Intro';
 import SmoothScroll from '@/components/SmoothScroll';
 import { ThemeProvider, themeInitScript } from '@/components/ThemeProvider';
@@ -185,6 +186,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <main id="main">{children}</main>
             <Footer />
           </div>
+          <ChatFlairButton />
         </ThemeProvider>
       </body>
     </html>
