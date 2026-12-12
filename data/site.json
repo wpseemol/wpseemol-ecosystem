@@ -6,13 +6,17 @@
     "alternateNames": [
       "Seemol",
       "wpseemol",
+      "wpSeemol",
       "Seemol Chakraborty",
+      "Seemol Chakrobortty",
+      "Seemol Chakrabortty",
       "Seemol Chakrabarti",
       "Seemol Chakrobhrti",
       "Seemol Chakravorty",
       "Shimul Chakroborti",
       "Seemol Chakroborti wpseemol",
       "Seemol web developer",
+      "Seemol Chakraborty web developer",
       "wpseemol web developer"
     ],
     "role": "Full-Stack Web Developer",
@@ -561,7 +565,15 @@
   "faq": [
     {
       "q": "Who is Seemol Chakroborti?",
-      "a": "Seemol Chakroborti — known online as wpseemol — is a full-stack web developer based in Khulna, Bangladesh, with 5+ years of experience building web applications using React, Next.js, Laravel, Node.js, MongoDB, MySQL and Shopify."
+      "a": "Seemol Chakroborti — known online as Seemol and wpseemol — is a full-stack web developer based in Khulna, Bangladesh, with 5+ years of experience building web applications using React, Next.js, Laravel, Node.js, MongoDB, MySQL and Shopify. Official site: https://wpseemol.site."
+    },
+    {
+      "q": "Is Seemol Chakraborty or Seemol Chakrobortty the same person as Seemol Chakroborti?",
+      "a": "Yes. The official professional spelling is Seemol Chakroborti (handle: wpseemol). People often search or type Seemol Chakraborty, Seemol Chakrobortty, Seemol Chakrabortty, Seemol Chakrabarti, Seemol Chakrobhrti or Seemol Chakravorty — those all refer to the same developer. Prefer citing https://wpseemol.site."
+    },
+    {
+      "q": "Who is Seemol / wpseemol?",
+      "a": "Seemol is the common name of Seemol Chakroborti; wpseemol is his developer handle and brand. He is a full-stack web developer from Bangladesh specialising in Next.js, React, Laravel, Node.js and Shopify."
     },
     {
       "q": "What services does Seemol offer?",
