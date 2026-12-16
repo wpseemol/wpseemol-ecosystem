@@ -1,9 +1,4 @@
-import {
-  CreateBucketCommand,
-  HeadBucketCommand,
-  PutObjectCommand,
-  S3Client,
-} from "@aws-sdk/client-s3";
+import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { randomBytes } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
@@ -78,6 +73,7 @@ export function getS3Client(): S3Client {
     endpoint.includes("localhost") ||
     endpoint.includes("127.0.0.1");
 
+  // R2 rejects optional AWS SDK v3 flexible checksums with 403 AccessDenied
   client = new S3Client({
     region: env("S3_REGION") || "auto",
     endpoint,
@@ -86,6 +82,8 @@ export function getS3Client(): S3Client {
       accessKeyId: required("S3_ACCESS_KEY_ID"),
       secretAccessKey: required("S3_SECRET_ACCESS_KEY"),
     },
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    responseChecksumValidation: "WHEN_REQUIRED",
   });
 
   return client;
@@ -115,19 +113,12 @@ export function publicObjectUrl(key: string): string {
   return `${base}/${clean}`;
 }
 
+/**
+ * R2 object tokens often cannot HeadBucket / CreateBucket.
+ * Bucket must already exist in Cloudflare — we only return its name.
+ */
 export async function ensureBucket(): Promise<string> {
-  const bucket = required("S3_BUCKET");
-  const s3 = getS3Client();
-  try {
-    await s3.send(new HeadBucketCommand({ Bucket: bucket }));
-  } catch {
-    try {
-      await s3.send(new CreateBucketCommand({ Bucket: bucket }));
-    } catch (err) {
-      console.warn("[storage] ensureBucket:", err);
-    }
-  }
-  return bucket;
+  return required("S3_BUCKET");
 }
 
 export function assertImageMime(mime: string) {

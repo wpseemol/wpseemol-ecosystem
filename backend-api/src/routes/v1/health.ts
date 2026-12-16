@@ -3,10 +3,26 @@ import { prisma } from "@/db";
 import { publicRedirects } from "@/lib/public-links";
 
 /**
- * GET /v1/health — liveness + DB check.
+ * GET /v1/health — liveness + DB + migration check.
  * Includes a fresh timestamp each request (no-store) so reloads prove it's live.
  */
 const healthRouter: Router = Router();
+
+async function migrationStatus(): Promise<{
+  applied: number;
+  migrations: string[];
+}> {
+  const rows = await prisma.$queryRaw<Array<{ migration_name: string }>>`
+    SELECT "migration_name"
+    FROM "_prisma_migrations"
+    WHERE "rolled_back_at" IS NULL
+    ORDER BY "finished_at" ASC NULLS LAST, "migration_name" ASC
+  `;
+  return {
+    applied: rows.length,
+    migrations: rows.map((r) => r.migration_name),
+  };
+}
 
 healthRouter.get("/", async (_req, res) => {
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
@@ -17,11 +33,21 @@ healthRouter.get("/", async (_req, res) => {
 
   try {
     await prisma.$queryRaw`SELECT 1`;
+    let migrations: { applied: number; migrations: string[] } | { error: string };
+    try {
+      migrations = await migrationStatus();
+    } catch {
+      migrations = {
+        error: "no _prisma_migrations table — run npm run db:migrate:deploy",
+      };
+    }
+
     res.json({
       ok: true,
       service: "wpseemol-backend-api",
       version: "v1",
       db: "up",
+      migrations,
       time,
       redirects,
     });
