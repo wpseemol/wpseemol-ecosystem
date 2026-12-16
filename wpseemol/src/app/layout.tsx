@@ -6,6 +6,7 @@ import './globals.css';
 import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
 import ChatFlairButton from '@/components/ChatFlairButton';
+import Cursor from '@/components/Cursor';
 import Intro from '@/components/Intro';
 import SmoothScroll from '@/components/SmoothScroll';
 import { ThemeProvider, themeInitScript } from '@/components/ThemeProvider';
@@ -180,6 +181,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             shadow={false}
           />
           <SmoothScroll />
+          <Cursor />
           <Intro />
           <Nav />
           <div className="relative">
