@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
-import { apiFetch, displayName, googleLoginUrl, type AuthUser } from "@/lib/auth";
+import { apiFetch, displayName, type AuthUser } from "@/lib/auth";
 
 type FriendRow = {
   id: string;
@@ -66,12 +66,8 @@ export default function FriendsPage() {
     return (
       <div className="shell py-16 text-center">
         <h1 className="font-display text-3xl font-bold">Friends</h1>
-        <FlairButton
-          href={googleLoginUrl("tictactoe")}
-          variant="primary"
-          className="mt-8"
-        >
-          Sign in with Google
+        <FlairButton href="/login?next=/friends" variant="primary" className="mt-8">
+          Sign in
         </FlairButton>
       </div>
     );

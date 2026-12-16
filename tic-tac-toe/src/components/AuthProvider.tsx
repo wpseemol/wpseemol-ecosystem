@@ -21,6 +21,7 @@ type AuthCtx = {
   loading: boolean;
   refresh: () => Promise<void>;
   logout: () => Promise<void>;
+  setUser: (user: AuthUser | null) => void;
   label: string;
 };
 
@@ -63,6 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loading,
         refresh,
         logout,
+        setUser,
         label: user ? displayName(user) : "",
       }}
     >

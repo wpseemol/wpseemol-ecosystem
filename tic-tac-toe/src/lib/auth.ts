@@ -115,3 +115,30 @@ export async function logout(): Promise<void> {
   }
   clearToken();
 }
+
+export async function updateProfile(input: {
+  username?: string | null;
+  firstName?: string;
+  middleName?: string | null;
+  lastName?: string;
+  imageUrl?: string | null;
+}): Promise<AuthUser> {
+  const data = await apiFetch<{ ok: true; user: AuthUser }>(
+    "/v1/auth/profile",
+    { method: "PATCH", body: JSON.stringify(input) },
+  );
+  return data.user;
+}
+
+export async function uploadAvatar(
+  file: File,
+): Promise<{ url: string; user: AuthUser }> {
+  const form = new FormData();
+  form.append("file", file);
+  const data = await apiFetch<{
+    ok: true;
+    url: string;
+    user: AuthUser;
+  }>("/v1/uploads/avatar", { method: "POST", body: form });
+  return { url: data.url, user: data.user };
+}

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Board } from "@/components/Board";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
-import { apiFetch, googleLoginUrl } from "@/lib/auth";
+import { apiFetch } from "@/lib/auth";
 import type { GameDto } from "@/lib/ttt";
 
 export default function GamePage() {
@@ -52,7 +52,7 @@ export default function GamePage() {
       <div className="shell py-16 text-center">
         <p className="text-muted">Sign in to view this game.</p>
         <FlairButton
-          href={googleLoginUrl("tictactoe")}
+          href={`/login?next=${encodeURIComponent(`/game/${id}`)}`}
           variant="primary"
           className="mt-6"
         >

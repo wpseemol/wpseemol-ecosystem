@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
-import { apiFetch, displayName, googleLoginUrl, type AuthUser } from "@/lib/auth";
+import { apiFetch, displayName, type AuthUser } from "@/lib/auth";
 import type { GameDto } from "@/lib/ttt";
 
 type FriendRow = {
@@ -104,11 +104,11 @@ export default function OnlinePlayPage() {
         <h1 className="font-display text-3xl font-bold">Play online</h1>
         <p className="mt-3 text-muted">Sign in to challenge friends.</p>
         <FlairButton
-          href={googleLoginUrl("tictactoe")}
+          href="/login?next=/play/online"
           variant="primary"
           className="mt-8"
         >
-          Sign in with Google
+          Sign in
         </FlairButton>
       </div>
     );

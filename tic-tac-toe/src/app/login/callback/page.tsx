@@ -1,12 +1,20 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { setToken } from "@/lib/auth";
+import { useAuth } from "@/components/AuthProvider";
+
+function safeNextPath(raw: string | null): string | null {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return null;
+  return raw;
+}
 
 function CallbackInner() {
-  const router = useRouter();
   const params = useSearchParams();
+  const router = useRouter();
+  const { refresh } = useAuth();
+  const [message, setMessage] = useState("Finishing Google sign-in…");
 
   useEffect(() => {
     const token = params.get("token");
@@ -15,30 +23,55 @@ function CallbackInner() {
       router.replace(`/login?error=${encodeURIComponent(error)}`);
       return;
     }
-    if (token) {
-      setToken(token);
-      const stored =
-        typeof sessionStorage !== "undefined"
-          ? sessionStorage.getItem("ttt_invite_return")
-          : null;
-      if (stored) sessionStorage.removeItem("ttt_invite_return");
-      const next = params.get("next") || stored || "/";
-      router.replace(next);
+    if (!token) {
+      setMessage("Missing token from Google callback.");
+      router.replace("/login?error=missing_code");
       return;
     }
-    router.replace("/login");
-  }, [params, router]);
+
+    void (async () => {
+      try {
+        setToken(token);
+        await refresh();
+
+        let next = "/account";
+        try {
+          const invite = sessionStorage.getItem("ttt_invite_return");
+          if (invite) sessionStorage.removeItem("ttt_invite_return");
+          const stored = sessionStorage.getItem("tictactoe_login_next");
+          if (stored) sessionStorage.removeItem("tictactoe_login_next");
+          next =
+            safeNextPath(params.get("next")) ||
+            safeNextPath(invite) ||
+            safeNextPath(stored) ||
+            "/account";
+        } catch {
+          // ignore
+        }
+        router.replace(next);
+      } catch {
+        setMessage("Could not complete sign-in.");
+        router.replace("/login?error=google_failed");
+      }
+    })();
+  }, [params, refresh, router]);
 
   return (
-    <p className="px-4 py-20 text-center font-mono text-sm text-muted">
-      Signing you in…
-    </p>
+    <section className="shell flex min-h-[60vh] items-center justify-center py-24">
+      <p className="text-sm text-muted">{message}</p>
+    </section>
   );
 }
 
 export default function LoginCallbackPage() {
   return (
-    <Suspense>
+    <Suspense
+      fallback={
+        <section className="shell py-24 text-center text-muted">
+          Completing sign-in…
+        </section>
+      }
+    >
       <CallbackInner />
     </Suspense>
   );

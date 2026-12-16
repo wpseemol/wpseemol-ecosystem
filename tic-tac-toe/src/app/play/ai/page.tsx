@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
-import { apiFetch, googleLoginUrl } from "@/lib/auth";
+import { apiFetch } from "@/lib/auth";
 import type { GameDto } from "@/lib/ttt";
 
 export default function PlayAiPage() {
@@ -38,12 +38,8 @@ export default function PlayAiPage() {
       <div className="shell py-16 text-center">
         <h1 className="font-display text-3xl font-bold">Play vs AI</h1>
         <p className="mt-3 text-muted">Sign in to start a match against the machine.</p>
-        <FlairButton
-          href={googleLoginUrl("tictactoe")}
-          variant="primary"
-          className="mt-8"
-        >
-          Sign in with Google
+        <FlairButton href="/login?next=/play/ai" variant="primary" className="mt-8">
+          Sign in
         </FlairButton>
       </div>
     );

@@ -6,11 +6,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { UserAvatar } from "@/components/UserAvatar";
-import {
-  avatarSrc,
-  googleLoginUrl,
-  headerFirstName,
-} from "@/lib/auth";
+import { avatarSrc, headerFirstName } from "@/lib/auth";
 
 const portfolioUrl = (
   process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.site"
@@ -197,6 +193,14 @@ export function SiteHeader() {
                   </div>
                   <div className="p-1.5">
                     <Link
+                      href="/account"
+                      role="menuitem"
+                      className="block rounded-lg px-3 py-2 text-sm text-body transition-colors hover:bg-surface"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      Account
+                    </Link>
+                    <Link
                       href="/friends"
                       role="menuitem"
                       className="block rounded-lg px-3 py-2 text-sm text-body transition-colors hover:bg-surface"
@@ -221,7 +225,7 @@ export function SiteHeader() {
             </div>
           ) : (
             <FlairButton
-              href={googleLoginUrl("tictactoe")}
+              href="/login"
               variant="primary"
               className="h-10! min-w-[5.75rem] px-4! py-2! text-sm!"
             >

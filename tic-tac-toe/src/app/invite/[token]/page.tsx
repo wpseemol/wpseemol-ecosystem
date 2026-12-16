@@ -1,10 +1,10 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
-import { apiFetch, displayName, googleLoginUrl, type AuthUser } from "@/lib/auth";
+import { apiFetch, displayName, type AuthUser } from "@/lib/auth";
 import type { GameDto } from "@/lib/ttt";
 
 export default function InvitePage() {
@@ -71,16 +71,18 @@ export default function InvitePage() {
 
       {!user ? (
         <FlairButton
-          href={googleLoginUrl("tictactoe")}
+          href={`/login?next=${encodeURIComponent(`/invite/${token}`)}`}
           variant="primary"
           className="mt-8"
-          onClick={(e: MouseEvent<HTMLAnchorElement>) => {
-            e.preventDefault();
-            sessionStorage.setItem("ttt_invite_return", `/invite/${token}`);
-            window.location.href = googleLoginUrl("tictactoe");
+          onClick={() => {
+            try {
+              sessionStorage.setItem("ttt_invite_return", `/invite/${token}`);
+            } catch {
+              // ignore
+            }
           }}
         >
-          Sign in with Google to accept
+          Sign in to accept
         </FlairButton>
       ) : (
         <FlairButton

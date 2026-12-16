@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
-import { apiFetch, googleLoginUrl } from "@/lib/auth";
+import { apiFetch } from "@/lib/auth";
 import type { GameDto } from "@/lib/ttt";
 
 export default function AiChannelPage() {
@@ -39,11 +39,11 @@ export default function AiChannelPage() {
         <h1 className="font-display text-3xl font-bold">AI channel</h1>
         <p className="mt-3 text-muted">Sign in to join a public AI table.</p>
         <FlairButton
-          href={googleLoginUrl("tictactoe")}
+          href="/login?next=/play/ai-channel"
           variant="primary"
           className="mt-8"
         >
-          Sign in with Google
+          Sign in
         </FlairButton>
       </div>
     );
