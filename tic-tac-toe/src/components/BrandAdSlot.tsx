@@ -10,7 +10,6 @@ import {
 type Props = {
   format?: "sky" | "banner" | "box" | "responsive";
   className?: string;
-  /** Randomly unfill then refill — like live AdSense. No empty placeholder box. */
   allowEmpty?: boolean;
   preferKind?: BrandCreative["kind"];
 };
@@ -26,21 +25,20 @@ function displayHost(href: string) {
 }
 
 function nextCycleMs(filled: boolean) {
-  if (filled) return 14000 + Math.floor(Math.random() * 18000);
-  return 4000 + Math.floor(Math.random() * 6000);
+  if (filled) return 12000 + Math.floor(Math.random() * 14000);
+  return 3500 + Math.floor(Math.random() * 4500);
 }
 
 function sizeClass(format: Props["format"]) {
-  // Real AdSense sizes — avoid ultra-narrow sky that breaks text ads
-  if (format === "sky") return "w-[160px] min-h-[600px] max-w-[160px]";
-  if (format === "banner") return "w-full min-h-[90px] max-w-[728px]";
+  if (format === "sky") return "w-[160px] min-h-[280px] max-w-[160px]";
+  if (format === "banner") return "w-full min-h-[84px] max-w-[728px]";
   if (format === "responsive") return "w-full min-h-[100px] max-w-[336px]";
-  return "w-full min-h-[250px] max-w-[300px]";
+  return "w-full min-h-[220px] max-w-[280px]";
 }
 
 /**
- * Google-style text/display unit. Empty / closed → render nothing (no blank box).
- * Close affects only this slot.
+ * Theme-matched sponsored unit. Empty/closed → nothing (no blank box).
+ * Close hides only this slot. Rotates through different creatives/kinds.
  */
 export function BrandAdSlot({
   format = "box",
@@ -54,6 +52,7 @@ export function BrandAdSlot({
   const [slotClosed, setSlotClosed] = useState(false);
   const closedTimer = useRef(0);
   const closedRef = useRef(false);
+  const seenRef = useRef<string[]>([]);
 
   useEffect(() => {
     const list = brandCreatives();
@@ -62,7 +61,8 @@ export function BrandAdSlot({
       : list;
     const first = pickCreative(preferred.length ? preferred : list);
     setCreative(first);
-    const startFilled = allowEmpty ? Math.random() > 0.25 : true;
+    seenRef.current = [first.id];
+    const startFilled = allowEmpty ? Math.random() > 0.2 : true;
     setFilled(startFilled);
     setReady(true);
 
@@ -73,7 +73,26 @@ export function BrandAdSlot({
 
     let timer = 0;
     let lastId = first.id;
+    let lastKind = first.kind;
     let isFilled = startFilled;
+
+    const nextDifferent = () => {
+      const all = brandCreatives();
+      // Prefer a different kind + id so rotations feel varied
+      const otherKind = all.filter(
+        (c) => c.kind !== lastKind && c.id !== lastId,
+      );
+      const pool = otherKind.length
+        ? otherKind
+        : all.filter((c) => c.id !== lastId);
+      const next = pickCreative(pool.length ? pool : all, lastId);
+      lastId = next.id;
+      lastKind = next.kind;
+      const seen = seenRef.current;
+      seen.push(next.id);
+      if (seen.length > 8) seen.shift();
+      return next;
+    };
 
     const schedule = () => {
       timer = window.setTimeout(() => {
@@ -81,10 +100,8 @@ export function BrandAdSlot({
           schedule();
           return;
         }
-        const nextList = brandCreatives();
         if (!allowEmpty) {
-          const next = pickCreative(nextList, lastId);
-          lastId = next.id;
+          const next = nextDifferent();
           setCreative(next);
           setFilled(true);
           isFilled = true;
@@ -96,8 +113,7 @@ export function BrandAdSlot({
           isFilled = false;
           setFilled(false);
         } else {
-          const next = pickCreative(nextList, lastId);
-          lastId = next.id;
+          const next = nextDifferent();
           setCreative(next);
           isFilled = true;
           setFilled(true);
@@ -127,24 +143,22 @@ export function BrandAdSlot({
     }, SLOT_CLOSE_MS);
   }
 
-  // No blank “Ad” box — hide completely when empty or closed
   if (!ready || slotClosed || !filled || !creative) return null;
 
   const isBanner = format === "banner";
-  const isSky = format === "sky";
   const host = displayHost(creative.href);
-  const initial = host.charAt(0).toUpperCase() || "W";
+  const initial = (creative.headline.trim().charAt(0) || host.charAt(0) || "W").toUpperCase();
 
   return (
     <aside
-      className={`gads gads--${format} ${sizeClass(format)} ${className}`}
+      className={`gads gads--${format} gads--${creative.kind} ${sizeClass(format)} ${className}`}
       aria-label="Advertisement"
     >
       <div className="gads__bar">
         <span className="gads__admark" aria-hidden>
           Ad
         </span>
-        <span className="gads__sponsored">Sponsored</span>
+        <span className="gads__sponsored">Sponsored · {creative.kind}</span>
         <button
           type="button"
           onClick={closeThisSlot}
@@ -168,7 +182,7 @@ export function BrandAdSlot({
         href={creative.href}
         target="_blank"
         rel="noopener noreferrer sponsored"
-        className={`gads__link ${isBanner ? "gads__link--row" : ""} ${isSky ? "gads__link--sky" : ""}`}
+        className={`gads__link ${isBanner ? "gads__link--row" : ""}`}
       >
         <div className="gads__icon" aria-hidden>
           {initial}
@@ -182,7 +196,10 @@ export function BrandAdSlot({
           {!isBanner ? (
             <div className="gads__desc">{creative.body}</div>
           ) : null}
-          <div className="gads__url">https://{host}</div>
+          <div className="gads__cta-row">
+            <span className="gads__url">https://{host}</span>
+            <span className="gads__cta">{creative.cta}</span>
+          </div>
         </div>
       </a>
     </aside>
