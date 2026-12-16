@@ -179,20 +179,18 @@ export default function HeroConsole() {
     e.preventDefault();
     const cmd = userLine.trim();
     if (!cmd) return;
-    setUserOutput((prev) => [
-      ...prev.slice(-4),
-      `› ${cmd}`,
-      cmd.toLowerCase().includes("help")
+    if (cmd.toLowerCase() === "clear") {
+      setUserOutput([]);
+    } else {
+      const reply = cmd.toLowerCase().includes("help")
         ? "try: seemol.status | clear | hire"
-        : cmd.toLowerCase() === "clear"
-          ? "(cleared)"
-          : cmd.toLowerCase().includes("hire")
-            ? "→ /contact — let's talk."
-            : cmd.toLowerCase().includes("status")
-              ? "status: available"
-              : `// ${CONSOLE_RESULT}`,
-    ]);
-    if (cmd.toLowerCase() === "clear") setUserOutput([]);
+        : cmd.toLowerCase().includes("hire")
+          ? "→ /contact — let's talk."
+          : cmd.toLowerCase().includes("status")
+            ? "status: available"
+            : `// ${CONSOLE_RESULT}`;
+      setUserOutput((prev) => [...prev.slice(-4), `› ${cmd}`, reply]);
+    }
     setUserLine("");
   }
 
