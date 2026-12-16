@@ -20,6 +20,8 @@ enum AppLevel {
   locate
   wpseemol
   tictactoe
+  admin
+  social
 }
 
 /// Access roles — extend this enum later (e.g. editor, moderator)
@@ -68,6 +70,8 @@ model User {
   username       String?      @unique @db.VarChar(32)
   /// Access role (default: regular user)
   role           UserRole     @default(user)
+  /// When set, account cannot authenticate (admin disable)
+  disabledAt     DateTime?
   /// Google avatar URL (from Gmail profile) — used until user sets imageUrl
   googleImageUrl String?      @db.VarChar(2000)
   /// Optional custom avatar URL
@@ -87,9 +91,13 @@ model User {
   gameInvitesSent     GameInvite[]  @relation("InviteFrom")
   gamesAsX            Game[]        @relation("GamePlayerX")
   gamesAsO            Game[]        @relation("GamePlayerO")
+  socialPosts         SocialPost[]
+  socialLikes         SocialLike[]
+  socialComments      SocialComment[]
 
   @@index([createdAt])
   @@index([role])
+  @@index([disabledAt])
 }
 
 /// Opaque bearer session after login
@@ -215,4 +223,47 @@ model Game {
   @@index([playerXId])
   @@index([playerOId])
   @@index([updatedAt])
+}
+
+/// Social feed post (chat/calls come later — Friendship reused for friends)
+model SocialPost {
+  id        String          @id @default(cuid())
+  authorId  String
+  author    User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  title     String?         @db.VarChar(200)
+  body      String          @db.VarChar(8000)
+  imageUrl  String?         @db.VarChar(2000)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  likes     SocialLike[]
+  comments  SocialComment[]
+
+  @@index([authorId, createdAt])
+  @@index([createdAt])
+}
+
+model SocialLike {
+  id        String     @id @default(cuid())
+  postId    String
+  post      SocialPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+
+  @@unique([postId, userId])
+  @@index([userId])
+}
+
+model SocialComment {
+  id        String     @id @default(cuid())
+  postId    String
+  post      SocialPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body      String     @db.VarChar(2000)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([postId, createdAt])
+  @@index([authorId])
 }

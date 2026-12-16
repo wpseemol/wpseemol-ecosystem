@@ -5,6 +5,8 @@ const OVERRIDE_ENV: Record<AppLevel, string> = {
   wpseemol: "API_PUBLIC_KEY_WPSEEMOL",
   locate: "API_PUBLIC_KEY_LOCATE",
   tictactoe: "API_PUBLIC_KEY_TICTACTOE",
+  admin: "API_PUBLIC_KEY_ADMIN",
+  social: "API_PUBLIC_KEY_SOCIAL",
 };
 
 /** Normalize APP_ENV / NODE_ENV for key derivation (dev vs prod must differ). */
@@ -71,4 +73,6 @@ export const API_PUBLIC_KEY_LEVELS: AppLevel[] = [
   "wpseemol",
   "locate",
   "tictactoe",
+  "admin",
+  "social",
 ];
