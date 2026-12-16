@@ -8,7 +8,8 @@
   "workspaces": [
     "wpseemol",
     "backend-api",
-    "locate"
+    "locate",
+    "tic-tac-toe"
   ],
   "scripts": {
     "dev": "node scripts/dev-select.mjs",
@@ -16,6 +17,7 @@
     "dev:frontend": "node scripts/dev-select.mjs wpseemol",
     "dev:api": "node scripts/dev-select.mjs backend-api",
     "dev:locate": "node scripts/dev-select.mjs locate",
+    "dev:tictactoe": "node scripts/dev-select.mjs tic-tac-toe",
     "setup:dev": "npm run db:up && npm run db:generate && npm run db:push",
     "build": "npm run build --workspace=wpseemol",
     "build:wpseemol": "npm run build --workspace=wpseemol",

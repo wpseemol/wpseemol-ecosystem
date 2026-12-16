@@ -14,7 +14,7 @@ import { roleForEmail } from "@/lib/roles";
 import { composeFullName, splitFullName } from "@/lib/person-name";
 import {
   clearAllSessionCookies,
-  setBothSessionCookies,
+  setAllSessionCookies,
   setSessionCookie,
 } from "@/lib/session-cookie";
 import {
@@ -24,7 +24,7 @@ import {
 } from "@/lib/session";
 import { requireAuth, type AuthedRequest } from "@/middleware/auth";
 
-const appLevelSchema = z.enum(["locate", "wpseemol"]);
+const appLevelSchema = z.enum(["locate", "wpseemol", "tictactoe"]);
 
 const registerSchema = z.object({
   email: z.string().trim().email().max(200),
@@ -104,7 +104,9 @@ function redirectWithError(
 function levelFromStateParam(stateRaw: string | null): FrontendLevel {
   if (!stateRaw) return "wpseemol";
   const state = parseOAuthState(stateRaw);
-  return state?.level === "locate" ? "locate" : "wpseemol";
+  if (state?.level === "locate") return "locate";
+  if (state?.level === "tictactoe") return "tictactoe";
+  return "wpseemol";
 }
 
 /**
@@ -246,7 +248,7 @@ authRouter.get("/google/callback", async (req, res) => {
     const url = new URL("/login/callback", base);
     url.searchParams.set("token", primary.token);
     url.searchParams.set("level", primary.session.level);
-    setBothSessionCookies(res, tokens);
+    setAllSessionCookies(res, tokens);
     res.redirect(url.toString());
   } catch (err) {
     console.error("[auth/google/callback]", err);
@@ -298,7 +300,7 @@ authRouter.post("/register", async (req, res) => {
       userAgent: meta.userAgent,
     });
 
-    setBothSessionCookies(res, tokens);
+    setAllSessionCookies(res, tokens);
     res.status(201).json({
       ok: true,
       token: primary.token,
@@ -348,7 +350,7 @@ authRouter.post("/login", async (req, res) => {
       userAgent: meta.userAgent,
     });
 
-    setBothSessionCookies(res, tokens);
+    setAllSessionCookies(res, tokens);
     res.json({
       ok: true,
       token: primary.token,

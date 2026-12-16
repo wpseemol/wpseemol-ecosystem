@@ -36,7 +36,13 @@ export function parseOAuthState(state: string): { level: AppLevel } | null {
       level?: string;
       t?: number;
     };
-    if (raw.level !== "locate" && raw.level !== "wpseemol") return null;
+    if (
+      raw.level !== "locate" &&
+      raw.level !== "wpseemol" &&
+      raw.level !== "tictactoe"
+    ) {
+      return null;
+    }
     if (typeof raw.t !== "number" || Date.now() - raw.t > 15 * 60 * 1000) {
       return null;
     }

@@ -76,8 +76,10 @@ export async function createLoginSession(opts: {
   return { session, token };
 }
 
+const ALL_LEVELS: AppLevel[] = ["wpseemol", "locate", "tictactoe"];
+
 /**
- * Login once → sessions for both apps (shared auth for future tools too).
+ * Login once → sessions for every app (shared auth across tools).
  * Logout revokes all of the user's sessions.
  */
 export async function createDualLoginSessions(opts: {
@@ -87,27 +89,32 @@ export async function createDualLoginSessions(opts: {
   userAgent?: string | null;
 }): Promise<{
   primary: { session: Session; token: string };
-  tokens: { wpseemol: string; locate: string };
+  tokens: { wpseemol: string; locate: string; tictactoe: string };
 }> {
-  const other: AppLevel =
-    opts.primaryLevel === "locate" ? "wpseemol" : "locate";
   const primary = await createLoginSession({
     userId: opts.userId,
     level: opts.primaryLevel,
     ip: opts.ip,
     userAgent: opts.userAgent,
   });
-  const secondary = await createLoginSession({
-    userId: opts.userId,
-    level: other,
-    ip: opts.ip,
-    userAgent: opts.userAgent,
-  });
 
-  const tokens =
-    opts.primaryLevel === "locate"
-      ? { locate: primary.token, wpseemol: secondary.token }
-      : { wpseemol: primary.token, locate: secondary.token };
+  const tokens: { wpseemol: string; locate: string; tictactoe: string } = {
+    wpseemol: "",
+    locate: "",
+    tictactoe: "",
+  };
+  tokens[opts.primaryLevel] = primary.token;
+
+  for (const level of ALL_LEVELS) {
+    if (level === opts.primaryLevel) continue;
+    const secondary = await createLoginSession({
+      userId: opts.userId,
+      level,
+      ip: opts.ip,
+      userAgent: opts.userAgent,
+    });
+    tokens[level] = secondary.token;
+  }
 
   return { primary, tokens };
 }

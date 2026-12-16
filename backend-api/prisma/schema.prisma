@@ -15,16 +15,43 @@ datasource db {
   directUrl = env("API_DATABASE_URL")
 }
 
-/// App that issued the login (shared auth for both frontends)
+/// App that issued the login (shared auth across tools)
 enum AppLevel {
   locate
   wpseemol
+  tictactoe
 }
 
 /// Access roles — extend this enum later (e.g. editor, moderator)
 enum UserRole {
   user
   admin
+}
+
+enum FriendshipStatus {
+  pending
+  accepted
+  declined
+}
+
+enum PlayRequestStatus {
+  pending
+  accepted
+  declined
+  cancelled
+}
+
+enum GameMode {
+  ai
+  pvp
+  ai_channel
+}
+
+enum GameStatus {
+  waiting
+  active
+  finished
+  abandoned
 }
 
 /// Shared account — Google (wpseemol) and/or password (locate)
@@ -52,6 +79,14 @@ model User {
   updatedAt      DateTime     @updatedAt
   sessions       Session[]
   logins         LoginEvent[]
+
+  friendshipsSent     Friendship[]  @relation("FriendshipFrom")
+  friendshipsReceived Friendship[]  @relation("FriendshipTo")
+  playRequestsSent    PlayRequest[] @relation("PlayFrom")
+  playRequestsReceived PlayRequest[] @relation("PlayTo")
+  gameInvitesSent     GameInvite[]  @relation("InviteFrom")
+  gamesAsX            Game[]        @relation("GamePlayerX")
+  gamesAsO            Game[]        @relation("GamePlayerO")
 
   @@index([createdAt])
   @@index([role])
@@ -102,4 +137,80 @@ model ContactInquiry {
   @@index([email])
   @@index([createdAt])
   @@index([status])
+}
+
+model Friendship {
+  id         String           @id @default(cuid())
+  fromUserId String
+  toUserId   String
+  fromUser   User             @relation("FriendshipFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUser     User             @relation("FriendshipTo", fields: [toUserId], references: [id], onDelete: Cascade)
+  status     FriendshipStatus @default(pending)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  @@unique([fromUserId, toUserId])
+  @@index([toUserId, status])
+  @@index([fromUserId, status])
+}
+
+model PlayRequest {
+  id         String            @id @default(cuid())
+  fromUserId String
+  toUserId   String
+  fromUser   User              @relation("PlayFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUser     User              @relation("PlayTo", fields: [toUserId], references: [id], onDelete: Cascade)
+  status     PlayRequestStatus @default(pending)
+  gameId     String?
+  game       Game?             @relation(fields: [gameId], references: [id], onDelete: SetNull)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  @@index([toUserId, status])
+  @@index([fromUserId, status])
+}
+
+/// Email invite for someone who is not yet a user
+model GameInvite {
+  id         String    @id @default(cuid())
+  email      String    @db.VarChar(200)
+  token      String    @unique
+  fromUserId String
+  fromUser   User      @relation("InviteFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  gameId     String?
+  game       Game?     @relation(fields: [gameId], references: [id], onDelete: SetNull)
+  acceptedAt DateTime?
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+
+  @@index([email])
+  @@index([fromUserId])
+  @@index([expiresAt])
+}
+
+model Game {
+  id           String     @id @default(cuid())
+  mode         GameMode
+  status       GameStatus @default(waiting)
+  /// 9 cells: "" | "X" | "O"
+  board        String     @default(",,,,,,,,,") @db.VarChar(32)
+  /// Whose turn: X or O
+  turn         String     @default("X") @db.VarChar(1)
+  playerXId    String?
+  playerOId    String?
+  playerX      User?      @relation("GamePlayerX", fields: [playerXId], references: [id], onDelete: SetNull)
+  playerO      User?      @relation("GamePlayerO", fields: [playerOId], references: [id], onDelete: SetNull)
+  /// "X" | "O" | "draw" | null
+  winner       String?    @db.VarChar(8)
+  /// True when O (or X) is the server AI
+  aiPlaysAs    String?    @db.VarChar(1)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  playRequests PlayRequest[]
+  invites      GameInvite[]
+
+  @@index([status, mode])
+  @@index([playerXId])
+  @@index([playerOId])
+  @@index([updatedAt])
 }

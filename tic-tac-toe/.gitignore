@@ -1,0 +1,7 @@
+node_modules
+.next
+.env
+.env.dev
+.env.pro
+*.log
+.DS_Store

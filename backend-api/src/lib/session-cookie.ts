@@ -1,11 +1,14 @@
 import type { AppLevel } from "@prisma/client";
 import type { Request, Response } from "express";
 
-/** One cookie per app (same API) — login sets both; logout clears both. */
+/** One cookie per app (same API) — login sets all; logout clears all. */
 export const SESSION_COOKIES: Record<AppLevel, string> = {
   wpseemol: "wpseemol_session",
   locate: "locate_session",
+  tictactoe: "tictactoe_session",
 };
+
+export type AppSessionTokens = Record<AppLevel, string>;
 
 const SESSION_MAX_AGE_SEC = 30 * 24 * 60 * 60;
 
@@ -44,13 +47,23 @@ export function setSessionCookie(
   );
 }
 
-/** Set both app cookies so one Google login covers every tool. */
-export function setBothSessionCookies(
-  res: Response,
-  tokens: { wpseemol: string; locate: string },
-) {
+/** Set cookies for every tool so one Google login covers the ecosystem. */
+export function setAllSessionCookies(res: Response, tokens: AppSessionTokens) {
   setSessionCookie(res, tokens.wpseemol, "wpseemol");
   setSessionCookie(res, tokens.locate, "locate");
+  setSessionCookie(res, tokens.tictactoe, "tictactoe");
+}
+
+/** @deprecated use setAllSessionCookies */
+export function setBothSessionCookies(
+  res: Response,
+  tokens: { wpseemol: string; locate: string; tictactoe?: string },
+) {
+  setAllSessionCookies(res, {
+    wpseemol: tokens.wpseemol,
+    locate: tokens.locate,
+    tictactoe: tokens.tictactoe || tokens.wpseemol,
+  });
 }
 
 export function clearSessionCookie(res: Response, level: AppLevel) {
@@ -71,6 +84,7 @@ export function clearSessionCookie(res: Response, level: AppLevel) {
 export function clearAllSessionCookies(res: Response) {
   clearSessionCookie(res, "wpseemol");
   clearSessionCookie(res, "locate");
+  clearSessionCookie(res, "tictactoe");
 }
 
 export function readCookie(
@@ -112,7 +126,9 @@ function originHost(raw: string | undefined): string | null {
 /** Resolve which app is calling from Origin / Referer / optional header. */
 export function appLevelFromRequest(req: Request): AppLevel {
   const header = req.header("x-app-level");
-  if (header === "locate" || header === "wpseemol") return header;
+  if (header === "locate" || header === "wpseemol" || header === "tictactoe") {
+    return header;
+  }
 
   const locateBase = (
     process.env.FRONTEND_LOCATE_URL?.trim() || "http://localhost:3001"
@@ -122,15 +138,19 @@ export function appLevelFromRequest(req: Request): AppLevel {
     process.env.FRONTEND_URL?.trim() ||
     "http://localhost:3000"
   ).replace(/\/+$/, "");
+  const tttBase = (
+    process.env.FRONTEND_TICTACTOE_URL?.trim() || "http://localhost:3002"
+  ).replace(/\/+$/, "");
 
   const origin =
     originHost(req.header("origin") || undefined) ||
     originHost(req.header("referer") || undefined);
 
   if (origin && origin === originHost(locateBase)) return "locate";
+  if (origin && origin === originHost(tttBase)) return "tictactoe";
   if (origin && origin === originHost(wpseemolBase)) return "wpseemol";
 
-  // Prod hosts fallback
   if (origin?.includes("locate.")) return "locate";
+  if (origin?.includes("tictactoe.")) return "tictactoe";
   return "wpseemol";
 }

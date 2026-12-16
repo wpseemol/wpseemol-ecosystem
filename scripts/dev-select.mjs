@@ -25,6 +25,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PREFERRED_PORTS = {
   wpseemol: 3000,
   locate: 3001,
+  'tic-tac-toe': 3002,
   'backend-api': 4000,
 };
 

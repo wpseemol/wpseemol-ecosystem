@@ -2,3 +2,4 @@ packages:
   - "wpseemol"
   - "backend-api"
   - "locate"
+  - "tic-tac-toe"

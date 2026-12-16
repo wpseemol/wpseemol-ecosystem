@@ -20,6 +20,7 @@ function lockOrigins(): string[] {
     "https://www.wpseemol.site",
     "https://wpseemol.site",
     "https://locate.wpseemol.site",
+    "https://tictactoe.wpseemol.site",
   ];
 }
 
