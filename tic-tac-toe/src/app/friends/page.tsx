@@ -317,7 +317,7 @@ export default function FriendsPage() {
         ) : null}
       </section>
 
-      <section className="mt-10">
+      <section>
         <h2 className="font-display text-xl font-semibold tracking-tight">
           Incoming requests
         </h2>
@@ -350,7 +350,7 @@ export default function FriendsPage() {
         </div>
       </section>
 
-      <section className="mt-10">
+      <section>
         <h2 className="font-display text-xl font-semibold tracking-tight">
           Your friends
         </h2>
@@ -377,7 +377,7 @@ export default function FriendsPage() {
       </section>
 
       {outgoing.length > 0 ? (
-        <section className="mt-10">
+        <section>
           <h2 className="font-display text-xl font-semibold tracking-tight">
             Sent requests
           </h2>
@@ -394,6 +394,21 @@ export default function FriendsPage() {
           </div>
         </section>
       ) : null}
+      </div>
+
+      <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
+        <BrandAdSlot
+          format="box"
+          allowEmpty={false}
+          className="!max-w-none shadow-lg"
+        />
+        <BrandAdSlot
+          format="sky"
+          allowEmpty={false}
+          className="!max-w-none shadow-lg"
+        />
+      </aside>
+      </div>
     </div>
   );
 }
