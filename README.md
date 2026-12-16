@@ -40,30 +40,30 @@ npm run db:studio
 
 Requires Node 18.18+ (Node 20 or 22 recommended). See `backend-api/README.md` for Prisma Postgres setup.
 
-### Upgrade Next.js again later
+### Upgrade Next.js
 
-When you want the latest Next.js (and matching React types), run the official
-codemod from the project root:
-
-```bash
-pnpm dlx @next/codemod@canary upgrade latest
-```
-
-That command:
-
-1. Detects the current Next.js version
-2. Installs the latest release
-3. Applies any required codemods / config updates
-
-After it finishes:
+From the **portfolio app** (`wpseemol/`):
 
 ```bash
-pnpm install
-pnpm build
+cd wpseemol
+pnpm next upgrade          # Next.js upgrade (latest + codemods)
 ```
 
-Fix anything the build reports, then commit. Use this same command whenever you
-need to upgrade again — no need to bump `next` / `react` versions by hand.
+Or from the monorepo root:
+
+```bash
+pnpm --dir wpseemol next upgrade   # Next.js upgrade
+```
+
+After it finishes, verify the build:
+
+```bash
+pnpm --dir wpseemol install
+pnpm --dir wpseemol build
+```
+
+Fix anything the build reports, then commit. Prefer this over bumping `next` /
+`react` versions by hand.
 
 ---
 
