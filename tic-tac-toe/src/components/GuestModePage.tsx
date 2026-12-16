@@ -18,20 +18,8 @@ function AdColumn({
       <BrandAdSlot
         format="box"
         preferKind={prefers[0]}
-        allowEmpty={false}
-        className="!max-w-none shadow-lg"
-      />
-      <BrandAdSlot
-        format="sky"
-        preferKind={prefers[1] ?? prefers[0]}
-        allowEmpty={false}
-        className="!max-w-none shadow-lg"
-      />
-      <BrandAdSlot
-        format="banner"
-        preferKind={prefers[2] ?? "hire"}
-        allowEmpty={false}
-        className="!max-w-none shadow-lg lg:hidden"
+        allowEmpty
+        className="!max-w-none"
       />
     </aside>
   );
@@ -283,28 +271,11 @@ function GuestAiChannel() {
             <BrandAdSlot
               format="box"
               preferKind="tool"
-              allowEmpty={false}
-              className="!max-w-none shadow-md"
+              allowEmpty
+              className="!max-w-none"
             />
-            <div className="mt-4">
-              <BrandAdSlot
-                format="box"
-                preferKind="portfolio"
-                allowEmpty={false}
-                className="!max-w-none shadow-md"
-              />
-            </div>
           </div>
         </div>
-      </div>
-
-      <div className="mt-8">
-        <BrandAdSlot
-          format="banner"
-          preferKind="package"
-          allowEmpty={false}
-          className="!max-w-none shadow-lg"
-        />
       </div>
     </div>
   );
@@ -388,14 +359,8 @@ function GuestFriends() {
           <BrandAdSlot
             format="box"
             preferKind="hire"
-            allowEmpty={false}
-            className="!max-w-none shadow-lg"
-          />
-          <BrandAdSlot
-            format="box"
-            preferKind="package"
-            allowEmpty={false}
-            className="!max-w-none shadow-lg"
+            allowEmpty
+            className="!max-w-none"
           />
         </div>
       </div>

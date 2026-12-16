@@ -349,15 +349,26 @@ export default function GamePage() {
     await move(next, { fromRedo: true });
   }
 
-  async function newAiGame() {
+  async function startNewGame(modeOverride?: "ai" | "ai_channel") {
+    const mode = modeOverride || game?.mode || "ai";
+    if (mode !== "ai" && mode !== "ai_channel") {
+      router.push("/play/ai");
+      return;
+    }
+
     setBusy(true);
     setError("");
+    setWinOpen(false);
     try {
-      const difficulty =
-        game?.aiDifficulty || getSavedAiDifficulty();
+      const body: { mode: "ai" | "ai_channel"; difficulty?: string } = {
+        mode,
+      };
+      if (mode === "ai") {
+        body.difficulty = game?.aiDifficulty || getSavedAiDifficulty();
+      }
       const data = await apiFetch<{ game: GameDto }>("/v1/tictactoe/games", {
         method: "POST",
-        body: JSON.stringify({ mode: "ai", difficulty }),
+        body: JSON.stringify(body),
       });
       router.push(`/game/${data.game.id}`);
     } catch (e) {
@@ -464,12 +475,20 @@ export default function GamePage() {
   else if (game.winner && game.aiPlaysAs === game.winner) winOutcome = "ai";
   else if (game.winner) winOutcome = "opponent";
 
+  const canRematch = game.mode === "ai" || game.mode === "ai_channel";
+  const rematchLabel =
+    game.mode === "ai_channel" ? "Start new channel game" : "Start new game";
+  const finished = game.status === "finished";
+
   return (
     <div className="shell py-6 sm:py-10">
       <WinMoment
         open={winOpen}
         outcome={winOutcome}
-        seconds={3}
+        seconds={5}
+        rematchLabel={rematchLabel}
+        rematchBusy={busy}
+        onRematch={canRematch ? () => void startNewGame() : undefined}
         onDone={closeWinMoment}
         onDismiss={closeWinMoment}
       />
@@ -563,14 +582,53 @@ export default function GamePage() {
               disabled={!myTurn}
               highlightTurn={Boolean(myTurn)}
               thinking={aiThinking}
-              winLine={game.status === "finished" ? winLine : null}
-              celebrate={celebrate && game.status === "finished"}
+              winLine={finished ? winLine : null}
+              celebrate={celebrate && finished}
               onMove={(i) => void move(i)}
             />
           </div>
 
+          {finished && canRematch ? (
+            <div className="mt-5 rounded-card border border-brand-400/40 bg-brand-500/10 px-4 py-4 sm:mt-6">
+              <p className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
+                Match finished
+              </p>
+              <p className="mt-1 font-display text-lg font-semibold tracking-tight">
+                Ready for another round?
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <FlairButton
+                  variant="primary"
+                  className="min-h-11 flex-1 px-4! py-2.5! text-sm! sm:flex-none"
+                  disabled={busy}
+                  onClick={() => void startNewGame()}
+                >
+                  {busy ? "Starting…" : rematchLabel}
+                </FlairButton>
+                {game.mode === "ai_channel" ? (
+                  <FlairButton
+                    variant="ghost"
+                    className="min-h-11 px-4! py-2.5! text-sm!"
+                    disabled={busy}
+                    onClick={() => void startNewGame("ai")}
+                  >
+                    Play vs AI
+                  </FlairButton>
+                ) : (
+                  <FlairButton
+                    href="/play/ai"
+                    variant="ghost"
+                    className="min-h-11 px-4! py-2.5! text-sm!"
+                  >
+                    Change difficulty
+                  </FlairButton>
+                )}
+              </div>
+            </div>
+          ) : null}
+
           <div className="mt-5 flex flex-wrap items-center gap-2 sm:mt-6">
-            {game.mode === "ai" ? (
+            {game.mode === "ai" && !finished ? (
               <>
                 <button
                   type="button"
@@ -596,14 +654,16 @@ export default function GamePage() {
                 </button>
               </>
             ) : null}
-            <FlairButton
-              variant="primary"
-              className="min-h-11 flex-1 px-4! py-2.5! text-sm! sm:flex-none"
-              disabled={busy || aiThinking}
-              onClick={() => void newAiGame()}
-            >
-              New vs AI
-            </FlairButton>
+            {!finished ? (
+              <FlairButton
+                variant="primary"
+                className="min-h-11 flex-1 px-4! py-2.5! text-sm! sm:flex-none"
+                disabled={busy || aiThinking}
+                onClick={() => void startNewGame()}
+              >
+                {game.mode === "ai_channel" ? "New channel" : "New vs AI"}
+              </FlairButton>
+            ) : null}
             <FlairButton
               href="/play/online"
               variant="ghost"

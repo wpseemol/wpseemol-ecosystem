@@ -8,6 +8,9 @@ type Props = {
   open: boolean;
   outcome: Outcome;
   seconds?: number;
+  rematchLabel?: string;
+  rematchBusy?: boolean;
+  onRematch?: () => void;
   onDone?: () => void;
   onDismiss?: () => void;
 };
@@ -72,7 +75,10 @@ function Burst({ seed }: { seed: number }) {
 export function WinMoment({
   open,
   outcome,
-  seconds = 3,
+  seconds = 5,
+  rematchLabel = "Start new game",
+  rematchBusy,
+  onRematch,
   onDone,
   onDismiss,
 }: Props) {
@@ -81,7 +87,6 @@ export function WinMoment({
   const copy = COPY[outcome];
   const seed = useMemo(
     () => (open ? Date.now() % 10000 : 0),
-    // re-seed each open
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [open, outcome],
   );
@@ -155,13 +160,25 @@ export function WinMoment({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onDismiss}
-          className="relative z-10 mt-6 min-h-10 rounded-full border border-line bg-surface px-4 text-sm text-body transition hover:border-brand-400"
-        >
-          Continue
-        </button>
+        <div className="relative z-10 mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+          {onRematch ? (
+            <button
+              type="button"
+              disabled={rematchBusy}
+              onClick={onRematch}
+              className="min-h-11 rounded-full border border-brand-400 bg-brand-500 px-5 text-sm font-medium text-white transition enabled:hover:brightness-110 disabled:opacity-50"
+            >
+              {rematchBusy ? "Starting…" : rematchLabel}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={onDismiss}
+            className="min-h-11 rounded-full border border-line bg-surface px-5 text-sm text-body transition hover:border-brand-400"
+          >
+            Continue
+          </button>
+        </div>
       </div>
     </div>
   );

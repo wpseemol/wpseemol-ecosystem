@@ -596,8 +596,8 @@ tttRouter.post("/games", requireAuth, async (req: AuthedRequest, res) => {
       const joined = await prisma.game.update({
         where: { id: open.id },
         data: asO
-          ? { playerOId: me, status: "active" }
-          : { playerXId: me, status: "active" },
+          ? { playerO: { connect: { id: me } }, status: "active" }
+          : { playerX: { connect: { id: me } }, status: "active" },
         include: { playerX: true, playerO: true },
       });
       const afterAi = await maybeAiMove(joined.id);

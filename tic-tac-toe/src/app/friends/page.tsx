@@ -397,16 +397,7 @@ export default function FriendsPage() {
       </div>
 
       <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
-        <BrandAdSlot
-          format="box"
-          allowEmpty={false}
-          className="!max-w-none shadow-lg"
-        />
-        <BrandAdSlot
-          format="sky"
-          allowEmpty={false}
-          className="!max-w-none shadow-lg"
-        />
+        <BrandAdSlot format="box" allowEmpty className="!max-w-none" />
       </aside>
       </div>
     </div>

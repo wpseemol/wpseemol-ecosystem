@@ -1,37 +1,59 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useAdsDismissed } from "@/lib/ads-dismiss";
+import { useEffect, useRef, useState } from "react";
 import {
   brandCreatives,
   pickCreative,
-  randomRotateMs,
   type BrandCreative,
 } from "@/lib/brand-creatives";
 
 type Props = {
-  format?: "sky" | "banner" | "box";
+  format?: "sky" | "banner" | "box" | "responsive";
   className?: string;
-  /** When true, slot may hide itself at random (no empty “No fill” box). */
+  /** Randomly unfill then refill — like live AdSense. No empty placeholder box. */
   allowEmpty?: boolean;
-  /** Prefer a kind on first paint (still rotates across all creatives). */
   preferKind?: BrandCreative["kind"];
 };
 
+const SLOT_CLOSE_MS = 90_000;
+
+function displayHost(href: string) {
+  try {
+    return new URL(href).hostname.replace(/^www\./, "");
+  } catch {
+    return "wpseemol.site";
+  }
+}
+
+function nextCycleMs(filled: boolean) {
+  if (filled) return 14000 + Math.floor(Math.random() * 18000);
+  return 4000 + Math.floor(Math.random() * 6000);
+}
+
+function sizeClass(format: Props["format"]) {
+  // Real AdSense sizes — avoid ultra-narrow sky that breaks text ads
+  if (format === "sky") return "w-[160px] min-h-[600px] max-w-[160px]";
+  if (format === "banner") return "w-full min-h-[90px] max-w-[728px]";
+  if (format === "responsive") return "w-full min-h-[100px] max-w-[336px]";
+  return "w-full min-h-[250px] max-w-[300px]";
+}
+
 /**
- * Personal branding unit — random portfolio / package / tool creatives
- * with staggered rotate timing so adjacent slots feel like live inventory.
+ * Google-style text/display unit. Empty / closed → render nothing (no blank box).
+ * Close affects only this slot.
  */
 export function BrandAdSlot({
   format = "box",
   className = "",
-  allowEmpty = false,
+  allowEmpty = true,
   preferKind,
 }: Props) {
-  const { ready: dismissReady, dismissed, dismiss } = useAdsDismissed();
   const [creative, setCreative] = useState<BrandCreative | null>(null);
-  const [filled, setFilled] = useState(true);
+  const [filled, setFilled] = useState(false);
   const [ready, setReady] = useState(false);
+  const [slotClosed, setSlotClosed] = useState(false);
+  const closedTimer = useRef(0);
+  const closedRef = useRef(false);
 
   useEffect(() => {
     const list = brandCreatives();
@@ -40,7 +62,8 @@ export function BrandAdSlot({
       : list;
     const first = pickCreative(preferred.length ? preferred : list);
     setCreative(first);
-    setFilled(allowEmpty ? Math.random() > 0.28 : true);
+    const startFilled = allowEmpty ? Math.random() > 0.25 : true;
+    setFilled(startFilled);
     setReady(true);
 
     const reduced = window.matchMedia(
@@ -50,106 +73,118 @@ export function BrandAdSlot({
 
     let timer = 0;
     let lastId = first.id;
+    let isFilled = startFilled;
+
     const schedule = () => {
       timer = window.setTimeout(() => {
+        if (closedRef.current) {
+          schedule();
+          return;
+        }
         const nextList = brandCreatives();
         if (!allowEmpty) {
           const next = pickCreative(nextList, lastId);
           lastId = next.id;
           setCreative(next);
           setFilled(true);
+          isFilled = true;
           schedule();
           return;
         }
-        setFilled((prev) => {
-          if (prev) return false;
+
+        if (isFilled) {
+          isFilled = false;
+          setFilled(false);
+        } else {
           const next = pickCreative(nextList, lastId);
           lastId = next.id;
           setCreative(next);
-          return true;
-        });
+          isFilled = true;
+          setFilled(true);
+        }
         schedule();
-      }, randomRotateMs());
+      }, nextCycleMs(isFilled));
     };
     schedule();
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(closedTimer.current);
+    };
   }, [allowEmpty, preferKind]);
 
-  if (!ready || !dismissReady || !filled || dismissed || !creative) return null;
+  function closeThisSlot() {
+    closedRef.current = true;
+    setSlotClosed(true);
+    setFilled(false);
+    window.clearTimeout(closedTimer.current);
+    closedTimer.current = window.setTimeout(() => {
+      closedTimer.current = 0;
+      closedRef.current = false;
+      setSlotClosed(false);
+      const next = pickCreative(brandCreatives(), creative?.id);
+      setCreative(next);
+      setFilled(true);
+    }, SLOT_CLOSE_MS);
+  }
 
-  const size =
-    format === "sky"
-      ? "min-h-[220px] w-full max-w-[160px]"
-      : format === "banner"
-        ? "min-h-[72px] w-full"
-        : "min-h-[180px] w-full max-w-[280px]";
+  // No blank “Ad” box — hide completely when empty or closed
+  if (!ready || slotClosed || !filled || !creative) return null;
 
   const isBanner = format === "banner";
-  const accent =
-    creative.kind === "package"
-      ? "border-brand-400/50"
-      : creative.kind === "tool"
-        ? "border-signal/40"
-        : creative.kind === "hire"
-          ? "border-brand-500/45"
-          : "border-line";
+  const isSky = format === "sky";
+  const host = displayHost(creative.href);
+  const initial = host.charAt(0).toUpperCase() || "W";
 
   return (
     <aside
-      className={`brand-ad relative overflow-hidden rounded-lg border bg-elev/90 backdrop-blur-sm ${accent} ${size} ${className}`}
-      aria-label="Sponsored personal brand"
+      className={`gads gads--${format} ${sizeClass(format)} ${className}`}
+      aria-label="Advertisement"
     >
-      <button
-        type="button"
-        onClick={dismiss}
-        className="absolute top-1.5 right-1.5 z-10 grid h-6 w-6 place-items-center rounded-full border border-line bg-elev/95 text-muted shadow-sm hover:text-body"
-        aria-label="Hide all ads for this session"
-        title="Hide all ads"
-      >
-        <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" aria-hidden>
-          <path
-            d="M6 6l12 12M18 6L6 18"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-        </svg>
-      </button>
-      <div
-        className={
-          isBanner
-            ? "flex h-full items-center gap-3 p-2.5"
-            : "flex h-full flex-col p-3"
-        }
-      >
-        <div className={isBanner ? "min-w-0 flex-1" : "contents"}>
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-            {creative.label}
-          </p>
-          <p
-            className={`font-display font-semibold leading-snug text-body ${
-              isBanner ? "mt-0.5 truncate text-xs" : "mt-2 text-sm"
-            }`}
-          >
-            {creative.headline}
-          </p>
-          {!isBanner ? (
-            <p className="mt-1.5 flex-1 text-xs leading-relaxed text-muted">
-              {creative.body}
-            </p>
-          ) : null}
-        </div>
-        <a
-          href={creative.href}
-          target="_blank"
-          rel="noopener noreferrer sponsored"
-          className={`inline-flex shrink-0 items-center rounded-md border border-line bg-surface px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-brand-ink transition-colors hover:border-brand-400 ${
-            isBanner ? "" : "mt-3 w-fit"
-          }`}
+      <div className="gads__bar">
+        <span className="gads__admark" aria-hidden>
+          Ad
+        </span>
+        <span className="gads__sponsored">Sponsored</span>
+        <button
+          type="button"
+          onClick={closeThisSlot}
+          className="gads__x"
+          aria-label="Close this ad"
+          title="Close ad"
         >
-          {creative.cta} →
-        </a>
+          <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden>
+            <path
+              d="M6 6l12 12M18 6L6 18"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
       </div>
+
+      <a
+        href={creative.href}
+        target="_blank"
+        rel="noopener noreferrer sponsored"
+        className={`gads__link ${isBanner ? "gads__link--row" : ""} ${isSky ? "gads__link--sky" : ""}`}
+      >
+        <div className="gads__icon" aria-hidden>
+          {initial}
+        </div>
+        <div className="gads__copy">
+          <div className="gads__title">{creative.headline}</div>
+          <div className="gads__meta">
+            <span className="gads__dot">Ad</span>
+            <span className="gads__host">{host}</span>
+          </div>
+          {!isBanner ? (
+            <div className="gads__desc">{creative.body}</div>
+          ) : null}
+          <div className="gads__url">https://{host}</div>
+        </div>
+      </a>
     </aside>
   );
 }
