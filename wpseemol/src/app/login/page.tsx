@@ -16,19 +16,33 @@ const ERRORS: Record<string, string> = {
   access_denied: 'Google sign-in was cancelled.',
 };
 
+function safeNextPath(raw: string | null): string | null {
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return null;
+  return raw;
+}
+
 function LoginInner() {
   const router = useRouter();
   const params = useSearchParams();
   const { user, loading } = useAuth();
   const errorKey = params.get('error');
   const error = errorKey ? ERRORS[errorKey] || errorKey : null;
+  const next = safeNextPath(params.get('next')) || '/account';
   const href = googleLoginUrl('wpseemol');
 
   useEffect(() => {
-    if (!loading && user) {
-      router.replace('/account');
+    try {
+      sessionStorage.setItem('wpseemol_login_next', next);
+    } catch {
+      // ignore
     }
-  }, [loading, user, router]);
+  }, [next]);
+
+  useEffect(() => {
+    if (!loading && user) {
+      router.replace(next);
+    }
+  }, [loading, user, router, next]);
 
   if (loading || user) {
     return (

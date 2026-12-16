@@ -21,7 +21,17 @@ function CallbackInner() {
     void (async () => {
       try {
         await loginWithToken(token);
-        router.replace("/account");
+        let next = "/account";
+        try {
+          const stored = sessionStorage.getItem("locate_login_next");
+          sessionStorage.removeItem("locate_login_next");
+          if (stored && stored.startsWith("/") && !stored.startsWith("//")) {
+            next = stored;
+          }
+        } catch {
+          // ignore
+        }
+        router.replace(next);
       } catch {
         setMessage("Could not complete sign-in.");
         router.replace("/login?error=google_failed");

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   useEffect,
   useRef,
@@ -18,7 +19,6 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import UserAvatar from "@/components/UserAvatar";
 import {
   displayName,
-  googleLoginUrl,
   updateProfile,
   uploadAvatar,
 } from "@/lib/auth";
@@ -48,11 +48,13 @@ function parseTabParam(raw: string | null): Tab | null {
 }
 
 export default function AccountPage() {
+  const router = useRouter();
   const { user, loading, logout, setUser, refresh } = useAuth();
   const [username, setUsername] = useState("");
   const [usernameError, setUsernameError] = useState<string | null>(null);
   const [firstName, setFirstName] = useState("");
   const [middleName, setMiddleName] = useState("");
+  const [skipMiddleName, setSkipMiddleName] = useState(true);
   const [lastName, setLastName] = useState("");
   const [firstNameError, setFirstNameError] = useState<string | null>(null);
   const [lastNameError, setLastNameError] = useState<string | null>(null);
@@ -64,17 +66,27 @@ export default function AccountPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (loading) return;
+    if (!user) {
+      const next = `${window.location.pathname}${window.location.search}`;
+      router.replace(`/login?next=${encodeURIComponent(next)}`);
+    }
+  }, [loading, user, router]);
+
+  useEffect(() => {
     if (!user) return;
     setUsername(user.username || "");
     if (user.firstName || user.lastName) {
       setFirstName(user.firstName || "");
       setMiddleName(user.middleName || "");
       setLastName(user.lastName || "");
+      setSkipMiddleName(!user.middleName);
     } else {
       const split = splitFullName(user.name);
       setFirstName(split.firstName);
       setMiddleName(split.middleName);
       setLastName(split.lastName);
+      setSkipMiddleName(!split.middleName);
     }
     setFirstNameError(null);
     setLastNameError(null);
@@ -87,31 +99,10 @@ export default function AccountPage() {
     if (fromUrl) setTab(fromUrl);
   }, []);
 
-  if (loading) {
+  if (loading || !user) {
     return (
       <section className="shell px-3 py-24 text-center text-muted sm:px-6">
-        Loading dashboard…
-      </section>
-    );
-  }
-
-  if (!user) {
-    return (
-      <section className="shell flex min-h-[60vh] flex-col items-center justify-center px-3 py-24 sm:px-6">
-        <p className="font-mono text-2xs uppercase tracking-[0.2em] text-muted">
-          /account
-        </p>
-        <h1 className="mt-3 font-display text-3xl font-bold">Account</h1>
-        <p className="mt-3 text-muted">
-          Sign in with Google to open your dashboard.
-        </p>
-        <FlairButton
-          href={googleLoginUrl("locate")}
-          variant="ghost"
-          className="mt-8"
-        >
-          Continue with Google
-        </FlairButton>
+        {loading ? "Loading dashboard…" : "Redirecting to login…"}
       </section>
     );
   }
@@ -146,9 +137,9 @@ export default function AccountPage() {
     setStatus(null);
     const checked = validateUsername(username);
     const first = validateNamePart(firstName, "First name", { required: true });
-    const middle = validateNamePart(middleName, "Middle name", {
-      required: false,
-    });
+    const middle = skipMiddleName
+      ? { ok: true as const, value: null as string | null }
+      : validateNamePart(middleName, "Middle name", { required: false });
     const last = validateNamePart(lastName, "Last name", { required: true });
     setUsernameError(checked.ok ? null : checked.error || null);
     setFirstNameError(first.ok ? null : first.error || null);
@@ -159,7 +150,7 @@ export default function AccountPage() {
       const next = await updateProfile({
         username: checked.value,
         firstName: first.value!,
-        middleName: middle.value,
+        middleName: skipMiddleName ? null : middle.value,
         lastName: last.value!,
       });
       setUser(next);
@@ -400,20 +391,35 @@ export default function AccountPage() {
                     </span>
                   ) : null}
                 </label>
-                <label className="block">
-                  <span className="text-sm font-medium">
-                    Middle name{" "}
-                    <span className="font-normal text-muted">(optional)</span>
-                  </span>
+                <div className="block">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium">Middle name</span>
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-muted">
+                      <input
+                        type="checkbox"
+                        checked={skipMiddleName}
+                        onChange={(e) => {
+                          const skip = e.target.checked;
+                          setSkipMiddleName(skip);
+                          if (skip) setMiddleName("");
+                        }}
+                        className="size-4 rounded border accent-brand-500"
+                      />
+                      Skip
+                    </label>
+                  </div>
                   <input
                     value={middleName}
                     onChange={(e) => setMiddleName(e.target.value)}
-                    placeholder="Skip if none"
+                    placeholder={
+                      skipMiddleName ? "Skipped" : "e.g. Kumar"
+                    }
                     maxLength={60}
-                    className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm outline-none focus:border-brand-500"
+                    disabled={skipMiddleName}
+                    className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm outline-none focus:border-brand-500 disabled:cursor-not-allowed disabled:opacity-50"
                     autoComplete="additional-name"
                   />
-                </label>
+                </div>
                 <label className="block">
                   <span className="text-sm font-medium">Last name</span>
                   <input
