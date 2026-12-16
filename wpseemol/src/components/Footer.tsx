@@ -158,7 +158,7 @@ export default function Footer() {
                                     href="/contact"
                                     variant="stroke"
                                     flairColor="#ffffff"
-                                    className="text-white hover:!text-[var(--solid-black)]"
+                                    className="text-white hover:text-(--solid-black)!)"
                                 >
                                     Hire me
                                 </FlairButton>
