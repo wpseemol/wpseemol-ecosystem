@@ -1,39 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { BrandAdSlot } from "@/components/BrandAdSlot";
-
-const DISMISS_KEY = "ttt-ads-dismissed-until";
+import { useAdsDismissed } from "@/lib/ads-dismiss";
 
 /**
  * Site-wide personal branding units — edges only, dismissible, mobile-safe.
- * Always shows a real creative (never blank “No fill” boxes).
+ * Closing any closer hides every ad (including in-page BrandAdSlot units).
  */
 export function PageAds() {
-  const [hidden, setHidden] = useState(false);
-  const [ready, setReady] = useState(false);
+  const { ready, dismissed, dismiss } = useAdsDismissed();
 
-  useEffect(() => {
-    try {
-      const until = Number(sessionStorage.getItem(DISMISS_KEY) || "0");
-      setHidden(Date.now() < until);
-    } catch {
-      setHidden(false);
-    }
-    setReady(true);
-  }, []);
-
-  function dismiss() {
-    const until = Date.now() + 15 * 60 * 1000;
-    try {
-      sessionStorage.setItem(DISMISS_KEY, String(until));
-    } catch {
-      // ignore
-    }
-    setHidden(true);
-  }
-
-  if (!ready || hidden) return null;
+  if (!ready || dismissed) return null;
 
   return (
     <>

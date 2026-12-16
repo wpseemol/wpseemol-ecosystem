@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useAdsDismissed } from "@/lib/ads-dismiss";
 
 type Creative = {
   id: string;
@@ -84,6 +85,7 @@ export function BrandAdSlot({
   className = "",
   allowEmpty = false,
 }: Props) {
+  const { ready: dismissReady, dismissed, dismiss } = useAdsDismissed();
   const list = creatives();
   const [creative, setCreative] = useState<Creative>(list[0]);
   const [filled, setFilled] = useState(true);
@@ -121,8 +123,8 @@ export function BrandAdSlot({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allowEmpty]);
 
-  // Hide entirely when vacant — never show “Ad space / No fill”
-  if (!ready || !filled) return null;
+  // Hide entirely when vacant or when any ad closer was used
+  if (!ready || !dismissReady || !filled || dismissed) return null;
 
   const size =
     format === "sky"
@@ -138,6 +140,22 @@ export function BrandAdSlot({
       className={`brand-ad relative overflow-hidden rounded-lg border border-line bg-elev/90 backdrop-blur-sm ${size} ${className}`}
       aria-label="Sponsored personal brand"
     >
+      <button
+        type="button"
+        onClick={dismiss}
+        className="absolute top-1.5 right-1.5 z-10 grid h-6 w-6 place-items-center rounded-full border border-line bg-elev/95 text-muted shadow-sm hover:text-body"
+        aria-label="Hide all ads for this session"
+        title="Hide all ads"
+      >
+        <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" aria-hidden>
+          <path
+            d="M6 6l12 12M18 6L6 18"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </svg>
+      </button>
       <div
         className={
           isBanner
