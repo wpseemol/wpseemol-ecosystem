@@ -94,7 +94,21 @@ export async function exchangeGoogleCode(code: string): Promise<GoogleProfile> {
   };
 }
 
+export type FrontendLevel = "locate" | "wpseemol";
+
+/** Default (wpseemol) — kept for call sites that do not know level yet. */
 export function frontendRedirectBase(): string {
+  return frontendRedirectBaseForLevel("wpseemol");
+}
+
+/** OAuth success/error redirects must land on the app that started login. */
+export function frontendRedirectBaseForLevel(level: FrontendLevel): string {
+  if (level === "locate") {
+    return (
+      process.env.FRONTEND_LOCATE_URL?.trim() ||
+      "http://localhost:3001"
+    ).replace(/\/+$/, "");
+  }
   return (
     process.env.FRONTEND_WPSEEMOL_URL?.trim() ||
     process.env.FRONTEND_URL?.trim() ||

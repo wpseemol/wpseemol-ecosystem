@@ -21,7 +21,12 @@ const mono = JetBrains_Mono({
   display: "swap",
 });
 
-const siteUrl = "https://wpseemol.site";
+const locateUrl = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://locate.wpseemol.site"
+).replace(/\/+$/, "");
+const portfolioUrl = (
+  process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.site"
+).replace(/\/+$/, "");
 
 /** Brand + common misspellings so search still finds the site */
 const keywords = [
@@ -58,7 +63,7 @@ const keywords = [
 ];
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(locateUrl),
   title: {
     default: "Locate — current location & checkout address | wpSeemol",
     template: "%s | wpSeemol Locate",
@@ -67,8 +72,8 @@ export const metadata: Metadata = {
     "Free GPS locate tool by Seemol Chakroborti (wpSeemol): get latitude, longitude, and copy-ready checkout address fields for order forms.",
   applicationName: "Locate",
   authors: [
-    { name: "Seemol Chakroborti", url: siteUrl },
-    { name: "wpSeemol", url: siteUrl },
+    { name: "Seemol Chakroborti", url: portfolioUrl },
+    { name: "wpSeemol", url: portfolioUrl },
   ],
   creator: "Seemol Chakroborti",
   publisher: "wpSeemol",

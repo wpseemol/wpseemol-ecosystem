@@ -2,24 +2,33 @@ import { Router } from "express";
 import multer from "multer";
 import { z } from "zod";
 import { prisma } from "@/db";
-import {
-  assertImageMime,
-  buildObjectKey,
-  storageConfigured,
-  uploadObject,
-} from "@/lib/storage";
+import { buildObjectKey, storageConfigured, uploadObject } from "@/lib/storage";
 import {
   UPLOAD_KINDS,
   uploadKindMeta,
   uploadKindSchema,
   type UploadKind,
 } from "@/lib/upload-kinds";
+import { validateUploadedImage } from "@/lib/validate-image";
 import { publicUser } from "@/lib/session";
 import { requireAuth, type AuthedRequest } from "@/middleware/auth";
 
+/** Ceiling for multer; per-kind max is enforced in validateUploadedImage. */
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter(_req, file, cb) {
+    const ok =
+      file.mimetype === "image/jpeg" ||
+      file.mimetype === "image/png" ||
+      file.mimetype === "image/webp" ||
+      file.mimetype === "image/gif";
+    if (!ok) {
+      cb(new Error("Only JPEG, PNG, WebP, or GIF images are allowed."));
+      return;
+    }
+    cb(null, true);
+  },
 });
 
 const uploadsRouter: Router = Router();
@@ -35,6 +44,21 @@ uploadsRouter.get("/kinds", (_req, res) => {
     })),
   });
 });
+
+function multerErrorMessage(err: unknown): string | null {
+  if (!err || typeof err !== "object") return null;
+  const e = err as { code?: string; message?: string };
+  if (e.code === "LIMIT_FILE_SIZE") {
+    return "File too large (max 5 MB at the transport layer).";
+  }
+  if (e.code === "LIMIT_UNEXPECTED_FILE") {
+    return "Unexpected file field. Use field name `file`.";
+  }
+  if (typeof e.message === "string" && e.message.includes("Only JPEG")) {
+    return e.message;
+  }
+  return null;
+}
 
 async function handleTypedUpload(
   req: AuthedRequest,
@@ -56,35 +80,44 @@ async function handleTypedUpload(
     return;
   }
 
-  const meta = uploadKindMeta(kind);
-  if (file.size > meta.maxBytes) {
-    res.status(400).json({
-      ok: false,
-      error: `File too large for ${kind} (max ${Math.round(meta.maxBytes / 1024)} KB).`,
-    });
+  const checked = validateUploadedImage({
+    kind,
+    buffer: file.buffer,
+    declaredMime: file.mimetype,
+  });
+  if (!checked.ok) {
+    res.status(400).json({ ok: false, error: checked.error });
     return;
   }
-
-  assertImageMime(file.mimetype);
 
   const slugParsed = z
     .string()
     .trim()
     .max(40)
+    .regex(/^[a-zA-Z0-9_-]*$/, "Slug: letters, numbers, _ and - only")
     .optional()
     .safeParse(typeof req.body?.slug === "string" ? req.body.slug : undefined);
+
+  if (!slugParsed.success) {
+    res.status(400).json({
+      ok: false,
+      error: "Invalid slug.",
+      issues: slugParsed.error.flatten().fieldErrors,
+    });
+    return;
+  }
 
   const key = buildObjectKey({
     kind,
     ownerId: req.auth!.user.id,
-    mime: file.mimetype,
-    slug: slugParsed.success ? slugParsed.data : undefined,
+    mime: checked.mime,
+    slug: slugParsed.data,
   });
 
   const stored = await uploadObject({
     key,
     body: file.buffer,
-    contentType: file.mimetype,
+    contentType: checked.mime,
     kind,
   });
 
@@ -104,67 +137,73 @@ async function handleTypedUpload(
     folder: stored.folder,
     url: stored.url,
     key: stored.key,
+    bytes: checked.size,
+    maxBytes: uploadKindMeta(kind).maxBytes,
     ...(user ? { user } : {}),
   });
 }
 
-/**
- * POST /v1/uploads/avatar — alias → user-images (+ updates profile)
- * Registered before /:kind so "avatar" is not parsed as a kind.
- */
-uploadsRouter.post(
-  "/avatar",
-  requireAuth,
-  upload.single("file"),
-  async (req: AuthedRequest, res) => {
-    try {
-      await handleTypedUpload(req, res, "user-images", {
-        updateUserAvatar: true,
-      });
-    } catch (err) {
-      console.error("[uploads/avatar]", err);
-      const message = err instanceof Error ? err.message : "Upload failed.";
-      const status = message.includes("Only JPEG") ? 400 : 500;
-      res.status(status).json({ ok: false, error: message });
+function runUpload(
+  req: AuthedRequest,
+  res: import("express").Response,
+  kind: UploadKind,
+  opts?: { updateUserAvatar?: boolean },
+) {
+  upload.single("file")(req, res, async (err) => {
+    const multerMsg = multerErrorMessage(err);
+    if (multerMsg) {
+      res.status(400).json({ ok: false, error: multerMsg });
+      return;
     }
-  },
-);
-
-/**
- * POST /v1/uploads/:kind
- * kinds: user-images | blog-images | blog-category-images | project-images
- * multipart: `file` (+ optional `slug`)
- * user-images also updates the signed-in user's profile photo.
- */
-uploadsRouter.post(
-  "/:kind",
-  requireAuth,
-  upload.single("file"),
-  async (req: AuthedRequest, res) => {
-    const parsed = uploadKindSchema.safeParse(req.params.kind);
-    if (!parsed.success) {
+    if (err) {
+      console.error("[uploads/multer]", err);
       res.status(400).json({
         ok: false,
-        error: "Invalid upload kind.",
-        allowed: Object.keys(UPLOAD_KINDS),
+        error: err instanceof Error ? err.message : "Upload rejected.",
       });
       return;
     }
 
     try {
-      await handleTypedUpload(req, res, parsed.data, {
-        updateUserAvatar: parsed.data === "user-images",
-      });
-    } catch (err) {
-      console.error(`[uploads/${parsed.data}]`, err);
-      const message = err instanceof Error ? err.message : "Upload failed.";
+      await handleTypedUpload(req, res, kind, opts);
+    } catch (e) {
+      console.error(`[uploads/${kind}]`, e);
+      const message = e instanceof Error ? e.message : "Upload failed.";
       const status =
-        message.includes("Only JPEG") || message.includes("too large")
+        /only jpeg|too large|not a valid|empty file|type does not match/i.test(
+          message,
+        )
           ? 400
           : 500;
       res.status(status).json({ ok: false, error: message });
     }
-  },
-);
+  });
+}
+
+/**
+ * POST /v1/uploads/avatar — alias → user-images (+ updates profile)
+ */
+uploadsRouter.post("/avatar", requireAuth, (req: AuthedRequest, res) => {
+  runUpload(req, res, "user-images", { updateUserAvatar: true });
+});
+
+/**
+ * POST /v1/uploads/:kind
+ */
+uploadsRouter.post("/:kind", requireAuth, (req: AuthedRequest, res) => {
+  const parsed = uploadKindSchema.safeParse(req.params.kind);
+  if (!parsed.success) {
+    res.status(400).json({
+      ok: false,
+      error: "Invalid upload kind.",
+      allowed: Object.keys(UPLOAD_KINDS),
+    });
+    return;
+  }
+
+  runUpload(req, res, parsed.data, {
+    updateUserAvatar: parsed.data === "user-images",
+  });
+});
 
 export default uploadsRouter;

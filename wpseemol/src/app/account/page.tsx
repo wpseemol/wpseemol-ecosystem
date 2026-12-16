@@ -22,6 +22,12 @@ import {
   updateProfile,
   uploadAvatar,
 } from '@/lib/auth';
+import {
+  PROFILE_SOURCE,
+  validateProfileSourceFile,
+  validateProfileUploadFile,
+  validateUsername,
+} from '@/lib/validate-profile';
 
 type Tab = 'overview' | 'profile' | 'photo' | 'security';
 
@@ -42,6 +48,7 @@ function parseTabParam(raw: string | null): Tab | null {
 export default function AccountPage() {
   const { user, loading, logout, setUser, refresh } = useAuth();
   const [username, setUsername] = useState('');
+  const [usernameError, setUsernameError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -115,11 +122,17 @@ export default function AccountPage() {
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setSaving(true);
     setStatus(null);
+    const checked = validateUsername(username);
+    if (!checked.ok) {
+      setUsernameError(checked.error || 'Invalid username.');
+      return;
+    }
+    setUsernameError(null);
+    setSaving(true);
     try {
       const next = await updateProfile({
-        username: username.trim() || null,
+        username: checked.value,
       });
       setUser(next);
       setStatus('Profile saved.');
@@ -134,10 +147,20 @@ export default function AccountPage() {
   const onPickImage = (file: File | null) => {
     if (!file) return;
     setStatus(null);
+    const err = validateProfileSourceFile(file);
+    if (err) {
+      setStatus(err);
+      return;
+    }
     setPendingFile(file);
   };
 
   const onConfirmOptimized = async (file: File) => {
+    const err = validateProfileUploadFile(file);
+    if (err) {
+      setStatus(err);
+      throw new Error(err);
+    }
     setUploading(true);
     setStatus(null);
     try {
@@ -152,27 +175,6 @@ export default function AccountPage() {
       throw err instanceof Error ? err : new Error(message);
     } finally {
       setUploading(false);
-    }
-  };
-
-  const clearCustomImage = async () => {
-    setSaving(true);
-    setStatus(null);
-    try {
-      const next = await updateProfile({ imageUrl: null });
-      setUser(next);
-      await refresh();
-      if (next.googleImageUrl) {
-        setStatus('Restored Gmail photo.');
-      } else {
-        setStatus(
-          'Custom photo cleared. No Gmail photo on file — showing letter avatar.',
-        );
-      }
-    } catch (err) {
-      setStatus(err instanceof Error ? err.message : 'Could not restore photo.');
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -346,11 +348,38 @@ export default function AccountPage() {
                 <span className="text-sm font-medium">Username</span>
                 <input
                   value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setUsername(next);
+                    const checked = validateUsername(next);
+                    setUsernameError(checked.ok ? null : checked.error || null);
+                  }}
                   placeholder="e.g. seemol"
-                  className="mt-2 w-full rounded-xl border bg-surface px-4 py-3 text-sm outline-none focus:border-brand-500"
+                  minLength={3}
+                  maxLength={32}
+                  pattern="[A-Za-z0-9_]*"
+                  className={`mt-2 w-full rounded-xl border bg-surface px-4 py-3 text-sm outline-none focus:border-brand-500 ${
+                    usernameError ? 'border-danger' : ''
+                  }`}
                   autoComplete="username"
+                  aria-invalid={Boolean(usernameError)}
+                  aria-describedby={
+                    usernameError ? 'username-error' : 'username-hint'
+                  }
                 />
+                {usernameError ? (
+                  <span
+                    id="username-error"
+                    className="mt-1.5 block text-xs text-danger"
+                    role="alert"
+                  >
+                    {usernameError}
+                  </span>
+                ) : (
+                  <span id="username-hint" className="mt-1.5 block text-xs text-muted">
+                    Optional · 3–32 chars · letters, numbers, underscore
+                  </span>
+                )}
               </label>
               <label className="block">
                 <span className="text-sm font-medium">Email</span>
@@ -360,7 +389,11 @@ export default function AccountPage() {
                   className="mt-2 w-full rounded-xl border bg-surface px-4 py-3 text-sm text-muted outline-none"
                 />
               </label>
-              <FlairButton type="submit" variant="primary" disabled={saving}>
+              <FlairButton
+                type="submit"
+                variant="primary"
+                disabled={saving || Boolean(usernameError)}
+              >
                 {saving ? 'Saving…' : 'Save profile'}
               </FlairButton>
             </form>
@@ -388,7 +421,7 @@ export default function AccountPage() {
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    accept={PROFILE_SOURCE.acceptAttr}
                     className="sr-only"
                     disabled={uploading}
                     onChange={(e: ChangeEvent<HTMLInputElement>) => {
@@ -405,19 +438,6 @@ export default function AccountPage() {
                   >
                     {uploading ? 'Uploading…' : 'Upload image'}
                   </FlairButton>
-                  {user.imageUrl ? (
-                    <FlairButton
-                      type="button"
-                      variant="stroke"
-                      className="px-4! py-2! text-sm!"
-                      disabled={saving}
-                      onClick={() => void clearCustomImage()}
-                    >
-                      {user.googleImageUrl
-                        ? 'Use Gmail photo'
-                        : 'Clear custom photo'}
-                    </FlairButton>
-                  ) : null}
                 </div>
               </div>
               <p className="text-xs text-muted">

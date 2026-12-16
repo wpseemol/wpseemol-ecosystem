@@ -3,9 +3,10 @@ import { z } from "zod";
 import { prisma } from "@/db";
 import {
   exchangeGoogleCode,
-  frontendRedirectBase,
+  frontendRedirectBaseForLevel,
   googleAuthUrl,
   googleConfigured,
+  type FrontendLevel,
 } from "@/lib/google-oauth";
 import { createOAuthState, parseOAuthState } from "@/lib/oauth-state";
 import { hashPassword, verifyPassword } from "@/lib/password";
@@ -28,15 +29,21 @@ const loginSchema = z.object({
   level: appLevelSchema,
 });
 
+const usernameSchema = z
+  .string()
+  .trim()
+  .min(3, "Username must be at least 3 characters.")
+  .max(32, "Username must be at most 32 characters.")
+  .regex(
+    /^[a-zA-Z0-9_]+$/,
+    "Username: letters, numbers, and underscore only.",
+  );
+
 const profileSchema = z.object({
-  username: z
-    .string()
-    .trim()
-    .min(3)
-    .max(32)
-    .regex(/^[a-zA-Z0-9_]+$/, "Username: letters, numbers, underscore only")
-    .optional()
-    .nullable(),
+  username: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+    usernameSchema.nullable().optional(),
+  ),
   /** Custom image URL — null / "" clears it so Gmail (or letter) avatar shows again */
   imageUrl: z
     .union([z.string().trim().url().max(2000), z.literal(""), z.null()])
@@ -57,11 +64,22 @@ function clientMeta(req: AuthedRequest) {
   };
 }
 
-function redirectWithError(res: { redirect: (url: string) => void }, message: string) {
-  const base = frontendRedirectBase();
+function redirectWithError(
+  res: { redirect: (url: string) => void },
+  message: string,
+  level: FrontendLevel = "wpseemol",
+) {
+  const base = frontendRedirectBaseForLevel(level);
   const url = new URL("/login", base);
   url.searchParams.set("error", message);
   res.redirect(url.toString());
+}
+
+/** Best-effort level from OAuth state (before parse may fail). */
+function levelFromStateParam(stateRaw: string | null): FrontendLevel {
+  if (!stateRaw) return "wpseemol";
+  const state = parseOAuthState(stateRaw);
+  return state?.level === "locate" ? "locate" : "wpseemol";
 }
 
 /**
@@ -98,34 +116,40 @@ authRouter.get("/google", (req, res) => {
  * Google redirects here — upsert user (Gmail name + photo), issue session.
  */
 authRouter.get("/google/callback", async (req, res) => {
+  const stateRawEarly =
+    typeof req.query.state === "string" ? req.query.state : null;
+  const levelHint = levelFromStateParam(stateRawEarly);
+
   try {
     if (!googleConfigured()) {
-      redirectWithError(res, "google_not_configured");
+      redirectWithError(res, "google_not_configured", levelHint);
       return;
     }
 
     const err = typeof req.query.error === "string" ? req.query.error : null;
     if (err) {
-      redirectWithError(res, err);
+      redirectWithError(res, err, levelHint);
       return;
     }
 
     const code = typeof req.query.code === "string" ? req.query.code : null;
-    const stateRaw = typeof req.query.state === "string" ? req.query.state : null;
+    const stateRaw = stateRawEarly;
     if (!code || !stateRaw) {
-      redirectWithError(res, "missing_code");
+      redirectWithError(res, "missing_code", levelHint);
       return;
     }
 
     const state = parseOAuthState(stateRaw);
     if (!state) {
-      redirectWithError(res, "invalid_state");
+      redirectWithError(res, "invalid_state", levelHint);
       return;
     }
 
+    const level = state.level as FrontendLevel;
+
     const profile = await exchangeGoogleCode(code);
     if (!profile.emailVerified) {
-      redirectWithError(res, "email_not_verified");
+      redirectWithError(res, "email_not_verified", level);
       return;
     }
 
@@ -173,14 +197,14 @@ authRouter.get("/google/callback", async (req, res) => {
       userAgent: meta.userAgent,
     });
 
-    const base = frontendRedirectBase();
+    const base = frontendRedirectBaseForLevel(level);
     const url = new URL("/login/callback", base);
     url.searchParams.set("token", token);
     url.searchParams.set("level", session.level);
     res.redirect(url.toString());
   } catch (err) {
     console.error("[auth/google/callback]", err);
-    redirectWithError(res, "google_failed");
+    redirectWithError(res, "google_failed", levelHint);
   }
 });
 

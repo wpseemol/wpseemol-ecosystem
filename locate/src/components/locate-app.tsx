@@ -263,7 +263,12 @@ export function LocateApp() {
           <p>
             Locate · by{" "}
             <a
-              href="https://wpseemol.site"
+              href={
+                process.env.NEXT_PUBLIC_WPSEEMOL_URL?.replace(/\/+$/, "") ||
+                (process.env.NODE_ENV === "production"
+                  ? "https://www.wpseemol.site"
+                  : "http://localhost:3000")
+              }
               className="text-brand-ink underline-offset-2 hover:underline"
               target="_blank"
               rel="noopener noreferrer"

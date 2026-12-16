@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { wpseemolSiteUrl } from "@/lib/site";
 import { ThemeToggle } from "./theme-toggle";
 
 export function SiteHeader() {
   const [hidden, setHidden] = useState(false);
   const lastY = useRef(0);
   const ticking = useRef(false);
+  const siteHref = wpseemolSiteUrl();
 
   useEffect(() => {
     lastY.current = window.scrollY;
@@ -61,7 +63,7 @@ export function SiteHeader() {
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <a
-              href="https://wpseemol.site"
+              href={siteHref}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex h-10 items-center rounded-xl border border-line bg-elev px-2.5 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:text-brand-ink sm:px-3"

@@ -21,9 +21,14 @@ import {
   resizeCropToAspect,
   type CropRect,
 } from '@/lib/image-save-for-web';
+import {
+  PROFILE_UPLOAD,
+  validateProfileSourceFile,
+  validateProfileUploadFile,
+} from '@/lib/validate-profile';
 
 /** Matches backend user-images limit — enough for avatars, cheap to store. */
-const MAX_BYTES = 100 * 1024;
+const MAX_BYTES = PROFILE_UPLOAD.maxBytes;
 const MIN_EDGE = 64;
 const MAX_EDGE = 512;
 /** Profile photo stays square. */
@@ -107,12 +112,23 @@ export default function ImageSaveForWebModal({
 
   useEffect(() => {
     let cancelled = false;
+    const sourceErr = validateProfileSourceFile(file);
+    if (sourceErr) {
+      setError(sourceErr);
+      return;
+    }
+
     const url = URL.createObjectURL(file);
     setObjectUrl(url);
+    setError(null);
 
     void loadImageFromFile(file)
       .then((image) => {
         if (cancelled) return;
+        if (image.naturalWidth < 32 || image.naturalHeight < 32) {
+          setError('Image is too small (min 32×32).');
+          return;
+        }
         setImg(image);
         setCrop(centeredAspectCrop(image, ASPECT));
         const shortest = Math.min(image.naturalWidth, image.naturalHeight);
@@ -308,6 +324,24 @@ export default function ImageSaveForWebModal({
 
   const handleSave = async () => {
     if (!img || !crop) return;
+    const nameTrim = name.trim();
+    if (!nameTrim) {
+      setError('Name is required.');
+      return;
+    }
+    if (nameTrim.length > 80) {
+      setError('Name must be at most 80 characters.');
+      return;
+    }
+    if (outW < MIN_EDGE || outH < MIN_EDGE || outW > MAX_EDGE || outH > MAX_EDGE) {
+      setError(`Size must be between ${MIN_EDGE} and ${MAX_EDGE} px.`);
+      return;
+    }
+    if (qualityPct < 10 || qualityPct > 95) {
+      setError('Quality must be between 10% and 95%.');
+      return;
+    }
+
     setSaving(true);
     setError(null);
     try {
@@ -322,11 +356,14 @@ export default function ImageSaveForWebModal({
       setOutH(fitted.outputHeight);
       setQualityPct(Math.round(fitted.quality * 100));
       setEstimateBytes(fitted.blob.size);
-      if (fitted.blob.size > MAX_BYTES) {
-        setError('Still over 100 KB — lower quality or size.');
+
+      const outFile = blobToFile(fitted.blob, nameTrim);
+      const uploadErr = validateProfileUploadFile(outFile);
+      if (uploadErr) {
+        setError(uploadErr);
         return;
       }
-      await onConfirm(blobToFile(fitted.blob, name));
+      await onConfirm(outFile);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save image.');
     } finally {

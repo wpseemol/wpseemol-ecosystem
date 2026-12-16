@@ -12,6 +12,7 @@ import {
   uploadKindMeta,
   type UploadKind,
 } from "@/lib/upload-kinds";
+import { isAllowedImageMime } from "@/lib/validate-image";
 
 export type StoredObject = {
   key: string;
@@ -129,15 +130,8 @@ export async function ensureBucket(): Promise<string> {
   return bucket;
 }
 
-const ALLOWED = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-]);
-
 export function assertImageMime(mime: string) {
-  if (!ALLOWED.has(mime)) {
+  if (!isAllowedImageMime(mime)) {
     throw new Error("Only JPEG, PNG, WebP, or GIF images are allowed.");
   }
 }
