@@ -137,6 +137,19 @@
       "priority": 0.8,
       "changeFrequency": "weekly"
     },
+    "tools": {
+      "path": "/tools",
+      "title": "wpseemol Tools — Locate and more",
+      "description": "Tools by Seemol Chakroborti (wpseemol): Locate for live map sharing, plus more products shipping in the wpseemol ecosystem.",
+      "keywords": [
+        "wpseemol tools",
+        "Locate wpseemol",
+        "Seemol tools",
+        "locate.wpseemol.site"
+      ],
+      "priority": 0.85,
+      "changeFrequency": "weekly"
+    },
     "contact": {
       "path": "/contact",
       "title": "Contact Seemol Chakroborti — Hire Seemol (wpseemol)",

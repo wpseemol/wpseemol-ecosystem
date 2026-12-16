@@ -1,0 +1,19 @@
+{
+  "tools": [
+    {
+      "slug": "locate",
+      "name": "Locate",
+      "tagline": "Share a live map pin in seconds.",
+      "description": "A focused location tool — drop a pin, share the link, and let people find you without the noise of a full maps app.",
+      "status": "live",
+      "url": "https://locate.wpseemol.site",
+      "devUrl": "http://localhost:3001",
+      "stack": ["Next.js", "MapLibre", "Leaflet"],
+      "highlights": [
+        "Live map with a clear share flow",
+        "Light and dark theme matching wpseemol",
+        "Built for real-world meetups and delivery handoffs"
+      ]
+    }
+  ]
+}

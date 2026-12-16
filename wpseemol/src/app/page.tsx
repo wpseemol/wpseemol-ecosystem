@@ -25,10 +25,12 @@ import {
     TechMarquee,
 } from "@/components/Blocks";
 import WorkingProjectStage from "@/components/WorkingProjectStage";
+import ToolsStage from "@/components/ToolsStage";
 import SkillsStage from "@/components/SkillsStage";
 import FlairButton from "@/components/FlairButton";
 import { ArrowIcon } from "@/components/Icons";
 import ScrambleText from "@/components/ScrambleText";
+import { getTools } from "@/lib/tools";
 
 export const metadata: Metadata = pageMetadata("home");
 
@@ -39,6 +41,7 @@ export default function HomePage() {
         order: home.length ? home : undefined,
         limit: homeLimit || undefined,
     });
+    const tools = getTools();
 
     const jsonLd = graph([
         webPageSchema("home"),
@@ -59,6 +62,39 @@ export default function HomePage() {
             <div className="mt-24">
                 <TechMarquee />
             </div>
+
+            {/* --------------------------------------------------------- tools */}
+            {tools.length > 0 ? (
+                <section
+                    className="py-16 sm:py-20"
+                    aria-labelledby="home-tools-heading"
+                >
+                    <div className="shell pb-6 text-center sm:pb-8">
+                        <Reveal>
+                            <SectionHead
+                                align="center"
+                                path="/tools"
+                                title={
+                                    <span id="home-tools-heading">
+                                        <ScrambleText
+                                            text="Tools"
+                                            duration={500}
+                                        />{" "}
+                                        <span className="grad-text">
+                                            <ScrambleText
+                                                text="I build"
+                                                duration={600}
+                                            />
+                                        </span>
+                                    </span>
+                                }
+                                lede="Products in the wpseemol ecosystem — scroll to move between tools."
+                            />
+                        </Reveal>
+                    </div>
+                    <ToolsStage tools={tools} />
+                </section>
+            ) : null}
 
             {/* --------------------------------------------- recent / live work */}
             {working.length > 0 ? (

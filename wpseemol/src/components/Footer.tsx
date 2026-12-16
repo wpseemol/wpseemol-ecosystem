@@ -13,7 +13,7 @@ if (typeof window !== "undefined") {
 }
 
 const NAV = [
-    { href: "/", label: "Home" },
+    { href: "/tools", label: "Tools" },
     { href: "/about", label: "About" },
     { href: "/services", label: "Services" },
     { href: "/projects", label: "Projects" },

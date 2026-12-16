@@ -13,7 +13,7 @@ import { useAuth } from "./AuthProvider";
 import { CloseIcon, MenuIcon } from "./Icons";
 
 const LINKS = [
-    { href: "/", label: "Home", route: "/" },
+    { href: "/tools", label: "Tools", route: "/tools" },
     { href: "/about", label: "About", route: "/about" },
     { href: "/services", label: "Services", route: "/services" },
     { href: "/projects", label: "Projects", route: "/projects" },
@@ -171,7 +171,10 @@ export default function Nav() {
 
                     <ul className="hidden items-center gap-1 md:flex">
                         {LINKS.map((l) => {
-                            const active = pathname === l.href;
+                            const active =
+                                pathname === l.href ||
+                                (l.href !== "/" &&
+                                    pathname.startsWith(`${l.href}/`));
                             return (
                                 <li key={l.href}>
                                     <Link
@@ -204,7 +207,7 @@ export default function Nav() {
                     </ul>
 
                     <div className="flex items-center gap-2">
-                        <ThemeToggle />
+                        {!authLoading && !user ? <ThemeToggle /> : null}
                         {authLoading ? (
                             <span
                                 className="hidden h-10 w-24 animate-pulse rounded-full border bg-elev sm:inline-block"
