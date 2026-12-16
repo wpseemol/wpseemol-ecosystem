@@ -1,0 +1,30 @@
+// Prisma schema for wpseemol backend-api
+// Use Prisma Postgres (free tier ~2GB) or any Postgres URL from Vercel/Neon.
+// https://www.prisma.io/postgres
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Contact / project enquiry from the portfolio form
+model ContactInquiry {
+  id          String   @id @default(cuid())
+  name        String
+  email       String
+  subject     String
+  projectType String?
+  budget      String?
+  message     String
+  status      String   @default("new") // new | read | archived
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([email])
+  @@index([createdAt])
+  @@index([status])
+}

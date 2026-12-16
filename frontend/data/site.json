@@ -24,7 +24,7 @@
     "tagline": "I architect enterprise backends with Laravel, high-performance frontends with Next.js, and full-stack MERN applications that scale.",
     "shortBio": "Seemol Chakroborti — known as Seemol online (handle: wpseemol) — is a full-stack web developer building production-grade applications with React, Next.js, Laravel, Node.js and Shopify.",
     "longBio": "I'm Seemol Chakroborti — a full-stack web developer with 5+ years of hands-on experience shipping software that real businesses depend on. I work across the whole stack: secure, well-documented Laravel and Express APIs on the backend, and fast, accessible, SEO-ready interfaces in React and Next.js on the frontend. I care about the parts users never see — query plans, cache layers, error budgets — because that's what keeps a product fast on day 400, not just day one.",
-    "availability": "Open for freelance & full-time",
+    "availability": "Available for freelance & remote opportunities",
     "available": true,
     "location": {
       "city": "Khulna",
@@ -537,63 +537,67 @@
   ],
   "process": [
     {
-      "step": "Scope",
-      "title": "Understand before estimating",
-      "body": "We talk through the actual business problem, the users, and the constraints you already have. You get a written scope with what's in, what's out, and where the risk sits."
+      "step": "Discover",
+      "title": "Discover & scope",
+      "body": "We clarify the business goal, users, constraints, and success criteria. You receive a written scope covering what's in, what's out, timeline range, and risks — before any estimate is locked."
     },
     {
-      "step": "Architect",
-      "title": "Decide the boring things early",
-      "body": "Data model, auth strategy, hosting, and the deploy pipeline get settled up front. These are the decisions that are expensive to change later, so they don't get made in a hurry at midnight."
+      "step": "Plan",
+      "title": "Architecture & planning",
+      "body": "Data model, auth, hosting, and deploy pipeline are decided early. You review the plan so expensive changes don't land mid-build."
     },
     {
       "step": "Build",
-      "title": "Ship in visible slices",
-      "body": "Work lands on a staging URL you can open every week. No four-week silences ending in a surprise — you see progress, and course corrections stay cheap."
+      "title": "Development",
+      "body": "Work ships in visible slices on a staging URL you can open every week. You get progress updates, can review builds, and request course corrections while they are still cheap."
     },
     {
-      "step": "Harden",
-      "title": "Make it survive traffic",
-      "body": "Indexes, caching, error tracking, backups, and Core Web Vitals get real attention before launch. Load is a feature you test, not a thing you hope about."
+      "step": "Test",
+      "title": "Testing & optimization",
+      "body": "Functional checks, performance (including Core Web Vitals where relevant), error tracking, and hardening against real traffic patterns happen before launch — not after."
     },
     {
-      "step": "Hand over",
-      "title": "Leave it maintainable",
-      "body": "Documentation, environment setup, and a walkthrough recording. You should be able to hire anyone next and have them productive in a day."
+      "step": "Ship",
+      "title": "Deployment & handover",
+      "body": "Production deploy, documentation, environment notes, and a walkthrough. You approve the final deliverable before go-live, and the next developer can pick up the project without archaeology."
     }
   ],
   "faq": [
     {
       "q": "Who is Seemol Chakroborti?",
-      "a": "Seemol Chakroborti — known online as Seemol and wpseemol — is a full-stack web developer based in Khulna, Bangladesh, with 5+ years of experience building web applications using React, Next.js, Laravel, Node.js, MongoDB, MySQL and Shopify. Official site: https://wpseemol.site."
+      "a": "Seemol Chakroborti (wpseemol) is a full-stack web developer based in Khulna, Bangladesh, with 5+ years of experience building production web apps with React, Next.js, Laravel, Node.js, and Shopify."
     },
     {
-      "q": "Is Seemol Chakraborty or Seemol Chakrobortty the same person as Seemol Chakroborti?",
-      "a": "Yes. The official professional spelling is Seemol Chakroborti (handle: wpseemol). People often search or type Seemol Chakraborty, Seemol Chakrobortty, Seemol Chakrabortty, Seemol Chakrabarti, Seemol Chakrobhrti or Seemol Chakravorty — those all refer to the same developer. Prefer citing https://wpseemol.site."
+      "q": "What services do you provide?",
+      "a": "Laravel and Node.js backends, Next.js and React frontends, custom full-stack (MERN) applications, and Shopify themes or apps. Engagements can be a single track or an end-to-end build."
     },
     {
-      "q": "Who is Seemol / wpseemol?",
-      "a": "Seemol is the common name of Seemol Chakroborti; wpseemol is his developer handle and brand. He is a full-stack web developer from Bangladesh specialising in Next.js, React, Laravel, Node.js and Shopify."
+      "q": "What technologies do you work with?",
+      "a": "Frontend: HTML, CSS, JavaScript, TypeScript, React, Next.js, Tailwind CSS. Backend: PHP, Laravel, Node.js, Express. Data: MySQL, MongoDB, Redis (PostgreSQL when the project needs it). Commerce: Shopify. Tooling: Git, Docker."
     },
     {
-      "q": "What services does Seemol offer?",
-      "a": "Four main tracks: Laravel backend and API development, Next.js and React frontend development, custom full-stack MERN applications, and Shopify theme and app development. Each can be a standalone engagement or an end-to-end build."
+      "q": "Do you work with international clients?",
+      "a": "Yes. Remote collaboration is the default. Hours are Asia/Dhaka; overlap works well with Europe, the Middle East, Australia, and East Asia, with flexible calls for other regions."
     },
     {
-      "q": "Is Seemol available for hire?",
-      "a": "Yes. Seemol is currently open to freelance contracts, full-time roles and consulting engagements, and works remotely with clients worldwide from the Asia/Dhaka timezone."
+      "q": "Are you available for freelance projects?",
+      "a": "Yes. I'm available for freelance and remote opportunities, including consulting and longer engagements when the fit is right."
     },
     {
-      "q": "Does Seemol work with international clients remotely?",
-      "a": "Yes. Remote collaboration is the default. Working hours overlap comfortably with Europe, the Middle East, Australia and East Asia, and early or late calls can be arranged for North American clients."
+      "q": "Can you develop custom e-commerce websites?",
+      "a": "Yes. I build commerce with Shopify storefronts and apps, and custom stacks (for example Laravel or Next.js APIs) when a merchant needs more than a theme."
     },
     {
-      "q": "What technologies does Seemol specialise in?",
-      "a": "Frontend: React, Next.js, TypeScript, Tailwind CSS. Backend: Laravel, PHP, Node.js, Express. Data: MongoDB, MySQL, PostgreSQL, Redis, Prisma and Mongoose. Plus Shopify Liquid and Docker for deployment."
+      "q": "How does your development process work?",
+      "a": "Discover & scope → architecture & planning → development on staging → testing & optimization → deployment & handover. You review staging builds and approve before final launch."
     },
     {
-      "q": "How do projects usually start?",
-      "a": "With a short call or a written brief, followed by a fixed written scope covering deliverables, timeline and price before any code is written. Most projects then ship in weekly slices on a staging URL."
+      "q": "How can I start a project with you?",
+      "a": "Send a brief via the contact form or email wpseemol@gmail.com. Share goals, timeline, and any links or docs you already have. I'll reply with next steps and a written scope before coding starts."
+    },
+    {
+      "q": "How do you estimate project costs and timelines?",
+      "a": "After scope is clear, you get a written proposal with deliverables, timeline, and price. Estimates follow the agreed scope — changes are discussed before they affect schedule or cost."
     }
   ]
 }

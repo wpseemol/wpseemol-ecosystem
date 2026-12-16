@@ -279,7 +279,7 @@ export default function Hero() {
                                 onLoad
                                 delay={0.1}
                             >
-                                <ScrambleText text="Full-stack" />
+                                <ScrambleText text="Full-stack web" />
                             </SplitReveal>{" "}
 
                             <MaskReveal
@@ -289,7 +289,7 @@ export default function Hero() {
                                 delay={0.26}
                             >
                                 <ScrambleText
-                                    text="web developer"
+                                    text="developer"
                                     duration={700}
                                 />
                             </MaskReveal>
@@ -297,10 +297,10 @@ export default function Hero() {
 
                         <LoadIn delay={0.42}>
                             <p className="mt-4 font-mono text-sm text-muted sm:text-[15px]">
-                                Next.js <span className="opacity-40">·</span>{" "}
-                                Node.js <span className="opacity-40">·</span>{" "}
                                 React <span className="opacity-40">·</span>{" "}
+                                Next.js <span className="opacity-40">·</span>{" "}
                                 Laravel <span className="opacity-40">·</span>{" "}
+                                Node.js <span className="opacity-40">·</span>{" "}
                                 Shopify
                             </p>
                         </LoadIn>
@@ -312,9 +312,9 @@ export default function Hero() {
                             delay={0.5}
                         >
                             I&apos;m Seemol Chakroborti (wpseemol) — I build
-                            high-performance frontends with Next.js and React,
-                            backends with Node.js and Laravel, and full-stack
-                            MERN applications that scale.
+                            modern websites, scalable backends, e-commerce
+                            platforms, and custom web apps that help businesses
+                            ship faster and stay maintainable.
                         </SplitReveal>
 
                         <LoadIn
@@ -326,7 +326,7 @@ export default function Hero() {
                                 Hire me <ArrowIcon width={17} height={17} />
                             </FlairButton>
                             <FlairButton href="/projects" variant="ghost">
-                                View work{" "}
+                                Explore my projects{" "}
                                 <ArrowUpRightIcon width={16} height={16} />
                             </FlairButton>
                         </LoadIn>

@@ -61,18 +61,18 @@ export default function ContactPage() {
                             title={
                                 <>
                                     <ScrambleText
-                                        text="Let's build"
+                                        text="Have a project"
                                         duration={500}
                                     />{" "}
                                     <span className="grad-text">
                                         <ScrambleText
-                                            text="together"
+                                            text="in mind?"
                                             duration={600}
                                         />
                                     </span>
                                 </>
                             }
-                            lede="Tell me what the product has to do and where it's stuck. You'll get a written scope back — deliverables, timeline and price — before anyone writes code."
+                            lede="Have an idea, need a new website, or want to improve an existing app? Tell me about the project — I'll review your requirements and reply with clear next steps."
                         />
 
                         <div className="mt-9 space-y-5 border-t pt-8">

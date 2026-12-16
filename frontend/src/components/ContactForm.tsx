@@ -8,10 +8,10 @@ import { ArrowIcon, CheckIcon } from './Icons';
 
 type Status = 'idle' | 'sending' | 'sent' | 'mailto' | 'error';
 
-// Set these in .env.production before `npm run build` to get real inbox delivery.
-// Leave them empty and the form gracefully falls back to a mailto: link.
-//   Web3Forms:  ENDPOINT=https://api.web3forms.com/submit  + ACCESS_KEY=your-uuid
-//   Formspree:  ENDPOINT=https://formspree.io/f/xxxxxxx    (no access key)
+// Prefer backend-api (Prisma). Fallbacks: Web3Forms/Formspree, then mailto.
+//   NEXT_PUBLIC_API_URL=http://localhost:4000
+//   Web3Forms: NEXT_PUBLIC_FORM_ENDPOINT + NEXT_PUBLIC_FORM_ACCESS_KEY
+const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
 const FORM_ENDPOINT = process.env.NEXT_PUBLIC_FORM_ENDPOINT ?? '';
 const ACCESS_KEY = process.env.NEXT_PUBLIC_FORM_ACCESS_KEY ?? '';
 
@@ -27,6 +27,8 @@ export default function ContactForm() {
     name: '',
     email: '',
     subject: '',
+    projectType: '',
+    budget: '',
     message: '',
     company: '', // honeypot
   });
@@ -34,22 +36,35 @@ export default function ContactForm() {
   const [status, setStatus] = useState<Status>('idle');
   const [note, setNote] = useState('');
 
-  // Deep link from a service card pre-fills the subject.
+  // Deep link from a service card pre-fills type + subject.
   useEffect(() => {
     if (preset && SERVICE_LABEL[preset]) {
-      setValues((v) => (v.subject ? v : { ...v, subject: SERVICE_LABEL[preset] }));
+      setValues((v) => ({
+        ...v,
+        projectType: v.projectType || preset,
+        subject: v.subject || SERVICE_LABEL[preset],
+      }));
     }
   }, [preset]);
 
-  const set = (k: keyof typeof values) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setValues((v) => ({ ...v, [k]: e.target.value }));
-    setErrors((prev) => {
-      if (!prev[k]) return prev;
-      const next = { ...prev };
-      delete next[k];
-      return next;
-    });
-  };
+  const set =
+    (k: keyof typeof values) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+      const value = e.target.value;
+      setValues((v) => {
+        const next = { ...v, [k]: value };
+        if (k === 'projectType' && SERVICE_LABEL[value] && !v.subject) {
+          next.subject = SERVICE_LABEL[value];
+        }
+        return next;
+      });
+      setErrors((prev) => {
+        if (!prev[k]) return prev;
+        const next = { ...prev };
+        delete next[k];
+        return next;
+      });
+    };
 
   function validate() {
     const e: Record<string, string> = {};
@@ -63,11 +78,24 @@ export default function ContactForm() {
     return Object.keys(e).length === 0;
   }
 
+  function buildBody() {
+    const typeLabel =
+      (values.projectType && SERVICE_LABEL[values.projectType]) ||
+      values.projectType ||
+      'Not specified';
+    return [
+      `Name: ${values.name}`,
+      `Email: ${values.email}`,
+      `Project type: ${typeLabel}`,
+      `Budget: ${values.budget || 'Not specified'}`,
+      '',
+      values.message,
+    ].join('\n');
+  }
+
   function openMailClient() {
     const subject = encodeURIComponent(values.subject || 'Project enquiry');
-    const body = encodeURIComponent(
-      `Name: ${values.name}\nEmail: ${values.email}\n\n${values.message}`,
-    );
+    const body = encodeURIComponent(buildBody());
     window.location.href = `mailto:${site.profile.email}?subject=${subject}&body=${body}`;
   }
 
@@ -84,35 +112,76 @@ export default function ContactForm() {
     setStatus('sending');
     setNote('');
 
-    // Static build — there is no /api/contact to post to. If a form service is
-    // configured we use it; otherwise open the visitor's mail app instead.
-    if (!FORM_ENDPOINT) {
-      setStatus('mailto');
-      openMailClient();
-      return;
-    }
+    const payload = {
+      name: values.name,
+      email: values.email,
+      subject: values.subject,
+      projectType: values.projectType,
+      budget: values.budget,
+      message: values.message,
+      company: values.company,
+    };
 
     try {
-      const res = await fetch(FORM_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          ...(ACCESS_KEY ? { access_key: ACCESS_KEY } : {}),
-          name: values.name,
-          email: values.email,
-          subject: `[Portfolio] ${values.subject}`,
-          message: values.message,
-        }),
-      });
-
-      if (!res.ok) {
-        setStatus('error');
-        setNote("Couldn't send that. Email me directly and it'll get through.");
+      // 1) Own backend-api (Prisma)
+      if (API_URL) {
+        const res = await fetch(`${API_URL}/api/contact`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+          setStatus('error');
+          setNote("Couldn't save that enquiry. Email me directly and it'll get through.");
+          return;
+        }
+        setStatus('sent');
+        setValues({
+          name: '',
+          email: '',
+          subject: '',
+          projectType: '',
+          budget: '',
+          message: '',
+          company: '',
+        });
         return;
       }
 
-      setStatus('sent');
-      setValues({ name: '', email: '', subject: '', message: '', company: '' });
+      // 2) Third-party form endpoint
+      if (FORM_ENDPOINT) {
+        const res = await fetch(FORM_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            ...(ACCESS_KEY ? { access_key: ACCESS_KEY } : {}),
+            name: values.name,
+            email: values.email,
+            subject: `[Portfolio] ${values.subject}`,
+            message: buildBody(),
+          }),
+        });
+        if (!res.ok) {
+          setStatus('error');
+          setNote("Couldn't send that. Email me directly and it'll get through.");
+          return;
+        }
+        setStatus('sent');
+        setValues({
+          name: '',
+          email: '',
+          subject: '',
+          projectType: '',
+          budget: '',
+          message: '',
+          company: '',
+        });
+        return;
+      }
+
+      // 3) Mailto fallback
+      setStatus('mailto');
+      openMailClient();
     } catch {
       setStatus('mailto');
       setNote("Network hiccup — opening your email app instead.");
@@ -198,6 +267,48 @@ export default function ContactForm() {
         </div>
       </div>
 
+      <div className="mt-5 grid gap-5 sm:grid-cols-2">
+        <div>
+          <label htmlFor="projectType" className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
+            Project type
+          </label>
+          <select
+            id="projectType"
+            name="projectType"
+            value={values.projectType}
+            onChange={set('projectType')}
+            className={field}
+          >
+            <option value="">Select a type</option>
+            {site.services.map((s) => (
+              <option key={s.slug} value={s.slug}>
+                {s.title}
+              </option>
+            ))}
+            <option value="other">Something else</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="budget" className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
+            Budget range <span className="normal-case tracking-normal opacity-70">(optional)</span>
+          </label>
+          <select
+            id="budget"
+            name="budget"
+            value={values.budget}
+            onChange={set('budget')}
+            className={field}
+          >
+            <option value="">Prefer not to say</option>
+            <option value="Under $1k">Under $1k</option>
+            <option value="$1k–$5k">$1k–$5k</option>
+            <option value="$5k–$15k">$5k–$15k</option>
+            <option value="$15k+">$15k+</option>
+            <option value="Not sure yet">Not sure yet</option>
+          </select>
+        </div>
+      </div>
+
       <div className="mt-5">
         <label htmlFor="subject" className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
           Subject
@@ -221,7 +332,7 @@ export default function ContactForm() {
 
       <div className="mt-5">
         <label htmlFor="message" className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
-          Project details
+          Project description
         </label>
         <textarea
           id="message"

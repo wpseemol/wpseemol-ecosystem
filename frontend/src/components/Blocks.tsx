@@ -5,7 +5,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import site from "@/data/site.json";
 import FlairButton from "./FlairButton";
-import { ArrowUpRightIcon, CheckIcon } from "./Icons";
+import { ArrowIcon, ArrowUpRightIcon, CheckIcon } from "./Icons";
 import ScrambleText from "./ScrambleText";
 import {
     BeeHoneycombIcon,
@@ -261,6 +261,17 @@ export function ServiceCard({
                         {t}
                     </span>
                 ))}
+            </div>
+
+            <div className="relative z-2 mt-6">
+                <FlairButton
+                    href={`/contact?service=${service.slug}`}
+                    variant="ghost"
+                    className="!px-4 !py-2 !text-sm"
+                >
+                    Enquire about this
+                    <ArrowIcon width={15} height={15} />
+                </FlairButton>
             </div>
         </article>
     );
@@ -540,15 +551,14 @@ export function CtaBand() {
                 <div className="relative">
                     <h2 className="text-[clamp(1.7rem,4vw,2.6rem)]">
                         <ScrambleText
-                            text="Have something you need built?"
+                            text="Have a project in mind?"
                             duration={500}
                         />
                     </h2>
                     <p className="mx-auto mt-4 max-w-lg text-[15px] leading-relaxed text-muted">
-                        Tell me what the product has to do and where it&apos;s
-                        stuck. You&apos;ll get a written scope back —
-                        deliverables, timeline and price — before anyone writes
-                        code.
+                        New site, product MVP, or an app that needs to grow —
+                        tell me what you need. I&apos;ll review your brief and
+                        reply with clear next steps, scope, and timeline.
                     </p>
                     <div className="mt-8 flex flex-wrap justify-center gap-3">
                         <FlairButton href="/contact" variant="primary">

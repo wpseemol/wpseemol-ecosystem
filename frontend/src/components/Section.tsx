@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { introDone } from "@/lib/intro";
 
 if (typeof window !== "undefined") {
     gsap.registerPlugin(ScrollTrigger);
@@ -71,7 +72,11 @@ export function SectionHead({
     );
 }
 
-/** Counts up once when scrolled into view. */
+/**
+ * Counts up once when in view. Initial HTML / SSR renders the real final
+ * value so crawlers and no-JS never see "0+". Client animation may briefly
+ * recount from 0 when motion is allowed; a failsafe always restores `value`.
+ */
 export function StatCounter({
     value,
     suffix = "",
@@ -82,7 +87,8 @@ export function StatCounter({
     label: string;
 }) {
     const ref = useRef<HTMLSpanElement>(null);
-    const [shown, setShown] = useState(0);
+    // Real value first — never ship a permanent 0 to HTML or failed animation.
+    const [shown, setShown] = useState(value);
 
     useEffect(() => {
         const el = ref.current;
@@ -93,18 +99,59 @@ export function StatCounter({
             return;
         }
 
-        const obj = { n: 0 };
-        const ctx = gsap.context(() => {
-            gsap.to(obj, {
+        let started = false;
+        let tween: gsap.core.Tween | undefined;
+        let st: ScrollTrigger | undefined;
+        let cancelled = false;
+
+        const finish = () => setShown(value);
+
+        const run = () => {
+            if (started || cancelled) return;
+            started = true;
+            const obj = { n: 0 };
+            setShown(0);
+            tween = gsap.to(obj, {
                 n: value,
-                duration: 1.5,
+                duration: 1.45,
                 ease: "power2.out",
                 onUpdate: () => setShown(Math.round(obj.n)),
-                scrollTrigger: { trigger: el, start: "top 92%", once: true },
+                onComplete: finish,
             });
-        }, el);
+        };
 
-        return () => ctx.revert();
+        const arm = () => {
+            if (cancelled) return;
+            st = ScrollTrigger.create({
+                trigger: el,
+                start: "top 95%",
+                once: true,
+                onEnter: run,
+            });
+
+            // Hero stats are often already in the viewport — onEnter alone can miss.
+            const rect = el.getBoundingClientRect();
+            if (rect.top < window.innerHeight * 0.95 && rect.bottom > 0) {
+                run();
+            }
+
+            ScrollTrigger.refresh();
+        };
+
+        // Wait for intro curtain so the trigger isn't measured while hidden.
+        void introDone.then(arm);
+
+        const failsafe = window.setTimeout(() => {
+            if (!started) finish();
+            else finish();
+        }, 4500);
+
+        return () => {
+            cancelled = true;
+            window.clearTimeout(failsafe);
+            tween?.kill();
+            st?.kill();
+        };
     }, [value]);
 
     return (

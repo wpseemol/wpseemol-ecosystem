@@ -120,7 +120,7 @@ export default function HomePage() {
                                 </span>
                             </span>
                         }
-                        lede="Four tracks, each available on its own or as part of an end-to-end build."
+                        lede="Frontend, backend, full-stack apps, and Shopify — hire one track or an end-to-end build."
                     />
                 </Reveal>
 
@@ -204,7 +204,7 @@ export default function HomePage() {
                                         </span>
                                     </span>
                                 }
-                                lede="No four-week silences. Work lands on a staging URL you can open every week."
+                                lede="Clear stages, staging previews you can open weekly, and your approval before go-live."
                             />
                         </Reveal>
                     </div>

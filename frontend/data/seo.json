@@ -3,12 +3,12 @@
 
   "site": {
     "domain": "wpseemol.site",
-    "url": "https://wpseemol.site",
+    "url": "https://www.wpseemol.site",
     "name": "Seemol Chakroborti — wpseemol",
     "shortName": "Seemol Chakroborti",
     "titleTemplate": "%s | Seemol Chakroborti",
-    "defaultTitle": "Seemol Chakroborti (Seemol) — Full-Stack Web Developer | wpseemol",
-    "defaultDescription": "Official site of Seemol Chakroborti (Seemol / wpseemol) — full-stack Next.js, React, Node.js and Laravel developer from Bangladesh. Hire Seemol for freelance or full-time work.",
+    "defaultTitle": "Seemol Chakroborti (wpseemol) | Full-Stack Web Developer",
+    "defaultDescription": "Seemol Chakroborti (wpseemol) is a full-stack web developer specializing in React, Next.js, Laravel, Node.js, Shopify, and custom web applications.",
     "locale": "en_US",
     "language": "en",
     "themeColorLight": "#EEF2FA",
@@ -81,16 +81,15 @@
   "pages": {
     "home": {
       "path": "/",
-      "title": "Seemol Chakroborti (Seemol) — Full-Stack Web Developer | wpseemol",
-      "description": "Meet Seemol Chakroborti (Seemol / wpseemol) — full-stack developer specialising in Next.js, React, Node.js, Laravel and Shopify. Official portfolio at wpseemol.site. Open for hire.",
+      "title": "Seemol Chakroborti (wpseemol) | Full-Stack Web Developer",
+      "description": "Seemol Chakroborti (wpseemol) is a full-stack web developer specializing in React, Next.js, Laravel, Node.js, Shopify, and custom web applications. Available for freelance and remote work.",
       "keywords": [
-        "Seemol",
         "Seemol Chakroborti",
-        "Seemol Chakraborty",
-        "Seemol Chakrobortty",
-        "Seemol portfolio",
-        "Seemol Chakroborti official website",
         "wpseemol",
+        "full-stack web developer",
+        "Next.js developer",
+        "Laravel developer",
+        "hire Seemol Chakroborti",
         "wpseemol.site"
       ],
       "priority": 1.0,
