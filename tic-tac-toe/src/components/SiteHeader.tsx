@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
@@ -66,12 +67,26 @@ export function SiteHeader() {
       className="relative z-30 border-b border-line bg-ink/85 backdrop-blur-md"
     >
       <div className="shell flex h-14 items-center justify-between gap-3 sm:h-16 sm:gap-4">
-        <Link href="/" className="min-w-0 shrink-0" onClick={() => setMenuOpen(false)}>
-          <p className="font-mono text-2xs uppercase tracking-[0.16em] text-muted">
-            wpSeemol
-          </p>
-          <span className="block truncate font-display text-base leading-none text-body sm:text-xl">
-            Tic-Tac-Toe
+        <Link
+          href="/"
+          className="flex min-w-0 shrink-0 items-center gap-2.5"
+          onClick={() => setMenuOpen(false)}
+        >
+          <Image
+            src="/icon-192.png"
+            alt=""
+            width={36}
+            height={36}
+            priority
+            className="h-9 w-9 rounded-[0.65rem] shadow-[0_0_20px_-6px_rgb(27_99_255_/0.55)]"
+          />
+          <span className="min-w-0">
+            <p className="font-mono text-2xs uppercase tracking-[0.16em] text-muted">
+              wpSeemol
+            </p>
+            <span className="block truncate font-display text-base leading-none text-body sm:text-xl">
+              Tic-Tac-Toe
+            </span>
           </span>
         </Link>
 

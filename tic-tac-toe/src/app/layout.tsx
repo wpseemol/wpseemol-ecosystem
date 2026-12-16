@@ -36,6 +36,40 @@ export const metadata: Metadata = {
   },
   description:
     "Play tic-tac-toe vs AI, challenge friends online, or join the AI channel. Shared wpseemol Google login.",
+  applicationName: "TIC-TAC-TOE",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon-96x96.png", type: "image/png", sizes: "96x96" },
+      { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
+      { url: "/icon-512.png", type: "image/png", sizes: "512x512" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+  },
+  openGraph: {
+    type: "website",
+    siteName: "TIC-TAC-TOE",
+    title: "TIC-TAC-TOE — play online | wpseemol",
+    description:
+      "Play tic-tac-toe vs AI, challenge friends online, or join the AI channel.",
+    url: site,
+    images: [
+      {
+        url: "/og-icon.png",
+        width: 512,
+        height: 512,
+        alt: "TIC-TAC-TOE neon board icon",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "TIC-TAC-TOE — play online | wpseemol",
+    description:
+      "Play tic-tac-toe vs AI, challenge friends online, or join the AI channel.",
+    images: ["/og-icon.png"],
+  },
 };
 
 export const viewport: Viewport = {

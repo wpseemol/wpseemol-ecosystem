@@ -11,7 +11,8 @@
     "locate",
     "tic-tac-toe",
     "social",
-    "admin-dashboard"
+    "admin-dashboard",
+    "online-photoshop"
   ],
   "scripts": {
     "dev": "node scripts/dev-select.mjs",
@@ -23,6 +24,8 @@
     "dev:social": "node scripts/dev-select.mjs social",
     "dev:admin": "node scripts/dev-select.mjs admin-dashboard",
     "dev:admin-dashboard": "node scripts/dev-select.mjs admin-dashboard",
+    "dev:photoshop": "node scripts/dev-select.mjs online-photoshop",
+    "dev:online-photoshop": "node scripts/dev-select.mjs online-photoshop",
     "setup:dev": "npm run db:up && npm run db:generate && npm run db:push",
     "build": "npm run build --workspace=wpseemol",
     "build:wpseemol": "npm run build --workspace=wpseemol",
