@@ -76,9 +76,22 @@ NEXT_PUBLIC_API_URL=http://localhost:4000
 | `POST` | `/v1/auth/logout` | Revoke current session |
 | `POST` | `/api/contact` | Save contact enquiry |
 
+### Env files
+
+| File | Use |
+|------|-----|
+| `.env.dev` | Local development |
+| `.env.pro` | Production |
+| `.env.dev.example` / `.env.pro.example` | Templates |
+
+```bash
+cp .env.dev.example .env.dev
+cp .env.pro.example .env.pro
+```
+
 ### Google login (wpseemol)
 
-Add to `backend-api/.env`:
+Add to `backend-api/.env.dev` (and `.env.pro` for prod):
 
 ```env
 GOOGLE_CLIENT_ID=...
@@ -86,7 +99,11 @@ GOOGLE_CLIENT_SECRET=...
 GOOGLE_REDIRECT_URI=http://localhost:4000/v1/auth/google/callback
 AUTH_SECRET=long-random-string
 FRONTEND_WPSEEMOL_URL=http://localhost:3000
+FRONTEND_LOCATE_URL=http://localhost:3001
 ```
+
+Prod (`.env.pro`): redirect `https://api.wpseemol.site/v1/auth/google/callback`,
+frontends `https://www.wpseemol.site` + `https://locate.wpseemol.site`.
 
 In [Google Cloud Console](https://console.cloud.google.com/apis/credentials) create an OAuth client
 (Web application) and set the Authorized redirect URI to the same
@@ -111,5 +128,5 @@ curl -s -X PATCH http://localhost:4000/v1/auth/profile \
 
 1. Vercel project → Root Directory = `backend-api`
 2. Env: `DATABASE_URL` from Prisma Postgres Free integration
-3. Env: `CORS_ORIGINS=https://www.wpseemol.site,https://wpseemol.site`
+3. Env from `.env.pro`: CORS includes `www` / apex / `locate.wpseemol.site`; redirect `https://api.wpseemol.site/v1/auth/google/callback`
 4. Frontend: `NEXT_PUBLIC_API_URL=<your-api-url>`

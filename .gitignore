@@ -5,9 +5,17 @@ build
 dist
 .DS_Store
 *.pem
+
+# Env — keep examples only; never commit secrets
 .env
-.env.*
+.env.dev
+.env.pro
+.env.local
+.env.*.local
+!.env.dev.example
+!.env.pro.example
 !.env.example
+
 .vercel
 next-env.d.ts
 *.tsbuildinfo

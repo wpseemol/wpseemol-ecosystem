@@ -18,6 +18,21 @@ locate/         Next.js locate app
 
 Requires Node 18.18+ (Node 20 or 22 recommended).
 
+### Env files (every app)
+
+| File | Purpose |
+|------|---------|
+| `.env.dev` | Development (local) |
+| `.env.pro` | Production |
+| `.env.dev.example` / `.env.pro.example` | Committed templates |
+
+```bash
+cp backend-api/.env.dev.example backend-api/.env.dev
+cp wpseemol/.env.dev.example wpseemol/.env.dev
+cp locate/.env.dev.example locate/.env.dev
+# fill Google keys in backend-api/.env.dev
+```
+
 ```bash
 pnpm install
 pnpm db:up              # Postgres + Adminer
@@ -25,21 +40,26 @@ pnpm db:generate && pnpm db:push
 pnpm dev                # pick project(s), or: pnpm dev all
 ```
 
-### Local ports
+### URLs (dev ↔ prod)
 
-| Project         | URL                       |
-| --------------- | ------------------------- |
-| `wpseemol`      | http://localhost:3000     |
-| `locate`        | http://localhost:3001     |
-| `backend-api`   | http://localhost:4000     |
-| Adminer (DB UI) | http://localhost:8080     |
+| App | Dev | Prod |
+|-----|-----|------|
+| `wpseemol` | http://localhost:3000 | https://www.wpseemol.site |
+| `locate` | http://localhost:3001 | https://locate.wpseemol.site |
+| `backend-api` | http://localhost:4000 | https://api.wpseemol.site |
+| Adminer | http://localhost:8080 | — |
 
-Connect portfolio → API: set `NEXT_PUBLIC_API_URL=http://localhost:4000` in `wpseemol/.env`
-(contact form posts to `POST /api/contact`). Health: `GET /v1/health`.
+Each app’s `.env.dev` / `.env.pro` already point at these hosts (`NEXT_PUBLIC_API_URL`, CORS, Google redirect).
 
-wpseemol login is **Google only** — set `GOOGLE_CLIENT_*` in `backend-api/.env`,
-then open http://localhost:3000/login. Gmail name + photo are used first; username /
-custom image on `/account`.
+wpseemol login is **Google only** — set `GOOGLE_CLIENT_*` in `backend-api/.env.dev` (and `.env.pro`).
+Open http://localhost:3000/login. Gmail name + photo first; username / image on `/account`.
+
+**Google Cloud OAuth**
+
+| Field | Dev | Prod |
+|-------|-----|------|
+| JavaScript origins | `http://localhost:3000`, `http://localhost:3001`, `http://localhost:4000` | `https://www.wpseemol.site`, `https://wpseemol.site`, `https://locate.wpseemol.site` |
+| Redirect URIs | `http://localhost:4000/v1/auth/google/callback` | `https://api.wpseemol.site/v1/auth/google/callback` |
 
 ### Adminer (Postgres GUI)
 

@@ -1,0 +1,62 @@
+---
+description: Env files (.env.dev / .env.pro) and Google OAuth conventions for this monorepo
+alwaysApply: true
+---
+
+# Env + Google auth conventions
+
+## Env files (every app)
+
+Each project keeps **two** env files:
+
+- `.env.dev` — local / development
+- `.env.pro` — production
+
+Committed templates only:
+
+- `.env.dev.example`
+- `.env.pro.example`
+
+Never commit real `.env.dev` / `.env.pro` secrets.
+
+Loaders:
+
+- `backend-api` → `src/load-env.ts` + `node --env-file=.env.dev|pro`
+- `wpseemol` / `locate` → `scripts/load-env-file.cjs` from `next.config`
+
+When adding a **new** app in this ecosystem, create the same pair of files and wire the loader.
+
+## Google OAuth (remember for new projects)
+
+wpseemol login is **Google-only**. Credentials live in **`backend-api/.env.dev`** and **`backend-api/.env.pro`**:
+
+```env
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_REDIRECT_URI=   # must match Google Cloud console exactly
+AUTH_SECRET=
+FRONTEND_WPSEEMOL_URL=
+```
+
+API routes:
+
+- `GET /v1/auth/google?level=wpseemol`
+- `GET /v1/auth/google/callback`
+
+User defaults from Gmail: **name** + **googleImageUrl**. User may later set **username** and custom **imageUrl** via `PATCH /v1/auth/profile`.
+
+## Production hosts
+
+| App | Prod URL |
+|-----|----------|
+| `wpseemol` | `https://www.wpseemol.site` |
+| `locate` | `https://locate.wpseemol.site` |
+| `backend-api` | `https://api.wpseemol.site` |
+
+Google redirect (prod): `https://api.wpseemol.site/v1/auth/google/callback`
+
+When adding another frontend that needs login:
+
+1. Reuse the same backend Google credentials (add its origin to `CORS_ORIGINS`).
+2. Pass the correct `level` (`locate` | `wpseemol` | new enum value if needed).
+3. Redirect users through the same `/v1/auth/google` flow; do not add password login for wpseemol.

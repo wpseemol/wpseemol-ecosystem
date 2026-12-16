@@ -30,6 +30,7 @@ function allowedOrigins(): string[] {
     "http://127.0.0.1:3001",
     "https://www.wpseemol.site",
     "https://wpseemol.site",
+    "https://locate.wpseemol.site",
   ];
 }
 

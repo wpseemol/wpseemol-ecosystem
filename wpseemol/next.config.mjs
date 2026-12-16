@@ -1,3 +1,12 @@
+import { createRequire } from 'node:module';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const rootDir = dirname(fileURLToPath(import.meta.url));
+const { loadEnvFile } = require(resolve(rootDir, '../scripts/load-env-file.cjs'));
+loadEnvFile(rootDir);
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
     // Vercel Node runtime — App Router SSR / streaming (not static export).
