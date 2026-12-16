@@ -31,8 +31,11 @@ function hostLabel(url: string) {
  */
 export default function WorkingProjectStage({
   projects,
+  titleAs = "h3",
 }: {
   projects: WorkingProject[];
+  /** Use h1 on /projects so the active name is the page title. */
+  titleAs?: "h1" | "h3";
 }) {
   const sectionRef = useRef<HTMLElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
@@ -202,6 +205,7 @@ export default function WorkingProjectStage({
 
   const primaryHref = project.homepage || project.github;
   const isLive = Boolean(project.homepage);
+  const TitleTag = titleAs;
   const tags = (
     project.technologies.length
       ? project.technologies
@@ -237,7 +241,7 @@ export default function WorkingProjectStage({
               {isLive ? "Live" : "Source"}
             </p>
 
-            <h3 className="mt-2 font-display text-[clamp(2.75rem,8vw,5.75rem)] font-extrabold leading-[0.92] tracking-[-0.045em] text-body">
+            <TitleTag className="mt-2 font-display text-[clamp(2.75rem,8vw,5.75rem)] font-extrabold leading-[0.92] tracking-[-0.045em] text-body">
               <a
                 href={primaryHref}
                 target="_blank"
@@ -246,7 +250,7 @@ export default function WorkingProjectStage({
               >
                 {project.name}
               </a>
-            </h3>
+            </TitleTag>
 
             <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-muted sm:mt-5 sm:text-base">
               {project.description || project.detail}
@@ -309,20 +313,22 @@ export default function WorkingProjectStage({
             ) : null}
           </div>
 
-          {/* Preview — fills remaining width */}
+          {/* Preview — explicit size so absolute screenshot can paint */}
           <div
             ref={previewRef}
-            className="relative flex min-h-0 min-w-0 flex-col will-change-transform"
+            className="relative flex min-h-0 min-w-0 flex-col will-change-transform lg:h-full lg:justify-center"
           >
-            <div className="relative min-h-[12rem] flex-1 overflow-hidden rounded-xl border border-line bg-elev shadow-[0_24px_60px_-30px_rgb(0_0_0_/0.55)] sm:min-h-[16rem] sm:rounded-2xl lg:min-h-[min(58vh,28rem)]">
-              <ProjectPagePreview
-                key={project.slug}
-                src={project.screenshot}
-                alt={`${project.name} website screenshot`}
-                live={isLive}
-                priority={active === 0}
-                className="!aspect-auto h-full min-h-full border-0"
-              />
+            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-line bg-elev shadow-[0_24px_60px_-30px_rgb(0_0_0_/0.55)] sm:rounded-2xl lg:aspect-auto lg:h-[min(58vh,28rem)] lg:max-h-full">
+              <div className="absolute inset-0">
+                <ProjectPagePreview
+                  key={project.slug}
+                  src={project.screenshot}
+                  alt={`${project.name} website screenshot`}
+                  live={isLive}
+                  priority={active === 0}
+                  className="!aspect-auto !h-full !min-h-full w-full border-0"
+                />
+              </div>
             </div>
             <p className="mt-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
               Scroll to switch projects

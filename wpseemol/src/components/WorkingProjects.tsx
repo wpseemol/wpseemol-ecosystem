@@ -11,20 +11,9 @@ if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
 }
 
-const LANG_COLOR: Record<string, string> = {
-  PHP: "#8892BF",
-  TypeScript: "#3178C6",
-  JavaScript: "#F7DF1E",
-  Blade: "#F7523F",
-  CSS: "#563D7C",
-  Liquid: "#7AB55C",
-};
-
-/** Entrance tilt only — cards settle flat/centered in the grid. */
-const TILT = [-8, 6, -5, 7, -6, 4, -5, 5];
-
 function yearOf(iso: string) {
-  return iso ? iso.slice(0, 4) : "";
+  const y = iso ? iso.slice(0, 4) : "";
+  return /^\d{4}$/.test(y) ? y : "";
 }
 
 function hostLabel(url: string) {
@@ -35,12 +24,14 @@ function hostLabel(url: string) {
   }
 }
 
-function WorkingProjectCard({
+function ProjectDesignRow({
   project,
   index,
+  priority,
 }: {
   project: WorkingProject;
   index: number;
+  priority?: boolean;
 }) {
   const primaryHref = project.homepage || project.github;
   const isLive = Boolean(project.homepage);
@@ -51,55 +42,46 @@ function WorkingProjectCard({
         ? project.languages
         : [project.language]
   ).slice(0, 5);
-  const tilt = TILT[index % TILT.length]!;
+  const year = yearOf(project.updated) || yearOf(project.created);
+  const flip = index % 2 === 1;
 
   return (
     <article
-      data-scale-card
-      className="group relative flex flex-col overflow-hidden rounded-card border bg-elev/80 backdrop-blur-xs will-change-transform transition duration-500 hover:border-[color-mix(in_oklab,var(--brand-500)_45%,transparent)] hover:shadow-[0_22px_48px_-22px_rgb(var(--c-glow-a)/0.55)]"
-      style={{ transformOrigin: "center center" }}
-      data-tilt={tilt}
+      data-project-row
+      className="group relative grid items-center gap-8 border-t border-line py-14 sm:gap-10 sm:py-16 lg:grid-cols-2 lg:gap-12 xl:gap-16"
     >
-      <ProjectPagePreview
-        src={project.screenshot}
-        alt={`${project.name} live website screenshot`}
-        live={isLive}
-        className="border-b"
-      />
+      <div
+        className={`min-w-0 ${flip ? "lg:order-2" : ""}`}
+      >
+        <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
+          {String(index + 1).padStart(2, "0")}
+          <span className="mx-2 opacity-40">·</span>
+          {isLive ? "Live" : "Source"}
+          {year ? (
+            <>
+              <span className="mx-2 opacity-40">·</span>
+              {year}
+            </>
+          ) : null}
+        </p>
 
-      <div className="relative z-1 flex flex-1 flex-col p-6 sm:p-7">
-        <div className="flex items-start justify-between gap-4">
-          <span className="inline-flex items-center gap-2 font-mono text-2xs text-muted">
-            <span
-              className="h-2.5 w-2.5 rounded-full"
-              style={{
-                background: LANG_COLOR[project.language] ?? "var(--brand-400)",
-              }}
-            />
-            {project.language}
-          </span>
-          <span className="font-mono text-2xs text-muted">
-            {yearOf(project.updated) || yearOf(project.created)}
-          </span>
-        </div>
-
-        <h3 className="mt-4 text-xl sm:text-2xl">
+        <h2 className="mt-3 font-display text-[clamp(2rem,5.5vw,3.75rem)] font-extrabold leading-[0.94] tracking-[-0.04em] text-body">
           <a
             href={primaryHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-inherit transition-colors hover:text-brand-ink"
+            className="transition-colors hover:text-brand-ink"
           >
             {project.name}
           </a>
-        </h3>
+        </h2>
 
-        <p className="mt-3 max-w-prose text-sm leading-relaxed text-muted">
-          {project.description || project.detail}
+        <p className="mt-4 max-w-prose text-[15px] leading-relaxed text-muted sm:mt-5 sm:text-base">
+          {project.detail || project.description}
         </p>
 
         {(project.framework || project.cms) && (
-          <dl className="mt-4 grid gap-1.5 font-mono text-2xs text-muted sm:grid-cols-2">
+          <dl className="mt-5 flex flex-wrap gap-x-6 gap-y-2 font-mono text-2xs text-muted">
             {project.framework ? (
               <div>
                 <dt className="inline uppercase tracking-[0.14em] opacity-60">
@@ -121,13 +103,16 @@ function WorkingProjectCard({
 
         <div className="mt-5 flex flex-wrap gap-1.5">
           {tags.map((t) => (
-            <span key={t} className="chip">
+            <span
+              key={t}
+              className="rounded-full border border-line px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-muted"
+            >
               {t}
             </span>
           ))}
         </div>
 
-        <div className="relative z-2 mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 border-t pt-5">
+        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
           {isLive ? (
             <a
               href={project.homepage}
@@ -135,15 +120,10 @@ function WorkingProjectCard({
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-ink transition-colors hover:text-accent-500"
             >
-              {hostLabel(project.homepage)}
-              <ArrowUpRightIcon
-                width={15}
-                height={15}
-                className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-              />
+              {hostLabel(project.homepage!)}
+              <ArrowUpRightIcon width={15} height={15} />
             </a>
           ) : null}
-
           <a
             href={project.github}
             target="_blank"
@@ -152,8 +132,21 @@ function WorkingProjectCard({
           >
             <GithubIcon width={15} height={15} />
             GitHub
-            <ArrowUpRightIcon width={14} height={14} />
           </a>
+        </div>
+      </div>
+
+      <div className={`min-w-0 ${flip ? "lg:order-1" : ""}`}>
+        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-line bg-elev shadow-[0_24px_60px_-30px_rgb(0_0_0_/0.45)] sm:rounded-2xl">
+          <div className="absolute inset-0">
+            <ProjectPagePreview
+              src={project.screenshot}
+              alt={`${project.name} website design`}
+              live={isLive}
+              priority={priority}
+              className="!aspect-auto !h-full !min-h-full w-full border-0"
+            />
+          </div>
         </div>
       </div>
     </article>
@@ -162,8 +155,11 @@ function WorkingProjectCard({
 
 export default function WorkingProjects({
   projects,
+  startIndex = 0,
 }: {
   projects: WorkingProject[];
+  /** Absolute index offset when paginated (for 01, 02 numbering). */
+  startIndex?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -171,39 +167,27 @@ export default function WorkingProjects({
     const root = ref.current;
     if (!root || !projects.length) return;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      gsap.set(root.querySelectorAll("[data-scale-card]"), {
-        clearProps: "all",
-      });
-      return;
-    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const ctx = gsap.context(() => {
-      gsap.utils.toArray<HTMLElement>("[data-scale-card]").forEach((card, i) => {
-        const tilt = Number(card.dataset.tilt ?? TILT[i % TILT.length]);
-        // Start ~70%, zoom to 100% as it scrolls into center — stays aligned.
+      gsap.utils.toArray<HTMLElement>("[data-project-row]").forEach((row) => {
+        const copy = row.children[0] as HTMLElement | undefined;
+        const preview = row.children[1] as HTMLElement | undefined;
+        if (!copy || !preview) return;
+
         gsap.fromTo(
-          card,
+          [copy, preview],
+          { y: 36, autoAlpha: 0.35 },
           {
-            scale: 0.7,
-            autoAlpha: 0.4,
-            y: 48,
-            rotate: tilt,
-            x: 0,
-            transformOrigin: "50% 50%",
-          },
-          {
-            scale: 1,
-            autoAlpha: 1,
             y: 0,
-            x: 0,
-            rotate: 0,
+            autoAlpha: 1,
             ease: "none",
+            stagger: 0.06,
             scrollTrigger: {
-              trigger: card,
-              start: "top 92%",
-              end: "top 48%",
-              scrub: 1.05,
+              trigger: row,
+              start: "top 88%",
+              end: "top 52%",
+              scrub: 0.9,
             },
           },
         );
@@ -216,12 +200,14 @@ export default function WorkingProjects({
   if (!projects.length) return null;
 
   return (
-    <div
-      ref={ref}
-      className="mx-auto mt-12 grid w-full max-w-5xl gap-6 md:grid-cols-2 md:gap-8"
-    >
+    <div ref={ref} className="mt-4 border-b border-line">
       {projects.map((p, i) => (
-        <WorkingProjectCard key={p.slug} project={p} index={i} />
+        <ProjectDesignRow
+          key={p.slug}
+          project={p}
+          index={startIndex + i}
+          priority={i === 0}
+        />
       ))}
     </div>
   );

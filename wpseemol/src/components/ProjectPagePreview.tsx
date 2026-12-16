@@ -210,7 +210,7 @@ export default function ProjectPagePreview({
   return (
     <div
       ref={frameRef}
-      className={`group/preview relative z-3 aspect-16/10 h-full min-h-[12rem] cursor-ns-resize overflow-hidden bg-surface touch-none ${className}`}
+      className={`group/preview relative z-3 aspect-16/10 cursor-ns-resize overflow-hidden bg-surface touch-none ${className}`}
     >
       <div
         ref={shotRef}
