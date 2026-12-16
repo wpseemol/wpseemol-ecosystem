@@ -16,17 +16,8 @@ const { loadEnvFile } = require(
 ) as { loadEnvFile: (cwd?: string) => unknown };
 loadEnvFile(rootDir);
 
-function normalizeSqliteUrl(raw: string): string {
-  if (!raw.startsWith("file:")) return raw;
-  let pathPart = raw.replace(/^file:/, "");
-  while (pathPart.startsWith("//")) pathPart = pathPart.slice(1);
-  if (!pathPart.startsWith("/")) pathPart = resolve(rootDir, pathPart);
-  return `file://${pathPart}`;
-}
-
-process.env.DATABASE_URL = normalizeSqliteUrl(
-  process.env.DATABASE_URL ?? "file:./prisma/dev.db",
-);
+// Always point Prisma at the package prisma/dev.db (never a stray ./dev.db).
+process.env.DATABASE_URL = `file://${resolve(rootDir, "prisma/dev.db")}`;
 
 const nextConfig: NextConfig = {
   turbopack: {

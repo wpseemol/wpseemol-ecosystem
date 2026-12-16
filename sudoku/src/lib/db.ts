@@ -1,32 +1,24 @@
+import fs from "node:fs";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
-/**
- * Prisma SQLite absolute paths must use the `file:///abs` form.
- * Relative `file:./prisma/dev.db` is resolved from the sudoku package root.
- */
+/** Prefer the real migrated DB under prisma/; never fall back to a stray ./dev.db. */
 function resolveSqliteUrl(): string {
-  const raw = process.env.DATABASE_URL?.trim() || "file:./prisma/dev.db";
-  if (!raw.startsWith("file:")) return raw;
+  const candidates = [
+    path.join(process.cwd(), "prisma", "dev.db"),
+    path.join(process.cwd(), "sudoku", "prisma", "dev.db"),
+  ];
 
-  let filePath = raw.slice("file:".length);
-  // file:///home/... → /home/...
-  if (filePath.startsWith("///")) filePath = filePath.slice(2);
-  else if (filePath.startsWith("//")) filePath = filePath.slice(1);
-
-  if (!filePath.startsWith("/")) {
-    const root = process.cwd().endsWith(`${path.sep}sudoku`) || process.cwd().endsWith("/sudoku")
-      ? process.cwd()
-      : path.join(process.cwd(), "sudoku");
-    filePath = path.resolve(root, filePath);
-  }
-
+  const existing = candidates.find((p) => fs.existsSync(p));
+  const filePath = existing ?? candidates[0];
   const url = `file://${filePath}`;
-  if (process.env.NODE_ENV !== "test") {
-    console.info("[sudoku-db]", { cwd: process.cwd(), raw, url });
+
+  if (process.env.SUDOKU_DEBUG_DB === "1") {
+    console.info("[sudoku-db]", { cwd: process.cwd(), url });
   }
+
   return url;
 }
 

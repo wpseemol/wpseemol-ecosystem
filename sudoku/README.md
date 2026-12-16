@@ -10,7 +10,7 @@ Full-stack Sudoku for the wpseemol ecosystem — monthly winners, first-solver p
 
 ```bash
 cd sudoku
-# DATABASE_URL is in .env (file:./dev.db)
+# DATABASE_URL is in .env (file:./prisma/dev.db)
 pnpm db:push        # or: prisma db push
 pnpm db:generate
 pnpm dev
