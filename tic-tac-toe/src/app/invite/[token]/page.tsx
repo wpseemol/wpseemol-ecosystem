@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
 import { apiFetch, displayName, googleLoginUrl, type AuthUser } from "@/lib/auth";
@@ -74,7 +74,7 @@ export default function InvitePage() {
           href={googleLoginUrl("tictactoe")}
           variant="primary"
           className="mt-8"
-          onClick={(e) => {
+          onClick={(e: MouseEvent<HTMLAnchorElement>) => {
             e.preventDefault();
             sessionStorage.setItem("ttt_invite_return", `/invite/${token}`);
             window.location.href = googleLoginUrl("tictactoe");
