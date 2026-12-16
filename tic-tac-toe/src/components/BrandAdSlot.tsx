@@ -2,98 +2,45 @@
 
 import { useEffect, useState } from "react";
 import { useAdsDismissed } from "@/lib/ads-dismiss";
-
-type Creative = {
-  id: string;
-  label: string;
-  headline: string;
-  body: string;
-  cta: string;
-  href: string;
-};
+import {
+  brandCreatives,
+  pickCreative,
+  randomRotateMs,
+  type BrandCreative,
+} from "@/lib/brand-creatives";
 
 type Props = {
-  /** vertical skyscraper | horizontal banner */
   format?: "sky" | "banner" | "box";
   className?: string;
-  /**
-   * When true, slot may hide itself at random (no empty “No fill” box).
-   * Default false — always show a creative.
-   */
+  /** When true, slot may hide itself at random (no empty “No fill” box). */
   allowEmpty?: boolean;
+  /** Prefer a kind on first paint (still rotates across all creatives). */
+  preferKind?: BrandCreative["kind"];
 };
 
-function portfolioBase() {
-  return (
-    process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.site"
-  ).replace(/\/+$/, "");
-}
-
-function locateUrl() {
-  return (
-    process.env.NEXT_PUBLIC_LOCATE_URL || "https://locate.wpseemol.site"
-  ).replace(/\/+$/, "");
-}
-
-function creatives(): Creative[] {
-  const site = portfolioBase();
-  return [
-    {
-      id: "hire",
-      label: "Sponsored · wpSeemol",
-      headline: "Full-stack developer for hire",
-      body: "React, Next.js, Node — modern sites and APIs.",
-      cta: "Hire me",
-      href: `${site}/contact`,
-    },
-    {
-      id: "locate",
-      label: "Ad · wpSeemol tools",
-      headline: "Locate — GPS & checkout address",
-      body: "Free lat/lng and copy-ready address fields.",
-      cta: "Open Locate",
-      href: locateUrl(),
-    },
-    {
-      id: "tools",
-      label: "Sponsored · wpSeemol",
-      headline: "Games & tools by Seemol",
-      body: "Explore the portfolio suite in one place.",
-      cta: "Explore tools",
-      href: `${site}/tools`,
-    },
-    {
-      id: "portfolio",
-      label: "Ad · personal brand",
-      headline: "Seemol Chakroborti — wpSeemol",
-      body: "Portfolio, projects, and available for freelance.",
-      cta: "Visit site",
-      href: site,
-    },
-  ];
-}
-
-function randInt(min: number, max: number) {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
-}
-
 /**
- * Personal branding unit — shows a real creative or nothing (never a blank slot).
+ * Personal branding unit — random portfolio / package / tool creatives
+ * with staggered rotate timing so adjacent slots feel like live inventory.
  */
 export function BrandAdSlot({
   format = "box",
   className = "",
   allowEmpty = false,
+  preferKind,
 }: Props) {
   const { ready: dismissReady, dismissed, dismiss } = useAdsDismissed();
-  const list = creatives();
-  const [creative, setCreative] = useState<Creative>(list[0]);
+  const [creative, setCreative] = useState<BrandCreative | null>(null);
   const [filled, setFilled] = useState(true);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setCreative(list[randInt(0, list.length - 1)]);
-    setFilled(allowEmpty ? Math.random() > 0.35 : true);
+    const list = brandCreatives();
+    const preferred = preferKind
+      ? list.filter((c) => c.kind === preferKind)
+      : list;
+    const first = pickCreative(preferred.length ? preferred : list);
+    setCreative(first);
+    setFilled(allowEmpty ? Math.random() > 0.28 : true);
     setReady(true);
 
     const reduced = window.matchMedia(
@@ -102,29 +49,33 @@ export function BrandAdSlot({
     if (reduced) return;
 
     let timer = 0;
+    let lastId = first.id;
     const schedule = () => {
       timer = window.setTimeout(() => {
+        const nextList = brandCreatives();
         if (!allowEmpty) {
-          setCreative(list[randInt(0, list.length - 1)]);
+          const next = pickCreative(nextList, lastId);
+          lastId = next.id;
+          setCreative(next);
           setFilled(true);
           schedule();
           return;
         }
         setFilled((prev) => {
           if (prev) return false;
-          setCreative(list[randInt(0, list.length - 1)]);
+          const next = pickCreative(nextList, lastId);
+          lastId = next.id;
+          setCreative(next);
           return true;
         });
         schedule();
-      }, randInt(12000, 28000));
+      }, randomRotateMs());
     };
     schedule();
     return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allowEmpty]);
+  }, [allowEmpty, preferKind]);
 
-  // Hide entirely when vacant or when any ad closer was used
-  if (!ready || !dismissReady || !filled || dismissed) return null;
+  if (!ready || !dismissReady || !filled || dismissed || !creative) return null;
 
   const size =
     format === "sky"
@@ -134,10 +85,18 @@ export function BrandAdSlot({
         : "min-h-[180px] w-full max-w-[280px]";
 
   const isBanner = format === "banner";
+  const accent =
+    creative.kind === "package"
+      ? "border-brand-400/50"
+      : creative.kind === "tool"
+        ? "border-signal/40"
+        : creative.kind === "hire"
+          ? "border-brand-500/45"
+          : "border-line";
 
   return (
     <aside
-      className={`brand-ad relative overflow-hidden rounded-lg border border-line bg-elev/90 backdrop-blur-sm ${size} ${className}`}
+      className={`brand-ad relative overflow-hidden rounded-lg border bg-elev/90 backdrop-blur-sm ${accent} ${size} ${className}`}
       aria-label="Sponsored personal brand"
     >
       <button
