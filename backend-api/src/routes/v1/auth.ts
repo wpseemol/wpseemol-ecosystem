@@ -11,11 +11,19 @@ import {
 import { createOAuthState, parseOAuthState } from "@/lib/oauth-state";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { roleForEmail } from "@/lib/roles";
+import { composeFullName, splitFullName } from "@/lib/person-name";
 import {
+  appLevelFromRequest,
   clearSessionCookie,
+  readSessionCookieForLevel,
+  setBothSessionCookies,
   setSessionCookie,
 } from "@/lib/session-cookie";
-import { createLoginSession, publicUser } from "@/lib/session";
+import {
+  createDualLoginSessions,
+  findSessionUser,
+  publicUser,
+} from "@/lib/session";
 import { requireAuth, type AuthedRequest } from "@/middleware/auth";
 
 const appLevelSchema = z.enum(["locate", "wpseemol"]);
@@ -43,11 +51,26 @@ const usernameSchema = z
     "Username: letters, numbers, and underscore only.",
   );
 
+const namePartSchema = z
+  .string()
+  .trim()
+  .min(1, "Required.")
+  .max(60, "Max 60 characters.");
+
+const optionalMiddleSchema = z.preprocess(
+  (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+  z.string().trim().max(60, "Max 60 characters.").nullable().optional(),
+);
+
 const profileSchema = z.object({
   username: z.preprocess(
     (v) => (typeof v === "string" && v.trim() === "" ? null : v),
     usernameSchema.nullable().optional(),
   ),
+  firstName: namePartSchema.optional(),
+  /** Optional — user may skip */
+  middleName: optionalMiddleSchema,
+  lastName: namePartSchema.optional(),
   /** Custom image URL — null / "" clears it so Gmail (or letter) avatar shows again */
   imageUrl: z
     .union([z.string().trim().url().max(2000), z.literal(""), z.null()])
@@ -164,16 +187,33 @@ authRouter.get("/google/callback", async (req, res) => {
     });
 
     const desiredRole = roleForEmail(profile.email);
+    const fromGoogle = splitFullName(profile.name);
 
     if (user) {
+      const fillNames =
+        !user.firstName && !user.lastName
+          ? {
+              firstName: fromGoogle.firstName,
+              middleName: fromGoogle.middleName,
+              lastName: fromGoogle.lastName,
+            }
+          : {};
       user = await prisma.user.update({
         where: { id: user.id },
         data: {
           googleId: profile.id,
           email: profile.email,
-          // Keep custom username; refresh Google name/photo defaults
-          name: profile.name ?? user.name,
+          // Keep custom username / name parts; refresh Google display + photo
+          name:
+            composeFullName(
+              fillNames.firstName ?? user.firstName,
+              fillNames.middleName ?? user.middleName,
+              fillNames.lastName ?? user.lastName,
+            ) ||
+            profile.name ||
+            user.name,
           googleImageUrl: profile.picture ?? user.googleImageUrl,
+          ...fillNames,
           // Promote if listed in ADMIN_EMAILS (never demote here)
           ...(desiredRole === "admin" && user.role !== "admin"
             ? { role: "admin" }
@@ -186,6 +226,9 @@ authRouter.get("/google/callback", async (req, res) => {
           email: profile.email,
           googleId: profile.id,
           name: profile.name,
+          firstName: fromGoogle.firstName,
+          middleName: fromGoogle.middleName,
+          lastName: fromGoogle.lastName,
           googleImageUrl: profile.picture,
           passwordHash: null,
           role: desiredRole,
@@ -194,18 +237,18 @@ authRouter.get("/google/callback", async (req, res) => {
     }
 
     const meta = clientMeta(req as AuthedRequest);
-    const { token, session } = await createLoginSession({
+    const { primary, tokens } = await createDualLoginSessions({
       userId: user.id,
-      level: state.level,
+      primaryLevel: state.level,
       ip: meta.ip,
       userAgent: meta.userAgent,
     });
 
     const base = frontendRedirectBaseForLevel(level);
     const url = new URL("/login/callback", base);
-    url.searchParams.set("token", token);
-    url.searchParams.set("level", session.level);
-    setSessionCookie(res, token);
+    url.searchParams.set("token", primary.token);
+    url.searchParams.set("level", primary.session.level);
+    setBothSessionCookies(res, tokens);
     res.redirect(url.toString());
   } catch (err) {
     console.error("[auth/google/callback]", err);
@@ -250,19 +293,19 @@ authRouter.post("/register", async (req, res) => {
     });
 
     const meta = clientMeta(req);
-    const { token, session } = await createLoginSession({
+    const { primary, tokens } = await createDualLoginSessions({
       userId: user.id,
-      level,
+      primaryLevel: level,
       ip: meta.ip,
       userAgent: meta.userAgent,
     });
 
-    setSessionCookie(res, token);
+    setBothSessionCookies(res, tokens);
     res.status(201).json({
       ok: true,
-      token,
-      level: session.level,
-      expiresAt: session.expiresAt,
+      token: primary.token,
+      level: primary.session.level,
+      expiresAt: primary.session.expiresAt,
       user: publicUser(user),
     });
   } catch (err) {
@@ -300,19 +343,19 @@ authRouter.post("/login", async (req, res) => {
     }
 
     const meta = clientMeta(req);
-    const { token, session } = await createLoginSession({
+    const { primary, tokens } = await createDualLoginSessions({
       userId: user.id,
-      level,
+      primaryLevel: level,
       ip: meta.ip,
       userAgent: meta.userAgent,
     });
 
-    setSessionCookie(res, token);
+    setBothSessionCookies(res, tokens);
     res.json({
       ok: true,
-      token,
-      level: session.level,
-      expiresAt: session.expiresAt,
+      token: primary.token,
+      level: primary.session.level,
+      expiresAt: primary.session.expiresAt,
       user: publicUser(user),
     });
   } catch (err) {
@@ -322,8 +365,8 @@ authRouter.post("/login", async (req, res) => {
 });
 
 authRouter.get("/me", requireAuth, async (req: AuthedRequest, res) => {
-  // Refresh cookie so the other frontend (locate ↔ wpseemol) can pick up the session
-  setSessionCookie(res, req.auth!.token);
+  // Refresh only this app's cookie — never revive the other app after logout
+  setSessionCookie(res, req.auth!.token, req.auth!.level);
   res.json({
     ok: true,
     user: req.auth!.user,
@@ -333,7 +376,7 @@ authRouter.get("/me", requireAuth, async (req: AuthedRequest, res) => {
 
 /**
  * PATCH /v1/auth/profile
- * Set username and/or custom image (defaults stay Gmail name + photo).
+ * Set name parts, username, and/or custom image.
  */
 authRouter.patch("/profile", requireAuth, async (req: AuthedRequest, res) => {
   const parsed = profileSchema.safeParse(req.body);
@@ -347,9 +390,29 @@ authRouter.patch("/profile", requireAuth, async (req: AuthedRequest, res) => {
   }
 
   const data = parsed.data;
-  if (data.username === undefined && data.imageUrl === undefined) {
+  const touchingNames =
+    data.firstName !== undefined ||
+    data.middleName !== undefined ||
+    data.lastName !== undefined;
+
+  if (
+    data.username === undefined &&
+    data.imageUrl === undefined &&
+    !touchingNames
+  ) {
     res.status(400).json({ ok: false, error: "Nothing to update." });
     return;
+  }
+
+  if (touchingNames) {
+    if (!data.firstName?.trim()) {
+      res.status(400).json({ ok: false, error: "First name is required." });
+      return;
+    }
+    if (!data.lastName?.trim()) {
+      res.status(400).json({ ok: false, error: "Last name is required." });
+      return;
+    }
   }
 
   try {
@@ -367,6 +430,18 @@ authRouter.patch("/profile", requireAuth, async (req: AuthedRequest, res) => {
       }
     }
 
+    const nextFirst = touchingNames
+      ? data.firstName!.trim()
+      : req.auth!.user.firstName;
+    const nextMiddle = touchingNames
+      ? data.middleName === undefined
+        ? req.auth!.user.middleName
+        : data.middleName
+      : req.auth!.user.middleName;
+    const nextLast = touchingNames
+      ? data.lastName!.trim()
+      : req.auth!.user.lastName;
+
     const user = await prisma.user.update({
       where: { id: req.auth!.user.id },
       data: {
@@ -375,6 +450,14 @@ authRouter.patch("/profile", requireAuth, async (req: AuthedRequest, res) => {
           : {}),
         ...(data.imageUrl !== undefined
           ? { imageUrl: data.imageUrl ? data.imageUrl : null }
+          : {}),
+        ...(touchingNames
+          ? {
+              firstName: nextFirst,
+              middleName: nextMiddle || null,
+              lastName: nextLast,
+              name: composeFullName(nextFirst, nextMiddle, nextLast),
+            }
           : {}),
       },
     });
@@ -426,11 +509,31 @@ authRouter.get("/logins", requireAuth, async (req: AuthedRequest, res) => {
 
 authRouter.post("/logout", requireAuth, async (req: AuthedRequest, res) => {
   try {
+    const appLevel = appLevelFromRequest(req);
+
     await prisma.session.update({
       where: { id: req.auth!.sessionId },
       data: { revokedAt: new Date() },
     });
-    clearSessionCookie(res);
+
+    // If this app's cookie points at a different live session, revoke that too
+    const cookieTok = readSessionCookieForLevel(
+      req.header("cookie") || undefined,
+      appLevel,
+    );
+    if (cookieTok && cookieTok !== req.auth!.token) {
+      const other = await findSessionUser(cookieTok);
+      if (other && other.level === appLevel) {
+        await prisma.session.update({
+          where: { id: other.id },
+          data: { revokedAt: new Date() },
+        });
+      }
+    }
+
+    // Only this app's cookie — the other site stays signed in
+    clearSessionCookie(res, appLevel);
+
     res.json({ ok: true });
   } catch (err) {
     console.error("[auth/logout]", err);

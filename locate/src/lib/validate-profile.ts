@@ -21,6 +21,50 @@ export const PROFILE_UPLOAD = {
 
 const USERNAME_RE = /^[a-zA-Z0-9_]+$/;
 
+export function splitFullName(full: string | null | undefined): {
+  firstName: string;
+  middleName: string;
+  lastName: string;
+} {
+  const parts = (full || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) {
+    return { firstName: "", middleName: "", lastName: "" };
+  }
+  if (parts.length === 1) {
+    return { firstName: parts[0], middleName: "", lastName: "" };
+  }
+  if (parts.length === 2) {
+    return { firstName: parts[0], middleName: "", lastName: parts[1] };
+  }
+  return {
+    firstName: parts[0],
+    middleName: parts.slice(1, -1).join(" "),
+    lastName: parts[parts.length - 1],
+  };
+}
+
+export function validateNamePart(
+  raw: string,
+  label: string,
+  opts: { required: boolean },
+): { ok: boolean; value: string | null; error?: string } {
+  const value = raw.trim();
+  if (!value) {
+    if (opts.required) {
+      return { ok: false, value: null, error: `${label} is required.` };
+    }
+    return { ok: true, value: null };
+  }
+  if (value.length > 60) {
+    return {
+      ok: false,
+      value: null,
+      error: `${label} must be at most 60 characters.`,
+    };
+  }
+  return { ok: true, value };
+}
+
 export function validateUsername(raw: string): {
   ok: boolean;
   value: string | null;

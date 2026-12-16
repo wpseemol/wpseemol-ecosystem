@@ -1,7 +1,10 @@
 import type { NextFunction, Request, Response } from "express";
 import type { AppLevel, User } from "@prisma/client";
 import type { AppUserRole } from "@/lib/roles";
-import { readSessionCookie } from "@/lib/session-cookie";
+import {
+  appLevelFromRequest,
+  readSessionCookieForLevel,
+} from "@/lib/session-cookie";
 import { findSessionUser, type AuthUser, publicUser } from "@/lib/session";
 
 export type AuthedRequest = Request & {
@@ -21,31 +24,47 @@ function bearerToken(req: Request): string | null {
   return token.trim();
 }
 
-function requestToken(req: Request): string | null {
-  return bearerToken(req) || readSessionCookie(req.header("cookie") || undefined);
+function requestToken(req: Request): { token: string; preferLevel: AppLevel } | null {
+  const level = appLevelFromRequest(req);
+  const bearer = bearerToken(req);
+  if (bearer) return { token: bearer, preferLevel: level };
+
+  const cookieToken = readSessionCookieForLevel(
+    req.header("cookie") || undefined,
+    level,
+  );
+  if (cookieToken) return { token: cookieToken, preferLevel: level };
+  return null;
 }
 
-/** Require Authorization: Bearer <token> or shared session cookie */
+/** Require Bearer token or this app's session cookie (not the other app's). */
 export async function requireAuth(
   req: AuthedRequest,
   res: Response,
   next: NextFunction,
 ) {
   try {
-    const token = requestToken(req);
-    if (!token) {
+    const found = requestToken(req);
+    if (!found) {
       res.status(401).json({ ok: false, error: "Missing bearer token." });
       return;
     }
 
-    const session = await findSessionUser(token);
+    const session = await findSessionUser(found.token);
     if (!session) {
       res.status(401).json({ ok: false, error: "Invalid or expired session." });
       return;
     }
 
+    // Cookie auth must match the calling app; bearer may be either level
+    // but we still record the session's own level for logout scoping.
+    if (!bearerToken(req) && session.level !== found.preferLevel) {
+      res.status(401).json({ ok: false, error: "Invalid or expired session." });
+      return;
+    }
+
     req.auth = {
-      token,
+      token: found.token,
       user: publicUser(session.user as User),
       level: session.level,
       sessionId: session.id,

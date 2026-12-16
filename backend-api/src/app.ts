@@ -50,8 +50,13 @@ export function createApp(): Express {
       },
       // PATCH required for /v1/auth/profile; PUT/DELETE for future mutations
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-      allowedHeaders: ["Content-Type", "Accept", "Authorization"],
-      // Session cookie shared by wpseemol + locate against this API origin
+      allowedHeaders: [
+        "Content-Type",
+        "Accept",
+        "Authorization",
+        "X-App-Level",
+      ],
+      // Per-app session cookies (login shared, logout independent)
       credentials: true,
       maxAge: 86400,
     }),

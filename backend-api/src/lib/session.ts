@@ -18,6 +18,9 @@ export type AuthUser = {
   id: string;
   email: string;
   name: string | null;
+  firstName: string | null;
+  middleName: string | null;
+  lastName: string | null;
   username: string | null;
   role: UserRole;
   /** Custom image if set, otherwise Google (Gmail) image */
@@ -32,6 +35,9 @@ export function publicUser(user: User): AuthUser {
     id: user.id,
     email: user.email,
     name: user.name,
+    firstName: user.firstName,
+    middleName: user.middleName,
+    lastName: user.lastName,
     username: user.username,
     role: user.role,
     image: user.imageUrl || user.googleImageUrl || null,
@@ -68,6 +74,42 @@ export async function createLoginSession(opts: {
   ]);
 
   return { session, token };
+}
+
+/**
+ * Login once → sessions for both apps (shared login).
+ * Logout clears only one app's session/cookie.
+ */
+export async function createDualLoginSessions(opts: {
+  userId: string;
+  primaryLevel: AppLevel;
+  ip?: string | null;
+  userAgent?: string | null;
+}): Promise<{
+  primary: { session: Session; token: string };
+  tokens: { wpseemol: string; locate: string };
+}> {
+  const other: AppLevel =
+    opts.primaryLevel === "locate" ? "wpseemol" : "locate";
+  const primary = await createLoginSession({
+    userId: opts.userId,
+    level: opts.primaryLevel,
+    ip: opts.ip,
+    userAgent: opts.userAgent,
+  });
+  const secondary = await createLoginSession({
+    userId: opts.userId,
+    level: other,
+    ip: opts.ip,
+    userAgent: opts.userAgent,
+  });
+
+  const tokens =
+    opts.primaryLevel === "locate"
+      ? { locate: primary.token, wpseemol: secondary.token }
+      : { wpseemol: primary.token, locate: secondary.token };
+
+  return { primary, tokens };
 }
 
 export async function findSessionUser(token: string) {

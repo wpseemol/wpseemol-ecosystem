@@ -2,6 +2,9 @@ export type AuthUser = {
   id: string;
   email: string;
   name: string | null;
+  firstName: string | null;
+  middleName: string | null;
+  lastName: string | null;
   username: string | null;
   /** `user` | `admin` — extend later on the API */
   role: "user" | "admin";
@@ -37,7 +40,11 @@ export function clearToken() {
 }
 
 export function displayName(user: AuthUser): string {
-  return user.username || user.name || user.email;
+  const full = [user.firstName, user.middleName, user.lastName]
+    .map((p) => (p || "").trim())
+    .filter(Boolean)
+    .join(" ");
+  return user.username || full || user.name || user.email;
 }
 
 async function authFetch<T>(
@@ -50,6 +57,7 @@ async function authFetch<T>(
   const token = getToken();
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
+  headers.set("X-App-Level", "wpseemol");
   if (token) headers.set("Authorization", `Bearer ${token}`);
   const isForm = typeof FormData !== "undefined" && init.body instanceof FormData;
   if (init.body && !isForm && !headers.has("Content-Type")) {
@@ -94,6 +102,9 @@ export async function fetchMe(): Promise<{ user: AuthUser; level: string }> {
 
 export async function updateProfile(input: {
   username?: string | null;
+  firstName?: string;
+  middleName?: string | null;
+  lastName?: string;
   imageUrl?: string | null;
 }): Promise<AuthUser> {
   const data = await authFetch<{ ok: true; user: AuthUser }>(
@@ -104,8 +115,7 @@ export async function updateProfile(input: {
 }
 
 export async function logoutRemote(): Promise<void> {
-  const token = getToken();
-  if (!token) return;
+  // Always hit the API (cookie-only sessions have no local token).
   try {
     await authFetch("/v1/auth/logout", { method: "POST" });
   } catch {

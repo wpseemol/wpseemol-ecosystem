@@ -24,6 +24,8 @@ import {
 } from '@/lib/auth';
 import {
   PROFILE_SOURCE,
+  splitFullName,
+  validateNamePart,
   validateProfileSourceFile,
   validateProfileUploadFile,
   validateUsername,
@@ -49,6 +51,11 @@ export default function AccountPage() {
   const { user, loading, logout, setUser, refresh } = useAuth();
   const [username, setUsername] = useState('');
   const [usernameError, setUsernameError] = useState<string | null>(null);
+  const [firstName, setFirstName] = useState('');
+  const [middleName, setMiddleName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [firstNameError, setFirstNameError] = useState<string | null>(null);
+  const [lastNameError, setLastNameError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -59,6 +66,18 @@ export default function AccountPage() {
   useEffect(() => {
     if (!user) return;
     setUsername(user.username || '');
+    if (user.firstName || user.lastName) {
+      setFirstName(user.firstName || '');
+      setMiddleName(user.middleName || '');
+      setLastName(user.lastName || '');
+    } else {
+      const split = splitFullName(user.name);
+      setFirstName(split.firstName);
+      setMiddleName(split.middleName);
+      setLastName(split.lastName);
+    }
+    setFirstNameError(null);
+    setLastNameError(null);
   }, [user]);
 
   useEffect(() => {
@@ -124,15 +143,22 @@ export default function AccountPage() {
     e.preventDefault();
     setStatus(null);
     const checked = validateUsername(username);
-    if (!checked.ok) {
-      setUsernameError(checked.error || 'Invalid username.');
-      return;
-    }
-    setUsernameError(null);
+    const first = validateNamePart(firstName, 'First name', { required: true });
+    const middle = validateNamePart(middleName, 'Middle name', {
+      required: false,
+    });
+    const last = validateNamePart(lastName, 'Last name', { required: true });
+    setUsernameError(checked.ok ? null : checked.error || null);
+    setFirstNameError(first.ok ? null : first.error || null);
+    setLastNameError(last.ok ? null : last.error || null);
+    if (!checked.ok || !first.ok || !middle.ok || !last.ok) return;
     setSaving(true);
     try {
       const next = await updateProfile({
         username: checked.value,
+        firstName: first.value!,
+        middleName: middle.value,
+        lastName: last.value!,
       });
       setUser(next);
       setStatus('Profile saved.');
@@ -341,8 +367,83 @@ export default function AccountPage() {
               <div>
                 <h2 className="font-display text-xl font-bold">Profile</h2>
                 <p className="mt-1 text-sm text-muted">
-                  Defaults come from Gmail. Username is optional.
+                  Name defaults from Gmail. Middle name is optional. Username is
+                  optional.
                 </p>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <label className="block">
+                  <span className="text-sm font-medium">First name</span>
+                  <input
+                    value={firstName}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setFirstName(next);
+                      const checked = validateNamePart(next, 'First name', {
+                        required: true,
+                      });
+                      setFirstNameError(
+                        checked.ok ? null : checked.error || null,
+                      );
+                    }}
+                    placeholder="Seemol"
+                    maxLength={60}
+                    required
+                    className={`mt-2 w-full rounded-xl border bg-surface px-4 py-3 text-sm outline-none focus:border-brand-500 ${
+                      firstNameError ? 'border-danger' : ''
+                    }`}
+                    autoComplete="given-name"
+                    aria-invalid={Boolean(firstNameError)}
+                  />
+                  {firstNameError ? (
+                    <span className="mt-1.5 block text-xs text-danger" role="alert">
+                      {firstNameError}
+                    </span>
+                  ) : null}
+                </label>
+                <label className="block">
+                  <span className="text-sm font-medium">
+                    Middle name{' '}
+                    <span className="font-normal text-muted">(optional)</span>
+                  </span>
+                  <input
+                    value={middleName}
+                    onChange={(e) => setMiddleName(e.target.value)}
+                    placeholder="Skip if none"
+                    maxLength={60}
+                    className="mt-2 w-full rounded-xl border bg-surface px-4 py-3 text-sm outline-none focus:border-brand-500"
+                    autoComplete="additional-name"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-sm font-medium">Last name</span>
+                  <input
+                    value={lastName}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setLastName(next);
+                      const checked = validateNamePart(next, 'Last name', {
+                        required: true,
+                      });
+                      setLastNameError(
+                        checked.ok ? null : checked.error || null,
+                      );
+                    }}
+                    placeholder="Chakroborti"
+                    maxLength={60}
+                    required
+                    className={`mt-2 w-full rounded-xl border bg-surface px-4 py-3 text-sm outline-none focus:border-brand-500 ${
+                      lastNameError ? 'border-danger' : ''
+                    }`}
+                    autoComplete="family-name"
+                    aria-invalid={Boolean(lastNameError)}
+                  />
+                  {lastNameError ? (
+                    <span className="mt-1.5 block text-xs text-danger" role="alert">
+                      {lastNameError}
+                    </span>
+                  ) : null}
+                </label>
               </div>
               <label className="block">
                 <span className="text-sm font-medium">Username</span>
@@ -392,7 +493,12 @@ export default function AccountPage() {
               <FlairButton
                 type="submit"
                 variant="primary"
-                disabled={saving || Boolean(usernameError)}
+                disabled={
+                  saving ||
+                  Boolean(usernameError) ||
+                  Boolean(firstNameError) ||
+                  Boolean(lastNameError)
+                }
               >
                 {saving ? 'Saving…' : 'Save profile'}
               </FlairButton>
