@@ -91,6 +91,15 @@ export function CloseIcon(p: P) {
   );
 }
 
+export function BellIcon(p: P) {
+  return (
+    <svg {...base(p)} fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6.2 9.2a5.8 5.8 0 0 1 11.6 0c0 3.4 1.2 4.6 1.2 4.6H5s1.2-1.2 1.2-4.6Z" />
+      <path d="M10 18.2a2 2 0 0 0 4 0" />
+    </svg>
+  );
+}
+
 export const SOCIAL_ICONS: Record<string, (p: P) => ReactElement> = {
   github: GithubIcon,
   linkedin: LinkedinIcon,

@@ -39,6 +39,9 @@
   /* Errors get their own colour so they can never be mistaken for brand. */
   --danger: #d6455d;
 
+  /* Solid ink — same as footer `bg-black` / flair fill on light ghost+stroke. */
+  --solid-black: #000000;
+
   /* Legacy aliases kept solid so old `var(--grad)` call sites stay flat. */
   --grad: var(--brand-500);
   --grad-solid: var(--brand-600);
@@ -373,8 +376,10 @@
     transform: none;
   }
 
+  /* Outline / transparent — light pages; footer passes white flair override. */
   .button--stroke {
-    color: #fff;
+    background: transparent;
+    color: inherit;
   }
   .button--stroke::after,
   .button--ghost::after {
@@ -391,7 +396,7 @@
 
   .button--solid {
     background: #fff;
-    color: #0a0a0a;
+    color: var(--solid-black);
   }
 
   .button--primary {
@@ -399,8 +404,9 @@
     color: #fff;
   }
 
+  /* Transparent / soft-elev — flair fills with footer black on hover. */
   .button--ghost {
-    background: var(--c-elev);
+    background: transparent;
     color: inherit;
   }
 
@@ -412,17 +418,16 @@
   }
 
   @media (hover: hover) {
-    .button--stroke:hover {
-      color: #0a0a0a;
+    /* Black flair → white label (same ink as footer bg-black). */
+    .button--stroke:hover,
+    .button--ghost:hover {
+      color: #fff;
     }
     .button--solid:hover {
       color: #fff;
     }
     .button--primary:hover {
-      color: var(--brand-900, #0a0a0a);
-    }
-    .button--ghost:hover {
-      color: #fff;
+      color: var(--brand-900, var(--solid-black));
     }
     .button--stroke:hover .button__label,
     .button--solid:hover .button__label,
@@ -446,7 +451,7 @@
 
   .button__flair::before {
     aspect-ratio: 1 / 1;
-    background-color: var(--flair-fill, #fff);
+    background-color: var(--flair-fill, var(--solid-black));
     border-radius: 50%;
     content: "";
     display: block;

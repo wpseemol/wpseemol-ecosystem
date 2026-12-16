@@ -31,11 +31,14 @@ type AsButton = Common & {
   href?: undefined;
 } & Omit<ComponentPropsWithoutRef<"button">, "className" | "children">;
 
+/** Matches footer `bg-black` — circular flair fill on light ghost/stroke. */
+const SOLID_BLACK = "#000000";
+
 const FLAIR_DEFAULTS: Record<Variant, string> = {
-  stroke: "#ffffff",
-  solid: "#0a0a0a",
+  stroke: SOLID_BLACK,
+  solid: SOLID_BLACK,
   primary: "#ffffff",
-  ghost: "#0a0a0a",
+  ghost: SOLID_BLACK,
 };
 
 function isExternalHref(href: string) {

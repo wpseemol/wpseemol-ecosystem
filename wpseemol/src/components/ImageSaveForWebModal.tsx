@@ -34,7 +34,14 @@ type Props = {
 type Fit = { left: number; top: number; width: number; height: number };
 
 type DragMode =
-  | { kind: 'move'; pointerId: number; startX: number; startY: number; crop: CropRect; fit: Fit }
+  | {
+      kind: 'move';
+      pointerId: number;
+      startX: number;
+      startY: number;
+      crop: CropRect;
+      fit: Fit;
+    }
   | {
       kind: 'resize';
       pointerId: number;
@@ -74,6 +81,7 @@ export default function ImageSaveForWebModal({
   const titleId = useId();
   const stageRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragMode | null>(null);
+  const previewUrlRef = useRef<string | null>(null);
 
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
@@ -81,7 +89,6 @@ export default function ImageSaveForWebModal({
   const [fit, setFit] = useState<Fit | null>(null);
   const [outW, setOutW] = useState(512);
   const [outH, setOutH] = useState(512);
-  const [ratioLocked, setRatioLocked] = useState(true);
   const [qualityPct, setQualityPct] = useState(75);
   const [name, setName] = useState(() =>
     file.name.replace(/\.[^.]+$/, '') || 'photo',
@@ -89,7 +96,7 @@ export default function ImageSaveForWebModal({
   const [estimateBytes, setEstimateBytes] = useState<number | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [estimating, setEstimating] = useState(false);
-  const [showCompressed, setShowCompressed] = useState(true);
+  const [mode, setMode] = useState<'crop' | 'preview'>('crop');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -136,7 +143,6 @@ export default function ImageSaveForWebModal({
   useEffect(() => {
     if (!img || !crop) return;
     let cancelled = false;
-    let nextPreview: string | null = null;
     const t = window.setTimeout(() => {
       setEstimating(true);
       void encodeCroppedJpeg(img, {
@@ -148,11 +154,10 @@ export default function ImageSaveForWebModal({
         .then((blob) => {
           if (cancelled) return;
           setEstimateBytes(blob.size);
-          nextPreview = URL.createObjectURL(blob);
-          setPreviewUrl((prev) => {
-            if (prev) URL.revokeObjectURL(prev);
-            return nextPreview;
-          });
+          const next = URL.createObjectURL(blob);
+          if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+          previewUrlRef.current = next;
+          setPreviewUrl(next);
         })
         .catch(() => {
           if (!cancelled) setEstimateBytes(null);
@@ -169,9 +174,9 @@ export default function ImageSaveForWebModal({
 
   useEffect(() => {
     return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
     };
-  }, [previewUrl]);
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -183,16 +188,10 @@ export default function ImageSaveForWebModal({
 
   const overLimit = estimateBytes != null && estimateBytes > MAX_BYTES;
 
-  const setWidthLinked = (raw: number) => {
-    const w = clampInt(raw, MIN_EDGE, MAX_EDGE);
-    setOutW(w);
-    if (ratioLocked) setOutH(w);
-  };
-
-  const setHeightLinked = (raw: number) => {
-    const h = clampInt(raw, MIN_EDGE, MAX_EDGE);
-    setOutH(h);
-    if (ratioLocked) setOutW(h);
+  const setSizeLinked = (raw: number) => {
+    const edge = clampInt(raw, MIN_EDGE, MAX_EDGE);
+    setOutW(edge);
+    setOutH(edge);
   };
 
   const onMoveDown = (e: ReactPointerEvent) => {
@@ -247,32 +246,22 @@ export default function ImageSaveForWebModal({
     const dx = (e.clientX - drag.startX) / drag.fit.width;
     const dy = (e.clientY - drag.startY) / drag.fit.height;
     const c = drag.crop;
-    let x = c.x;
-    let y = c.y;
-    let w = c.w;
-    let h = c.h;
-
-    if (drag.corner.includes('e')) w = c.w + dx;
-    if (drag.corner.includes('w')) {
-      w = c.w - dx;
-      x = c.x + dx;
-    }
-    if (drag.corner.includes('s')) h = c.h + dy;
-    if (drag.corner.includes('n')) {
-      h = c.h - dy;
-      y = c.y + dy;
-    }
-
-    // Keep 1:1 (or locked aspect) while resizing from corners
     const iw = img.naturalWidth;
     const ih = img.naturalHeight;
-    const aspect = ASPECT;
-    const sideFromW = w * iw;
-    const sideFromH = h * ih * aspect;
-    const side = Math.max(16, (Math.abs(sideFromW) + Math.abs(sideFromH)) / 2);
-    w = side / iw;
-    h = side / (ih * aspect);
 
+    let delta = 0;
+    if (drag.corner === 'se') delta = (dx * iw + dy * ih) / 2;
+    if (drag.corner === 'nw') delta = (-dx * iw - dy * ih) / 2;
+    if (drag.corner === 'ne') delta = (dx * iw - dy * ih) / 2;
+    if (drag.corner === 'sw') delta = (-dx * iw + dy * ih) / 2;
+
+    const side0 = c.w * iw;
+    const side = Math.max(16, side0 + delta);
+    const w = side / iw;
+    const h = side / ih;
+
+    let x = c.x;
+    let y = c.y;
     if (drag.corner.includes('w')) x = c.x + c.w - w;
     if (drag.corner.includes('n')) y = c.y + c.h - h;
 
@@ -322,9 +311,6 @@ export default function ImageSaveForWebModal({
         }
       : null;
 
-  const handleClass =
-    'absolute z-10 h-3.5 w-3.5 rounded-sm border-2 border-white bg-brand-500 shadow';
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
@@ -340,10 +326,11 @@ export default function ImageSaveForWebModal({
         className="flex max-h-[min(94vh,760px)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border bg-elev shadow-xl lg:flex-row"
       >
         <div className="relative min-h-[260px] flex-1 bg-[#0a0a0a] lg:min-h-[480px]">
-          {/* Crop stage (always for framing) */}
           <div
             ref={stageRef}
-            className={`absolute inset-0 touch-none ${showCompressed ? 'opacity-0 pointer-events-none' : ''}`}
+            className={`absolute inset-0 touch-none ${
+              mode === 'preview' ? 'invisible' : ''
+            }`}
             onPointerMove={onPointerMove}
             onPointerUp={endDrag}
             onPointerCancel={endDrag}
@@ -364,7 +351,7 @@ export default function ImageSaveForWebModal({
               />
             ) : null}
 
-            {cropBox ? (
+            {cropBox && mode === 'crop' ? (
               <>
                 <div
                   className="absolute cursor-move border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.55)]"
@@ -378,24 +365,35 @@ export default function ImageSaveForWebModal({
                 />
                 {(
                   [
-                    ['nw', '-left-1.5 -top-1.5 cursor-nwse-resize'],
-                    ['ne', '-right-1.5 -top-1.5 cursor-nesw-resize'],
-                    ['sw', '-left-1.5 -bottom-1.5 cursor-nesw-resize'],
-                    ['se', '-right-1.5 -bottom-1.5 cursor-nwse-resize'],
+                    ['nw', cropBox.left, cropBox.top, 'cursor-nwse-resize'],
+                    [
+                      'ne',
+                      cropBox.left + cropBox.width,
+                      cropBox.top,
+                      'cursor-nesw-resize',
+                    ],
+                    [
+                      'sw',
+                      cropBox.left,
+                      cropBox.top + cropBox.height,
+                      'cursor-nesw-resize',
+                    ],
+                    [
+                      'se',
+                      cropBox.left + cropBox.width,
+                      cropBox.top + cropBox.height,
+                      'cursor-nwse-resize',
+                    ],
                   ] as const
-                ).map(([corner, pos]) => (
+                ).map(([corner, x, y, cursor]) => (
                   <button
                     key={corner}
                     type="button"
                     aria-label={`Resize crop ${corner}`}
-                    className={`${handleClass} ${pos}`}
+                    className={`absolute z-10 h-3.5 w-3.5 rounded-sm border-2 border-white bg-brand-500 shadow ${cursor}`}
                     style={{
-                      left: corner.includes('w')
-                        ? cropBox.left
-                        : cropBox.left + cropBox.width,
-                      top: corner.includes('n')
-                        ? cropBox.top
-                        : cropBox.top + cropBox.height,
+                      left: x,
+                      top: y,
                       transform: 'translate(-50%, -50%)',
                     }}
                     onPointerDown={onResizeDown(corner)}
@@ -408,16 +406,14 @@ export default function ImageSaveForWebModal({
             ) : null}
           </div>
 
-          {/* Live compressed preview — shows real JPG quality */}
-          {showCompressed ? (
+          {mode === 'preview' ? (
             <div className="absolute inset-0 flex items-center justify-center bg-[#0a0a0a] p-6">
               {previewUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={previewUrl}
-                  alt="Compressed preview"
+                  alt="Compressed JPEG preview"
                   className="max-h-full max-w-full object-contain shadow-lg"
-                  style={{ imageRendering: qualityPct < 55 ? 'auto' : 'auto' }}
                 />
               ) : (
                 <p className="font-mono text-2xs text-white/50">
@@ -429,7 +425,7 @@ export default function ImageSaveForWebModal({
 
           <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap gap-2 font-mono text-2xs text-white">
             <span className="rounded bg-black/75 px-2 py-1">
-              {showCompressed ? 'JPG preview' : 'Crop'} · {outW}×{outH}
+              {mode === 'preview' ? 'JPG preview' : '1:1 crop'} · {outW}×{outH}
             </span>
             {estimateBytes != null ? (
               <span className="rounded bg-black/75 px-2 py-1">
@@ -479,29 +475,9 @@ export default function ImageSaveForWebModal({
           </div>
 
           <div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-muted">
-                Width &amp; height
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setRatioLocked((v) => {
-                    const next = !v;
-                    if (next) setOutH(outW);
-                    return next;
-                  });
-                }}
-                className={`rounded-md border px-2 py-0.5 font-mono text-2xs ${
-                  ratioLocked
-                    ? 'border-brand-500 bg-brand-500/10 text-body'
-                    : 'bg-surface text-muted'
-                }`}
-                title={ratioLocked ? 'Aspect locked 1:1' : 'Unlock aspect'}
-              >
-                {ratioLocked ? '1:1 locked' : 'Free'}
-              </button>
-            </div>
+            <span className="text-xs font-medium text-muted">
+              Width &amp; height (1:1)
+            </span>
             <div className="mt-1.5 flex items-center gap-2">
               <label className="min-w-0 flex-1">
                 <span className="sr-only">Width</span>
@@ -510,7 +486,9 @@ export default function ImageSaveForWebModal({
                   min={MIN_EDGE}
                   max={MAX_EDGE}
                   value={outW}
-                  onChange={(e) => setWidthLinked(Number(e.target.value) || MIN_EDGE)}
+                  onChange={(e) =>
+                    setSizeLinked(Number(e.target.value) || MIN_EDGE)
+                  }
                   className="w-full rounded-xl border bg-surface px-3 py-2 font-mono text-sm outline-none focus:border-brand-500"
                 />
               </label>
@@ -524,7 +502,9 @@ export default function ImageSaveForWebModal({
                   min={MIN_EDGE}
                   max={MAX_EDGE}
                   value={outH}
-                  onChange={(e) => setHeightLinked(Number(e.target.value) || MIN_EDGE)}
+                  onChange={(e) =>
+                    setSizeLinked(Number(e.target.value) || MIN_EDGE)
+                  }
                   className="w-full rounded-xl border bg-surface px-3 py-2 font-mono text-sm outline-none focus:border-brand-500"
                 />
               </label>
@@ -545,12 +525,13 @@ export default function ImageSaveForWebModal({
               value={qualityPct}
               onChange={(e) => {
                 setQualityPct(Number(e.target.value));
-                setShowCompressed(true);
+                setMode('preview');
               }}
               className="mt-2 w-full accent-[var(--brand-500)]"
             />
             <p className="mt-1 text-2xs text-muted">
-              Lower = smaller file. Preview shows real JPG quality.
+              Drag down to shrink file size. Opens quality preview so you can
+              see compression.
             </p>
           </label>
 
@@ -558,28 +539,28 @@ export default function ImageSaveForWebModal({
             <button
               type="button"
               className={`flex-1 rounded-xl border px-3 py-2 text-sm ${
-                !showCompressed
+                mode === 'crop'
                   ? 'border-brand-500 bg-brand-500/10'
                   : 'bg-surface text-muted'
               }`}
-              onClick={() => setShowCompressed(false)}
+              onClick={() => setMode('crop')}
             >
               Crop
             </button>
             <button
               type="button"
               className={`flex-1 rounded-xl border px-3 py-2 text-sm ${
-                showCompressed
+                mode === 'preview'
                   ? 'border-brand-500 bg-brand-500/10'
                   : 'bg-surface text-muted'
               }`}
-              onClick={() => setShowCompressed(true)}
+              onClick={() => setMode('preview')}
             >
               Quality preview
             </button>
           </div>
 
-          {!showCompressed ? (
+          {mode === 'crop' ? (
             <div>
               <span className="text-xs font-medium text-muted">Crop zoom</span>
               <div className="mt-1.5 flex gap-2">
@@ -601,14 +582,14 @@ export default function ImageSaveForWebModal({
                 </button>
               </div>
               <p className="mt-1.5 text-2xs text-muted">
-                Drag the box to move. Drag corners to resize. Then check Quality
-                preview.
+                Drag the white box to move. Drag blue corners to resize the
+                crop.
               </p>
             </div>
           ) : (
             <p className="text-2xs text-muted">
-              This is the file you will upload. Move the quality slider to see
-              compression.
+              Real JPG output at {qualityPct}% — move the slider to compare
+              quality vs file size.
             </p>
           )}
 
