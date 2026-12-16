@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import { BrandAdSlot } from "@/components/BrandAdSlot";
 import { FlairButton } from "@/components/FlairButton";
+import { GuestModePage } from "@/components/GuestModePage";
 import {
   friendshipBadge,
   UserTable,
@@ -155,24 +157,7 @@ export default function FriendsPage() {
   }
 
   if (!user) {
-    return (
-      <div className="shell py-16 text-center">
-        <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
-          /friends
-        </p>
-        <h1 className="mt-2 font-display text-3xl font-bold">Friends</h1>
-        <p className="mt-2 text-sm text-muted">
-          Sign in to search players and manage requests.
-        </p>
-        <FlairButton
-          href="/login?next=/friends"
-          variant="primary"
-          className="mt-8"
-        >
-          Sign in
-        </FlairButton>
-      </div>
-    );
+    return <GuestModePage mode="friends" />;
   }
 
   return (
@@ -235,7 +220,9 @@ export default function FriendsPage() {
         </p>
       ) : null}
 
-      <section className="mt-8">
+      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,17rem)] lg:items-start">
+      <div className="min-w-0 space-y-10">
+      <section>
         <label className="block">
           <span className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
             Find players
