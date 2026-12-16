@@ -12,6 +12,7 @@ import {
 import Reveal from "@/components/Reveal";
 import { RouteLabel, SectionHead } from "@/components/Section";
 import { CtaBand, ProcessList } from "@/components/Blocks";
+import CurrencyBadge from "@/components/CurrencyBadge";
 import FlairButton from "@/components/FlairButton";
 import { ArrowIcon, CheckIcon } from "@/components/Icons";
 import ScrambleText from "@/components/ScrambleText";
@@ -59,6 +60,9 @@ export default function ServicesPage() {
                         }
                         lede="Four tracks. Take one on its own, or combine them into an end-to-end build. Every engagement starts with a written scope — deliverables, timeline and price — before any code is written."
                     />
+                </Reveal>
+                <Reveal className="mt-4">
+                    <CurrencyBadge />
                 </Reveal>
 
                 <Reveal className="mt-8 flex flex-wrap gap-2" stagger={0.06}>

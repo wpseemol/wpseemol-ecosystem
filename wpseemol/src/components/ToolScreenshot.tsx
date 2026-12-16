@@ -16,11 +16,11 @@ export default function ToolScreenshot({ tool, active }: Props) {
       className={`tool-shot absolute inset-0 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
         active
           ? "z-10 translate-y-0 scale-100 opacity-100"
-          : "z-0 translate-y-4 scale-[0.96] opacity-0 pointer-events-none"
+          : "pointer-events-none z-0 translate-y-3 scale-[0.98] opacity-0"
       }`}
       aria-hidden={!active}
     >
-      <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-elev shadow-[0_24px_60px_-28px_rgb(0_0_0_/0.55)]">
+      <div className="flex h-full min-h-full flex-col overflow-hidden rounded-xl border border-line bg-elev shadow-[0_20px_50px_-24px_rgb(0_0_0_/0.55)] sm:rounded-2xl">
         <div className="flex items-center gap-2 border-b border-line bg-surface px-3 py-2.5">
           <span className="h-2.5 w-2.5 rounded-full bg-[color-mix(in_srgb,var(--danger)_70%,#999)]" />
           <span className="h-2.5 w-2.5 rounded-full bg-[color-mix(in_srgb,#e8b84a_80%,#999)]" />
@@ -56,7 +56,7 @@ function PreviewCanvas({
 }) {
   if (kind === "map") {
     return (
-      <div className="relative h-full min-h-[280px] w-full sm:min-h-[340px]">
+      <div className="relative h-full min-h-[12rem] w-full">
         <div
           className="absolute inset-0"
           style={{
@@ -87,7 +87,7 @@ function PreviewCanvas({
 
   if (kind === "board") {
     return (
-      <div className="flex h-full min-h-[280px] flex-col gap-4 p-5 sm:min-h-[340px] sm:p-6">
+      <div className="flex h-full min-h-[12rem] flex-col gap-3 p-4 sm:gap-4 sm:p-5">
         <div className="flex items-center justify-between">
           <p className="font-display text-lg font-bold text-body">You vs AI</p>
           <span className="rounded-full border border-brand-500/40 bg-brand-500/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-brand-ink">
@@ -113,7 +113,7 @@ function PreviewCanvas({
 
   if (kind === "feed") {
     return (
-      <div className="flex h-full min-h-[280px] flex-col gap-3 p-4 sm:min-h-[340px] sm:p-5">
+      <div className="flex h-full min-h-[12rem] flex-col gap-2.5 overflow-hidden p-3.5 sm:p-4">
         <p className="font-display text-base font-bold text-body">Feed</p>
         {[0, 1, 2].map((i) => (
           <div
@@ -140,7 +140,7 @@ function PreviewCanvas({
   }
 
   return (
-    <div className="flex h-full min-h-[280px] flex-col justify-between p-6 sm:min-h-[340px]">
+    <div className="flex h-full min-h-[12rem] flex-col justify-between p-5">
       <span className="rounded-full border border-brand-500/35 bg-brand-500/10 px-3 py-1 font-mono text-2xs tracking-[0.14em] text-brand-ink uppercase">
         {tool.status}
       </span>

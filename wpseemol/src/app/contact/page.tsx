@@ -13,6 +13,7 @@ import {
 import Reveal from "@/components/Reveal";
 import { SectionHead } from "@/components/Section";
 import ContactForm from "@/components/ContactForm";
+import CurrencyBadge from "@/components/CurrencyBadge";
 import { Faq } from "@/components/Blocks";
 import { SOCIAL_ICONS } from "@/components/Icons";
 import ScrambleText from "@/components/ScrambleText";
@@ -74,6 +75,7 @@ export default function ContactPage() {
                             }
                             lede="Have an idea, need a new website, or want to improve an existing app? Tell me about the project — I'll review your requirements and reply with clear next steps."
                         />
+                        <CurrencyBadge className="mt-4" />
 
                         <div className="mt-9 space-y-5 border-t pt-8">
                             <div>

@@ -497,56 +497,6 @@
       "blurb": "Reproducible environments from laptop to prod"
     }
   ],
-  "projects": [
-    {
-      "slug": "laravel-ecommerce-api",
-      "name": "Laravel E-Commerce API",
-      "description": "A production REST API for e-commerce: authentication, cart, orders, inventory and payment integration.",
-      "detail": "Token-authenticated REST API covering the full commerce lifecycle. Carts survive login, stock is decremented inside database transactions so overselling can't happen under concurrency, and payment webhooks are idempotent — a retried callback never double-charges or double-ships.",
-      "language": "PHP",
-      "tags": [
-        "Laravel",
-        "MySQL",
-        "REST API",
-        "Payments"
-      ],
-      "url": "https://github.com/wpseemol/laravel-ecommerce-api",
-      "year": 2025,
-      "featured": true
-    },
-    {
-      "slug": "nextjs-dashboard",
-      "name": "Next.js Dashboard Starter",
-      "description": "Production-ready admin dashboard with authentication, dark mode and real-time data tables.",
-      "detail": "An App Router starter that skips the boring three weeks of every admin project: auth and protected routes, server-side pagination and filtering on large tables, role-gated navigation, and a theme system that doesn't flash on first paint.",
-      "language": "TypeScript",
-      "tags": [
-        "Next.js",
-        "TypeScript",
-        "Prisma",
-        "Tailwind CSS"
-      ],
-      "url": "https://github.com/wpseemol/nextjs-dashboard",
-      "year": 2025,
-      "featured": true
-    },
-    {
-      "slug": "mern-task-manager",
-      "name": "MERN Task Manager",
-      "description": "Full-stack task management app with drag-and-drop boards, real-time updates and team collaboration.",
-      "detail": "A Kanban-style workspace where board changes broadcast over WebSockets, so two teammates dragging the same card stay in sync instead of overwriting each other. Optimistic UI keeps the drag smooth; the server stays the source of truth.",
-      "language": "JavaScript",
-      "tags": [
-        "MongoDB",
-        "Express",
-        "React",
-        "Socket.IO"
-      ],
-      "url": "https://github.com/wpseemol/mern-task-manager",
-      "year": 2024,
-      "featured": true
-    }
-  ],
   "process": [
     {
       "step": "Discover",

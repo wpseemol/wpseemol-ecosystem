@@ -20,7 +20,6 @@ import {
     CtaBand,
     Faq,
     ProcessList,
-    ProjectCard,
     ServiceCard,
     TechMarquee,
 } from "@/components/Blocks";
@@ -67,109 +66,29 @@ export default function HomePage() {
             </div>
 
             {/* --------------------------------------------------------- tools */}
-            {tools.length > 0 ? (
-                <section
-                    className="py-16 sm:py-20"
-                    aria-labelledby="home-tools-heading"
-                >
-                    <div className="shell pb-6 text-center sm:pb-8">
-                        <Reveal>
-                            <SectionHead
-                                align="center"
-                                path="/tools"
-                                title={
-                                    <span id="home-tools-heading">
-                                        <ScrambleText
-                                            text="Tools"
-                                            duration={500}
-                                        />{" "}
-                                        <span className="grad-text">
-                                            <ScrambleText
-                                                text="I build"
-                                                duration={600}
-                                            />
-                                        </span>
-                                    </span>
-                                }
-                                lede="Outer tools in the wpseemol ecosystem — scroll and the screenshot changes with each product."
-                            />
-                        </Reveal>
-                    </div>
-                    <ToolsStage tools={tools} />
-                </section>
-            ) : null}
+            {tools.length > 0 ? <ToolsStage tools={tools} /> : null}
 
             {/* ----------------------------------------- developer packages */}
             {packages.length > 0 ? (
                 <section
-                    className="py-16 sm:py-20"
+                    className="py-10 sm:py-14"
                     aria-labelledby="packages-heading"
                 >
-                    <div className="shell pb-8 text-center sm:pb-10">
-                        <Reveal>
-                            <SectionHead
-                                align="center"
-                                path="/contact"
-                                title={
-                                    <span id="packages-heading">
-                                        <ScrambleText
-                                            text="Packages"
-                                            duration={500}
-                                        />{" "}
-                                        <span className="grad-text">
-                                            <ScrambleText
-                                                text="I provide"
-                                                duration={600}
-                                            />
-                                        </span>
-                                    </span>
-                                }
-                                lede="Three ways to hire me as a developer — from a secure API to a full multi-app suite for your customers."
-                            />
-                        </Reveal>
-                    </div>
-                    <Reveal>
-                        <PackagesStrip packages={packages} />
-                    </Reveal>
+                    <PackagesStrip packages={packages} />
                 </section>
             ) : null}
 
             {/* --------------------------------------------- recent / live work */}
             {working.length > 0 ? (
-                <section
-                    className="py-6 sm:py-8"
-                    aria-labelledby="working-heading"
-                >
-                    <div className="shell pb-2 text-center">
-                        <Reveal>
-                            <SectionHead
-                                align="center"
-                                path="/projects"
-                                title={
-                                    <span id="working-heading">
-                                        <ScrambleText
-                                            text="Recent"
-                                            duration={500}
-                                        />{" "}
-                                        <span className="grad-text">
-                                            <ScrambleText
-                                                text="working projects"
-                                                duration={600}
-                                            />
-                                        </span>
-                                    </span>
-                                }
-                            />
-                        </Reveal>
-                    </div>
+                <>
                     <WorkingProjectStage projects={working} />
-                    <Reveal className="shell mt-8 flex justify-center sm:mt-10">
+                    <Reveal className="shell flex justify-center py-8 sm:py-10">
                         <FlairButton href="/projects" variant="ghost">
                             All projects
                             <ArrowIcon width={16} height={16} />
                         </FlairButton>
                     </Reveal>
-                </section>
+                </>
             ) : null}
 
             {/* ------------------------------------------------------- services */}
@@ -217,40 +136,6 @@ export default function HomePage() {
 
             {/* ---------------------------------------------------------- stack */}
             <SkillsStage />
-
-            {/* ------------------------------------------------------- projects */}
-            <section
-                className="shell py-24 sm:py-28"
-                aria-labelledby="projects-heading"
-            >
-                <Reveal>
-                    <SectionHead
-                        path="/projects"
-                        title={
-                            <span id="projects-heading">
-                                <ScrambleText text="Selected" duration={500} />
-                                <span className="grad-text">
-                                    {" "}
-                                    <ScrambleText
-                                        text="projects"
-                                        duration={600}
-                                    />
-                                </span>
-                            </span>
-                        }
-                        lede="A few builds that show how I think about data, concurrency and the parts users never see."
-                    />
-                </Reveal>
-
-                <Reveal
-                    className="mt-12 grid gap-5 md:grid-cols-3"
-                    stagger={0.12}
-                >
-                    {site.projects.map((p) => (
-                        <ProjectCard key={p.slug} project={p} />
-                    ))}
-                </Reveal>
-            </section>
 
             {/* -------------------------------------------------------- process */}
             <section

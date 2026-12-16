@@ -15,7 +15,7 @@ import {
 
 import Reveal from "@/components/Reveal";
 import { SectionHead } from "@/components/Section";
-import { CtaBand, ProjectCard, TechMarquee } from "@/components/Blocks";
+import { CtaBand, TechMarquee } from "@/components/Blocks";
 import ProjectsPager from "@/components/ProjectsPager";
 import FlairButton from "@/components/FlairButton";
 import { ArrowUpRightIcon, GithubIcon } from "@/components/Icons";
@@ -38,10 +38,7 @@ export default function ProjectsPage() {
             "@type": "CollectionPage",
             url: abs("/projects"),
             name: "Projects by Seemol Chakroborti",
-            description: [
-                ...working.map((p) => p.name),
-                ...site.projects.map((p) => p.name),
-            ].join(" · "),
+            description: working.map((p) => p.name).join(" · "),
         },
     ]);
 
@@ -92,20 +89,16 @@ export default function ProjectsPage() {
                         <Reveal>
                             <p className="route-label">
                                 <span className="verb">GET</span>
-                                <span>/projects/live</span>
+                                <span>/projects</span>
                             </p>
                             <h2 className="mt-3 text-2xl sm:text-3xl">
-                                Working{" "}
-                                <span className="grad-text">now</span>
+                                All{" "}
+                                <span className="grad-text">projects</span>
                             </h2>
                             <p className="mt-3 max-w-prose text-sm text-muted">
                                 Live sites and GitHub builds from{" "}
                                 <code className="font-mono text-2xs">
                                     data/projects/*.json
-                                </code>
-                                . Add another anytime — see{" "}
-                                <code className="font-mono text-2xs">
-                                    INSTRUCTIONS.md
                                 </code>
                                 .
                             </p>
@@ -113,67 +106,77 @@ export default function ProjectsPage() {
                         <ProjectsPager projects={working} pageSize={pageSize} />
                     </div>
                 ) : null}
+            </section>
 
-                <Reveal
-                    className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-3"
-                    stagger={0.12}
+            {working.length > 0 ? (
+                <section
+                    className="shell py-24 sm:py-28"
+                    aria-labelledby="notes-heading"
                 >
-                    {site.projects.map((p) => (
-                        <ProjectCard key={p.slug} project={p} />
-                    ))}
-                </Reveal>
-            </section>
-
-            {/* Deep-dive slabs: one paragraph of real engineering detail per build. */}
-            <section
-                className="shell py-24 sm:py-28"
-                aria-labelledby="notes-heading"
-            >
-                <Reveal>
-                    <SectionHead
-                        path="/projects/notes"
-                        title={
-                            <span id="notes-heading">
-                                <ScrambleText text="Build" duration={500} />{" "}
-                                <span className="grad-text">
-                                    <ScrambleText text="notes" duration={600} />
+                    <Reveal>
+                        <SectionHead
+                            path="/projects/notes"
+                            title={
+                                <span id="notes-heading">
+                                    <ScrambleText text="Build" duration={500} />{" "}
+                                    <span className="grad-text">
+                                        <ScrambleText
+                                            text="notes"
+                                            duration={600}
+                                        />
+                                    </span>
                                 </span>
-                            </span>
-                        }
-                        lede="The part of a project that's worth talking about is rarely the UI."
-                    />
-                </Reveal>
+                            }
+                            lede="The part of a project that's worth talking about is rarely the UI."
+                        />
+                    </Reveal>
 
-                <Reveal className="mt-12 divide-y border-y" stagger={0.1}>
-                    {site.projects.map((p) => (
-                        <div
-                            key={p.slug}
-                            className="grid gap-5 py-8 sm:grid-cols-[0.6fr_1.4fr] sm:gap-10"
-                        >
-                            <div>
-                                <h3 className="text-lg">{p.name}</h3>
-                                <p className="mt-2 font-mono text-2xs uppercase tracking-[0.14em] text-muted">
-                                    {p.language} · {p.year}
-                                </p>
-                            </div>
-                            <div>
-                                <p className="max-w-prose text-sm leading-relaxed text-muted">
-                                    {p.detail}
-                                </p>
-                                <a
-                                    href={p.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-ink transition-colors hover:text-accent-500"
+                    <Reveal className="mt-12 divide-y border-y" stagger={0.1}>
+                        {working.map((p) => {
+                            const year = (p.updated || p.created).slice(0, 4);
+                            const href = p.homepage || p.github;
+                            return (
+                                <div
+                                    key={p.slug}
+                                    className="grid gap-5 py-8 sm:grid-cols-[0.6fr_1.4fr] sm:gap-10"
                                 >
-                                    Source{" "}
-                                    <ArrowUpRightIcon width={14} height={14} />
-                                </a>
-                            </div>
-                        </div>
-                    ))}
-                </Reveal>
-            </section>
+                                    <div>
+                                        <h3 className="text-lg">{p.name}</h3>
+                                        <p className="mt-2 font-mono text-2xs uppercase tracking-[0.14em] text-muted">
+                                            {p.language}
+                                            {/^\d{4}$/.test(year)
+                                                ? ` · ${year}`
+                                                : ""}
+                                            {p.framework
+                                                ? ` · ${p.framework}`
+                                                : ""}
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <p className="max-w-prose text-sm leading-relaxed text-muted">
+                                            {p.detail || p.description}
+                                        </p>
+                                        <a
+                                            href={href}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-ink transition-colors hover:text-accent-500"
+                                        >
+                                            {p.homepage
+                                                ? "Open live site"
+                                                : "Source"}{" "}
+                                            <ArrowUpRightIcon
+                                                width={14}
+                                                height={14}
+                                            />
+                                        </a>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </Reveal>
+                </section>
+            ) : null}
 
             <TechMarquee />
 

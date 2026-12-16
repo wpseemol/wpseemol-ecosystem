@@ -213,7 +213,7 @@ export function servicesSchema() {
 
 export function projectsSchema() {
   const working = getWorkingProjects();
-  const live = working.map((p) => ({
+  const items = working.map((p) => ({
     '@type': 'SoftwareApplication' as const,
     name: p.name,
     description: p.detail || p.description,
@@ -225,24 +225,16 @@ export function projectsSchema() {
     author: { '@id': PERSON_ID },
     creator: { '@id': PERSON_ID },
     programmingLanguage: p.language,
-    keywords: p.languages.join(', '),
-  }));
-
-  const selected = site.projects.map((p) => ({
-    '@type': 'SoftwareSourceCode' as const,
-    name: p.name,
-    description: p.description,
-    codeRepository: p.url,
-    programmingLanguage: p.language,
-    author: { '@id': PERSON_ID },
-    keywords: p.tags.join(', '),
+    keywords: (p.technologies.length ? p.technologies : p.languages).join(
+      ', ',
+    ),
   }));
 
   return {
     '@type': 'ItemList',
     '@id': `${BASE_URL}/projects#list`,
     name: 'Projects by Seemol Chakroborti (Seemol)',
-    itemListElement: [...live, ...selected].map((item, i) => ({
+    itemListElement: items.map((item, i) => ({
       '@type': 'ListItem',
       position: i + 1,
       item,

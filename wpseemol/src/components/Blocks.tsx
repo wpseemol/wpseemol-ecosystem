@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import site from "@/data/site.json";
+import type { WorkingProject } from "@/lib/working-projects";
 import FlairButton from "./FlairButton";
 import { ArrowIcon, ArrowUpRightIcon, CheckIcon } from "./Icons";
 import ScrambleText from "./ScrambleText";
@@ -279,8 +280,6 @@ export function ServiceCard({
 
 /* -------------------------------------------------------- project card */
 
-type Project = (typeof site.projects)[number];
-
 const LANG_COLOR: Record<string, string> = {
     PHP: "#8892BF",
     TypeScript: "#3178C6",
@@ -288,10 +287,20 @@ const LANG_COLOR: Record<string, string> = {
     Liquid: "#7AB55C",
 };
 
-export function ProjectCard({ project }: { project: Project }) {
-    const coastal = /shop|liquid|php|laravel/i.test(
-        `${project.language} ${project.tags.join(" ")}`,
+function projectYear(project: WorkingProject): string {
+    const stamp = project.updated || project.created;
+    const y = stamp.slice(0, 4);
+    return /^\d{4}$/.test(y) ? y : "";
+}
+
+export function ProjectCard({ project }: { project: WorkingProject }) {
+    const chips = project.technologies.slice(0, 6);
+    const href = project.homepage || project.github;
+    const live = Boolean(project.homepage);
+    const coastal = /shop|liquid|php|laravel|shopify/i.test(
+        `${project.language} ${project.cms} ${chips.join(" ")}`,
     );
+    const year = projectYear(project);
 
     return (
         <article className="card group relative flex flex-col overflow-hidden p-6 sm:p-7 transition duration-300 hover:-translate-y-0.5 hover:border-[color-mix(in_oklab,var(--brand-500)_40%,transparent)]">
@@ -326,19 +335,21 @@ export function ProjectCard({ project }: { project: Project }) {
                     />
                     {project.language}
                 </span>
-                <span className="inline-flex items-center gap-2 font-mono text-2xs text-muted">
-                    <FreshCatchHookIcon
-                        width={14}
-                        height={14}
-                        className="opacity-0 transition-opacity duration-500 group-hover:opacity-60"
-                    />
-                    {project.year}
-                </span>
+                {year ? (
+                    <span className="inline-flex items-center gap-2 font-mono text-2xs text-muted">
+                        <FreshCatchHookIcon
+                            width={14}
+                            height={14}
+                            className="opacity-0 transition-opacity duration-500 group-hover:opacity-60"
+                        />
+                        {year}
+                    </span>
+                ) : null}
             </div>
 
             <h3 className="relative mt-4 text-lg sm:text-xl">
                 <a
-                    href={project.url}
+                    href={href}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-inherit after:absolute after:inset-0 after:z-1 after:content-['']"
@@ -349,11 +360,11 @@ export function ProjectCard({ project }: { project: Project }) {
                 </a>
             </h3>
             <p className="relative mt-3 text-sm leading-relaxed text-muted">
-                {project.detail}
+                {project.description || project.detail}
             </p>
 
             <div className="relative mt-5 flex flex-wrap gap-1.5">
-                {project.tags.map((t) => (
+                {chips.map((t) => (
                     <span key={t} className="chip">
                         {t}
                     </span>
@@ -361,12 +372,12 @@ export function ProjectCard({ project }: { project: Project }) {
             </div>
 
             <a
-                href={project.url}
+                href={href}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="relative z-2 mt-6 inline-flex items-center gap-1.5 border-t pt-5 text-sm font-semibold text-brand-ink transition-colors hover:text-accent-500"
             >
-                View source on GitHub
+                {live ? "Open live site" : "View source on GitHub"}
                 <ArrowUpRightIcon
                     width={15}
                     height={15}
