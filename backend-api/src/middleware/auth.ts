@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import type { AppLevel, User } from "@prisma/client";
+import type { AppUserRole } from "@/lib/roles";
 import { findSessionUser, type AuthUser, publicUser } from "@/lib/session";
 
 export type AuthedRequest = Request & {
@@ -49,4 +50,16 @@ export async function requireAuth(
     console.error("[auth]", err);
     res.status(500).json({ ok: false, error: "Auth check failed." });
   }
+}
+
+/** Require one of the given roles (use after `requireAuth`). */
+export function requireRole(...roles: AppUserRole[]) {
+  return (req: AuthedRequest, res: Response, next: NextFunction) => {
+    const role = req.auth?.user.role;
+    if (!role || !roles.includes(role as AppUserRole)) {
+      res.status(403).json({ ok: false, error: "Forbidden." });
+      return;
+    }
+    next();
+  };
 }

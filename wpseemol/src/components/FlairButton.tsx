@@ -38,6 +38,10 @@ const FLAIR_DEFAULTS: Record<Variant, string> = {
   ghost: "#0a0a0a",
 };
 
+function isExternalHref(href: string) {
+  return /^(https?:)?\/\//i.test(href) || href.startsWith("mailto:");
+}
+
 /**
  * GSAP-site `button__flair` — circular fill expands from the pointer.
  * @see https://codepen.io/GreenSock/pen/MWRPXMr
@@ -139,6 +143,18 @@ export default function FlairButton(props: AsLink | AsButton) {
 
   if ("href" in props && props.href) {
     const { href, ...linkRest } = rest as AsLink;
+    if (isExternalHref(href)) {
+      return (
+        <a
+          ref={rootRef as RefObject<HTMLAnchorElement>}
+          href={href}
+          className={classes}
+          {...(linkRest as ComponentPropsWithoutRef<"a">)}
+        >
+          {inner}
+        </a>
+      );
+    }
     return (
       <Link
         ref={rootRef as RefObject<HTMLAnchorElement>}

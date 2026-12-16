@@ -7,6 +7,7 @@ import type { AddressParts, Coords, LocateState } from "@/lib/types";
 import { AddressFields } from "./address-fields";
 import { BrandPanel } from "./brand-panel";
 import { CopyButton } from "./copy-button";
+import { FlairButton } from "./flair-button";
 import { SiteHeader } from "./site-header";
 
 const LocationMap = dynamic(
@@ -166,14 +167,15 @@ export function LocateApp() {
             </div>
 
             <div className="mt-3 hidden flex-col gap-3 sm:mt-4 sm:flex sm:flex-row sm:items-center">
-              <button
+              <FlairButton
                 type="button"
                 onClick={locate}
                 disabled={isBusy}
-                className="inline-flex h-12 items-center justify-center rounded-xl bg-brand-500 px-5 font-medium text-white transition-colors hover:bg-brand-600 disabled:cursor-wait disabled:opacity-70"
+                variant="primary"
+                className="h-12 px-5! py-0!"
               >
                 {isBusy ? "Finding you…" : "Use my location"}
-              </button>
+              </FlairButton>
 
               {coords ? (
                 <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2">
@@ -278,32 +280,34 @@ export function LocateApp() {
       {/* Phone sticky action bar */}
       <div className="fixed inset-x-0 bottom-0 z-[1000] border-t border-line bg-ink/95 px-3 pt-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
         <div className="mx-auto flex max-w-lg gap-2">
-          <button
+          <FlairButton
             type="button"
             onClick={locate}
             disabled={isBusy}
-            className="inline-flex h-12 flex-1 items-center justify-center rounded-xl bg-brand-500 px-4 text-[15px] font-medium text-white transition-colors active:bg-brand-600 disabled:cursor-wait disabled:opacity-70"
+            variant="primary"
+            className="h-12 flex-1 px-4! py-0! text-[15px]!"
           >
             {isBusy ? "Finding…" : coords ? "Relocate" : "Use my location"}
-          </button>
+          </FlairButton>
           {copyBlock ? (
             <CopyButton
               value={copyBlock}
               label="Copy all"
-              className="h-12 flex-1 border-brand-400/40 bg-elev text-brand-ink"
+              className="h-12 flex-1"
             />
           ) : (
-            <button
+            <FlairButton
               type="button"
               onClick={() => {
                 document
                   .getElementById("checkout-fields")
                   ?.scrollIntoView({ behavior: "smooth", block: "start" });
               }}
-              className="inline-flex h-12 flex-1 items-center justify-center rounded-xl border border-line bg-elev px-4 text-[15px] font-medium text-body active:bg-surface"
+              variant="ghost"
+              className="h-12 flex-1 px-4! py-0! text-[15px]!"
             >
               Fields
-            </button>
+            </FlairButton>
           )}
         </div>
       </div>

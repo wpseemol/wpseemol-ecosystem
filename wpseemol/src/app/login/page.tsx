@@ -59,16 +59,10 @@ function LoginInner() {
         </div>
       ) : (
         <div className="mt-10 flex flex-col items-center gap-4">
-          <a
-            href={href}
-            className="inline-flex items-center gap-3 rounded-full border bg-elev px-6 py-3 text-sm font-semibold text-body transition hover:border-[color-mix(in_oklab,var(--brand-500)_45%,transparent)]"
-          >
+          <FlairButton href={href} variant="ghost" className="px-6! py-3!">
             <GoogleMark />
             Continue with Google
-          </a>
-          <p className="text-xs text-muted">
-            Add Google credentials in <code className="font-mono">backend-api/.env</code>
-          </p>
+          </FlairButton>
         </div>
       )}
 

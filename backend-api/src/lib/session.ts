@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { AppLevel, Session, User } from "@prisma/client";
+import type { AppLevel, Session, User, UserRole } from "@prisma/client";
 import { prisma } from "@/db";
 
 const SESSION_DAYS = 30;
@@ -19,6 +19,7 @@ export type AuthUser = {
   email: string;
   name: string | null;
   username: string | null;
+  role: UserRole;
   /** Custom image if set, otherwise Google (Gmail) image */
   image: string | null;
   googleImageUrl: string | null;
@@ -32,6 +33,7 @@ export function publicUser(user: User): AuthUser {
     email: user.email,
     name: user.name,
     username: user.username,
+    role: user.role,
     image: user.imageUrl || user.googleImageUrl || null,
     googleImageUrl: user.googleImageUrl,
     imageUrl: user.imageUrl,

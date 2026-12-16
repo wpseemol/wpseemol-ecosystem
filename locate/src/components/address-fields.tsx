@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { formatCoord } from "@/lib/geocode";
 import type { AddressParts, Coords, NearbyHint } from "@/lib/types";
 import { CopyButton } from "./copy-button";
+import { FlairButton } from "./flair-button";
 
 type FieldKey =
   | "formatted"
@@ -257,13 +258,14 @@ export function AddressFields({
             Address details didn&apos;t load for this spot.
           </p>
           {onReload ? (
-            <button
+            <FlairButton
               type="button"
               onClick={onReload}
-              className="inline-flex h-11 items-center justify-center rounded-xl bg-brand-500 px-5 font-medium text-white transition-colors hover:bg-brand-600"
+              variant="primary"
+              className="h-11 px-5! py-0!"
             >
               Reload
-            </button>
+            </FlairButton>
           ) : null}
         </div>
       ) : (

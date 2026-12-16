@@ -3,6 +3,8 @@ export type AuthUser = {
   email: string;
   name: string | null;
   username: string | null;
+  /** `user` | `admin` — extend later on the API */
+  role: "user" | "admin";
   image: string | null;
   googleImageUrl: string | null;
   imageUrl: string | null;

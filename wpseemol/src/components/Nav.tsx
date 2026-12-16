@@ -229,12 +229,15 @@ export default function Nav() {
                                 </span>
                             </Link>
                         ) : (
-                            <Link
-                                href="/login"
-                                className="hidden rounded-full border bg-elev px-3.5 py-2 text-sm font-medium text-muted transition hover:text-body sm:inline-flex"
-                            >
-                                Login
-                            </Link>
+                            <span className="hidden sm:inline-block">
+                                <FlairButton
+                                    href="/login"
+                                    variant="ghost"
+                                    className="px-3.5! py-2! text-sm!"
+                                >
+                                    Login
+                                </FlairButton>
+                            </span>
                         )}
                         <span className="hidden sm:inline-block">
                             <FlairButton

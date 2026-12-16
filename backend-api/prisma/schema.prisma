@@ -17,19 +17,27 @@ enum AppLevel {
   wpseemol
 }
 
+/// Access roles — extend this enum later (e.g. editor, moderator)
+enum UserRole {
+  user
+  admin
+}
+
 /// Shared account — Google (wpseemol) and/or password (locate)
 model User {
   id             String       @id @default(cuid())
-  email          String       @unique
+  email          String       @unique @db.VarChar(200)
   /// Google display name (from Gmail profile)
-  name           String?
+  name           String?      @db.VarChar(120)
   /// Optional custom username (user can set later)
-  username       String?      @unique
+  username       String?      @unique @db.VarChar(32)
+  /// Access role (default: regular user)
+  role           UserRole     @default(user)
   /// Google avatar URL (from Gmail profile) — used until user sets imageUrl
-  googleImageUrl String?
+  googleImageUrl String?      @db.VarChar(2000)
   /// Optional custom avatar URL
-  imageUrl       String?
-  googleId       String?      @unique
+  imageUrl       String?      @db.VarChar(2000)
+  googleId       String?      @unique @db.VarChar(128)
   /// Null for Google-only accounts
   passwordHash   String?
   createdAt      DateTime     @default(now())
@@ -38,6 +46,7 @@ model User {
   logins         LoginEvent[]
 
   @@index([createdAt])
+  @@index([role])
 }
 
 /// Opaque bearer session after login
@@ -61,8 +70,8 @@ model LoginEvent {
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   level     AppLevel
-  ip        String?
-  userAgent String?
+  ip        String?  @db.VarChar(64)
+  userAgent String?  @db.VarChar(512)
   createdAt DateTime @default(now())
 
   @@index([userId, createdAt])
@@ -72,13 +81,13 @@ model LoginEvent {
 /// Contact / project enquiry from the portfolio form
 model ContactInquiry {
   id          String   @id @default(cuid())
-  name        String
-  email       String
-  subject     String
-  projectType String?
-  budget      String?
+  name        String   @db.VarChar(120)
+  email       String   @db.VarChar(200)
+  subject     String   @db.VarChar(200)
+  projectType String?  @db.VarChar(120)
+  budget      String?  @db.VarChar(80)
   message     String
-  status      String   @default("new") // new | read | archived
+  status      String   @default("new") @db.VarChar(32) // new | read | archived
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

@@ -76,6 +76,14 @@ NEXT_PUBLIC_API_URL=http://localhost:4000
 | `POST` | `/v1/auth/logout` | Revoke current session |
 | `POST` | `/api/contact` | Save contact enquiry |
 
+### User roles
+
+`User.role` enum (DB-validated): **`user`** (default) | **`admin`**.
+
+Add more roles later in `prisma/schema.prisma` (`UserRole`) and `src/lib/roles.ts`.
+Promote admins via `ADMIN_EMAILS=you@gmail.com` in `.env.dev` / `.env.pro`.
+Protect routes with `requireAuth` + `requireRole("admin")`.
+
 ### Env files
 
 | File | Use |

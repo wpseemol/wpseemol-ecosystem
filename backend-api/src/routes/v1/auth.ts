@@ -9,6 +9,7 @@ import {
 } from "@/lib/google-oauth";
 import { createOAuthState, parseOAuthState } from "@/lib/oauth-state";
 import { hashPassword, verifyPassword } from "@/lib/password";
+import { roleForEmail } from "@/lib/roles";
 import { createLoginSession, publicUser } from "@/lib/session";
 import { requireAuth, type AuthedRequest } from "@/middleware/auth";
 
@@ -139,6 +140,8 @@ authRouter.get("/google/callback", async (req, res) => {
       },
     });
 
+    const desiredRole = roleForEmail(profile.email);
+
     if (user) {
       user = await prisma.user.update({
         where: { id: user.id },
@@ -148,6 +151,10 @@ authRouter.get("/google/callback", async (req, res) => {
           // Keep custom username; refresh Google name/photo defaults
           name: profile.name ?? user.name,
           googleImageUrl: profile.picture ?? user.googleImageUrl,
+          // Promote if listed in ADMIN_EMAILS (never demote here)
+          ...(desiredRole === "admin" && user.role !== "admin"
+            ? { role: "admin" }
+            : {}),
         },
       });
     } else {
@@ -158,6 +165,7 @@ authRouter.get("/google/callback", async (req, res) => {
           name: profile.name,
           googleImageUrl: profile.picture,
           passwordHash: null,
+          role: desiredRole,
         },
       });
     }
@@ -213,6 +221,7 @@ authRouter.post("/register", async (req, res) => {
         email: normalized,
         name: name || null,
         passwordHash: hashPassword(password),
+        role: roleForEmail(normalized),
       },
     });
 
