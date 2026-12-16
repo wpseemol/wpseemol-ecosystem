@@ -162,6 +162,50 @@ export function encodeCroppedJpeg(
   });
 }
 
+/**
+ * Encode under a byte budget by stepping quality, then size.
+ * Profile avatars target ~100 KB to keep storage cheap.
+ */
+export async function encodeWithinBudget(
+  img: HTMLImageElement,
+  opts: EncodeOptions & { maxBytes: number },
+): Promise<{ blob: Blob; quality: number; outputWidth: number; outputHeight: number }> {
+  let width = opts.outputWidth;
+  let height = opts.outputHeight;
+  let quality = opts.quality;
+
+  for (let round = 0; round < 8; round++) {
+    const blob = await encodeCroppedJpeg(img, {
+      crop: opts.crop,
+      outputWidth: width,
+      outputHeight: height,
+      quality,
+    });
+    if (blob.size <= opts.maxBytes) {
+      return { blob, quality, outputWidth: width, outputHeight: height };
+    }
+    if (quality > 0.45) {
+      quality = Math.max(0.4, quality - 0.12);
+      continue;
+    }
+    if (width > 256) {
+      width = Math.max(256, Math.round(width * 0.85));
+      height = width;
+      quality = Math.min(quality + 0.08, 0.72);
+      continue;
+    }
+    return { blob, quality, outputWidth: width, outputHeight: height };
+  }
+
+  const blob = await encodeCroppedJpeg(img, {
+    crop: opts.crop,
+    outputWidth: width,
+    outputHeight: height,
+    quality,
+  });
+  return { blob, quality, outputWidth: width, outputHeight: height };
+}
+
 export function blobToFile(blob: Blob, name: string): File {
   const base = name.replace(/\.[^.]+$/, "") || "photo";
   return new File([blob], `${base}.jpg`, { type: "image/jpeg" });

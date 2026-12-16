@@ -15,15 +15,17 @@ import {
   centeredAspectCrop,
   clampCrop,
   encodeCroppedJpeg,
+  encodeWithinBudget,
   formatBytes,
   loadImageFromFile,
   resizeCropToAspect,
   type CropRect,
 } from '@/lib/image-save-for-web';
 
-const MAX_BYTES = 2 * 1024 * 1024;
+/** Matches backend user-images limit — enough for avatars, cheap to store. */
+const MAX_BYTES = 100 * 1024;
 const MIN_EDGE = 64;
-const MAX_EDGE = 2048;
+const MAX_EDGE = 512;
 /** Profile photo stays square. */
 const ASPECT = 1;
 
@@ -114,7 +116,7 @@ export default function ImageSaveForWebModal({
         setImg(image);
         setCrop(centeredAspectCrop(image, ASPECT));
         const shortest = Math.min(image.naturalWidth, image.naturalHeight);
-        const edge = clampInt(Math.min(1024, shortest), MIN_EDGE, MAX_EDGE);
+        const edge = clampInt(Math.min(384, shortest), MIN_EDGE, MAX_EDGE);
         setOutW(edge);
         setOutH(edge);
       })
@@ -305,22 +307,26 @@ export default function ImageSaveForWebModal({
   };
 
   const handleSave = async () => {
-    if (!img || !crop || overLimit) return;
+    if (!img || !crop) return;
     setSaving(true);
     setError(null);
     try {
-      const blob = await encodeCroppedJpeg(img, {
+      const fitted = await encodeWithinBudget(img, {
         crop,
         outputWidth: outW,
         outputHeight: outH,
         quality: qualityPct / 100,
+        maxBytes: MAX_BYTES,
       });
-      if (blob.size > MAX_BYTES) {
-        setError('Still over 2 MB — lower quality or size.');
-        setEstimateBytes(blob.size);
+      setOutW(fitted.outputWidth);
+      setOutH(fitted.outputHeight);
+      setQualityPct(Math.round(fitted.quality * 100));
+      setEstimateBytes(fitted.blob.size);
+      if (fitted.blob.size > MAX_BYTES) {
+        setError('Still over 100 KB — lower quality or size.');
         return;
       }
-      await onConfirm(blobToFile(blob, name));
+      await onConfirm(blobToFile(fitted.blob, name));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save image.');
     } finally {
@@ -626,7 +632,7 @@ export default function ImageSaveForWebModal({
 
           {overLimit ? (
             <p className="text-xs text-red-500" role="status">
-              Over 2&nbsp;MB — drop quality or size before upload.
+              Over 100&nbsp;KB — drop quality or size before upload.
             </p>
           ) : null}
           {error ? (

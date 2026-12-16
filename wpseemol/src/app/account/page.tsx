@@ -161,8 +161,14 @@ export default function AccountPage() {
     try {
       const next = await updateProfile({ imageUrl: null });
       setUser(next);
-      setStatus('Restored Gmail photo.');
       await refresh();
+      if (next.googleImageUrl) {
+        setStatus('Restored Gmail photo.');
+      } else {
+        setStatus(
+          'Custom photo cleared. No Gmail photo on file — showing letter avatar.',
+        );
+      }
     } catch (err) {
       setStatus(err instanceof Error ? err.message : 'Could not restore photo.');
     } finally {
@@ -194,7 +200,7 @@ export default function AccountPage() {
           />
           <UserAvatar
             src={user.image}
-            name={displayName(user)}
+            name={user.name || displayName(user)}
             size={44}
             className="border"
           />
@@ -279,7 +285,7 @@ export default function AccountPage() {
               <div className="flex flex-wrap items-center gap-4 rounded-2xl border bg-elev p-5">
                 <UserAvatar
                   src={user.image}
-                  name={displayName(user)}
+                  name={user.name || displayName(user)}
                   size={72}
                 />
                 <div className="min-w-0 flex-1">
@@ -368,13 +374,14 @@ export default function AccountPage() {
               <div>
                 <h2 className="font-display text-xl font-bold">Profile photo</h2>
                 <p className="mt-1 text-sm text-muted">
-                  Crop, resize, and set quality before upload (max 2&nbsp;MB).
+                  Crop, resize, and set quality before upload (max 100&nbsp;KB —
+                  plenty for a sharp avatar, cheaper to store).
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-5">
                 <UserAvatar
                   src={user.image}
-                  name={displayName(user)}
+                  name={user.name || displayName(user)}
                   size={96}
                 />
                 <div className="flex flex-wrap items-center gap-3">
@@ -411,6 +418,10 @@ export default function AccountPage() {
                   ) : null}
                 </div>
               </div>
+              <p className="text-xs text-muted">
+                No photo? We show the first letter of your name as your avatar
+                until you upload one from here.
+              </p>
             </div>
           ) : null}
 

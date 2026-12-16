@@ -8,7 +8,8 @@ export const UPLOAD_KINDS = {
   "user-images": {
     folder: "user-images",
     label: "User profile photos",
-    maxBytes: 2 * 1024 * 1024,
+    /** ~100 KB is enough for a square avatar and keeps R2/CDN cost low. */
+    maxBytes: 100 * 1024,
   },
   "blog-images": {
     folder: "blog-images",

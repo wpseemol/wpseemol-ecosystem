@@ -37,15 +37,10 @@ const profileSchema = z.object({
     .regex(/^[a-zA-Z0-9_]+$/, "Username: letters, numbers, underscore only")
     .optional()
     .nullable(),
-  /** Custom image URL — leave empty/null to use Gmail photo again */
+  /** Custom image URL — null / "" clears it so Gmail (or letter) avatar shows again */
   imageUrl: z
-    .string()
-    .trim()
-    .url()
-    .max(2000)
-    .optional()
-    .nullable()
-    .or(z.literal("")),
+    .union([z.string().trim().url().max(2000), z.literal(""), z.null()])
+    .optional(),
 });
 
 const authRouter: Router = Router();

@@ -486,6 +486,28 @@
 
 }
 
+/* Auth chip fade-in after session resolves (avoids header blink). */
+@keyframes auth-slot-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.auth-slot-enter {
+  animation: auth-slot-in 0.4s var(--ease-fluid, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-slot-enter {
+    animation: none;
+  }
+}
+
 /* ==========================================================================
    UTILITIES
    ========================================================================== */

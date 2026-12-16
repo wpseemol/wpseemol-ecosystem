@@ -11,6 +11,34 @@ import NotificationBell from "./NotificationBell";
 import UserAvatar from "./UserAvatar";
 import { useAuth } from "./AuthProvider";
 import { CloseIcon, MenuIcon } from "./Icons";
+import { getToken } from "@/lib/auth";
+
+function AuthSlotSkeleton({ expectUser }: { expectUser: boolean }) {
+    if (expectUser) {
+        return (
+            <div
+                className="flex items-center gap-2"
+                aria-hidden
+                aria-busy="true"
+            >
+                <span className="grid h-10 w-10 place-items-center rounded-full border bg-elev">
+                    <span className="h-4 w-4 rounded-sm bg-line/80" />
+                </span>
+                <span className="hidden h-9 w-[7.5rem] items-center gap-2 rounded-full border bg-elev py-1 pr-3 pl-1 sm:inline-flex">
+                    <span className="h-7 w-7 rounded-full bg-line/80" />
+                    <span className="h-2.5 flex-1 rounded bg-line/70" />
+                </span>
+            </div>
+        );
+    }
+    return (
+        <span
+            className="hidden h-10 w-[4.75rem] rounded-full border bg-elev sm:inline-block"
+            aria-hidden
+            aria-busy="true"
+        />
+    );
+}
 
 const LINKS = [
     { href: "/tools", label: "Tools", route: "/tools" },
@@ -26,8 +54,14 @@ export default function Nav() {
     const [atTop, setAtTop] = useState(true);
     const [navVisible, setNavVisible] = useState(true);
     const [open, setOpen] = useState(false);
+    /** Prefer logged-in skeleton when a token exists (avoids Login → account blink). */
+    const [expectUser, setExpectUser] = useState(false);
     const headerRef = useRef<HTMLElement>(null);
     const barRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        setExpectUser(Boolean(getToken()));
+    }, []);
     const atTopRef = useRef(true);
     const visibleRef = useRef(true);
     const lastYRef = useRef(0);
@@ -209,12 +243,9 @@ export default function Nav() {
                     <div className="flex items-center gap-2">
                         {!authLoading && !user ? <ThemeToggle /> : null}
                         {authLoading ? (
-                            <span
-                                className="hidden h-10 w-24 animate-pulse rounded-full border bg-elev sm:inline-block"
-                                aria-hidden
-                            />
+                            <AuthSlotSkeleton expectUser={expectUser} />
                         ) : user ? (
-                            <>
+                            <div className="auth-slot-enter flex items-center gap-2">
                                 <NotificationBell user={user} />
                                 <Link
                                     href="/account"
@@ -223,16 +254,20 @@ export default function Nav() {
                                 >
                                     <UserAvatar
                                         src={user.image}
-                                        name={displayName || user.email}
+                                        name={
+                                            user.name ||
+                                            displayName ||
+                                            user.email
+                                        }
                                         size={28}
                                     />
                                     <span className="max-w-28 truncate">
                                         {displayName}
                                     </span>
                                 </Link>
-                            </>
+                            </div>
                         ) : (
-                            <span className="hidden sm:inline-block">
+                            <span className="auth-slot-enter hidden sm:inline-block">
                                 <FlairButton
                                     href="/login"
                                     variant="ghost"
@@ -314,14 +349,37 @@ export default function Nav() {
                             <p className="border-b py-3.5 text-sm text-muted">
                                 Checking session…
                             </p>
+                        ) : user ? (
+                            <Link
+                                href="/account"
+                                className="auth-slot-enter flex items-center justify-between gap-3 border-b py-3.5 text-lg font-semibold"
+                            >
+                                <span className="flex min-w-0 items-center gap-3">
+                                    <UserAvatar
+                                        src={user.image}
+                                        name={
+                                            user.name ||
+                                            displayName ||
+                                            user.email
+                                        }
+                                        size={36}
+                                    />
+                                    <span className="truncate">
+                                        {displayName || "Account"}
+                                    </span>
+                                </span>
+                                <span className="font-mono text-2xs text-muted">
+                                    /account
+                                </span>
+                            </Link>
                         ) : (
                             <Link
-                                href={user ? "/account" : "/login"}
-                                className="flex items-center justify-between border-b py-3.5 text-lg font-semibold"
+                                href="/login"
+                                className="auth-slot-enter flex items-center justify-between border-b py-3.5 text-lg font-semibold"
                             >
-                                {user ? displayName || "Account" : "Login"}
+                                Login
                                 <span className="font-mono text-2xs text-muted">
-                                    {user ? "/account" : "/login"}
+                                    /login
                                 </span>
                             </Link>
                         )}
