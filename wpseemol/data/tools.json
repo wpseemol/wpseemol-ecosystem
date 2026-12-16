@@ -13,7 +13,8 @@
         "Live map with a clear share flow",
         "Light and dark theme matching wpseemol",
         "Built for real-world meetups and delivery handoffs"
-      ]
+      ],
+      "preview": "map"
     },
     {
       "slug": "tic-tac-toe",
@@ -28,7 +29,24 @@
         "Human vs AI with perfect minimax",
         "Friend challenges and email invites",
         "Shared wpseemol Google account"
-      ]
+      ],
+      "preview": "board"
+    },
+    {
+      "slug": "social",
+      "name": "Social",
+      "tagline": "Posts, likes, and comments — chat later.",
+      "description": "A lean social feed on the same API and Google login. Built to grow into friends, chat, and calls without a rewrite.",
+      "status": "live",
+      "url": "https://social.wpseemol.site",
+      "devUrl": "http://localhost:3004",
+      "stack": ["Next.js", "Express", "Prisma"],
+      "highlights": [
+        "Feed with likes and threaded comments",
+        "App-gated API public keys",
+        "Ready for chat and calls next"
+      ],
+      "preview": "feed"
     }
   ]
 }

@@ -26,10 +26,12 @@ import {
 } from "@/components/Blocks";
 import WorkingProjectStage from "@/components/WorkingProjectStage";
 import ToolsStage from "@/components/ToolsStage";
+import PackagesStrip from "@/components/PackagesStrip";
 import SkillsStage from "@/components/SkillsStage";
 import FlairButton from "@/components/FlairButton";
 import { ArrowIcon } from "@/components/Icons";
 import ScrambleText from "@/components/ScrambleText";
+import { getPackages } from "@/lib/packages";
 import { getTools } from "@/lib/tools";
 
 export const metadata: Metadata = pageMetadata("home");
@@ -42,6 +44,7 @@ export default function HomePage() {
         limit: homeLimit || undefined,
     });
     const tools = getTools();
+    const packages = getPackages();
 
     const jsonLd = graph([
         webPageSchema("home"),
@@ -88,11 +91,46 @@ export default function HomePage() {
                                         </span>
                                     </span>
                                 }
-                                lede="Products in the wpseemol ecosystem — scroll to move between tools."
+                                lede="Outer tools in the wpseemol ecosystem — scroll and the screenshot changes with each product."
                             />
                         </Reveal>
                     </div>
                     <ToolsStage tools={tools} />
+                </section>
+            ) : null}
+
+            {/* ----------------------------------------- developer packages */}
+            {packages.length > 0 ? (
+                <section
+                    className="py-16 sm:py-20"
+                    aria-labelledby="packages-heading"
+                >
+                    <div className="shell pb-8 text-center sm:pb-10">
+                        <Reveal>
+                            <SectionHead
+                                align="center"
+                                path="/contact"
+                                title={
+                                    <span id="packages-heading">
+                                        <ScrambleText
+                                            text="Packages"
+                                            duration={500}
+                                        />{" "}
+                                        <span className="grad-text">
+                                            <ScrambleText
+                                                text="I provide"
+                                                duration={600}
+                                            />
+                                        </span>
+                                    </span>
+                                }
+                                lede="Three ways to hire me as a developer — from a secure API to a full multi-app suite for your customers."
+                            />
+                        </Reveal>
+                    </div>
+                    <Reveal>
+                        <PackagesStrip packages={packages} />
+                    </Reveal>
                 </section>
             ) : null}
 

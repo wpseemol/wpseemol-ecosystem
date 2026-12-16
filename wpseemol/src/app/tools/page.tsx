@@ -45,7 +45,7 @@ export default function ToolsPage() {
                 </span>
               </span>
             }
-            lede="Small, focused products in the wpseemol ecosystem — starting with Locate. More tools land here as they ship."
+            lede="Outer products in the wpseemol ecosystem — Locate, Tic-Tac-Toe, Social, and more as they ship."
           />
         </Reveal>
       </section>

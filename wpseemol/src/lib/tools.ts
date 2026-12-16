@@ -10,6 +10,10 @@ export type Tool = {
   devUrl?: string;
   stack: string[];
   highlights: string[];
+  /** Visual preview style inside the scroll stage */
+  preview?: "map" | "board" | "feed" | "generic";
+  /** Optional real screenshot under /public */
+  screenshot?: string;
 };
 
 export function getTools(): Tool[] {
@@ -28,6 +32,10 @@ export function toolHref(tool: Tool): string {
   }
   if (tool.slug === "tic-tac-toe") {
     const fromEnv = process.env.NEXT_PUBLIC_TICTACTOE_URL?.replace(/\/+$/, "");
+    if (fromEnv) return fromEnv;
+  }
+  if (tool.slug === "social") {
+    const fromEnv = process.env.NEXT_PUBLIC_SOCIAL_URL?.replace(/\/+$/, "");
     if (fromEnv) return fromEnv;
   }
   if (process.env.NODE_ENV !== "production" && tool.devUrl) {

@@ -7,7 +7,7 @@ const DISMISS_KEY = "ttt-ads-dismissed-until";
 
 /**
  * Site-wide personal branding units — edges only, dismissible, mobile-safe.
- * Does not cover primary play UI (board / CTAs).
+ * Always shows a real creative (never blank “No fill” boxes).
  */
 export function PageAds() {
   const [hidden, setHidden] = useState(false);
@@ -37,7 +37,6 @@ export function PageAds() {
 
   return (
     <>
-      {/* Desktop: top-right */}
       <div className="pointer-events-none fixed top-[4.75rem] right-3 z-20 hidden xl:block">
         <div className="pointer-events-auto relative">
           <DismissBtn onClick={dismiss} />
@@ -45,21 +44,25 @@ export function PageAds() {
         </div>
       </div>
 
-      {/* Desktop: bottom-left + bottom-right */}
       <div className="pointer-events-none fixed bottom-3 left-3 z-20 hidden lg:block">
         <div className="pointer-events-auto relative w-[148px]">
           <DismissBtn onClick={dismiss} />
-          <BrandAdSlot format="sky" className="!min-h-[200px] !max-h-[220px] shadow-lg" />
+          <BrandAdSlot
+            format="sky"
+            className="!min-h-[200px] !max-h-[220px] shadow-lg"
+          />
         </div>
       </div>
       <div className="pointer-events-none fixed bottom-3 right-3 z-20 hidden lg:block">
         <div className="pointer-events-auto relative w-[148px]">
           <DismissBtn onClick={dismiss} />
-          <BrandAdSlot format="sky" className="!min-h-[200px] !max-h-[220px] shadow-lg" />
+          <BrandAdSlot
+            format="sky"
+            className="!min-h-[200px] !max-h-[220px] shadow-lg"
+          />
         </div>
       </div>
 
-      {/* Mobile: one bottom banner — padded so it never covers the board mid-play */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] lg:hidden">
         <div className="pointer-events-auto relative mx-auto max-w-md">
           <DismissBtn onClick={dismiss} />

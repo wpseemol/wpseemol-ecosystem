@@ -1,0 +1,46 @@
+{
+  "packages": [
+    {
+      "slug": "api-starter",
+      "name": "API Starter",
+      "priceLabel": "From $899",
+      "tagline": "Secure Express + Prisma API for your next product.",
+      "includes": [
+        "Auth (Google / session)",
+        "Public + secret API key gate",
+        "Upload storage wiring",
+        "Env split (.dev / .pro)"
+      ],
+      "cta": "Hire for API Starter",
+      "href": "/contact?service=mern-fullstack&package=api-starter"
+    },
+    {
+      "slug": "product-launch",
+      "name": "Product Launch",
+      "priceLabel": "From $2,400",
+      "tagline": "Next.js frontend + API — a shippable MVP.",
+      "includes": [
+        "Branded UI + responsive layout",
+        "Shared login across tools",
+        "Admin or dashboard views",
+        "Deploy-ready env + CORS"
+      ],
+      "cta": "Hire for Product Launch",
+      "href": "/contact?service=nextjs-frontend&package=product-launch"
+    },
+    {
+      "slug": "ecosystem-suite",
+      "name": "Ecosystem Suite",
+      "priceLabel": "Custom",
+      "tagline": "Multi-app suite like wpseemol — tools, social, admin.",
+      "includes": [
+        "Multiple apps, one API",
+        "Roles, moderation, uploads",
+        "Scalable schema for chat later",
+        "Ongoing support option"
+      ],
+      "cta": "Plan Ecosystem Suite",
+      "href": "/contact?service=mern-fullstack&package=ecosystem-suite"
+    }
+  ]
+}

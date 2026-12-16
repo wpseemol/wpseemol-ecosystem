@@ -15,7 +15,10 @@ type Props = {
   /** vertical skyscraper | horizontal banner */
   format?: "sky" | "banner" | "box";
   className?: string;
-  /** When false, always show a creative (still rotates randomly). Default true. */
+  /**
+   * When true, slot may hide itself at random (no empty “No fill” box).
+   * Default false — always show a creative.
+   */
   allowEmpty?: boolean;
 };
 
@@ -74,12 +77,12 @@ function randInt(min: number, max: number) {
 }
 
 /**
- * Personal branding unit styled like a Google ad — randomly fills / vacates.
+ * Personal branding unit — shows a real creative or nothing (never a blank slot).
  */
 export function BrandAdSlot({
   format = "box",
   className = "",
-  allowEmpty = true,
+  allowEmpty = false,
 }: Props) {
   const list = creatives();
   const [creative, setCreative] = useState<Creative>(list[0]);
@@ -88,7 +91,7 @@ export function BrandAdSlot({
 
   useEffect(() => {
     setCreative(list[randInt(0, list.length - 1)]);
-    setFilled(allowEmpty ? Math.random() > 0.25 : true);
+    setFilled(allowEmpty ? Math.random() > 0.35 : true);
     setReady(true);
 
     const reduced = window.matchMedia(
@@ -118,6 +121,9 @@ export function BrandAdSlot({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allowEmpty]);
 
+  // Hide entirely when vacant — never show “Ad space / No fill”
+  if (!ready || !filled) return null;
+
   const size =
     format === "sky"
       ? "min-h-[220px] w-full max-w-[160px]"
@@ -133,9 +139,11 @@ export function BrandAdSlot({
       aria-label="Sponsored personal brand"
     >
       <div
-        className={`absolute inset-0 transition-opacity duration-500 ${
-          ready && filled ? "opacity-100" : "pointer-events-none opacity-0"
-        } ${isBanner ? "flex items-center gap-3 p-2.5 pr-8" : "flex flex-col p-3"}`}
+        className={
+          isBanner
+            ? "flex h-full items-center gap-3 p-2.5"
+            : "flex h-full flex-col p-3"
+        }
       >
         <div className={isBanner ? "min-w-0 flex-1" : "contents"}>
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
@@ -164,21 +172,6 @@ export function BrandAdSlot({
         >
           {creative.cta} →
         </a>
-      </div>
-
-      {/* Empty fill state — like an unfilled ad slot */}
-      <div
-        className={`absolute inset-0 grid place-items-center p-3 transition-opacity duration-500 ${
-          ready && !filled ? "opacity-100" : "pointer-events-none opacity-0"
-        }`}
-        aria-hidden={filled}
-      >
-        <div className="text-center">
-          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted/70">
-            Ad space
-          </p>
-          <p className="mt-1 text-[11px] text-muted/50">No fill</p>
-        </div>
       </div>
     </aside>
   );
