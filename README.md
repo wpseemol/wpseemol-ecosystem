@@ -37,6 +37,9 @@ pnpm dev                # pick project(s), or: pnpm dev all
 Connect portfolio → API: set `NEXT_PUBLIC_API_URL=http://localhost:4000` in `wpseemol/.env`
 (contact form posts to `POST /api/contact`). Health: `GET /v1/health`.
 
+Shared login (both apps): `POST /v1/auth/login` with `"level": "locate"` or `"wpseemol"`.
+See login history: `GET /v1/auth/logins?level=locate` (Bearer token).
+
 ### Adminer (Postgres GUI)
 
 Start stack with `pnpm db:up`, then open http://localhost:8080 and log in:
