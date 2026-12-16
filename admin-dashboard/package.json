@@ -1,9 +1,9 @@
 {
-  "name": "admin",
+  "name": "admin-dashboard",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "wpseemol admin — users, contacts, social moderation",
+  "description": "wpseemol admin-dashboard — users, contacts, social moderation",
   "scripts": {
     "dev": "vite --port 3003",
     "build": "tsc -b && vite build",

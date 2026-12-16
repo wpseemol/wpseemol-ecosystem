@@ -26,7 +26,7 @@ const PREFERRED_PORTS = {
   wpseemol: 3000,
   locate: 3001,
   'tic-tac-toe': 3002,
-  admin: 3003,
+  'admin-dashboard': 3003,
   social: 3004,
   'backend-api': 4000,
 };

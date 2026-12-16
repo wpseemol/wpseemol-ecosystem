@@ -4,4 +4,4 @@ packages:
   - "locate"
   - "tic-tac-toe"
   - "social"
-  - "admin"
+  - "admin-dashboard"

@@ -11,7 +11,7 @@
     "locate",
     "tic-tac-toe",
     "social",
-    "admin"
+    "admin-dashboard"
   ],
   "scripts": {
     "dev": "node scripts/dev-select.mjs",
@@ -21,7 +21,8 @@
     "dev:locate": "node scripts/dev-select.mjs locate",
     "dev:tictactoe": "node scripts/dev-select.mjs tic-tac-toe",
     "dev:social": "node scripts/dev-select.mjs social",
-    "dev:admin": "node scripts/dev-select.mjs admin",
+    "dev:admin": "node scripts/dev-select.mjs admin-dashboard",
+    "dev:admin-dashboard": "node scripts/dev-select.mjs admin-dashboard",
     "setup:dev": "npm run db:up && npm run db:generate && npm run db:push",
     "build": "npm run build --workspace=wpseemol",
     "build:wpseemol": "npm run build --workspace=wpseemol",

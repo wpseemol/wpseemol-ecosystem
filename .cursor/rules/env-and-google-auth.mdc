@@ -23,7 +23,7 @@ Loaders:
 
 - `backend-api` → `src/load-env.ts` + `node --env-file=.env.dev|pro`
 - `wpseemol` / `locate` / `tic-tac-toe` / `social` → `scripts/load-env-file.cjs` from `next.config`
-- `admin` (Vite) → loads `.env.dev` / `.env.pro` from `vite.config.ts` (`VITE_*`)
+- `admin-dashboard` (Vite) → loads `.env.dev` / `.env.pro` from `vite.config.ts` (`VITE_*`)
 
 When adding a **new** app in this ecosystem, create the same pair of files and wire the loader.
 
@@ -33,7 +33,7 @@ Browser apps send **`X-Api-Public-Key`** (and **`X-App-Level`**) on API calls. T
 
 - **backend-api** `.env.dev` / `.env.pro`: `API_SECRET_KEY` — **different** values per env. Optional overrides: `API_PUBLIC_KEY_WPSEEMOL`, `API_PUBLIC_KEY_LOCATE`, `API_PUBLIC_KEY_TICTACTOE`, `API_PUBLIC_KEY_ADMIN`, `API_PUBLIC_KEY_SOCIAL`.
 - Next frontends: `NEXT_PUBLIC_API_PUBLIC_KEY=` (safe to expose; paste from `pnpm --filter backend-api print-api-keys` / `print-api-keys:pro`).
-- Vite admin: `VITE_API_PUBLIC_KEY=` (same derived public key for `admin` level).
+- Vite `admin-dashboard`: `VITE_API_PUBLIC_KEY=` (same derived public key for `admin` AppLevel).
 - Never put `API_SECRET_KEY` in any frontend public env.
 
 New frontends must set the public key + send `X-App-Level` / `X-Api-Public-Key` like the existing apps. Levels: `locate` | `wpseemol` | `tictactoe` | `admin` | `social`.
@@ -76,7 +76,7 @@ User defaults from Gmail: **name** + **googleImageUrl**. User may later set **us
 | `wpseemol` | `https://www.wpseemol.site` |
 | `locate` | `https://locate.wpseemol.site` |
 | `tic-tac-toe` | `https://tictactoe.wpseemol.site` |
-| `admin` | `https://admin.wpseemol.site` |
+| `admin-dashboard` | `https://admin.wpseemol.site` |
 | `social` | `https://social.wpseemol.site` |
 | `backend-api` | `https://api.wpseemol.site` |
 

@@ -32,7 +32,7 @@ function LoginGate({
     return (
       <div className="center">
         <div>
-          <h1>Admin</h1>
+          <h1>Admin Dashboard</h1>
           <p className="muted">Google sign-in. Admin role required.</p>
           <p style={{ marginTop: "1rem" }}>
             <a className="btn" href={googleLoginUrl()}>
@@ -100,7 +100,7 @@ export function App() {
       <LoginGate user={user} loading={loading}>
         <header className="header">
           <div className="brand">
-            Admin
+            Admin Dashboard
             <small>wpseemol</small>
           </div>
           <nav className="nav">

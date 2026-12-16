@@ -8,7 +8,7 @@ importers:
 
   .: {}
 
-  admin:
+  admin-dashboard:
     dependencies:
       react:
         specifier: ^19.1.0
