@@ -7,6 +7,7 @@ Four Vercel projects, one shared auth API. Link them with matching env key/value
 | `wpseemol` | `wpseemol` | `https://www.wpseemol.site` |
 | `locate` | `locate` | `https://locate.wpseemol.site` |
 | `tic-tac-toe` | `tic-tac-toe` | `https://tictactoe.wpseemol.site` |
+| `online-photoshop` | `online-photoshop` | `https://photoshop.wpseemol.site` |
 | `backend-api` | `backend-api` | `https://api.wpseemol.site` |
 
 ## Deploy order (always)

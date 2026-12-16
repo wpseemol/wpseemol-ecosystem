@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -18,6 +18,34 @@ if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
 }
 
+type DemandId = "all" | "live" | "shopify" | "wordpress" | "custom" | "next";
+
+const DEMANDS: { id: DemandId; label: string; hint: string }[] = [
+  { id: "all", label: "All work", hint: "Everything featured" },
+  { id: "live", label: "Live sites", hint: "Shipped & online" },
+  { id: "shopify", label: "Shopify", hint: "Storefront demand" },
+  { id: "wordpress", label: "WordPress", hint: "CMS / editorial" },
+  { id: "next", label: "Next.js", hint: "App / product UI" },
+  { id: "custom", label: "Custom stack", hint: "API + dashboard" },
+];
+
+function matchesDemand(p: WorkingProject, demand: DemandId): boolean {
+  if (demand === "all") return true;
+  if (demand === "live") return Boolean(p.homepage);
+  const hay = `${p.cms} ${p.framework} ${p.technologies.join(" ")}`.toLowerCase();
+  if (demand === "shopify") return hay.includes("shopify");
+  if (demand === "wordpress") return hay.includes("wordpress");
+  if (demand === "next") return hay.includes("next");
+  if (demand === "custom") {
+    return (
+      p.cms.toLowerCase().includes("custom") ||
+      hay.includes("laravel") ||
+      hay.includes("api")
+    );
+  }
+  return true;
+}
+
 function hostLabel(url: string) {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
@@ -27,14 +55,14 @@ function hostLabel(url: string) {
 }
 
 /**
- * Working projects — full-width stage, oversized title, scroll swaps projects.
+ * Working projects — demand filters + mirrored layout (preview left, copy right).
+ * Visually distinct from ToolsStage (copy left / preview right).
  */
 export default function WorkingProjectStage({
   projects,
   titleAs = "h3",
 }: {
   projects: WorkingProject[];
-  /** Use h1 on /projects so the active name is the page title. */
   titleAs?: "h1" | "h3";
 }) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -44,10 +72,22 @@ export default function WorkingProjectStage({
   const pinStRef = useRef<ScrollTrigger | null>(null);
   const clickLockRef = useRef<number | null>(null);
   const showRef = useRef<(index: number, instant?: boolean) => void>(() => {});
+  const [demand, setDemand] = useState<DemandId>("all");
   const [active, setActive] = useState(0);
 
-  const total = projects.length;
-  const project = projects[Math.min(active, Math.max(total - 1, 0))];
+  const filtered = useMemo(
+    () => projects.filter((p) => matchesDemand(p, demand)),
+    [projects, demand],
+  );
+
+  const total = filtered.length;
+  const project = filtered[Math.min(active, Math.max(total - 1, 0))];
+
+  // Reset active when demand filter changes
+  useEffect(() => {
+    setActive(0);
+    clickLockRef.current = null;
+  }, [demand]);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -61,7 +101,7 @@ export default function WorkingProjectStage({
 
     const syncField = (index: number, progress: number, pulse: boolean) => {
       if (!pinStRef.current?.isActive) return;
-      const p = projects[index];
+      const p = filtered[index];
       if (!p) return;
       setFieldAtmosphere({
         accent: projectAccent(p.slug, index),
@@ -73,7 +113,7 @@ export default function WorkingProjectStage({
 
     const show = (index: number, instant = false) => {
       if (index === last && !instant) return;
-      if (!projects[index]) return;
+      if (!filtered[index]) return;
       const dir = index >= last ? 1 : -1;
       const progress = (index + 0.5) / Math.max(total, 1);
       syncField(index, progress, !instant);
@@ -175,10 +215,10 @@ export default function WorkingProjectStage({
       pinStRef.current = null;
       ctx.revert();
     };
-  }, [projects, total]);
+  }, [filtered, total]);
 
   const selectProject = (index: number) => {
-    if (index === active || !projects[index]) return;
+    if (index === active || !filtered[index]) return;
     clickLockRef.current = index;
     showRef.current(index, true);
 
@@ -201,6 +241,36 @@ export default function WorkingProjectStage({
     }
   };
 
+  const availableDemands = DEMANDS.filter(
+    (d) => d.id === "all" || projects.some((p) => matchesDemand(p, d.id)),
+  );
+
+  if (!project && filtered.length === 0) {
+    return (
+      <section className="shell py-16" aria-labelledby="working-heading">
+        <p
+          id="working-heading"
+          className="font-mono text-2xs uppercase tracking-[0.18em] text-muted"
+        >
+          Projects
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {availableDemands.map((d) => (
+            <DemandChip
+              key={d.id}
+              active={demand === d.id}
+              label={d.label}
+              onClick={() => setDemand(d.id)}
+            />
+          ))}
+        </div>
+        <p className="mt-8 text-sm text-muted">
+          No projects match this demand — try another filter.
+        </p>
+      </section>
+    );
+  }
+
   if (!project) return null;
 
   const primaryHref = project.homepage || project.github;
@@ -222,26 +292,77 @@ export default function WorkingProjectStage({
     >
       <div
         ref={pinRef}
-        className="flex h-[100svh] max-h-[100svh] flex-col justify-center overflow-hidden"
+        className="flex h-[100svh] max-h-[100svh] flex-col overflow-hidden"
       >
-        <div className="shell grid h-full max-h-full w-full grid-rows-[auto_minmax(0,1fr)] gap-4 py-5 sm:gap-5 sm:py-6 lg:grid-rows-1 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)] lg:items-center lg:gap-10 xl:gap-12">
-          {/* Copy — oversized title */}
+        {/* Demand bar — unique to projects, not used on tools */}
+        <div className="shell shrink-0 pt-5 sm:pt-6">
+          <div className="flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p
+                id="working-heading"
+                className="font-mono text-2xs uppercase tracking-[0.18em] text-muted"
+              >
+                What do you need built?
+              </p>
+              <p className="mt-1 text-sm text-muted">
+                Pick a demand — we show matching projects.
+              </p>
+            </div>
+            <div
+              className="flex max-w-full flex-wrap gap-1.5"
+              role="tablist"
+              aria-label="Project demand"
+            >
+              {availableDemands.map((d) => (
+                <DemandChip
+                  key={d.id}
+                  active={demand === d.id}
+                  label={d.label}
+                  onClick={() => setDemand(d.id)}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Mirrored vs tools: preview LEFT, copy RIGHT + vertical index */}
+        <div className="shell grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-4 py-4 sm:gap-5 sm:py-5 lg:grid-rows-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.85fr)_auto] lg:items-center lg:gap-8 xl:gap-10">
+          <div
+            ref={previewRef}
+            className="relative order-1 flex min-h-0 min-w-0 flex-col will-change-transform lg:order-none lg:h-full lg:justify-center"
+          >
+            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-line bg-elev shadow-[0_24px_60px_-30px_rgb(0_0_0_/0.55)] sm:rounded-2xl lg:aspect-auto lg:h-[min(56vh,26rem)] lg:max-h-full">
+              <div className="absolute inset-0">
+                <ProjectPagePreview
+                  key={project.slug}
+                  src={project.screenshot}
+                  alt={`${project.name} website screenshot`}
+                  live={isLive}
+                  priority={active === 0}
+                  className="!aspect-auto !h-full !min-h-full w-full border-0"
+                />
+              </div>
+            </div>
+            <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+              Cursor / wheel scrolls preview · page scroll switches project
+            </p>
+          </div>
+
           <div
             ref={copyRef}
-            className="flex min-h-0 min-w-0 flex-col justify-center will-change-transform"
+            className="order-2 flex min-h-0 min-w-0 flex-col justify-center will-change-transform lg:order-none"
           >
             <p
-              id="working-heading"
-              className="font-mono text-2xs uppercase tracking-[0.18em] text-muted"
+              className="font-mono text-2xs uppercase tracking-[0.18em] text-brand-ink"
               aria-live="polite"
             >
-              Projects · {String(active + 1).padStart(2, "0")}/
+              Client ask · {String(active + 1).padStart(2, "0")}/
               {String(total).padStart(2, "0")}
-              <span className="mx-2 opacity-40">·</span>
-              {isLive ? "Live" : "Source"}
+              <span className="mx-2 text-muted opacity-40">·</span>
+              <span className="text-muted">{isLive ? "Live" : "Source"}</span>
             </p>
 
-            <TitleTag className="mt-2 font-display text-[clamp(2.75rem,8vw,5.75rem)] font-extrabold leading-[0.92] tracking-[-0.045em] text-body">
+            <TitleTag className="mt-2 font-display text-[clamp(2rem,5.5vw,3.75rem)] font-extrabold leading-[0.95] tracking-[-0.04em] text-body">
               <a
                 href={primaryHref}
                 target="_blank"
@@ -252,22 +373,41 @@ export default function WorkingProjectStage({
               </a>
             </TitleTag>
 
-            <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-muted sm:mt-5 sm:text-base">
+            <p className="mt-3 max-w-md text-[15px] leading-relaxed text-muted sm:mt-4 sm:text-base">
               {project.description || project.detail}
             </p>
 
-            <div className="mt-4 flex flex-wrap gap-1.5 sm:mt-5">
+            <dl className="mt-4 grid max-w-md grid-cols-2 gap-3 text-xs sm:mt-5">
+              <div>
+                <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                  Framework
+                </dt>
+                <dd className="mt-0.5 font-semibold text-body">
+                  {project.framework || "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                  CMS
+                </dt>
+                <dd className="mt-0.5 font-semibold text-body">
+                  {project.cms || "—"}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="mt-4 flex flex-wrap gap-1.5">
               {tags.map((t) => (
                 <span
                   key={t}
-                  className="rounded-full border border-line px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-muted"
+                  className="rounded-md border border-line bg-surface px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.06em] text-muted"
                 >
                   {t}
                 </span>
               ))}
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 sm:mt-6">
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
               {isLive ? (
                 <a
                   href={project.homepage}
@@ -289,53 +429,83 @@ export default function WorkingProjectStage({
                 GitHub
               </a>
             </div>
-
-            {total > 1 ? (
-              <div
-                className="mt-6 flex max-w-md gap-1.5"
-                role="tablist"
-                aria-label="Projects"
-              >
-                {projects.map((p, i) => (
-                  <button
-                    key={p.slug}
-                    type="button"
-                    role="tab"
-                    aria-selected={i === active}
-                    aria-label={p.name}
-                    className={`h-1 flex-1 rounded-full transition-colors ${
-                      i === active ? "bg-brand-500" : "bg-line"
-                    }`}
-                    onClick={() => selectProject(i)}
-                  />
-                ))}
-              </div>
-            ) : null}
           </div>
 
-          {/* Preview — explicit size so absolute screenshot can paint */}
-          <div
-            ref={previewRef}
-            className="relative flex min-h-0 min-w-0 flex-col will-change-transform lg:h-full lg:justify-center"
-          >
-            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-line bg-elev shadow-[0_24px_60px_-30px_rgb(0_0_0_/0.55)] sm:rounded-2xl lg:aspect-auto lg:h-[min(58vh,28rem)] lg:max-h-full">
-              <div className="absolute inset-0">
-                <ProjectPagePreview
-                  key={project.slug}
-                  src={project.screenshot}
-                  alt={`${project.name} website screenshot`}
-                  live={isLive}
-                  priority={active === 0}
-                  className="!aspect-auto !h-full !min-h-full w-full border-0"
-                />
-              </div>
-            </div>
-            <p className="mt-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-              Scroll to switch projects
-            </p>
-          </div>
+          {/* Vertical index — different from tools’ horizontal dots */}
+          {total > 1 ? (
+            <nav
+              className="order-3 hidden max-h-[min(56vh,26rem)] flex-col justify-center gap-1 overflow-y-auto lg:order-none lg:flex"
+              aria-label="Projects in this demand"
+            >
+              {filtered.map((p, i) => (
+                <button
+                  key={p.slug}
+                  type="button"
+                  onClick={() => selectProject(i)}
+                  className={`group flex max-w-[9rem] items-baseline gap-2 rounded-lg px-2 py-1.5 text-left transition-colors ${
+                    i === active
+                      ? "bg-brand/10 text-brand-ink"
+                      : "text-muted hover:bg-surface hover:text-body"
+                  }`}
+                >
+                  <span className="font-mono text-[10px] tabular-nums opacity-70">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span className="truncate text-xs font-semibold leading-snug">
+                    {p.name}
+                  </span>
+                </button>
+              ))}
+            </nav>
+          ) : null}
         </div>
+
+        {/* Mobile project picker */}
+        {total > 1 ? (
+          <div className="shell flex gap-1.5 overflow-x-auto pb-4 lg:hidden">
+            {filtered.map((p, i) => (
+              <button
+                key={p.slug}
+                type="button"
+                onClick={() => selectProject(i)}
+                className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+                  i === active
+                    ? "bg-brand text-white"
+                    : "border border-line text-muted"
+                }`}
+              >
+                {p.name}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
     </section>
+  );
+}
+
+function DemandChip({
+  active,
+  label,
+  onClick,
+}: {
+  active: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+        active
+          ? "bg-brand text-white"
+          : "border border-line bg-elev text-muted hover:border-brand/40 hover:text-body"
+      }`}
+    >
+      {label}
+    </button>
   );
 }

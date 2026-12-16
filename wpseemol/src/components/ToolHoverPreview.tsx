@@ -235,6 +235,19 @@ function PreviewScroller({
 
     const refresh = () => applyY(yRef.current, measure());
 
+    const onMove = (e: PointerEvent) => {
+      if (reduced) return;
+      const travel = measure();
+      if (travel <= 16) return;
+      const rect = frame.getBoundingClientRect();
+      if (rect.height <= 0) return;
+      setScrolling(true);
+      const ratio = gsap.utils.clamp(0, 1, (e.clientY - rect.top) / rect.height);
+      const eased = ratio * ratio * (3 - 2 * ratio);
+      applyY(-travel * eased, travel);
+      edgeLock = 0;
+    };
+
     const onWheel = (e: WheelEvent) => {
       if (reduced) return;
       const travel = measure();
@@ -269,12 +282,14 @@ function PreviewScroller({
       );
     };
 
+    frame.addEventListener("pointermove", onMove);
     frame.addEventListener("wheel", onWheel, { passive: false });
     const ro = new ResizeObserver(refresh);
     ro.observe(frame);
     const t = window.setTimeout(refresh, 60);
 
     return () => {
+      frame.removeEventListener("pointermove", onMove);
       frame.removeEventListener("wheel", onWheel);
       ro.disconnect();
       window.clearTimeout(t);
@@ -367,26 +382,13 @@ function PreviewScroller({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            className="pointer-events-auto rounded-full border border-line bg-elev/95 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-muted transition-colors hover:text-brand-ink"
-            onClick={() => setMode((m) => (m === "live" ? "mock" : "live"))}
-          >
-            {mode === "live" ? "Demo scroll" : "Live embed"}
-          </button>
-          {mode === "mock" ? (
-            <span
-              aria-hidden
-              className="relative h-14 w-1.5 overflow-hidden rounded-full bg-line"
-            >
-              <span
-                className="absolute inset-x-0 top-0 w-full rounded-full bg-brand-600 transition-[height] duration-100"
-                style={{ height: `${Math.max(12, progress * 100)}%` }}
-              />
-            </span>
-          ) : null}
-        </div>
+        <button
+          type="button"
+          className="pointer-events-auto rounded-full border border-line bg-elev/95 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-muted transition-colors hover:text-brand-ink"
+          onClick={() => setMode((m) => (m === "live" ? "mock" : "live"))}
+        >
+          {mode === "live" ? "Cursor scrub" : "Live embed"}
+        </button>
       </div>
     </div>
   );

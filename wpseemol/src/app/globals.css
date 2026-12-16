@@ -828,6 +828,19 @@ html.theme-wipe-sunset::view-transition-old(root) {
   }
 }
 
+/* Preview frames: no native vertical scrollbar — cursor / wheel scrub instead */
+.preview-no-scrollbar,
+[data-preview-frame] {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.preview-no-scrollbar::-webkit-scrollbar,
+[data-preview-frame]::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
 /* ---- Reduced motion ---------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   html {

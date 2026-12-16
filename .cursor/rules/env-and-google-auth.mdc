@@ -22,7 +22,7 @@ Never commit real `.env.dev` / `.env.pro` secrets.
 Loaders:
 
 - `backend-api` → `src/load-env.ts` + `node --env-file=.env.dev|pro`
-- `wpseemol` / `locate` / `tic-tac-toe` / `social` → `scripts/load-env-file.cjs` from `next.config`
+- `wpseemol` / `locate` / `tic-tac-toe` / `social` / `online-photoshop` → `scripts/load-env-file.cjs` from `next.config`
 - `admin-dashboard` (Vite) → loads `.env.dev` / `.env.pro` from `vite.config.ts` (`VITE_*`)
 
 When adding a **new** app in this ecosystem, create the same pair of files and wire the loader.
@@ -78,6 +78,7 @@ User defaults from Gmail: **name** + **googleImageUrl**. User may later set **us
 | `tic-tac-toe` | `https://tictactoe.wpseemol.site` |
 | `admin-dashboard` | `https://admin.wpseemol.site` |
 | `social` | `https://social.wpseemol.site` |
+| `online-photoshop` | `https://photoshop.wpseemol.site` |
 | `backend-api` | `https://api.wpseemol.site` |
 
 Google redirect (prod): `https://api.wpseemol.site/v1/auth/google/callback`

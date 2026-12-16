@@ -260,45 +260,29 @@ export default function ProjectPagePreview({
         )}
       </div>
 
-      <div className="pointer-events-none absolute inset-x-3 bottom-3 z-2 flex items-end justify-between gap-3">
+      {/* Hint only — no vertical scrollbar chrome; cursor / wheel scrub the shot. */}
+      <div
+        className={`pointer-events-none absolute inset-x-3 bottom-3 z-2 transition-opacity duration-300 ${
+          scrolling || canScroll
+            ? "opacity-100"
+            : "opacity-0 group-hover/preview:opacity-100"
+        }`}
+      >
         <div
-          className={`rounded-full border border-line bg-elev/95 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-[opacity,transform,border-color,box-shadow] duration-300 ${
-            scrolling || canScroll
-              ? "opacity-100"
-              : "opacity-0 group-hover/preview:opacity-100"
-          } ${
+          className={`inline-flex rounded-full border border-line bg-elev/95 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] ${
             progress >= 0.98
-              ? "border-[color-mix(in_oklab,var(--brand-500)_55%,transparent)] shadow-[0_0_20px_-6px_rgb(var(--c-glow-a)/0.7)]"
-              : ""
+              ? "border-[color-mix(in_oklab,var(--brand-500)_55%,transparent)] text-brand-ink"
+              : "text-muted"
           }`}
         >
-          {progress >= 0.98 ? (
-            <span className="text-brand-ink">
-              End of page · scroll for next
-            </span>
-          ) : scrolling ? (
-            <span className="inline-flex items-center gap-2 text-brand-ink">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
-              Scrolling · {Math.round(progress * 100)}%
-            </span>
-          ) : canScroll ? (
-            <span className="text-muted">Wheel to scroll preview</span>
-          ) : (
-            <span className="text-muted">Loading preview…</span>
-          )}
+          {progress >= 0.98
+            ? "End of page · scroll for next"
+            : scrolling
+              ? `Cursor scroll · ${Math.round(progress * 100)}%`
+              : canScroll
+                ? "Move cursor or wheel to scroll"
+                : "Loading preview…"}
         </div>
-
-        <span
-          aria-hidden
-          className="relative h-14 w-1.5 overflow-hidden rounded-full bg-line"
-        >
-          <span
-            className="absolute inset-x-0 top-0 w-full rounded-full bg-brand-600 transition-[height] duration-100"
-            style={{
-              height: `${Math.max(12, progress * 100)}%`,
-            }}
-          />
-        </span>
       </div>
     </div>
   );
