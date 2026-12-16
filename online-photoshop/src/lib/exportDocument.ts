@@ -31,7 +31,7 @@ export async function exportDocument(
     const jpeg = await canvasToBlob(flat, "image/jpeg", quality);
     const jpegBytes = new Uint8Array(await jpeg.arrayBuffer());
     const pdf = buildSimplePdf(doc.width, doc.height, jpegBytes);
-    return new Blob([pdf], { type: "application/pdf" });
+    return new Blob([pdf.buffer as ArrayBuffer], { type: "application/pdf" });
   }
 
   const mime =
