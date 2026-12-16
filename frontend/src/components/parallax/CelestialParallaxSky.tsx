@@ -191,7 +191,7 @@ export default function CelestialParallaxSky() {
                     }}
                 />
                 <div
-                    className="absolute -right-[8%] top-[20%] h-[38vmax] w-[38vmax] rounded-full blur-3xl"
+                    className="absolute right-[-8%] top-[20%] h-[38vmax] w-[38vmax] rounded-full blur-3xl"
                     style={{
                         background: isDark
                             ? "radial-gradient(circle, rgb(var(--c-glow-b) / 0.14), transparent 70%)"
@@ -276,7 +276,7 @@ export default function CelestialParallaxSky() {
                         <ShootingStarIcon
                             width={28}
                             height={28}
-                            className="absolute right-[28%] top-[18%] hidden rotate-[12deg] text-accent-400/40 opacity-55 md:block"
+                            className="absolute right-[28%] top-[18%] hidden rotate-12 text-accent-400/40 opacity-55 md:block"
                         />
                     </>
                 ) : null}
