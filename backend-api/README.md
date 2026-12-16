@@ -19,7 +19,7 @@ From **repo root**:
 npm install
 npm run setup:dev          # docker postgres + prisma generate + db push
 npm run dev:api            # http://localhost:4000
-npm run dev:frontend       # http://localhost:3000
+npm run dev:wpseemol       # http://localhost:3000
 ```
 
 Or step by step:

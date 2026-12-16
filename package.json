@@ -2,30 +2,34 @@
   "name": "wpseemol-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "wpseemol — frontend portfolio + backend-api (Prisma)",
+  "description": "wpseemol — portfolio site + backend-api (Prisma)",
   "author": "Seemol Chakroborti <wpseemol@gmail.com>",
   "license": "MIT",
   "workspaces": [
-    "frontend",
-    "backend-api"
+    "wpseemol",
+    "backend-api",
+    "locate"
   ],
   "scripts": {
-    "dev": "npm run dev --workspace=frontend",
-    "dev:frontend": "npm run dev --workspace=frontend",
+    "dev": "npm run dev --workspace=wpseemol",
+    "dev:wpseemol": "npm run dev --workspace=wpseemol",
+    "dev:frontend": "npm run dev --workspace=wpseemol",
     "dev:api": "npm run dev --workspace=backend-api",
+    "dev:locate": "npm run dev --workspace=locate",
     "setup:dev": "npm run db:up && npm run db:generate && npm run db:push",
-    "build": "npm run build --workspace=frontend",
-    "build:frontend": "npm run build --workspace=frontend",
+    "build": "npm run build --workspace=wpseemol",
+    "build:wpseemol": "npm run build --workspace=wpseemol",
+    "build:frontend": "npm run build --workspace=wpseemol",
     "build:api": "npm run build --workspace=backend-api",
-    "start": "npm run start --workspace=frontend",
-    "lint": "npm run lint --workspace=frontend",
+    "start": "npm run start --workspace=wpseemol",
+    "lint": "npm run lint --workspace=wpseemol",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "db:logs": "docker compose logs -f db",
     "db:generate": "npm run db:generate --workspace=backend-api",
     "db:push": "npm run db:push --workspace=backend-api",
     "db:studio": "npm run db:studio --workspace=backend-api",
-    "sync:projects": "npm run sync:projects --workspace=frontend"
+    "sync:projects": "npm run sync:projects --workspace=wpseemol"
   },
   "engines": {
     "node": ">=18.18.0"

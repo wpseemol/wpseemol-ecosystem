@@ -7,7 +7,7 @@ hand-written canvas renderer.
 ## Monorepo layout
 
 ```txt
-frontend/       Next.js portfolio (UI)
+wpseemol/       Next.js portfolio (UI)
 backend-api/    Hono + Prisma API (Postgres / Prisma free ~2GB)
 ```
 
@@ -19,7 +19,7 @@ backend-api/    Hono + Prisma API (Postgres / Prisma free ~2GB)
 npm install
 
 # Frontend (portfolio)
-npm run dev:frontend          # http://localhost:3000
+npm run dev:wpseemol          # http://localhost:3000
 
 # Backend API (needs DATABASE_URL in backend-api/.env)
 npm run db:generate
@@ -27,13 +27,13 @@ npm run db:push
 npm run dev:api               # http://localhost:4000
 ```
 
-Connect them: set `NEXT_PUBLIC_API_URL=http://localhost:4000` in `frontend/.env`
+Connect them: set `NEXT_PUBLIC_API_URL=http://localhost:4000` in `wpseemol/.env`
 (contact form posts to `POST /api/contact`).
 
 Other commands:
 
 ```bash
-npm run build:frontend
+npm run build:wpseemol
 npm run build:api
 npm run db:studio
 ```
