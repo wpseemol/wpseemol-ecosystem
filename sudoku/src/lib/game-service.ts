@@ -178,7 +178,7 @@ export async function applyMove(
     };
   }
 
-  const { cellIndex, value, notesMode, notes, elapsedSeconds } = input;
+  const { cellIndex, value, notesMode, notes, hint, elapsedSeconds } = input;
   if (cellIndex < 0 || cellIndex > 80) {
     return { error: "Invalid cell", status: 400 as const };
   }
@@ -192,6 +192,18 @@ export async function applyMove(
   const current = stringToGrid(session.currentGrid);
   const notesGrid = parseNotes(session.notesGrid);
   const solution = stringToGrid(session.puzzle.solutionGrid);
+
+  // Hint: reveal correct digit for empty cell (no mistake)
+  if (hint) {
+    if (current[cellIndex] !== 0) {
+      return { error: "Cell already filled", status: 400 as const };
+    }
+    return applyMove(user, sessionId, {
+      cellIndex,
+      value: solution[cellIndex],
+      elapsedSeconds: elapsed,
+    });
+  }
 
   // Notes mode — no mistake scoring
   if (notesMode) {

@@ -5,9 +5,10 @@ import { ensurePlayer } from "@/lib/player";
 
 const Body = z.object({
   cellIndex: z.number().int().min(0).max(80),
-  value: z.number().int().min(0).max(9),
+  value: z.number().int().min(0).max(9).optional().default(0),
   notesMode: z.boolean().optional(),
   notes: z.array(z.number().int().min(1).max(9)).optional(),
+  hint: z.boolean().optional(),
   elapsedSeconds: z.number().int().min(0).optional(),
 });
 

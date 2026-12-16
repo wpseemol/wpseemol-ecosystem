@@ -193,29 +193,19 @@ export function SudokuGame() {
     if (!session || locked || selected == null) return;
     if (session.initialGrid[selected] !== "0") return;
     if (session.currentGrid[selected] !== "0") return;
-    // Ask server by trying digits until accepted — inefficient; better expose hint API.
-    // Use a dedicated approach: try each digit via move until not incorrect.
     void (async () => {
       setBusy(true);
       try {
-        for (let n = 1; n <= 9; n++) {
-          pushHistory();
-          const res = await postMove(session.id, {
-            cellIndex: selected,
-            value: n,
-            elapsedSeconds: elapsed,
-          });
-          if (!res.incorrect) {
-            applyLocalOptimistic(res.session);
-            setMessage("Hint placed");
-            return;
-          }
-          // revert mistake inflation by not accepting wrong — server counted mistake!
-          // Hints must not cost mistakes — stop this approach.
-          setSession(res.session);
-          setMessage("Hint unavailable without spending a mistake — use Notes");
-          return;
-        }
+        pushHistory();
+        const res = await postMove(session.id, {
+          cellIndex: selected,
+          hint: true,
+          elapsedSeconds: elapsed,
+        });
+        applyLocalOptimistic(res.session);
+        setMessage("Hint placed");
+      } catch (e) {
+        setMessage(e instanceof Error ? e.message : "Hint failed");
       } finally {
         setBusy(false);
       }

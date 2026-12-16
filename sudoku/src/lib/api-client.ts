@@ -63,9 +63,10 @@ export async function postMove(
   id: string,
   body: {
     cellIndex: number;
-    value: number;
+    value?: number;
     notesMode?: boolean;
     notes?: number[];
+    hint?: boolean;
     elapsedSeconds?: number;
   },
 ): Promise<{
