@@ -1,156 +1,412 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
-import { apiFetch, displayName, type AuthUser } from "@/lib/auth";
-
-type FriendRow = {
-  id: string;
-  status: string;
-  direction: string;
-  user: AuthUser;
-};
+import {
+  friendshipBadge,
+  UserTable,
+} from "@/components/friends/UserTable";
+import { apiFetch } from "@/lib/auth";
+import type { FriendRow, SearchHit } from "@/lib/friends";
 
 export default function FriendsPage() {
   const { user, loading } = useAuth();
   const [rows, setRows] = useState<FriendRow[]>([]);
-  const [email, setEmail] = useState("");
+  const [query, setQuery] = useState("");
+  const [hits, setHits] = useState<SearchHit[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searched, setSearched] = useState(false);
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    const data = await apiFetch<{ friends: FriendRow[] }>("/v1/tictactoe/friends");
+    const data = await apiFetch<{ friends: FriendRow[] }>(
+      "/v1/tictactoe/friends",
+    );
     setRows(data.friends);
   }, []);
 
   useEffect(() => {
     if (!user) return;
     void refresh().catch((e) =>
-      setError(e instanceof Error ? e.message : "Failed"),
+      setError(e instanceof Error ? e.message : "Failed to load friends"),
     );
   }, [user, refresh]);
 
-  async function addFriend(e: React.FormEvent) {
-    e.preventDefault();
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) {
+      setHits([]);
+      setSearched(false);
+      setSearching(false);
+      return;
+    }
+
+    let cancelled = false;
+    setSearching(true);
+    const t = window.setTimeout(() => {
+      void apiFetch<{ users: SearchHit[] }>(
+        `/v1/tictactoe/users/search?q=${encodeURIComponent(q)}`,
+      )
+        .then((data) => {
+          if (cancelled) return;
+          setHits(data.users);
+          setSearched(true);
+          setError("");
+        })
+        .catch((e) => {
+          if (cancelled) return;
+          setHits([]);
+          setSearched(true);
+          setError(e instanceof Error ? e.message : "Search failed");
+        })
+        .finally(() => {
+          if (!cancelled) setSearching(false);
+        });
+    }, 320);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t);
+    };
+  }, [query]);
+
+  async function addByUserId(userId: string) {
+    setBusyId(userId);
     setError("");
     setMsg("");
     try {
-      await apiFetch("/v1/tictactoe/friends", {
-        method: "POST",
-        body: JSON.stringify({ email }),
-      });
-      setMsg("Friend request sent.");
-      setEmail("");
+      const data = await apiFetch<{ already?: boolean }>(
+        "/v1/tictactoe/friends",
+        { method: "POST", body: JSON.stringify({ userId }) },
+      );
+      setMsg(data.already ? "Already connected." : "Friend request sent.");
       await refresh();
+      setHits((prev) =>
+        prev.map((h) =>
+          h.user.id === userId
+            ? {
+                ...h,
+                friendship: h.friendship || {
+                  id: "pending",
+                  status: "pending",
+                  direction: "outgoing",
+                },
+              }
+            : h,
+        ),
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed");
+    } finally {
+      setBusyId(null);
     }
   }
 
   async function accept(id: string) {
-    await apiFetch(`/v1/tictactoe/friends/${id}/accept`, { method: "POST" });
-    await refresh();
+    setBusyId(id);
+    setError("");
+    try {
+      await apiFetch(`/v1/tictactoe/friends/${id}/accept`, { method: "POST" });
+      setMsg("Friend request accepted.");
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed");
+    } finally {
+      setBusyId(null);
+    }
   }
 
   async function decline(id: string) {
-    await apiFetch(`/v1/tictactoe/friends/${id}/decline`, { method: "POST" });
-    await refresh();
+    setBusyId(id);
+    setError("");
+    try {
+      await apiFetch(`/v1/tictactoe/friends/${id}/decline`, { method: "POST" });
+      setMsg("Request declined.");
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed");
+    } finally {
+      setBusyId(null);
+    }
   }
 
+  const incoming = useMemo(
+    () =>
+      rows.filter((r) => r.status === "pending" && r.direction === "incoming"),
+    [rows],
+  );
+  const outgoing = useMemo(
+    () =>
+      rows.filter((r) => r.status === "pending" && r.direction === "outgoing"),
+    [rows],
+  );
+  const accepted = useMemo(
+    () => rows.filter((r) => r.status === "accepted"),
+    [rows],
+  );
+
   if (loading) {
-    return <p className="p-8 font-mono text-sm text-muted">Loading…</p>;
+    return (
+      <p className="shell py-16 font-mono text-sm text-muted">Loading…</p>
+    );
   }
 
   if (!user) {
     return (
       <div className="shell py-16 text-center">
-        <h1 className="font-display text-3xl font-bold">Friends</h1>
-        <FlairButton href="/login?next=/friends" variant="primary" className="mt-8">
+        <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
+          /friends
+        </p>
+        <h1 className="mt-2 font-display text-3xl font-bold">Friends</h1>
+        <p className="mt-2 text-sm text-muted">
+          Sign in to search players and manage requests.
+        </p>
+        <FlairButton
+          href="/login?next=/friends"
+          variant="primary"
+          className="mt-8"
+        >
           Sign in
         </FlairButton>
       </div>
     );
   }
 
-  const incoming = rows.filter(
-    (r) => r.status === "pending" && r.direction === "incoming",
-  );
-  const accepted = rows.filter((r) => r.status === "accepted");
-
   return (
-    <div className="shell py-12">
-      <div className="mx-auto max-w-xl">
-      <h1 className="font-display text-4xl font-bold">Friends</h1>
-      {msg ? <p className="mt-3 text-sm text-signal">{msg}</p> : null}
-      {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
+    <div className="shell py-8 sm:py-12">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
+        <div>
+          <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
+            /friends
+          </p>
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-4xl">
+            Friends
+          </h1>
+          <p className="mt-2 max-w-xl text-sm text-muted">
+            Search by name, username, or email. Send requests, accept invites,
+            then challenge friends online.
+          </p>
+        </div>
+        <dl className="grid grid-cols-3 gap-2 text-center text-xs sm:gap-3">
+          <div className="min-w-[4.5rem] rounded-xl border border-line bg-elev px-3 py-2">
+            <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+              Friends
+            </dt>
+            <dd className="mt-0.5 font-display text-lg font-semibold">
+              {accepted.length}
+            </dd>
+          </div>
+          <div className="min-w-[4.5rem] rounded-xl border border-line bg-elev px-3 py-2">
+            <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+              Incoming
+            </dt>
+            <dd className="mt-0.5 font-display text-lg font-semibold">
+              {incoming.length}
+            </dd>
+          </div>
+          <div className="min-w-[4.5rem] rounded-xl border border-line bg-elev px-3 py-2">
+            <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+              Pending
+            </dt>
+            <dd className="mt-0.5 font-display text-lg font-semibold">
+              {outgoing.length}
+            </dd>
+          </div>
+        </dl>
+      </header>
 
-      <form onSubmit={(e) => void addFriend(e)} className="mt-8 flex gap-2">
-        <input
-          type="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="friend@gmail.com"
-          className="flex-1 rounded-full border border-line bg-elev px-4 py-2 text-sm text-body outline-none focus:border-brand-400"
-        />
-        <FlairButton type="submit" variant="primary" className="px-4! py-2!">
-          Add
-        </FlairButton>
-      </form>
+      {msg ? (
+        <p
+          role="status"
+          className="mt-5 rounded-xl border border-signal/30 bg-signal/10 px-4 py-2.5 text-sm text-signal"
+        >
+          {msg}
+        </p>
+      ) : null}
+      {error ? (
+        <p
+          role="alert"
+          className="mt-5 rounded-xl border border-danger/40 bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] px-4 py-2.5 text-sm text-danger"
+        >
+          {error}
+        </p>
+      ) : null}
 
-      <section className="mt-10">
-        <h2 className="font-display text-xl font-semibold">Requests</h2>
-        <ul className="mt-3 space-y-2">
-          {incoming.length === 0 ? (
-            <li className="text-sm text-muted">No pending requests.</li>
-          ) : (
-            incoming.map((r) => (
-              <li
-                key={r.id}
-                className="flex items-center justify-between gap-2 rounded-card border border-line bg-elev px-4 py-3"
-              >
-                <span>{displayName(r.user)}</span>
-                <span className="flex gap-2">
-                  <FlairButton
-                    variant="primary"
-                    className="px-3! py-1! text-xs!"
-                    onClick={() => void accept(r.id)}
-                  >
-                    Accept
-                  </FlairButton>
-                  <FlairButton
-                    variant="ghost"
-                    className="px-3! py-1! text-xs!"
-                    onClick={() => void decline(r.id)}
-                  >
-                    Decline
-                  </FlairButton>
-                </span>
-              </li>
-            ))
-          )}
-        </ul>
+      <section className="mt-8">
+        <label className="block">
+          <span className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
+            Find players
+          </span>
+          <div className="relative mt-2">
+            <span
+              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
+              aria-hidden
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none">
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="6.5"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                />
+                <path
+                  d="M16.5 16.5L21 21"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </span>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search name, username, or email…"
+              autoComplete="off"
+              className="w-full rounded-xl border border-line bg-elev py-3 pr-4 pl-10 text-base text-body outline-none focus:border-brand-400 sm:text-sm"
+            />
+          </div>
+        </label>
+        <p className="mt-2 text-xs text-muted">
+          {searching
+            ? "Searching…"
+            : searched
+              ? `${hits.length} result${hits.length === 1 ? "" : "s"}`
+              : "Type at least 2 characters."}
+        </p>
+
+        {searched ? (
+          <div className="mt-4">
+            <UserTable
+              caption="Search results"
+              empty="No players match that query."
+              rows={hits.map((h) => {
+                const link = h.friendship;
+                const badge = friendshipBadge(link);
+                const actions = [];
+                if (!link) {
+                  actions.push({
+                    label: busyId === h.user.id ? "…" : "Add friend",
+                    variant: "primary" as const,
+                    disabled: busyId === h.user.id,
+                    onClick: () => void addByUserId(h.user.id),
+                  });
+                } else if (
+                  link.status === "pending" &&
+                  link.direction === "incoming"
+                ) {
+                  actions.push({
+                    label: "Accept",
+                    variant: "primary" as const,
+                    disabled: busyId === link.id,
+                    onClick: () => void accept(link.id),
+                  });
+                  actions.push({
+                    label: "Decline",
+                    variant: "ghost" as const,
+                    disabled: busyId === link.id,
+                    onClick: () => void decline(link.id),
+                  });
+                } else if (link.status === "accepted") {
+                  actions.push({
+                    label: "Challenge",
+                    variant: "ghost" as const,
+                    href: "/play/online",
+                  });
+                }
+                return {
+                  key: h.user.id,
+                  user: h.user,
+                  badge,
+                  actions,
+                };
+              })}
+            />
+          </div>
+        ) : null}
       </section>
 
       <section className="mt-10">
-        <h2 className="font-display text-xl font-semibold">Your friends</h2>
-        <ul className="mt-3 space-y-2">
-          {accepted.length === 0 ? (
-            <li className="text-sm text-muted">None yet.</li>
-          ) : (
-            accepted.map((r) => (
-              <li
-                key={r.id}
-                className="rounded-card border border-line bg-elev px-4 py-3 text-sm"
-              >
-                {displayName(r.user)}
-              </li>
-            ))
-          )}
-        </ul>
+        <h2 className="font-display text-xl font-semibold tracking-tight">
+          Incoming requests
+        </h2>
+        <p className="mt-1 text-sm text-muted">
+          People who want to connect with you.
+        </p>
+        <div className="mt-4">
+          <UserTable
+            empty="No incoming requests."
+            rows={incoming.map((r) => ({
+              key: r.id,
+              user: r.user,
+              badge: "Incoming",
+              actions: [
+                {
+                  label: busyId === r.id ? "…" : "Accept",
+                  variant: "primary" as const,
+                  disabled: busyId === r.id,
+                  onClick: () => void accept(r.id),
+                },
+                {
+                  label: "Decline",
+                  variant: "ghost" as const,
+                  disabled: busyId === r.id,
+                  onClick: () => void decline(r.id),
+                },
+              ],
+            }))}
+          />
+        </div>
       </section>
-      </div>
+
+      <section className="mt-10">
+        <h2 className="font-display text-xl font-semibold tracking-tight">
+          Your friends
+        </h2>
+        <p className="mt-1 text-sm text-muted">
+          Accepted connections — ready to play online.
+        </p>
+        <div className="mt-4">
+          <UserTable
+            empty="No friends yet. Search above to send a request."
+            rows={accepted.map((r) => ({
+              key: r.id,
+              user: r.user,
+              badge: "Friends",
+              actions: [
+                {
+                  label: "Challenge",
+                  variant: "primary" as const,
+                  href: "/play/online",
+                },
+              ],
+            }))}
+          />
+        </div>
+      </section>
+
+      {outgoing.length > 0 ? (
+        <section className="mt-10">
+          <h2 className="font-display text-xl font-semibold tracking-tight">
+            Sent requests
+          </h2>
+          <p className="mt-1 text-sm text-muted">Waiting for them to accept.</p>
+          <div className="mt-4">
+            <UserTable
+              empty="None."
+              rows={outgoing.map((r) => ({
+                key: r.id,
+                user: r.user,
+                badge: "Pending",
+              }))}
+            />
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

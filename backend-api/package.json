@@ -15,7 +15,9 @@
     "db:migrate": "node --env-file=.env.dev ./node_modules/prisma/build/index.js migrate dev",
     "db:migrate:deploy": "node --env-file=.env.pro ./node_modules/prisma/build/index.js migrate deploy",
     "db:migrate:status": "node --env-file=.env.pro ./node_modules/prisma/build/index.js migrate status",
-    "db:studio": "node --env-file=.env.dev ./node_modules/prisma/build/index.js studio"
+    "db:studio": "node --env-file=.env.dev ./node_modules/prisma/build/index.js studio",
+    "print-api-keys": "node --env-file=.env.dev --import tsx scripts/print-api-keys.ts",
+    "print-api-keys:pro": "node --env-file=.env.pro --import tsx scripts/print-api-keys.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1190.0",

@@ -65,6 +65,7 @@ export function createApp(): Express {
         "Accept",
         "Authorization",
         "X-App-Level",
+        "X-Api-Public-Key",
       ],
       // Shared login across wpseemol + locate (+ future tools)
       credentials: true,

@@ -113,6 +113,71 @@ function areFriends(a: string, b: string) {
   });
 }
 
+/** GET /v1/tictactoe/users/search?q= — find players by name, username, or email */
+tttRouter.get("/users/search", requireAuth, async (req: AuthedRequest, res) => {
+  const q = String(req.query.q || "")
+    .trim()
+    .slice(0, 80);
+  if (q.length < 2) {
+    res.status(400).json({
+      ok: false,
+      error: "Type at least 2 characters to search.",
+    });
+    return;
+  }
+
+  const me = req.auth!.user.id;
+  const users = await prisma.user.findMany({
+    where: {
+      id: { not: me },
+      OR: [
+        { email: { contains: q, mode: "insensitive" } },
+        { username: { contains: q, mode: "insensitive" } },
+        { name: { contains: q, mode: "insensitive" } },
+        { firstName: { contains: q, mode: "insensitive" } },
+        { lastName: { contains: q, mode: "insensitive" } },
+      ],
+    },
+    orderBy: [{ username: "asc" }, { name: "asc" }, { email: "asc" }],
+    take: 24,
+  });
+
+  const ids = users.map((u) => u.id);
+  const links =
+    ids.length === 0
+      ? []
+      : await prisma.friendship.findMany({
+          where: {
+            OR: [
+              { fromUserId: me, toUserId: { in: ids } },
+              { fromUserId: { in: ids }, toUserId: me },
+            ],
+          },
+        });
+
+  const byOther = new Map(
+    links.map((r) => {
+      const otherId = r.fromUserId === me ? r.toUserId : r.fromUserId;
+      return [
+        otherId,
+        {
+          id: r.id,
+          status: r.status,
+          direction: r.fromUserId === me ? "outgoing" : "incoming",
+        },
+      ] as const;
+    }),
+  );
+
+  res.json({
+    ok: true,
+    users: users.map((u) => ({
+      user: publicUser(u),
+      friendship: byOther.get(u.id) || null,
+    })),
+  });
+});
+
 /** GET /v1/tictactoe/friends */
 tttRouter.get("/friends", requireAuth, async (req: AuthedRequest, res) => {
   const me = req.auth!.user.id;

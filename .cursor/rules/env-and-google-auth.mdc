@@ -26,6 +26,16 @@ Loaders:
 
 When adding a **new** app in this ecosystem, create the same pair of files and wire the loader.
 
+## API public / secret keys
+
+Browser apps send **`X-Api-Public-Key`** (and **`X-App-Level`**) on API calls. The real secret stays on the API only:
+
+- **backend-api** `.env.dev` / `.env.pro`: `API_SECRET_KEY` — **different** values per env. Optional overrides: `API_PUBLIC_KEY_WPSEEMOL`, `API_PUBLIC_KEY_LOCATE`, `API_PUBLIC_KEY_TICTACTOE`.
+- Each frontend: `NEXT_PUBLIC_API_PUBLIC_KEY=` (safe to expose; paste from `pnpm --filter backend-api print-api-keys` / `print-api-keys:pro`).
+- Never put `API_SECRET_KEY` in any Next.js `NEXT_PUBLIC_*` variable.
+
+New frontends must set `NEXT_PUBLIC_API_PUBLIC_KEY` + send `X-App-Level` / `X-Api-Public-Key` like the existing apps.
+
 ## Google OAuth (remember for new projects)
 
 wpseemol login is **Google-only**. Credentials live in **`backend-api/.env.dev`** and **`backend-api/.env.pro`**:

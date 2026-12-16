@@ -1,5 +1,8 @@
 import "@/load-env";
 import app from "@/app";
+import { assertApiSecretConfigured } from "@/lib/api-keys";
+
+assertApiSecretConfigured();
 
 const port = Number(process.env.PORT || 4000);
 
