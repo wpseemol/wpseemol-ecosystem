@@ -7,8 +7,12 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  // Vercel Prisma Postgres already injects these names — do not re-add as DATABASE_URL
+  // Runtime (serverless) → pooled
+  url       = env("API_DATABASE_URL_POOLED")
+  // Migrations → direct
+  directUrl = env("API_DATABASE_URL")
 }
 
 /// App that issued the login (shared auth for both frontends)

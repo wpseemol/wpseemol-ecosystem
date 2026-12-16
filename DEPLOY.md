@@ -95,7 +95,9 @@ Set in each Vercel project → **Settings → Environment Variables** (Productio
 
 | Key | Example value |
 |-----|----------------|
-| `DATABASE_URL` | Prisma / Postgres connection string |
+| `API_DATABASE_URL_POOLED` | Already from Prisma Postgres (pooled) — used by the app |
+| `API_DATABASE_URL` | Already from Prisma Postgres (direct) — used by `migrate deploy` |
+| ~~`DATABASE_URL`~~ | Not required anymore (schema reads `API_*` names). Ignore “Needs Attention” or delete it. |
 | `NODE_ENV` | `production` |
 | `FRONTEND_URL` | `https://www.wpseemol.site` |
 | `FRONTEND_WPSEEMOL_URL` | `https://www.wpseemol.site` |
