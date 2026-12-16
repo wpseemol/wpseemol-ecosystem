@@ -26,6 +26,10 @@ export function toolHref(tool: Tool): string {
     const fromEnv = process.env.NEXT_PUBLIC_LOCATE_URL?.replace(/\/+$/, "");
     if (fromEnv) return fromEnv;
   }
+  if (tool.slug === "tic-tac-toe") {
+    const fromEnv = process.env.NEXT_PUBLIC_TICTACTOE_URL?.replace(/\/+$/, "");
+    if (fromEnv) return fromEnv;
+  }
   if (process.env.NODE_ENV !== "production" && tool.devUrl) {
     return tool.devUrl.replace(/\/+$/, "");
   }

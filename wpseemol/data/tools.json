@@ -14,6 +14,21 @@
         "Light and dark theme matching wpseemol",
         "Built for real-world meetups and delivery handoffs"
       ]
+    },
+    {
+      "slug": "tic-tac-toe",
+      "name": "Tic-Tac-Toe",
+      "tagline": "Play vs AI, friends, or the AI channel.",
+      "description": "Online tic-tac-toe with Google login — challenge friends, email-invite new players, or drop into an AI-hosted table.",
+      "status": "live",
+      "url": "https://tictactoe.wpseemol.site",
+      "devUrl": "http://localhost:3002",
+      "stack": ["Next.js", "Express", "Prisma"],
+      "highlights": [
+        "Human vs AI with perfect minimax",
+        "Friend challenges and email invites",
+        "Shared wpseemol Google account"
+      ]
     }
   ]
 }

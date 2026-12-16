@@ -1,184 +1,21 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import site from "@/data/site.json";
 import { asset } from "@/lib/asset";
-import { introDone } from "@/lib/intro";
 import { LoadIn, MaskReveal, SplitReveal } from "./Reveal";
 import { StatCounter } from "./Section";
 import FlairButton from "./FlairButton";
 import { ArrowIcon, ArrowUpRightIcon } from "./Icons";
 import ScrambleText from "./ScrambleText";
 import HeroRainAtmosphere from "./parallax/HeroRainAtmosphere";
+import HeroConsole from "./HeroConsole";
 
 if (typeof window !== "undefined") {
     gsap.registerPlugin(ScrollTrigger);
-}
-
-type Token = { t: string; v: string };
-
-const TOKEN_CLASS: Record<string, string> = {
-    kw: "text-[#7DA2FF]",
-    var: "text-[#9BB6FF]",
-    prop: "text-[#A8B8D8]",
-    str: "text-[#C4CEDF]",
-    fn: "text-[#85A6FF]",
-    plain: "text-slate-500",
-};
-
-/** Types the snippet out character by character, once the intro clears. */
-function CodeCard() {
-    const lines = site.codeSnippet.lines as Token[][];
-    const total = lines.reduce(
-        (sum, l) => sum + l.reduce((s, t) => s + t.v.length, 0) + 1,
-        0,
-    );
-    const [typed, setTyped] = useState(0);
-    const cardRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            setTyped(total);
-            return;
-        }
-
-        let tween: gsap.core.Tween | undefined;
-        let cancelled = false;
-
-        introDone.then(() => {
-            if (cancelled) return;
-            const obj = { n: 0 };
-            tween = gsap.to(obj, {
-                n: total,
-                duration: 3.2,
-                delay: 0.5,
-                ease: "none",
-                onUpdate: () => setTyped(Math.floor(obj.n)),
-            });
-        });
-
-        return () => {
-            cancelled = true;
-            tween?.kill();
-        };
-    }, [total]);
-
-    // Pointer tilt, plus a slow counter-rotation on scroll so the card feels
-    // like an object in the page rather than a picture of one.
-    useEffect(() => {
-        const el = cardRef.current;
-        if (!el) return;
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-            return;
-
-        const ctx = gsap.context(() => {
-            gsap.to(el, {
-                yPercent: -9,
-                ease: "none",
-                scrollTrigger: {
-                    trigger: el,
-                    start: "top bottom",
-                    end: "bottom top",
-                    scrub: 0.6,
-                },
-            });
-        }, el);
-
-        if (window.matchMedia("(hover: none)").matches)
-            return () => ctx.revert();
-
-        const rotX = gsap.quickTo(el, "rotateX", {
-            duration: 0.7,
-            ease: "power3.out",
-        });
-        const rotY = gsap.quickTo(el, "rotateY", {
-            duration: 0.7,
-            ease: "power3.out",
-        });
-
-        const onMove = (e: PointerEvent) => {
-            const r = el.getBoundingClientRect();
-            rotY(((e.clientX - r.left) / r.width - 0.5) * 10);
-            rotX(-((e.clientY - r.top) / r.height - 0.5) * 10);
-        };
-        const onLeave = () => {
-            rotX(0);
-            rotY(0);
-        };
-
-        el.addEventListener("pointermove", onMove);
-        el.addEventListener("pointerleave", onLeave);
-        return () => {
-            el.removeEventListener("pointermove", onMove);
-            el.removeEventListener("pointerleave", onLeave);
-            ctx.revert();
-        };
-    }, []);
-
-    let consumed = 0;
-    const done = typed >= total;
-
-    return (
-        <div
-            ref={cardRef}
-            className="card overflow-hidden bg-[#0a0e16]! shadow-none"
-            style={{ transformStyle: "preserve-3d", perspective: 900 }}
-        >
-            <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
-                <span className="ml-2 font-mono text-2xs text-slate-500">
-                    seemol.config.ts
-                </span>
-            </div>
-
-            <pre className="overflow-x-auto px-4 py-5 font-mono text-[12px] leading-[1.75] sm:text-[13px]">
-                <code>
-                    <span className="text-slate-600">
-                        {site.codeSnippet.comment}
-                    </span>
-                    {"\n"}
-                    {lines.map((line, li) => {
-                        const rendered = line.map((tok, ti) => {
-                            const start = consumed;
-                            consumed += tok.v.length;
-                            const take = Math.max(
-                                0,
-                                Math.min(tok.v.length, typed - start),
-                            );
-                            if (take <= 0) return null;
-                            return (
-                                <span
-                                    key={ti}
-                                    className={
-                                        TOKEN_CLASS[tok.t] ?? TOKEN_CLASS.plain
-                                    }
-                                >
-                                    {tok.v.slice(0, take)}
-                                </span>
-                            );
-                        });
-                        consumed += 1; // newline
-                        return (
-                            <span key={li}>
-                                {rendered}
-                                {"\n"}
-                            </span>
-                        );
-                    })}
-                    <span
-                        className={`inline-block h-[1.05em] w-[0.55em] translate-y-[0.18em] bg-accent-400 ${
-                            done ? "animate-caret" : ""
-                        }`}
-                    />
-                </code>
-            </pre>
-        </div>
-    );
 }
 
 export default function Hero() {
@@ -329,6 +166,10 @@ export default function Hero() {
                                 Explore my projects{" "}
                                 <ArrowUpRightIcon width={16} height={16} />
                             </FlairButton>
+                            <FlairButton href="/tools" variant="ghost">
+                                Games &amp; tools{" "}
+                                <ArrowUpRightIcon width={16} height={16} />
+                            </FlairButton>
                         </LoadIn>
 
                         <LoadIn delay={0.78}>
@@ -383,7 +224,7 @@ export default function Hero() {
                             </div>
 
                             <div className="relative -mt-16 w-[86%] sm:-mt-20">
-                                <CodeCard />
+                                <HeroConsole />
                             </div>
                         </div>
                     </LoadIn>
