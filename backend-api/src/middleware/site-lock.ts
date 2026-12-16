@@ -1,0 +1,80 @@
+import type { NextFunction, Request, Response } from "express";
+
+function isProductionLock(): boolean {
+  const mode = process.env.APP_ENV || process.env.NODE_ENV;
+  return mode === "production" || mode === "pro";
+}
+
+function lockOrigins(): string[] {
+  const raw =
+    process.env.API_LOCK_ORIGINS?.trim() ||
+    process.env.CORS_ORIGINS?.trim() ||
+    process.env.FRONTEND_URL?.trim() ||
+    "";
+  const list = raw
+    .split(",")
+    .map((s) => s.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+  if (list.length) return list;
+  return [
+    "https://www.wpseemol.site",
+    "https://wpseemol.site",
+    "https://locate.wpseemol.site",
+  ];
+}
+
+function originFromHeader(raw: string | undefined): string | null {
+  if (!raw) return null;
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return null;
+  }
+}
+
+/** Paths that stay public (no site Origin required). */
+function isPublicPath(method: string, path: string): boolean {
+  if (method === "OPTIONS") return true;
+  const normalized = path.replace(/\/+$/, "") || "/";
+  if (method === "GET" || method === "HEAD") {
+    if (normalized === "/v1/health" || normalized === "/health") return true;
+    if (normalized === "/v1/auth/google/callback") return true;
+  }
+  return false;
+}
+
+function requestLooksLikeSite(req: Request, allowed: string[]): boolean {
+  const fromOrigin = originFromHeader(req.header("origin") || undefined);
+  if (fromOrigin && allowed.includes(fromOrigin)) return true;
+
+  const fromReferer = originFromHeader(req.header("referer") || undefined);
+  if (fromReferer && allowed.includes(fromReferer)) return true;
+
+  return false;
+}
+
+/**
+ * Production: only health (+ OAuth callback) are open.
+ * All other routes must come from an allowed site Origin/Referer.
+ * Development: no lock (local curl / tooling).
+ */
+export function siteLock(req: Request, res: Response, next: NextFunction) {
+  if (!isProductionLock()) {
+    next();
+    return;
+  }
+
+  const path = req.path || req.url.split("?")[0] || "/";
+  if (isPublicPath(req.method, path)) {
+    next();
+    return;
+  }
+
+  const allowed = lockOrigins();
+  if (requestLooksLikeSite(req, allowed)) {
+    next();
+    return;
+  }
+
+  res.status(403).json({ ok: false, error: "Forbidden." });
+}

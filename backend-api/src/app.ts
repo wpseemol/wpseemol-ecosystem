@@ -3,6 +3,7 @@ import express, { type Express } from "express";
 import { z } from "zod";
 import { prisma } from "@/db";
 import { storageDriver, uploadsDir } from "@/lib/storage";
+import { siteLock } from "@/middleware/site-lock";
 import v1Router from "@/routes/v1";
 import healthRouter from "@/routes/v1/health";
 
@@ -35,6 +36,11 @@ function allowedOrigins(): string[] {
   ];
 }
 
+function isProduction(): boolean {
+  const mode = process.env.APP_ENV || process.env.NODE_ENV;
+  return mode === "production" || mode === "pro";
+}
+
 export function createApp(): Express {
   const app = express();
 
@@ -56,12 +62,15 @@ export function createApp(): Express {
         "Authorization",
         "X-App-Level",
       ],
-      // Per-app session cookies (login shared, logout independent)
+      // Shared login across wpseemol + locate (+ future tools)
       credentials: true,
       maxAge: 86400,
     }),
   );
   app.use(express.json({ limit: "32kb" }));
+
+  // Prod: health + Google OAuth callback public; everything else needs site Origin
+  app.use(siteLock);
 
   // Dev local uploads (STORAGE_DRIVER=local) — http://localhost:4000/media/...
   if (storageDriver() === "local") {
@@ -69,6 +78,10 @@ export function createApp(): Express {
   }
 
   app.get("/", (_req, res) => {
+    if (isProduction()) {
+      res.json({ ok: true, service: "wpseemol-backend-api" });
+      return;
+    }
     res.json({
       ok: true,
       service: "wpseemol-backend-api",
@@ -85,7 +98,8 @@ export function createApp(): Express {
         authLogins: "GET /v1/auth/logins",
         authLogout: "POST /v1/auth/logout",
         uploadKinds: "GET /v1/uploads/kinds",
-        uploadByKind: "POST /v1/uploads/:kind (user-images|blog-images|blog-category-images|project-images)",
+        uploadByKind:
+          "POST /v1/uploads/:kind (user-images|blog-images|blog-category-images|project-images)",
         uploadAvatar: "POST /v1/uploads/avatar → user-images",
         contact: "POST /api/contact",
       },
