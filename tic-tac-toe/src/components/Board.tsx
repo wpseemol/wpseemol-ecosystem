@@ -1,0 +1,40 @@
+"use client";
+
+import type { Cell } from "@/lib/ttt";
+
+type Props = {
+  board: Cell[];
+  disabled?: boolean;
+  onMove?: (index: number) => void;
+  highlightTurn?: boolean;
+};
+
+export function Board({ board, disabled, onMove, highlightTurn }: Props) {
+  return (
+    <div
+      className={`mx-auto grid aspect-square w-full max-w-sm grid-cols-3 gap-2 rounded-2xl border border-line bg-panel/80 p-3 ${
+        highlightTurn ? "turn-pulse" : ""
+      }`}
+    >
+      {board.map((cell, i) => (
+        <button
+          key={i}
+          type="button"
+          disabled={disabled || Boolean(cell)}
+          onClick={() => onMove?.(i)}
+          className="flex aspect-square items-center justify-center rounded-xl border border-line/80 bg-ink-2 text-4xl font-bold text-lime transition enabled:hover:border-lime enabled:hover:bg-ink disabled:cursor-default sm:text-5xl"
+        >
+          {cell ? (
+            <span
+              className={`cell-mark ${cell === "O" ? "text-teal" : "text-lime"}`}
+            >
+              {cell}
+            </span>
+          ) : (
+            <span className="sr-only">Empty</span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}

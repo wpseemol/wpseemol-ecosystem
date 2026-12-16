@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #0b0f0c;
+  --ink-2: #121a14;
+  --panel: #162018;
+  --line: #2a3a2e;
+  --lime: #b8ff3c;
+  --lime-dim: #7aab28;
+  --teal: #2ee6c5;
+  --fog: #c8d4cb;
+  --mute: #7f9184;
+  --danger: #ff5c5c;
+  --font-display: "Syne", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-lime: var(--lime);
+  --color-lime-dim: var(--lime-dim);
+  --color-teal: var(--teal);
+  --color-fog: var(--fog);
+  --color-mute: var(--mute);
+  --color-danger: var(--danger);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
+}
+
+html,
+body {
+  min-height: 100%;
+  background: var(--ink);
+  color: var(--fog);
+}
+
+body {
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(184, 255, 60, 0.12), transparent),
+    radial-gradient(ellipse 60% 40% at 100% 100%, rgba(46, 230, 197, 0.08), transparent),
+    linear-gradient(180deg, #0b0f0c 0%, #0e1510 100%);
+  background-attachment: fixed;
+}
+
+@keyframes pulse-turn {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(184, 255, 60, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(184, 255, 60, 0);
+  }
+}
+
+@keyframes cell-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.turn-pulse {
+  animation: pulse-turn 1.6s ease-out infinite;
+}
+
+.cell-mark {
+  animation: cell-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}

@@ -43,6 +43,8 @@ function isPublicPath(method: string, path: string): boolean {
     if (normalized === "/v1/health" || normalized === "/health") return true;
     // Google OAuth redirect lands here without a site Origin
     if (normalized === "/v1/auth/google/callback") return true;
+    // Email invite peek (token in path) before the invitee has a site session
+    if (/^\/v1\/tictactoe\/invites\/[^/]+$/.test(normalized)) return true;
   }
   return false;
 }

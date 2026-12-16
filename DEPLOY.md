@@ -1,18 +1,19 @@
 # Deploy (manual Vercel)
 
-Three Vercel projects, one shared auth API. Link them with matching env key/value pairs.
+Four Vercel projects, one shared auth API. Link them with matching env key/value pairs.
 
 | Vercel project | Root Directory | Prod URL |
 |----------------|----------------|----------|
 | `wpseemol` | `wpseemol` | `https://www.wpseemol.site` |
 | `locate` | `locate` | `https://locate.wpseemol.site` |
+| `tic-tac-toe` | `tic-tac-toe` | `https://tictactoe.wpseemol.site` |
 | `backend-api` | `backend-api` | `https://api.wpseemol.site` |
 
 ## Deploy order (always)
 
 1. **Migrate production database** (schema before new API code)
 2. **Deploy `backend-api` first**
-3. Deploy `wpseemol` + `locate`
+3. Deploy `wpseemol` + `locate` + `tic-tac-toe`
 
 Never deploy frontends before the API when you changed auth or DB fields.
 
@@ -83,6 +84,7 @@ cd backend-api && vercel --prod
 # 2) Frontends
 cd ../wpseemol && vercel --prod
 cd ../locate && vercel --prod
+cd ../tic-tac-toe && vercel --prod
 ```
 
 First time per folder: `vercel` will ask to link/create the project — set **Root Directory** to that folder name if linking from the monorepo root instead.
@@ -102,7 +104,10 @@ Set in each Vercel project → **Settings → Environment Variables** (Productio
 | `FRONTEND_URL` | `https://www.wpseemol.site` |
 | `FRONTEND_WPSEEMOL_URL` | `https://www.wpseemol.site` |
 | `FRONTEND_LOCATE_URL` | `https://locate.wpseemol.site` |
-| `CORS_ORIGINS` | `https://www.wpseemol.site,https://wpseemol.site,https://locate.wpseemol.site` |
+| `FRONTEND_TICTACTOE_URL` | `https://tictactoe.wpseemol.site` |
+| `CORS_ORIGINS` | `https://www.wpseemol.site,https://wpseemol.site,https://locate.wpseemol.site,https://tictactoe.wpseemol.site` |
+| `RESEND_API_KEY` | *(optional)* email invites for tic-tac-toe |
+| `INVITE_FROM_EMAIL` | *(optional)* verified Resend from-address |
 | `API_LOCK_ORIGINS` | *(optional)* same as `CORS_ORIGINS` if set; otherwise CORS list is used |
 | `GOOGLE_CLIENT_ID` | Google OAuth client id |
 | `GOOGLE_CLIENT_SECRET` | Google OAuth secret |
@@ -141,6 +146,16 @@ Templates: `wpseemol/.env.pro.example`
 
 Templates: `locate/.env.pro.example`
 
+### tic-tac-toe
+
+| Key | Example value |
+|-----|----------------|
+| `NEXT_PUBLIC_SITE_URL` | `https://tictactoe.wpseemol.site` |
+| `NEXT_PUBLIC_API_URL` | `https://api.wpseemol.site` |
+| `NEXT_PUBLIC_WPSEEMOL_URL` | `https://www.wpseemol.site` |
+
+Templates: `tic-tac-toe/.env.pro.example`
+
 ## Google Cloud console
 
 Authorized redirect URI must match exactly:
@@ -149,7 +164,7 @@ Authorized redirect URI must match exactly:
 
 ## API lock (production)
 
-- **Public:** `GET /`, `GET /v1/health`, `GET /health`, `GET /v1/auth/google/callback`, `OPTIONS *`
+- **Public:** `GET /`, `GET /v1/health`, `GET /health`, `GET /v1/auth/google/callback`, `GET /v1/tictactoe/invites/:token`, `OPTIONS *`
 - **Site-only:** all other routes — browser `Origin` / `Referer` must match `CORS_ORIGINS` (or `API_LOCK_ORIGINS`)
 - Dev (`NODE_ENV=development`) skips the lock so local `curl` still works
 
