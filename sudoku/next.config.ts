@@ -16,10 +16,17 @@ const { loadEnvFile } = require(
 ) as { loadEnvFile: (cwd?: string) => unknown };
 loadEnvFile(rootDir);
 
-const raw = process.env.DATABASE_URL ?? "file:./prisma/dev.db";
-if (raw.startsWith("file:") && !raw.slice(5).startsWith("/")) {
-  process.env.DATABASE_URL = `file:${resolve(rootDir, raw.slice(5))}`;
+function normalizeSqliteUrl(raw: string): string {
+  if (!raw.startsWith("file:")) return raw;
+  let pathPart = raw.replace(/^file:/, "");
+  while (pathPart.startsWith("//")) pathPart = pathPart.slice(1);
+  if (!pathPart.startsWith("/")) pathPart = resolve(rootDir, pathPart);
+  return `file://${pathPart}`;
 }
+
+process.env.DATABASE_URL = normalizeSqliteUrl(
+  process.env.DATABASE_URL ?? "file:./prisma/dev.db",
+);
 
 const nextConfig: NextConfig = {
   turbopack: {
