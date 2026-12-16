@@ -11,11 +11,11 @@
     "locate"
   ],
   "scripts": {
-    "dev": "npm run dev --workspace=wpseemol",
-    "dev:wpseemol": "npm run dev --workspace=wpseemol",
-    "dev:frontend": "npm run dev --workspace=wpseemol",
-    "dev:api": "npm run dev --workspace=backend-api",
-    "dev:locate": "npm run dev --workspace=locate",
+    "dev": "node scripts/dev-select.mjs",
+    "dev:wpseemol": "node scripts/dev-select.mjs wpseemol",
+    "dev:frontend": "node scripts/dev-select.mjs wpseemol",
+    "dev:api": "node scripts/dev-select.mjs backend-api",
+    "dev:locate": "node scripts/dev-select.mjs locate",
     "setup:dev": "npm run db:up && npm run db:generate && npm run db:push",
     "build": "npm run build --workspace=wpseemol",
     "build:wpseemol": "npm run build --workspace=wpseemol",
