@@ -33,6 +33,20 @@ npm run db:push
 npm run dev:api
 ```
 
+### Production migrations
+
+Do **not** use `db push` on prod. Use migrations (see root [`DEPLOY.md`](../DEPLOY.md)):
+
+```bash
+# After schema change — create migration on local DB
+pnpm run db:migrate
+
+# Before vercel --prod for the API — apply to prod (.env.pro)
+pnpm run db:migrate:deploy
+```
+
+Deploy order: **migrate → API → frontends**.
+
 Local `DATABASE_URL`:
 
 ```env

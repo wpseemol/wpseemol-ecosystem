@@ -12,6 +12,8 @@
     "db:generate": "node --env-file=.env.dev ./node_modules/prisma/build/index.js generate",
     "db:push": "node --env-file=.env.dev ./node_modules/prisma/build/index.js db push",
     "db:migrate": "node --env-file=.env.dev ./node_modules/prisma/build/index.js migrate dev",
+    "db:migrate:deploy": "node --env-file=.env.pro ./node_modules/prisma/build/index.js migrate deploy",
+    "db:migrate:status": "node --env-file=.env.pro ./node_modules/prisma/build/index.js migrate status",
     "db:studio": "node --env-file=.env.dev ./node_modules/prisma/build/index.js studio"
   },
   "dependencies": {

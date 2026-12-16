@@ -29,6 +29,8 @@
     "db:ui": "docker compose up -d adminer && echo 'Adminer: http://localhost:8080'",
     "db:generate": "npm run db:generate --workspace=backend-api",
     "db:push": "npm run db:push --workspace=backend-api",
+    "db:migrate:deploy": "npm run db:migrate:deploy --workspace=backend-api",
+    "db:migrate:status": "npm run db:migrate:status --workspace=backend-api",
     "db:studio": "npm run db:studio --workspace=backend-api",
     "sync:projects": "npm run sync:projects --workspace=wpseemol"
   },
