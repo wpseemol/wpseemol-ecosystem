@@ -2,12 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
   "framework": null,
+  "outputDirectory": "public",
   "installCommand": "npm install",
   "buildCommand": "npm run build:vercel",
   "functions": {
-    "index.ts": {
-      "includeFiles": "dist/**"
-    },
     "api/index.ts": {
       "includeFiles": "dist/**"
     }

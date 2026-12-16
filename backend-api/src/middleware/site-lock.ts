@@ -37,7 +37,10 @@ function isPublicPath(method: string, path: string): boolean {
   if (method === "OPTIONS") return true;
   const normalized = path.replace(/\/+$/, "") || "/";
   if (method === "GET" || method === "HEAD") {
+    // Browser-openable: API landing + health
+    if (normalized === "/") return true;
     if (normalized === "/v1/health" || normalized === "/health") return true;
+    // Google OAuth redirect lands here without a site Origin
     if (normalized === "/v1/auth/google/callback") return true;
   }
   return false;
@@ -54,8 +57,8 @@ function requestLooksLikeSite(req: Request, allowed: string[]): boolean {
 }
 
 /**
- * Production: only health (+ OAuth callback) are open.
- * All other routes must come from an allowed site Origin/Referer.
+ * Production: only `/`, health, and OAuth callback are open in a browser.
+ * All other routes need Origin/Referer from wpseemol.site or locate.wpseemol.site.
  * Development: no lock (local curl / tooling).
  */
 export function siteLock(req: Request, res: Response, next: NextFunction) {
