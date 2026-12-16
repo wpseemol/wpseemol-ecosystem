@@ -1,0 +1,28 @@
+{
+  "name": "social",
+  "version": "0.1.0",
+  "private": true,
+  "description": "wpseemol social — posts, likes, comments (chat/calls later)",
+  "scripts": {
+    "dev": "NODE_ENV=development next dev --port 3004",
+    "build": "NODE_ENV=production next build",
+    "start": "NODE_ENV=production next start --port 3004",
+    "lint": "eslint"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
+    "typescript": "^5"
+  },
+  "engines": {
+    "node": ">=18.18.0"
+  }
+}

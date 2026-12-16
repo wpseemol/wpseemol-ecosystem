@@ -1,0 +1,79 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  clearToken,
+  displayName,
+  fetchMe,
+  logout as apiLogout,
+  type AuthUser,
+} from "@/lib/auth";
+
+type AuthCtx = {
+  user: AuthUser | null;
+  loading: boolean;
+  refresh: () => Promise<void>;
+  logout: () => Promise<void>;
+  setUser: (user: AuthUser | null) => void;
+  label: string;
+};
+
+const Ctx = createContext<AuthCtx | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const refresh = useCallback(async () => {
+    setUser(await fetchMe());
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const me = await fetchMe();
+        if (!cancelled) setUser(me);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const logout = useCallback(async () => {
+    await apiLogout();
+    clearToken();
+    setUser(null);
+  }, []);
+
+  return (
+    <Ctx.Provider
+      value={{
+        user,
+        loading,
+        refresh,
+        logout,
+        setUser,
+        label: user ? displayName(user) : "",
+      }}
+    >
+      {children}
+    </Ctx.Provider>
+  );
+}
+
+export function useAuth() {
+  const ctx = useContext(Ctx);
+  if (!ctx) throw new Error("useAuth outside AuthProvider");
+  return ctx;
+}

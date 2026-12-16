@@ -248,6 +248,11 @@ authRouter.get("/google/callback", async (req, res) => {
       });
     }
 
+    if (user.disabledAt) {
+      redirectWithError(res, "account_disabled", level);
+      return;
+    }
+
     const meta = clientMeta(req as AuthedRequest);
     const { primary, tokens } = await createDualLoginSessions({
       userId: user.id,
