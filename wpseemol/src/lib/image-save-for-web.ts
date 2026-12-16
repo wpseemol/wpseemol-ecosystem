@@ -5,12 +5,15 @@ export type CropRect = {
   x: number;
   /** Top edge as fraction of image height (0–1). */
   y: number;
-  /** Square side as fraction of image width. */
-  size: number;
+  /** Width as fraction of image width (0–1). */
+  w: number;
+  /** Height as fraction of image height (0–1). */
+  h: number;
 };
 
 export type EncodeOptions = {
-  outputSize: number;
+  outputWidth: number;
+  outputHeight: number;
   /** JPEG quality 0–1 */
   quality: number;
   crop: CropRect;
@@ -41,30 +44,78 @@ export function loadImageFromFile(file: File): Promise<HTMLImageElement> {
   });
 }
 
-/** Largest centered square that fits in the image. */
-export function centeredSquareCrop(img: HTMLImageElement): CropRect {
-  const w = img.naturalWidth;
-  const h = img.naturalHeight;
-  const side = Math.min(w, h);
+/** Largest centered crop with the given aspect (width / height). */
+export function centeredAspectCrop(
+  img: HTMLImageElement,
+  aspect: number,
+): CropRect {
+  const iw = img.naturalWidth;
+  const ih = img.naturalHeight;
+  const imageAspect = iw / ih;
+
+  let cropW: number;
+  let cropH: number;
+  if (imageAspect > aspect) {
+    cropH = ih;
+    cropW = cropH * aspect;
+  } else {
+    cropW = iw;
+    cropH = cropW / aspect;
+  }
+
   return {
-    x: (w - side) / 2 / w,
-    y: (h - side) / 2 / h,
-    size: side / w,
+    x: (iw - cropW) / 2 / iw,
+    y: (ih - cropH) / 2 / ih,
+    w: cropW / iw,
+    h: cropH / ih,
   };
 }
 
 export function clampCrop(img: HTMLImageElement, crop: CropRect): CropRect {
-  const w = img.naturalWidth;
-  const h = img.naturalHeight;
-  const sidePx = Math.min(Math.max(8, crop.size * w), Math.min(w, h));
-  const size = sidePx / w;
-  const maxX = Math.max(0, 1 - size);
-  const maxY = Math.max(0, 1 - sidePx / h);
-  return {
-    size,
-    x: Math.min(Math.max(0, crop.x), maxX),
-    y: Math.min(Math.max(0, crop.y), maxY),
-  };
+  const iw = img.naturalWidth;
+  const ih = img.naturalHeight;
+  const minW = 16 / iw;
+  const minH = 16 / ih;
+  const w = Math.min(1, Math.max(minW, crop.w));
+  const h = Math.min(1, Math.max(minH, crop.h));
+  const x = Math.min(Math.max(0, crop.x), Math.max(0, 1 - w));
+  const y = Math.min(Math.max(0, crop.y), Math.max(0, 1 - h));
+  return { x, y, w, h };
+}
+
+/** Keep aspect while resizing crop around its center. */
+export function resizeCropToAspect(
+  img: HTMLImageElement,
+  crop: CropRect,
+  aspect: number,
+  scale: number,
+): CropRect {
+  const iw = img.naturalWidth;
+  const ih = img.naturalHeight;
+  const cx = (crop.x + crop.w / 2) * iw;
+  const cy = (crop.y + crop.h / 2) * ih;
+  let nextW = crop.w * iw * scale;
+  let nextH = nextW / aspect;
+
+  const maxW = iw;
+  const maxH = ih;
+  if (nextW > maxW) {
+    nextW = maxW;
+    nextH = nextW / aspect;
+  }
+  if (nextH > maxH) {
+    nextH = maxH;
+    nextW = nextH * aspect;
+  }
+  nextW = Math.max(16, nextW);
+  nextH = Math.max(16, nextH);
+
+  return clampCrop(img, {
+    x: (cx - nextW / 2) / iw,
+    y: (cy - nextH / 2) / ih,
+    w: nextW / iw,
+    h: nextH / ih,
+  });
 }
 
 export function encodeCroppedJpeg(
@@ -72,22 +123,33 @@ export function encodeCroppedJpeg(
   opts: EncodeOptions,
 ): Promise<Blob> {
   const crop = clampCrop(img, opts.crop);
-  const sidePx = crop.size * img.naturalWidth;
   const sx = crop.x * img.naturalWidth;
   const sy = crop.y * img.naturalHeight;
-  const out = Math.max(32, Math.min(opts.outputSize, Math.round(sidePx)));
+  const sw = crop.w * img.naturalWidth;
+  const sh = crop.h * img.naturalHeight;
+
+  const outW = Math.max(
+    32,
+    Math.min(opts.outputWidth, Math.round(sw)),
+  );
+  const outH = Math.max(
+    32,
+    Math.min(opts.outputHeight, Math.round(sh)),
+  );
 
   const canvas = document.createElement("canvas");
-  canvas.width = out;
-  canvas.height = out;
+  canvas.width = outW;
+  canvas.height = outH;
   const ctx = canvas.getContext("2d");
   if (!ctx) return Promise.reject(new Error("Canvas unavailable."));
 
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(img, sx, sy, sidePx, sidePx, 0, 0, out, out);
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, outW, outH);
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
 
-  const q = Math.min(1, Math.max(0.4, opts.quality));
+  const q = Math.min(1, Math.max(0.05, opts.quality));
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
