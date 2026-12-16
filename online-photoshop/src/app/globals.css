@@ -1,26 +1,142 @@
 @import "tailwindcss";
 
+/* Class-based dark mode — same as wpseemol / THEME.md */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+
+  --font-display: "Bricolage Grotesque";
+  --font-body: "Manrope";
+  --font-mono: "JetBrains Mono";
+
+  --brand-50: #ecf2ff;
+  --brand-100: #d8e4ff;
+  --brand-200: #b3c9ff;
+  --brand-300: #85a6ff;
+  --brand-400: #4f80ff;
+  --brand-500: #1b63ff;
+  --brand: #1b63ff;
+  --brand-600: #0b4ae6;
+  --brand-700: #0a39b4;
+  --brand-800: #0c2e8a;
+  --brand-900: #0e2a6b;
+  --brand-950: #071640;
+
+  --accent-300: #7aa2ff;
+  --accent-400: #4f80ff;
+  --accent-500: #1b63ff;
+  --accent-600: #0b4ae6;
+
+  --signal: #2f9e6b;
+  --danger: #d6455d;
+
+  --solid-black: #000000;
+  --button-flair: var(--solid-black);
+  --button-flair-ink: #ffffff;
+  --button-flair-on-brand: #ffffff;
+
+  --c-bg: #eef2fa;
+  --c-elev: #ffffff;
+  --c-surface: #f5f8fe;
+  --c-text: #0a1020;
+  --c-muted: #56658a;
+  --c-line: rgb(10 16 32 / 0.13);
+  --c-brand-ink: var(--brand-700);
+
+  --container-shell: 100rem;
+  --radius-card: 1.125rem;
+  --ease-fluid: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snap: cubic-bezier(0.36, 0, 0.06, 1);
+  --text-2xs: 0.6875rem;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --c-bg: #07090f;
+  --c-elev: #0c1018;
+  --c-surface: #121826;
+  --c-text: #e8ecf4;
+  --c-muted: #8b93a7;
+  --c-line: rgb(255 255 255 / 0.1);
+  --c-brand-ink: var(--brand-300);
+
+  --button-flair: #ffffff;
+  --button-flair-ink: var(--solid-black);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-ink: var(--c-bg);
+  --color-elev: var(--c-elev);
+  --color-surface: var(--c-surface);
+  --color-body: var(--c-text);
+  --color-muted: var(--c-muted);
+  --color-line: var(--c-line);
+  --color-brand: var(--brand);
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+  --color-brand-950: var(--brand-950);
+  --color-brand-ink: var(--c-brand-ink);
+  --color-signal: var(--signal);
+  --color-danger: var(--danger);
+  --color-accent-300: var(--accent-300);
+  --color-accent-400: var(--accent-400);
+  --color-accent-500: var(--accent-500);
+  --color-accent-600: var(--accent-600);
+
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-face), ui-monospace, monospace;
+
+  --radius-card: 1.125rem;
+  --text-2xs: 0.6875rem;
+  --breakpoint-shell: 100rem;
+  --max-width-shell: var(--container-shell);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    background: var(--c-bg);
+    color: var(--c-text);
+    font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+    overflow: hidden;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--brand-500) 35%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand-500);
+    outline-offset: 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--brand-600);
+    border-radius: 99px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer utilities {
+  .font-display {
+    font-family: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
+  }
 }
