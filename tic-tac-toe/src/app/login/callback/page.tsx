@@ -30,7 +30,7 @@ function CallbackInner() {
   }, [params, router]);
 
   return (
-    <p className="px-4 py-20 text-center font-mono text-sm text-mute">
+    <p className="px-4 py-20 text-center font-mono text-sm text-muted">
       Signing you in…
     </p>
   );

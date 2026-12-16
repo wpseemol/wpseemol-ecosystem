@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Board } from "@/components/Board";
 import { useAuth } from "@/components/AuthProvider";
+import { FlairButton } from "@/components/FlairButton";
 import { apiFetch, googleLoginUrl } from "@/lib/auth";
 import type { GameDto } from "@/lib/ttt";
 
@@ -43,26 +44,27 @@ export default function GamePage() {
   }
 
   if (loading) {
-    return <p className="p-8 font-mono text-sm text-mute">Loading…</p>;
+    return <p className="p-8 font-mono text-sm text-muted">Loading…</p>;
   }
 
   if (!user) {
     return (
       <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <p className="text-mute">Sign in to view this game.</p>
-        <a
+        <p className="text-muted">Sign in to view this game.</p>
+        <FlairButton
           href={googleLoginUrl("tictactoe")}
-          className="mt-6 inline-block rounded-full bg-lime px-6 py-3 text-sm font-semibold text-ink"
+          variant="primary"
+          className="mt-6"
         >
           Sign in
-        </a>
+        </FlairButton>
       </div>
     );
   }
 
   if (!game) {
     return (
-      <p className="p-8 font-mono text-sm text-mute">
+      <p className="p-8 font-mono text-sm text-muted">
         {error || "Loading board…"}
       </p>
     );
@@ -86,11 +88,11 @@ export default function GamePage() {
 
   return (
     <div className="mx-auto max-w-lg px-4 py-10">
-      <p className="font-mono text-xs uppercase tracking-[0.3em] text-teal">
+      <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
         {game.mode.replace("_", " ")}
       </p>
       <h1 className="mt-2 font-display text-3xl font-bold">{statusLine}</h1>
-      <p className="mt-2 text-sm text-mute">
+      <p className="mt-2 text-sm text-muted">
         X: {game.playerX?.name || game.playerX?.email || "—"} · O:{" "}
         {game.aiPlaysAs === "O"
           ? "AI"

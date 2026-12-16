@@ -3,6 +3,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import { FlairButton } from "@/components/FlairButton";
 import { apiFetch, displayName, googleLoginUrl, type AuthUser } from "@/lib/auth";
 import type { GameDto } from "@/lib/ttt";
 
@@ -44,23 +45,23 @@ export default function InvitePage() {
   }
 
   if (loading) {
-    return <p className="p-8 font-mono text-sm text-mute">Loading…</p>;
+    return <p className="p-8 font-mono text-sm text-muted">Loading…</p>;
   }
 
   return (
     <div className="mx-auto max-w-lg px-4 py-16 text-center">
-      <p className="font-mono text-xs uppercase tracking-[0.3em] text-teal">
+      <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
         invite
       </p>
       <h1 className="mt-2 font-display text-4xl font-bold">You&apos;re invited</h1>
       {from ? (
-        <p className="mt-3 text-mute">
-          <span className="text-fog">{displayName(from)}</span> wants to play
+        <p className="mt-3 text-muted">
+          <span className="text-body">{displayName(from)}</span> wants to play
           tic-tac-toe
           {email ? (
             <>
               {" "}
-              with <span className="font-mono text-teal">{email}</span>
+              with <span className="font-mono text-brand-ink">{email}</span>
             </>
           ) : null}
           .
@@ -69,9 +70,10 @@ export default function InvitePage() {
       {error ? <p className="mt-4 text-sm text-danger">{error}</p> : null}
 
       {!user ? (
-        <a
+        <FlairButton
           href={googleLoginUrl("tictactoe")}
-          className="mt-8 inline-block rounded-full bg-lime px-8 py-3 text-sm font-semibold text-ink"
+          variant="primary"
+          className="mt-8"
           onClick={(e) => {
             e.preventDefault();
             sessionStorage.setItem("ttt_invite_return", `/invite/${token}`);
@@ -79,16 +81,16 @@ export default function InvitePage() {
           }}
         >
           Sign in with Google to accept
-        </a>
+        </FlairButton>
       ) : (
-        <button
-          type="button"
+        <FlairButton
+          variant="primary"
+          className="mt-8"
           disabled={busy}
           onClick={() => void accept()}
-          className="mt-8 rounded-full bg-lime px-8 py-3 text-sm font-semibold text-ink disabled:opacity-60"
         >
           {busy ? "Joining…" : "Accept & play"}
-        </button>
+        </FlairButton>
       )}
     </div>
   );

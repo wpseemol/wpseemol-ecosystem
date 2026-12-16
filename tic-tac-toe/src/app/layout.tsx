@@ -1,19 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, Syne } from "next/font/google";
+import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
 import { SiteHeader } from "@/components/SiteHeader";
+import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
 
-const display = Syne({
-  variable: "--font-display",
+const display = Bricolage_Grotesque({
+  variable: "--font-display-face",
   subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+  display: "swap",
 });
 
-const mono = IBM_Plex_Mono({
-  variable: "--font-mono",
+const body = Manrope({
+  variable: "--font-body",
   subsets: ["latin"],
-  weight: ["400", "500"],
+  display: "swap",
+});
+
+const mono = JetBrains_Mono({
+  variable: "--font-mono-face",
+  subsets: ["latin"],
+  display: "swap",
 });
 
 const site = (
@@ -31,10 +38,15 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0f0c",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#eef2fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#07090f" },
+  ],
   width: "device-width",
   initialScale: 1,
 };
+
+const themeBoot = `(function(){try{var k='tictactoe-theme';var t=localStorage.getItem(k);if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}var r=document.documentElement;r.classList.toggle('dark',t==='dark');r.style.colorScheme=t}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -42,13 +54,19 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${display.variable} ${mono.variable} h-full antialiased`}
+      suppressHydrationWarning
+      className={`${display.variable} ${body.variable} ${mono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col font-sans text-fog">
-        <AuthProvider>
-          <SiteHeader />
-          <main className="flex-1">{children}</main>
-        </AuthProvider>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
+      </head>
+      <body className="flex min-h-full flex-col bg-ink font-sans text-body">
+        <ThemeProvider>
+          <AuthProvider>
+            <SiteHeader />
+            <main className="flex-1">{children}</main>
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

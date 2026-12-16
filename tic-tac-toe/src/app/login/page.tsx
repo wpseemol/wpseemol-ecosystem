@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { FlairButton } from "@/components/FlairButton";
 import { googleLoginUrl } from "@/lib/auth";
 
 function LoginInner() {
@@ -11,11 +12,11 @@ function LoginInner() {
 
   return (
     <div className="mx-auto flex max-w-md flex-col items-center px-4 py-20 text-center">
-      <p className="font-mono text-xs uppercase tracking-[0.3em] text-mute">
+      <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
         /login
       </p>
-      <h1 className="mt-3 font-display text-4xl font-bold text-fog">Sign in</h1>
-      <p className="mt-3 text-sm text-mute">
+      <h1 className="mt-3 font-display text-4xl font-bold text-body">Sign in</h1>
+      <p className="mt-3 text-sm text-muted">
         TIC-TAC-TOE uses Google only — same account as wpseemol &amp; locate.
       </p>
       {error ? (
@@ -23,13 +24,14 @@ function LoginInner() {
           {error}
         </p>
       ) : null}
-      <a
+      <FlairButton
         href={googleLoginUrl("tictactoe")}
-        className="mt-8 rounded-full bg-lime px-8 py-3 text-sm font-semibold text-ink"
+        variant="primary"
+        className="mt-8"
       >
         Continue with Google
-      </a>
-      <Link href="/" className="mt-8 text-sm text-mute hover:text-fog">
+      </FlairButton>
+      <Link href="/" className="mt-8 text-sm text-muted transition-colors hover:text-body">
         ← Back home
       </Link>
     </div>

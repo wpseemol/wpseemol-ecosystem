@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import { FlairButton } from "@/components/FlairButton";
 import { apiFetch, displayName, googleLoginUrl, type AuthUser } from "@/lib/auth";
 
 type FriendRow = {
@@ -58,19 +59,20 @@ export default function FriendsPage() {
   }
 
   if (loading) {
-    return <p className="p-8 font-mono text-sm text-mute">Loading…</p>;
+    return <p className="p-8 font-mono text-sm text-muted">Loading…</p>;
   }
 
   if (!user) {
     return (
       <div className="mx-auto max-w-lg px-4 py-16 text-center">
         <h1 className="font-display text-3xl font-bold">Friends</h1>
-        <a
+        <FlairButton
           href={googleLoginUrl("tictactoe")}
-          className="mt-8 inline-block rounded-full bg-lime px-6 py-3 text-sm font-semibold text-ink"
+          variant="primary"
+          className="mt-8"
         >
           Sign in with Google
-        </a>
+        </FlairButton>
       </div>
     );
   }
@@ -83,7 +85,7 @@ export default function FriendsPage() {
   return (
     <div className="mx-auto max-w-xl px-4 py-12">
       <h1 className="font-display text-4xl font-bold">Friends</h1>
-      {msg ? <p className="mt-3 text-sm text-teal">{msg}</p> : null}
+      {msg ? <p className="mt-3 text-sm text-signal">{msg}</p> : null}
       {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
 
       <form onSubmit={(e) => void addFriend(e)} className="mt-8 flex gap-2">
@@ -93,43 +95,40 @@ export default function FriendsPage() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="friend@gmail.com"
-          className="flex-1 rounded-full border border-line bg-ink-2 px-4 py-2 text-sm outline-none focus:border-lime"
+          className="flex-1 rounded-full border border-line bg-elev px-4 py-2 text-sm text-body outline-none focus:border-brand-400"
         />
-        <button
-          type="submit"
-          className="rounded-full bg-lime px-4 py-2 text-sm font-semibold text-ink"
-        >
+        <FlairButton type="submit" variant="primary" className="px-4! py-2!">
           Add
-        </button>
+        </FlairButton>
       </form>
 
       <section className="mt-10">
         <h2 className="font-display text-xl font-semibold">Requests</h2>
         <ul className="mt-3 space-y-2">
           {incoming.length === 0 ? (
-            <li className="text-sm text-mute">No pending requests.</li>
+            <li className="text-sm text-muted">No pending requests.</li>
           ) : (
             incoming.map((r) => (
               <li
                 key={r.id}
-                className="flex items-center justify-between gap-2 rounded-xl border border-line px-4 py-3"
+                className="flex items-center justify-between gap-2 rounded-card border border-line bg-elev px-4 py-3"
               >
                 <span>{displayName(r.user)}</span>
                 <span className="flex gap-2">
-                  <button
-                    type="button"
+                  <FlairButton
+                    variant="primary"
+                    className="px-3! py-1! text-xs!"
                     onClick={() => void accept(r.id)}
-                    className="rounded-full bg-lime px-3 py-1 text-xs font-semibold text-ink"
                   >
                     Accept
-                  </button>
-                  <button
-                    type="button"
+                  </FlairButton>
+                  <FlairButton
+                    variant="ghost"
+                    className="px-3! py-1! text-xs!"
                     onClick={() => void decline(r.id)}
-                    className="rounded-full border border-line px-3 py-1 text-xs"
                   >
                     Decline
-                  </button>
+                  </FlairButton>
                 </span>
               </li>
             ))
@@ -141,12 +140,12 @@ export default function FriendsPage() {
         <h2 className="font-display text-xl font-semibold">Your friends</h2>
         <ul className="mt-3 space-y-2">
           {accepted.length === 0 ? (
-            <li className="text-sm text-mute">None yet.</li>
+            <li className="text-sm text-muted">None yet.</li>
           ) : (
             accepted.map((r) => (
               <li
                 key={r.id}
-                className="rounded-xl border border-line px-4 py-3 text-sm"
+                className="rounded-card border border-line bg-elev px-4 py-3 text-sm"
               >
                 {displayName(r.user)}
               </li>
