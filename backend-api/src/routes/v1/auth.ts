@@ -13,16 +13,14 @@ import { hashPassword, verifyPassword } from "@/lib/password";
 import { roleForEmail } from "@/lib/roles";
 import { composeFullName, splitFullName } from "@/lib/person-name";
 import {
-  appLevelFromRequest,
-  clearSessionCookie,
-  readSessionCookieForLevel,
+  clearAllSessionCookies,
   setBothSessionCookies,
   setSessionCookie,
 } from "@/lib/session-cookie";
 import {
   createDualLoginSessions,
-  findSessionUser,
   publicUser,
+  revokeAllUserSessions,
 } from "@/lib/session";
 import { requireAuth, type AuthedRequest } from "@/middleware/auth";
 
@@ -509,31 +507,9 @@ authRouter.get("/logins", requireAuth, async (req: AuthedRequest, res) => {
 
 authRouter.post("/logout", requireAuth, async (req: AuthedRequest, res) => {
   try {
-    const appLevel = appLevelFromRequest(req);
-
-    await prisma.session.update({
-      where: { id: req.auth!.sessionId },
-      data: { revokedAt: new Date() },
-    });
-
-    // If this app's cookie points at a different live session, revoke that too
-    const cookieTok = readSessionCookieForLevel(
-      req.header("cookie") || undefined,
-      appLevel,
-    );
-    if (cookieTok && cookieTok !== req.auth!.token) {
-      const other = await findSessionUser(cookieTok);
-      if (other && other.level === appLevel) {
-        await prisma.session.update({
-          where: { id: other.id },
-          data: { revokedAt: new Date() },
-        });
-      }
-    }
-
-    // Only this app's cookie — the other site stays signed in
-    clearSessionCookie(res, appLevel);
-
+    // One auth system: logout from locate / wpseemol / future tools ends all sessions
+    await revokeAllUserSessions(req.auth!.user.id);
+    clearAllSessionCookies(res);
     res.json({ ok: true });
   } catch (err) {
     console.error("[auth/logout]", err);

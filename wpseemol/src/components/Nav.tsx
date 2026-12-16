@@ -11,7 +11,7 @@ import NotificationBell from "./NotificationBell";
 import UserAvatar from "./UserAvatar";
 import { useAuth } from "./AuthProvider";
 import { CloseIcon, MenuIcon } from "./Icons";
-import { getToken } from "@/lib/auth";
+import { getToken, headerFirstName } from "@/lib/auth";
 
 function AuthSlotSkeleton({ expectUser }: { expectUser: boolean }) {
     if (expectUser) {
@@ -50,7 +50,7 @@ const LINKS = [
 
 export default function Nav() {
     const pathname = usePathname();
-    const { user, displayName, loading: authLoading } = useAuth();
+    const { user, loading: authLoading } = useAuth();
     const [atTop, setAtTop] = useState(true);
     const [navVisible, setNavVisible] = useState(true);
     const [open, setOpen] = useState(false);
@@ -250,20 +250,27 @@ export default function Nav() {
                                 <Link
                                     href="/account"
                                     className="hidden items-center gap-2 rounded-full border bg-elev py-1 pr-3 pl-1 text-sm font-medium sm:inline-flex"
-                                    aria-label={`Account — ${displayName || user.email}`}
+                                    aria-label={`Account — ${headerFirstName(user)}`}
                                 >
                                     <UserAvatar
                                         src={user.image}
-                                        name={
-                                            user.name ||
-                                            displayName ||
-                                            user.email
-                                        }
+                                        name={headerFirstName(user)}
                                         size={28}
                                     />
                                     <span className="max-w-28 truncate">
-                                        {displayName}
+                                        {headerFirstName(user)}
                                     </span>
+                                </Link>
+                                <Link
+                                    href="/account"
+                                    className="grid h-10 w-10 place-items-center overflow-hidden rounded-full border bg-elev sm:hidden"
+                                    aria-label={`Account — ${headerFirstName(user)}`}
+                                >
+                                    <UserAvatar
+                                        src={user.image}
+                                        name={headerFirstName(user)}
+                                        size={40}
+                                    />
                                 </Link>
                             </div>
                         ) : (
@@ -357,15 +364,11 @@ export default function Nav() {
                                 <span className="flex min-w-0 items-center gap-3">
                                     <UserAvatar
                                         src={user.image}
-                                        name={
-                                            user.name ||
-                                            displayName ||
-                                            user.email
-                                        }
+                                        name={headerFirstName(user)}
                                         size={36}
                                     />
                                     <span className="truncate">
-                                        {displayName || "Account"}
+                                        {headerFirstName(user)}
                                     </span>
                                 </span>
                                 <span className="font-mono text-2xs text-muted">

@@ -47,6 +47,19 @@ export function displayName(user: AuthUser): string {
   return user.username || full || user.name || user.email;
 }
 
+/** Header chip label + letter-avatar source — prefer first name. */
+export function headerFirstName(user: AuthUser): string {
+  const first = (user.firstName || "").trim();
+  if (first) return first;
+  const fromFull = (user.name || "").trim().split(/\s+/).find(Boolean);
+  if (fromFull) return fromFull;
+  const username = (user.username || "").trim();
+  if (username) return username;
+  const email = user.email || "";
+  if (email.includes("@")) return email.slice(0, email.indexOf("@"));
+  return email || "Account";
+}
+
 async function authFetch<T>(
   path: string,
   init: RequestInit = {},

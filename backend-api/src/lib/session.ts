@@ -77,8 +77,8 @@ export async function createLoginSession(opts: {
 }
 
 /**
- * Login once → sessions for both apps (shared login).
- * Logout clears only one app's session/cookie.
+ * Login once → sessions for both apps (shared auth for future tools too).
+ * Logout revokes all of the user's sessions.
  */
 export async function createDualLoginSessions(opts: {
   userId: string;
@@ -110,6 +110,19 @@ export async function createDualLoginSessions(opts: {
       : { wpseemol: primary.token, locate: secondary.token };
 
   return { primary, tokens };
+}
+
+/** End every live session for this user (shared logout across tools). */
+export async function revokeAllUserSessions(userId: string): Promise<number> {
+  const result = await prisma.session.updateMany({
+    where: {
+      userId,
+      revokedAt: null,
+      expiresAt: { gt: new Date() },
+    },
+    data: { revokedAt: new Date() },
+  });
+  return result.count;
 }
 
 export async function findSessionUser(token: string) {

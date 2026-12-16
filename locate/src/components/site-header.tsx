@@ -6,7 +6,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/flair-button";
 import NotificationBell from "@/components/NotificationBell";
 import UserAvatar from "@/components/UserAvatar";
-import { getToken } from "@/lib/auth";
+import { getToken, headerFirstName } from "@/lib/auth";
 import { wpseemolSiteUrl } from "@/lib/site";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -34,7 +34,7 @@ function AuthSlotSkeleton({ expectUser }: { expectUser: boolean }) {
 }
 
 export function SiteHeader() {
-  const { user, displayName, loading: authLoading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [hidden, setHidden] = useState(false);
   const [expectUser, setExpectUser] = useState(false);
   const lastY = useRef(0);
@@ -114,23 +114,25 @@ export function SiteHeader() {
                 <Link
                   href="/account"
                   className="hidden items-center gap-2 rounded-xl border border-line bg-elev py-1 pr-3 pl-1 text-sm font-medium sm:inline-flex"
-                  aria-label={`Account — ${displayName || user.email}`}
+                  aria-label={`Account — ${headerFirstName(user)}`}
                 >
                   <UserAvatar
                     src={user.image}
-                    name={user.name || displayName || user.email}
+                    name={headerFirstName(user)}
                     size={28}
                   />
-                  <span className="max-w-28 truncate">{displayName}</span>
+                  <span className="max-w-28 truncate">
+                    {headerFirstName(user)}
+                  </span>
                 </Link>
                 <Link
                   href="/account"
                   className="grid h-10 w-10 place-items-center overflow-hidden rounded-xl border border-line bg-elev sm:hidden"
-                  aria-label={`Account — ${displayName || user.email}`}
+                  aria-label={`Account — ${headerFirstName(user)}`}
                 >
                   <UserAvatar
                     src={user.image}
-                    name={user.name || displayName || user.email}
+                    name={headerFirstName(user)}
                     size={40}
                     className="rounded-xl"
                   />

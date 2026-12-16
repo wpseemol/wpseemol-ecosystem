@@ -1,7 +1,7 @@
 import type { AppLevel } from "@prisma/client";
 import type { Request, Response } from "express";
 
-/** One cookie per app so logout on locate does not sign out wpseemol (and vice versa). */
+/** One cookie per app (same API) — login sets both; logout clears both. */
 export const SESSION_COOKIES: Record<AppLevel, string> = {
   wpseemol: "wpseemol_session",
   locate: "locate_session",
@@ -44,7 +44,7 @@ export function setSessionCookie(
   );
 }
 
-/** Set both app cookies (shared login, independent logout). */
+/** Set both app cookies so one Google login covers every tool. */
 export function setBothSessionCookies(
   res: Response,
   tokens: { wpseemol: string; locate: string },
@@ -65,6 +65,12 @@ export function clearSessionCookie(res: Response, level: AppLevel) {
   ];
   if (cookieSecure()) parts.push("Secure");
   res.append("Set-Cookie", parts.join("; "));
+}
+
+/** Logout from any tool signs out every tool. */
+export function clearAllSessionCookies(res: Response) {
+  clearSessionCookie(res, "wpseemol");
+  clearSessionCookie(res, "locate");
 }
 
 export function readCookie(
