@@ -25,6 +25,12 @@
   --signal: #2f9e6b;
   --danger: #d6455d;
 
+  /* Shared with wpseemol — transparent button hover flair */
+  --solid-black: #000000;
+  --button-flair: var(--solid-black);
+  --button-flair-ink: #ffffff;
+  --button-flair-on-brand: #ffffff;
+
   --c-bg: #eef2fa;
   --c-elev: #ffffff;
   --c-surface: #f5f8fe;
@@ -50,6 +56,9 @@
   --c-muted: #8b93a7;
   --c-line: rgb(255 255 255 / 0.1);
   --c-brand-ink: var(--brand-300);
+
+  --button-flair: #ffffff;
+  --button-flair-ink: var(--solid-black);
 }
 
 @theme inline {
@@ -154,7 +163,8 @@
 }
 
 .button--stroke {
-  color: var(--c-text);
+  background: transparent;
+  color: inherit;
 }
 .button--stroke::after,
 .button--ghost::after {
@@ -171,7 +181,7 @@
 
 .button--solid {
   background: #fff;
-  color: #0a0a0a;
+  color: var(--solid-black);
 }
 
 .button--primary {
@@ -180,7 +190,7 @@
 }
 
 .button--ghost {
-  background: var(--c-elev);
+  background: transparent;
   color: inherit;
 }
 
@@ -192,20 +202,15 @@
 }
 
 @media (hover: hover) {
-  .button--stroke:hover {
-    color: #0a0a0a;
-  }
-  .dark .button--stroke:hover {
-    color: #0a0a0a;
+  .button--stroke:hover,
+  .button--ghost:hover {
+    color: var(--button-flair-ink);
   }
   .button--solid:hover {
     color: #fff;
   }
   .button--primary:hover {
-    color: var(--brand-900, #0a0a0a);
-  }
-  .button--ghost:hover {
-    color: #fff;
+    color: var(--brand-900, var(--solid-black));
   }
   .button--stroke:hover .button__label,
   .button--solid:hover .button__label,
@@ -229,7 +234,7 @@
 
 .button__flair::before {
   aspect-ratio: 1 / 1;
-  background-color: var(--flair-fill, #fff);
+  background-color: var(--flair-fill, var(--button-flair));
   border-radius: 50%;
   content: "";
   display: block;
@@ -239,6 +244,14 @@
   top: 0;
   transform: translate(-50%, -50%);
   width: 170%;
+}
+
+.button--primary .button__flair::before {
+  background-color: var(--flair-fill, var(--button-flair-on-brand));
+}
+
+.button--solid .button__flair::before {
+  background-color: var(--flair-fill, var(--solid-black));
 }
 
 /* MapLibre — keep controls readable on both themes */

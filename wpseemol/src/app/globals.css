@@ -39,8 +39,17 @@
   /* Errors get their own colour so they can never be mistaken for brand. */
   --danger: #d6455d;
 
-  /* Solid ink — same as footer `bg-black` / flair fill on light ghost+stroke. */
+  /* Solid ink — same as footer `bg-black`. */
   --solid-black: #000000;
+
+  /*
+   * Shared flair-button tokens (wpseemol + locate).
+   * Transparent ghost/stroke: circular hover fill + opposite label ink.
+   * Light → black fill / white label · Dark → white fill / black label.
+   */
+  --button-flair: var(--solid-black);
+  --button-flair-ink: #ffffff;
+  --button-flair-on-brand: #ffffff;
 
   /* Legacy aliases kept solid so old `var(--grad)` call sites stay flat. */
   --grad: var(--brand-500);
@@ -62,6 +71,9 @@
   --c-glow-a: 27 99 255;
   --c-glow-b: 11 74 230;
 
+  --button-flair: var(--solid-black);
+  --button-flair-ink: #ffffff;
+
   color-scheme: light;
 }
 
@@ -78,6 +90,9 @@
   --c-brand-ink: var(--brand-300);
   --c-glow-a: 27 99 255;
   --c-glow-b: 79 128 255;
+
+  --button-flair: #ffffff;
+  --button-flair-ink: var(--solid-black);
 
   color-scheme: dark;
 }
@@ -376,7 +391,7 @@
     transform: none;
   }
 
-  /* Outline / transparent — light pages; footer passes white flair override. */
+  /* Outline / transparent — fill comes from --button-flair (theme). */
   .button--stroke {
     background: transparent;
     color: inherit;
@@ -404,7 +419,6 @@
     color: #fff;
   }
 
-  /* Transparent / soft-elev — flair fills with footer black on hover. */
   .button--ghost {
     background: transparent;
     color: inherit;
@@ -418,10 +432,9 @@
   }
 
   @media (hover: hover) {
-    /* Black flair → white label (same ink as footer bg-black). */
     .button--stroke:hover,
     .button--ghost:hover {
-      color: #fff;
+      color: var(--button-flair-ink);
     }
     .button--solid:hover {
       color: #fff;
@@ -451,7 +464,7 @@
 
   .button__flair::before {
     aspect-ratio: 1 / 1;
-    background-color: var(--flair-fill, var(--solid-black));
+    background-color: var(--flair-fill, var(--button-flair));
     border-radius: 50%;
     content: "";
     display: block;
@@ -461,6 +474,14 @@
     top: 0;
     transform: translate(-50%, -50%);
     width: 170%;
+  }
+
+  .button--primary .button__flair::before {
+    background-color: var(--flair-fill, var(--button-flair-on-brand));
+  }
+
+  .button--solid .button__flair::before {
+    background-color: var(--flair-fill, var(--solid-black));
   }
 
 }

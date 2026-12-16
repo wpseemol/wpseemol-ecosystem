@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   type ComponentPropsWithoutRef,
+  type CSSProperties,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -15,7 +16,10 @@ type Variant = "stroke" | "solid" | "primary" | "ghost";
 type Common = {
   children: ReactNode;
   className?: string;
-  /** Solid fill behind the flair circle. */
+  /**
+   * Override circular flair fill. Omit to use theme tokens from `:root`
+   * (`--button-flair` / `--button-flair-on-brand`) so light + dark stay in sync.
+   */
   flairColor?: string;
   variant?: Variant;
 };
@@ -31,22 +35,13 @@ type AsButton = Common & {
   href?: undefined;
 } & Omit<ComponentPropsWithoutRef<"button">, "className" | "children">;
 
-/** Matches footer `bg-black` — circular flair fill on light ghost/stroke. */
-const SOLID_BLACK = "#000000";
-
-const FLAIR_DEFAULTS: Record<Variant, string> = {
-  stroke: SOLID_BLACK,
-  solid: SOLID_BLACK,
-  primary: "#ffffff",
-  ghost: SOLID_BLACK,
-};
-
 function isExternalHref(href: string) {
   return /^(https?:)?\/\//i.test(href) || href.startsWith("mailto:");
 }
 
 /**
  * GSAP-site `button__flair` — circular fill expands from the pointer.
+ * Colors live in CSS `:root` / `.dark` so locate can share the same hover style.
  * @see https://codepen.io/GreenSock/pen/MWRPXMr
  */
 export default function FlairButton(props: AsLink | AsButton) {
@@ -54,7 +49,7 @@ export default function FlairButton(props: AsLink | AsButton) {
     children,
     className = "",
     variant = "stroke",
-    flairColor = FLAIR_DEFAULTS[variant],
+    flairColor,
     ...rest
   } = props;
   const rootRef = useRef<HTMLElement>(null);
@@ -130,13 +125,17 @@ export default function FlairButton(props: AsLink | AsButton) {
     .filter(Boolean)
     .join(" ");
 
+  const flairStyle = flairColor
+    ? ({ ["--flair-fill" as string]: flairColor } as CSSProperties)
+    : undefined;
+
   const inner = (
     <>
       <span
         ref={flairRef}
         className="button__flair"
         aria-hidden
-        style={{ ["--flair-fill" as string]: flairColor }}
+        style={flairStyle}
       />
       <span className="button__label relative z-1 inline-flex items-center gap-2">
         {children}

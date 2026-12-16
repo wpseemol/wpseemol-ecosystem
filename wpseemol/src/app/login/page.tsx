@@ -1,7 +1,7 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
-import { Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect } from 'react';
 import Link from 'next/link';
 import { googleLoginUrl } from '@/lib/auth';
 import { useAuth } from '@/components/AuthProvider';
@@ -17,11 +17,28 @@ const ERRORS: Record<string, string> = {
 };
 
 function LoginInner() {
+  const router = useRouter();
   const params = useSearchParams();
   const { user, loading } = useAuth();
   const errorKey = params.get('error');
   const error = errorKey ? ERRORS[errorKey] || errorKey : null;
   const href = googleLoginUrl('wpseemol');
+
+  useEffect(() => {
+    if (!loading && user) {
+      router.replace('/account');
+    }
+  }, [loading, user, router]);
+
+  if (loading || user) {
+    return (
+      <section className="shell flex min-h-[70vh] flex-col items-center justify-center py-24">
+        <p className="text-sm text-muted">
+          {user ? 'Already signed in — opening account…' : 'Checking session…'}
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section className="shell flex min-h-[70vh] flex-col items-center justify-center py-24">
@@ -45,26 +62,12 @@ function LoginInner() {
         </p>
       ) : null}
 
-      {loading ? (
-        <p className="mt-10 text-sm text-muted">Checking session…</p>
-      ) : user ? (
-        <div className="mt-10 flex flex-col items-center gap-4">
-          <p className="text-sm text-muted">
-            Signed in as{' '}
-            <span className="text-body">{user.username || user.name || user.email}</span>
-          </p>
-          <FlairButton href="/account" variant="primary">
-            Open account
-          </FlairButton>
-        </div>
-      ) : (
-        <div className="mt-10 flex flex-col items-center gap-4">
-          <FlairButton href={href} variant="ghost" className="px-6! py-3!">
-            <GoogleMark />
-            Continue with Google
-          </FlairButton>
-        </div>
-      )}
+      <div className="mt-10 flex flex-col items-center gap-4">
+        <FlairButton href={href} variant="ghost" className="px-6! py-3!">
+          <GoogleMark />
+          Continue with Google
+        </FlairButton>
+      </div>
 
       <Link href="/" className="mt-12 text-sm text-muted hover:text-body">
         ← Back home
@@ -100,7 +103,9 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <section className="shell py-24 text-center text-muted">Loading…</section>
+        <section className="shell py-24 text-center text-muted">
+          Checking session…
+        </section>
       }
     >
       <LoginInner />

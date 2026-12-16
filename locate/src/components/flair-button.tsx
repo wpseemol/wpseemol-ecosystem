@@ -4,6 +4,7 @@ import {
   useEffect,
   useRef,
   type ButtonHTMLAttributes,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 import { gsap } from "gsap";
@@ -13,16 +14,13 @@ type Variant = "stroke" | "solid" | "primary" | "ghost";
 type Props = {
   children: ReactNode;
   className?: string;
+  /**
+   * Override flair fill. Omit to use `:root` / `.dark` tokens
+   * (`--button-flair`) — same hover style as wpseemol.
+   */
   flairColor?: string;
   variant?: Variant;
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children">;
-
-const FLAIR_DEFAULTS: Record<Variant, string> = {
-  stroke: "#ffffff",
-  solid: "#0a0a0a",
-  primary: "#ffffff",
-  ghost: "#0a0a0a",
-};
 
 /**
  * Same `button__flair` animation as wpseemol (GSAP circle from pointer).
@@ -31,7 +29,7 @@ export function FlairButton({
   children,
   className = "",
   variant = "stroke",
-  flairColor = FLAIR_DEFAULTS[variant],
+  flairColor,
   type = "button",
   ...rest
 }: Props) {
@@ -108,13 +106,17 @@ export function FlairButton({
     .filter(Boolean)
     .join(" ");
 
+  const flairStyle = flairColor
+    ? ({ ["--flair-fill" as string]: flairColor } as CSSProperties)
+    : undefined;
+
   return (
     <button ref={rootRef} type={type} className={classes} {...rest}>
       <span
         ref={flairRef}
         className="button__flair"
         aria-hidden
-        style={{ ["--flair-fill" as string]: flairColor }}
+        style={flairStyle}
       />
       <span className="button__label relative z-1 inline-flex items-center gap-2">
         {children}

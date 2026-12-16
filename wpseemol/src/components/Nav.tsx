@@ -7,6 +7,7 @@ import { gsap } from "gsap";
 import ThemeToggle from "./ThemeToggle";
 import Logo from "./Logo";
 import FlairButton from "./FlairButton";
+import NotificationBell from "./NotificationBell";
 import UserAvatar from "./UserAvatar";
 import { useAuth } from "./AuthProvider";
 import { CloseIcon, MenuIcon } from "./Icons";
@@ -204,21 +205,29 @@ export default function Nav() {
 
                     <div className="flex items-center gap-2">
                         <ThemeToggle />
-                        {!authLoading && user ? (
-                            <Link
-                                href="/account"
-                                className="hidden items-center gap-2 rounded-full border bg-elev py-1 pr-3 pl-1 text-sm font-medium sm:inline-flex"
-                                aria-label={`Account — ${displayName || user.email}`}
-                            >
-                                <UserAvatar
-                                    src={user.image}
-                                    name={displayName || user.email}
-                                    size={28}
-                                />
-                                <span className="max-w-28 truncate">
-                                    {displayName}
-                                </span>
-                            </Link>
+                        {authLoading ? (
+                            <span
+                                className="hidden h-10 w-24 animate-pulse rounded-full border bg-elev sm:inline-block"
+                                aria-hidden
+                            />
+                        ) : user ? (
+                            <>
+                                <NotificationBell user={user} />
+                                <Link
+                                    href="/account"
+                                    className="hidden items-center gap-2 rounded-full border bg-elev py-1 pr-3 pl-1 text-sm font-medium sm:inline-flex"
+                                    aria-label={`Account — ${displayName || user.email}`}
+                                >
+                                    <UserAvatar
+                                        src={user.image}
+                                        name={displayName || user.email}
+                                        size={28}
+                                    />
+                                    <span className="max-w-28 truncate">
+                                        {displayName}
+                                    </span>
+                                </Link>
+                            </>
                         ) : (
                             <span className="hidden sm:inline-block">
                                 <FlairButton
@@ -298,15 +307,21 @@ export default function Nav() {
                         ))}
                     </ul>
                     <div className="mt-4" data-drawer-item>
-                        <Link
-                            href={user ? "/account" : "/login"}
-                            className="flex items-center justify-between border-b py-3.5 text-lg font-semibold"
-                        >
-                            {user ? displayName || "Account" : "Login"}
-                            <span className="font-mono text-2xs text-muted">
-                                {user ? "/account" : "/login"}
-                            </span>
-                        </Link>
+                        {authLoading ? (
+                            <p className="border-b py-3.5 text-sm text-muted">
+                                Checking session…
+                            </p>
+                        ) : (
+                            <Link
+                                href={user ? "/account" : "/login"}
+                                className="flex items-center justify-between border-b py-3.5 text-lg font-semibold"
+                            >
+                                {user ? displayName || "Account" : "Login"}
+                                <span className="font-mono text-2xs text-muted">
+                                    {user ? "/account" : "/login"}
+                                </span>
+                            </Link>
+                        )}
                     </div>
                     <FlairButton
                         href="/contact"

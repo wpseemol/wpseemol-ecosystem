@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import {
   useEffect,
-  useId,
   useRef,
   useState,
   type FormEvent,
@@ -12,8 +11,11 @@ import {
 import { useAuth } from '@/components/AuthProvider';
 import FlairButton from '@/components/FlairButton';
 import ImageSaveForWebModal from '@/components/ImageSaveForWebModal';
+import NotificationBell, {
+  buildAccountNotices,
+} from '@/components/NotificationBell';
+import ThemeToggle from '@/components/ThemeToggle';
 import UserAvatar from '@/components/UserAvatar';
-import { BellIcon } from '@/components/Icons';
 import {
   displayName,
   googleLoginUrl,
@@ -23,74 +25,19 @@ import {
 
 type Tab = 'overview' | 'profile' | 'photo' | 'security';
 
-type Notice = {
-  id: string;
-  title: string;
-  body: string;
-  href?: string;
-};
-
-const READ_KEY = 'wpseemol_account_notices_read';
-
-function loadReadIds(): Set<string> {
-  if (typeof window === 'undefined') return new Set();
-  try {
-    const raw = localStorage.getItem(READ_KEY);
-    if (!raw) return new Set();
-    const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? new Set(parsed.filter((x) => typeof x === 'string')) : new Set();
-  } catch {
-    return new Set();
-  }
-}
-
-function saveReadIds(ids: Set<string>) {
-  localStorage.setItem(READ_KEY, JSON.stringify([...ids]));
-}
-
-function buildNotices(user: {
-  username: string | null;
-  imageUrl: string | null;
-  role: string;
-}): Notice[] {
-  const list: Notice[] = [];
-  if (!user.username) {
-    list.push({
-      id: 'set-username',
-      title: 'Choose a username',
-      body: 'Add a public username so your profile feels complete.',
-      href: '#profile',
-    });
-  }
-  if (!user.imageUrl) {
-    list.push({
-      id: 'upload-photo',
-      title: 'Upload a profile photo',
-      body: 'Replace the Gmail image with your own (crop + compress first).',
-      href: '#photo',
-    });
-  }
-  list.push({
-    id: 'welcome',
-    title: 'Welcome to your dashboard',
-    body: 'Manage profile, photo, and session from this page.',
-  });
-  if (user.role === 'admin') {
-    list.push({
-      id: 'admin-role',
-      title: 'Admin access',
-      body: 'Your account has the admin role on this site.',
-    });
-  }
-  return list;
-}
-
 const TABS: { id: Tab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'profile', label: 'Profile' },
   { id: 'photo', label: 'Photo' },
   { id: 'security', label: 'Security' },
 ];
+
+const TAB_IDS = new Set<string>(TABS.map((t) => t.id));
+
+function parseTabParam(raw: string | null): Tab | null {
+  if (!raw || !TAB_IDS.has(raw)) return null;
+  return raw as Tab;
+}
 
 export default function AccountPage() {
   const { user, loading, logout, setUser, refresh } = useAuth();
@@ -100,16 +47,7 @@ export default function AccountPage() {
   const [uploading, setUploading] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [tab, setTab] = useState<Tab>('overview');
-  const [noticesOpen, setNoticesOpen] = useState(false);
-  const [readIds, setReadIds] = useState<Set<string>>(() => new Set());
-  const noticePanelId = useId();
-  const noticeBtnRef = useRef<HTMLButtonElement>(null);
-  const noticePanelRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    setReadIds(loadReadIds());
-  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -117,27 +55,15 @@ export default function AccountPage() {
   }, [user]);
 
   useEffect(() => {
-    if (!noticesOpen) return;
-    const onDoc = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (noticePanelRef.current?.contains(t)) return;
-      if (noticeBtnRef.current?.contains(t)) return;
-      setNoticesOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setNoticesOpen(false);
-    };
-    document.addEventListener('mousedown', onDoc);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDoc);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [noticesOpen]);
+    const fromUrl = parseTabParam(
+      new URLSearchParams(window.location.search).get('tab'),
+    );
+    if (fromUrl) setTab(fromUrl);
+  }, []);
 
   if (loading) {
     return (
-      <section className="mx-auto w-full max-w-3xl px-5 py-24 text-center text-muted sm:px-6">
+      <section className="shell py-24 text-center text-muted">
         Loading dashboard…
       </section>
     );
@@ -145,7 +71,7 @@ export default function AccountPage() {
 
   if (!user) {
     return (
-      <section className="mx-auto flex min-h-[60vh] w-full max-w-3xl flex-col items-center justify-center px-5 py-24 sm:px-6">
+      <section className="shell flex min-h-[60vh] flex-col items-center justify-center py-24">
         <p className="font-mono text-2xs tracking-[0.2em] text-muted uppercase">
           /account
         </p>
@@ -165,28 +91,26 @@ export default function AccountPage() {
   }
 
   const isAdmin = user.role === 'admin';
-
-  const notices = buildNotices(user);
-  const unread = notices.filter((n) => !readIds.has(n.id));
-  const unreadCount = unread.length;
-
-  const markAllRead = () => {
-    const next = new Set(readIds);
-    for (const n of notices) next.add(n.id);
-    setReadIds(next);
-    saveReadIds(next);
-  };
-
-  const markRead = (id: string) => {
-    const next = new Set(readIds);
-    next.add(id);
-    setReadIds(next);
-    saveReadIds(next);
-  };
+  const tipCount = buildAccountNotices(user).filter((n) =>
+    n.id === 'set-username' || n.id === 'upload-photo',
+  ).length;
 
   const goTab = (next: Tab) => {
     setTab(next);
-    setNoticesOpen(false);
+    const url = new URL(window.location.href);
+    if (next === 'overview') url.searchParams.delete('tab');
+    else url.searchParams.set('tab', next);
+    window.history.replaceState({}, '', url.pathname + url.search);
+  };
+
+  const onNoticeNavigate = (href: string) => {
+    try {
+      const next = parseTabParam(new URL(href, window.location.origin).searchParams.get('tab'));
+      if (next) goTab(next);
+      else goTab('overview');
+    } catch {
+      goTab('overview');
+    }
   };
 
   const onSubmit = async (e: FormEvent) => {
@@ -247,7 +171,7 @@ export default function AccountPage() {
   };
 
   return (
-    <section className="mx-auto w-full max-w-4xl px-5 py-10 sm:px-6 sm:py-14">
+    <section className="shell pt-28 pb-16 sm:pt-36 sm:pb-24">
       {/* Dashboard top bar */}
       <header className="flex flex-wrap items-center justify-between gap-4 border-b pb-6">
         <div className="min-w-0">
@@ -262,97 +186,12 @@ export default function AccountPage() {
           </p>
         </div>
 
-        <div className="relative flex items-center gap-2">
-          <button
-            ref={noticeBtnRef}
-            type="button"
-            className="relative grid h-11 w-11 place-items-center rounded-full border bg-elev text-body transition-colors hover:border-brand-500/50"
-            aria-label={
-              unreadCount
-                ? `${unreadCount} unread notifications`
-                : 'Notifications'
-            }
-            aria-expanded={noticesOpen}
-            aria-controls={noticePanelId}
-            onClick={() => setNoticesOpen((v) => !v)}
-          >
-            <BellIcon width={20} height={20} />
-            {unreadCount > 0 ? (
-              <span className="absolute top-1.5 right-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-500 px-1 font-mono text-[10px] leading-none text-white">
-                {unreadCount > 9 ? '9+' : unreadCount}
-              </span>
-            ) : null}
-          </button>
-
-          {noticesOpen ? (
-            <div
-              ref={noticePanelRef}
-              id={noticePanelId}
-              role="region"
-              aria-label="Notifications"
-              className="absolute top-[calc(100%+0.5rem)] right-0 z-40 w-[min(100vw-2rem,22rem)] overflow-hidden rounded-2xl border bg-elev shadow-xl"
-            >
-              <div className="flex items-center justify-between border-b px-4 py-3">
-                <p className="text-sm font-semibold">Notifications</p>
-                {unreadCount > 0 ? (
-                  <button
-                    type="button"
-                    className="font-mono text-2xs text-brand-ink hover:underline"
-                    onClick={markAllRead}
-                  >
-                    Mark all read
-                  </button>
-                ) : null}
-              </div>
-              <ul className="max-h-80 overflow-y-auto">
-                {notices.length === 0 ? (
-                  <li className="px-4 py-8 text-center text-sm text-muted">
-                    You&apos;re all caught up.
-                  </li>
-                ) : (
-                  notices.map((n) => {
-                    const unreadItem = !readIds.has(n.id);
-                    return (
-                      <li key={n.id} className="border-b last:border-b-0">
-                        <button
-                          type="button"
-                          className={`block w-full px-4 py-3 text-left transition-colors hover:bg-surface ${
-                            unreadItem ? 'bg-brand-500/5' : ''
-                          }`}
-                          onClick={() => {
-                            markRead(n.id);
-                            if (n.href === '#profile') goTab('profile');
-                            else if (n.href === '#photo') goTab('photo');
-                            else setNoticesOpen(false);
-                          }}
-                        >
-                          <span className="flex items-start gap-2">
-                            {unreadItem ? (
-                              <span
-                                className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500"
-                                aria-hidden
-                              />
-                            ) : (
-                              <span className="mt-1.5 h-1.5 w-1.5 shrink-0" />
-                            )}
-                            <span className="min-w-0">
-                              <span className="block text-sm font-medium">
-                                {n.title}
-                              </span>
-                              <span className="mt-0.5 block text-xs text-muted">
-                                {n.body}
-                              </span>
-                            </span>
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })
-                )}
-              </ul>
-            </div>
-          ) : null}
-
+        <div className="flex items-center gap-2">
+          <ThemeToggle className="h-11! w-11!" />
+          <NotificationBell
+            user={user}
+            onNavigate={onNoticeNavigate}
+          />
           <UserAvatar
             src={user.image}
             name={displayName(user)}
@@ -472,11 +311,10 @@ export default function AccountPage() {
                 </div>
               </div>
 
-              {unreadCount > 0 ? (
+              {tipCount > 0 ? (
                 <div className="rounded-2xl border border-dashed border-brand-500/40 bg-surface p-5">
                   <p className="text-sm font-medium">
-                    {unreadCount} open notification
-                    {unreadCount === 1 ? '' : 's'}
+                    {tipCount} profile tip{tipCount === 1 ? '' : 's'}
                   </p>
                   <p className="mt-1 text-sm text-muted">
                     Tap the bell to review tips for your account.
