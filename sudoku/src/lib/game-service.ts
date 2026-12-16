@@ -279,6 +279,7 @@ export async function applyMove(
         session: toPublicSession(destroyed, {
           message: "Game Over — 3 Mistakes Reached",
         }),
+        incorrect: true,
       };
     }
 
