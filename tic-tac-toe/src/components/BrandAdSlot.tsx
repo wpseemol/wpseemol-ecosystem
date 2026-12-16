@@ -15,6 +15,8 @@ type Props = {
   /** vertical skyscraper | horizontal banner */
   format?: "sky" | "banner" | "box";
   className?: string;
+  /** When false, always show a creative (still rotates randomly). Default true. */
+  allowEmpty?: boolean;
 };
 
 function portfolioBase() {
@@ -74,7 +76,11 @@ function randInt(min: number, max: number) {
 /**
  * Personal branding unit styled like a Google ad — randomly fills / vacates.
  */
-export function BrandAdSlot({ format = "box", className = "" }: Props) {
+export function BrandAdSlot({
+  format = "box",
+  className = "",
+  allowEmpty = true,
+}: Props) {
   const list = creatives();
   const [creative, setCreative] = useState<Creative>(list[0]);
   const [filled, setFilled] = useState(true);
@@ -82,7 +88,7 @@ export function BrandAdSlot({ format = "box", className = "" }: Props) {
 
   useEffect(() => {
     setCreative(list[randInt(0, list.length - 1)]);
-    setFilled(Math.random() > 0.25);
+    setFilled(allowEmpty ? Math.random() > 0.25 : true);
     setReady(true);
 
     const reduced = window.matchMedia(
@@ -93,6 +99,12 @@ export function BrandAdSlot({ format = "box", className = "" }: Props) {
     let timer = 0;
     const schedule = () => {
       timer = window.setTimeout(() => {
+        if (!allowEmpty) {
+          setCreative(list[randInt(0, list.length - 1)]);
+          setFilled(true);
+          schedule();
+          return;
+        }
         setFilled((prev) => {
           if (prev) return false;
           setCreative(list[randInt(0, list.length - 1)]);
@@ -104,7 +116,7 @@ export function BrandAdSlot({ format = "box", className = "" }: Props) {
     schedule();
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [allowEmpty]);
 
   const size =
     format === "sky"

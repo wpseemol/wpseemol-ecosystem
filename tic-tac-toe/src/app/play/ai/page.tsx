@@ -1,17 +1,66 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import { BrandAdSlot } from "@/components/BrandAdSlot";
 import { FlairButton } from "@/components/FlairButton";
-import { apiFetch } from "@/lib/auth";
+import { apiFetch, displayName } from "@/lib/auth";
 import type { GameDto } from "@/lib/ttt";
+
+function formatWhen(iso: string) {
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
+function resultLabel(g: GameDto) {
+  if (g.status === "active") return "In progress";
+  if (g.winner === "X") return "You won";
+  if (g.winner === "O") return "AI won";
+  return "Draw";
+}
 
 export default function PlayAiPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [recent, setRecent] = useState<GameDto[]>([]);
+
+  useEffect(() => {
+    if (!user) {
+      setRecent([]);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const data = await apiFetch<{ games: GameDto[] }>(
+          "/v1/tictactoe/games",
+        );
+        if (cancelled) return;
+        setRecent(
+          data.games
+            .filter((g) => g.mode === "ai")
+            .slice(0, 6),
+        );
+      } catch {
+        if (!cancelled) setRecent([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   async function start() {
     setBusy(true);
@@ -30,39 +79,222 @@ export default function PlayAiPage() {
   }
 
   if (loading) {
-    return <p className="p-8 font-mono text-sm text-muted">Loading…</p>;
+    return (
+      <p className="shell py-16 font-mono text-sm text-muted">Loading…</p>
+    );
   }
 
   if (!user) {
     return (
-      <div className="shell py-16 text-center">
-        <h1 className="font-display text-3xl font-bold">Play vs AI</h1>
-        <p className="mt-3 text-muted">Sign in to start a match against the machine.</p>
-        <FlairButton href="/login?next=/play/ai" variant="primary" className="mt-8">
-          Sign in
-        </FlairButton>
+      <div className="shell py-8 sm:py-12">
+        <header className="border-b border-line pb-6">
+          <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
+            /play/ai
+          </p>
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-4xl">
+            Play vs AI
+          </h1>
+          <p className="mt-2 max-w-xl text-sm text-muted">
+            Sign in to start a saved match against perfect minimax.
+          </p>
+        </header>
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+          <FlairButton href="/login?next=/play/ai" variant="primary">
+            Sign in
+          </FlairButton>
+          <FlairButton href="/" variant="ghost">
+            Arena home
+          </FlairButton>
+        </div>
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_minmax(0,16rem)]">
+          <BrandAdSlot
+            format="banner"
+            allowEmpty={false}
+            className="!max-w-none shadow-lg"
+          />
+          <BrandAdSlot
+            format="box"
+            allowEmpty={false}
+            className="mx-auto shadow-lg sm:mx-0"
+          />
+        </div>
       </div>
     );
   }
 
+  const active = recent.filter((g) => g.status === "active");
+  const finished = recent.filter((g) => g.status !== "active");
+
   return (
-    <div className="shell py-16 text-center">
-      <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
-        mode / ai
-      </p>
-      <h1 className="mt-2 font-display text-4xl font-bold">You vs AI</h1>
-      <p className="mt-3 text-sm text-muted">
-        You play X. The server AI plays O with perfect minimax.
-      </p>
-      {error ? <p className="mt-4 text-sm text-danger">{error}</p> : null}
-      <FlairButton
-        variant="primary"
-        className="mt-8"
-        disabled={busy}
-        onClick={() => void start()}
-      >
-        {busy ? "Starting…" : "Start match"}
-      </FlairButton>
+    <div className="shell py-8 sm:py-12">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
+        <div>
+          <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
+            /play/ai
+          </p>
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-4xl">
+            Play vs AI
+          </h1>
+          <p className="mt-2 max-w-xl text-sm text-muted">
+            You are X. The server AI plays O with unbeatable minimax. Matches
+            save to your history.
+          </p>
+        </div>
+        <dl className="grid grid-cols-2 gap-2 text-center text-xs sm:gap-3">
+          <div className="min-w-[4.5rem] rounded-xl border border-line bg-elev px-3 py-2">
+            <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+              Active
+            </dt>
+            <dd className="mt-0.5 font-display text-lg font-semibold">
+              {active.length}
+            </dd>
+          </div>
+          <div className="min-w-[4.5rem] rounded-xl border border-line bg-elev px-3 py-2">
+            <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+              Recent
+            </dt>
+            <dd className="mt-0.5 font-display text-lg font-semibold">
+              {finished.length}
+            </dd>
+          </div>
+        </dl>
+      </header>
+
+      {error ? (
+        <p
+          role="alert"
+          className="mt-5 rounded-xl border border-danger/40 bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] px-4 py-2.5 text-sm text-danger"
+        >
+          {error}
+        </p>
+      ) : null}
+
+      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,17rem)] lg:items-start">
+        <div className="min-w-0 space-y-8">
+          <section
+            aria-labelledby="ai-match-setup"
+            className="rounded-card border border-line bg-elev p-5 sm:p-6"
+          >
+            <p className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
+              Match setup
+            </p>
+            <h2
+              id="ai-match-setup"
+              className="mt-1 font-display text-xl font-semibold tracking-tight sm:text-2xl"
+            >
+              New duel
+            </h2>
+
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-line bg-surface px-4 py-3">
+                <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                  You · X
+                </p>
+                <p className="mt-1 truncate font-display text-base font-semibold">
+                  {displayName(user)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-line bg-surface px-4 py-3">
+                <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                  Opponent · O
+                </p>
+                <p className="mt-1 font-display text-base font-semibold text-brand-ink">
+                  Arena AI
+                </p>
+                <p className="mt-0.5 text-xs text-muted">Perfect minimax</p>
+              </div>
+            </div>
+
+            <div className="mt-6 flex flex-wrap gap-3">
+              <FlairButton
+                variant="primary"
+                disabled={busy}
+                onClick={() => void start()}
+              >
+                {busy ? "Starting…" : "Start match"}
+              </FlairButton>
+              <FlairButton href="/play/online" variant="ghost">
+                Play online instead
+              </FlairButton>
+            </div>
+          </section>
+
+          {active.length > 0 ? (
+            <section aria-labelledby="ai-active-heading">
+              <h2
+                id="ai-active-heading"
+                className="font-display text-xl font-semibold tracking-tight"
+              >
+                Continue
+              </h2>
+              <ul className="mt-3 divide-y divide-line overflow-hidden rounded-card border border-line">
+                {active.map((g) => (
+                  <li key={g.id}>
+                    <Link
+                      href={`/game/${g.id}`}
+                      className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 transition-colors hover:bg-surface"
+                    >
+                      <span className="font-mono text-xs text-body">
+                        …{g.id.slice(-8)}
+                      </span>
+                      <span className="text-xs text-muted">
+                        {formatWhen(g.updatedAt)} ·{" "}
+                        {g.moveHistory?.length ?? 0} moves
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {finished.length > 0 ? (
+            <section aria-labelledby="ai-recent-heading">
+              <h2
+                id="ai-recent-heading"
+                className="font-display text-xl font-semibold tracking-tight"
+              >
+                Recent results
+              </h2>
+              <ul className="mt-3 divide-y divide-line overflow-hidden rounded-card border border-line">
+                {finished.map((g) => (
+                  <li key={g.id}>
+                    <Link
+                      href={`/game/${g.id}`}
+                      className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 transition-colors hover:bg-surface"
+                    >
+                      <span className="text-sm text-body">
+                        {resultLabel(g)}
+                      </span>
+                      <span className="font-mono text-2xs text-muted">
+                        {formatWhen(g.updatedAt)}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </div>
+
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
+          <BrandAdSlot
+            format="box"
+            allowEmpty={false}
+            className="!max-w-none shadow-lg"
+          />
+          <BrandAdSlot
+            format="sky"
+            allowEmpty={false}
+            className="!max-w-none shadow-lg"
+          />
+          <BrandAdSlot
+            format="banner"
+            allowEmpty={false}
+            className="!max-w-none shadow-lg lg:hidden"
+          />
+        </aside>
+      </div>
     </div>
   );
 }
