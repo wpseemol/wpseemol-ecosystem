@@ -87,25 +87,27 @@ export default function GamePage() {
   }
 
   return (
-    <div className="shell max-w-lg! py-10">
-      <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
-        {game.mode.replace("_", " ")}
-      </p>
-      <h1 className="mt-2 font-display text-3xl font-bold">{statusLine}</h1>
-      <p className="mt-2 text-sm text-muted">
-        X: {game.playerX?.name || game.playerX?.email || "—"} · O:{" "}
-        {game.aiPlaysAs === "O"
-          ? "AI"
-          : game.playerO?.name || game.playerO?.email || "—"}
-      </p>
-      {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
-      <div className="mt-8">
-        <Board
-          board={game.board}
-          disabled={!myTurn}
-          highlightTurn={Boolean(myTurn)}
-          onMove={(i) => void move(i)}
-        />
+    <div className="shell py-10">
+      <div className="mx-auto max-w-lg">
+        <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
+          {game.mode.replace("_", " ")}
+        </p>
+        <h1 className="mt-2 font-display text-3xl font-bold">{statusLine}</h1>
+        <p className="mt-2 text-sm text-muted">
+          X: {game.playerX?.name || game.playerX?.email || "—"} · O:{" "}
+          {game.aiPlaysAs === "O"
+            ? "AI"
+            : game.playerO?.name || game.playerO?.email || "—"}
+        </p>
+        {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
+        <div className="mt-8">
+          <Board
+            board={game.board}
+            disabled={!myTurn}
+            highlightTurn={Boolean(myTurn)}
+            onMove={(i) => void move(i)}
+          />
+        </div>
       </div>
     </div>
   );

@@ -83,7 +83,8 @@ export default function FriendsPage() {
   const accepted = rows.filter((r) => r.status === "accepted");
 
   return (
-    <div className="shell max-w-2xl! py-12">
+    <div className="shell py-12">
+      <div className="mx-auto max-w-xl">
       <h1 className="font-display text-4xl font-bold">Friends</h1>
       {msg ? <p className="mt-3 text-sm text-signal">{msg}</p> : null}
       {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
@@ -153,6 +154,7 @@ export default function FriendsPage() {
           )}
         </ul>
       </section>
+      </div>
     </div>
   );
 }

@@ -115,7 +115,8 @@ export default function OnlinePlayPage() {
   }
 
   return (
-    <div className="shell max-w-3xl! py-12">
+    <div className="shell py-12">
+      <div className="mx-auto max-w-2xl">
       <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
         mode / online
       </p>
@@ -221,6 +222,7 @@ export default function OnlinePlayPage() {
           )}
         </ul>
       </section>
+      </div>
     </div>
   );
 }
