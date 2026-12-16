@@ -26,7 +26,8 @@ export default function HomePage() {
       className="relative flex min-h-[calc(100vh-4.5rem)] flex-col justify-center py-14 sm:py-16 lg:py-20"
       aria-labelledby="hero-heading"
     >
-      <div className="shell grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
+      <div className="shell">
+        <div className="mx-auto grid w-full max-w-[62rem] items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,30rem)] lg:gap-10 xl:max-w-[68rem] xl:grid-cols-[minmax(0,1fr)_minmax(24rem,32rem)] xl:gap-12">
         <div className="hero-copy min-w-0">
           <div className="inline-flex items-center gap-2.5 rounded-full border border-line bg-elev px-3.5 py-1.5">
             <span className="relative flex h-2 w-2" aria-hidden>
@@ -85,8 +86,9 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div className="flex min-w-0 justify-center lg:justify-end">
+        <div className="flex min-w-0 justify-center lg:justify-center">
           <HeroDemo />
+        </div>
         </div>
       </div>
     </section>

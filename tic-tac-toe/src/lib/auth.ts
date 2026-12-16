@@ -48,6 +48,21 @@ export function displayName(user: AuthUser): string {
   return user.username || full || user.name || user.email;
 }
 
+/** Short label for header chip — prefer first name. */
+export function headerFirstName(user: AuthUser): string {
+  const first = (user.firstName || "").trim();
+  if (first) return first;
+  const fromName = (user.name || "").trim().split(/\s+/)[0];
+  if (fromName) return fromName;
+  const local = user.email.split("@")[0] || "";
+  return local || "Player";
+}
+
+/** Best available avatar URL from auth payload. */
+export function avatarSrc(user: AuthUser): string | null {
+  return user.image || user.imageUrl || user.googleImageUrl || null;
+}
+
 export async function apiFetch<T>(
   path: string,
   init: RequestInit = {},

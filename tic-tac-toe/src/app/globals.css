@@ -333,9 +333,10 @@
 
 /* ——— Hero 3D board ——— */
 .hero-stage {
-  perspective: 1100px;
-  perspective-origin: 50% 40%;
-  padding: 0.5rem 0.25rem 1.75rem;
+  perspective: 1200px;
+  perspective-origin: 50% 45%;
+  padding: 0.5rem 0.25rem 1.5rem;
+  overflow: visible;
 }
 
 .hero-board-3d {
@@ -343,76 +344,56 @@
   transform-style: preserve-3d;
   transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform;
+  /* Soft drop only under the plate — never across cells */
+  filter: drop-shadow(0 22px 28px rgb(0 0 0 / 0.28))
+    drop-shadow(0 10px 18px rgb(27 99 255 / 0.18));
 }
 
 .hero-board-3d.is-thinking .hero-board-face {
-  animation: pulse-turn 1.6s ease-out infinite;
+  outline: 2px solid color-mix(in srgb, var(--brand-500) 35%, transparent);
+  outline-offset: 3px;
 }
 
 .hero-board-face {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
   gap: 0.7rem;
   aspect-ratio: 1;
   width: 100%;
   padding: 1rem;
   border-radius: var(--radius-card);
   border: 1px solid var(--c-line);
-  background:
-    linear-gradient(
-      155deg,
-      color-mix(in srgb, var(--c-elev) 92%, var(--brand-500)) 0%,
-      var(--c-elev) 48%,
-      var(--c-surface) 100%
-    );
-  box-shadow:
-    0 1px 0 color-mix(in srgb, #fff 12%, transparent),
-    0 28px 50px -28px rgb(27 99 255 / 0.35),
-    0 18px 40px -24px rgb(0 0 0 / 0.45);
-  transform: translateZ(28px);
+  background: var(--c-elev);
+  transform: translateZ(20px);
   transform-style: preserve-3d;
 }
 
-.dark .hero-board-face {
-  box-shadow:
-    0 1px 0 color-mix(in srgb, #fff 6%, transparent),
-    0 32px 60px -26px rgb(27 99 255 / 0.4),
-    0 22px 48px -20px rgb(0 0 0 / 0.75);
-}
-
 .hero-board-shadow {
-  position: absolute;
-  inset: 12% -4% -10%;
-  z-index: -1;
-  border-radius: 40%;
-  background: radial-gradient(
-    ellipse at center,
-    rgb(0 0 0 / 0.28) 0%,
-    transparent 70%
-  );
-  filter: blur(18px);
-  transform: translateZ(-40px) rotateX(90deg);
-  pointer-events: none;
+  display: none;
 }
 
 .hero-cell-3d {
   position: relative;
-  display: flex;
+  display: grid;
+  place-items: center;
   aspect-ratio: 1;
-  align-items: center;
-  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
   border-radius: 0.9rem;
   border: 1px solid var(--c-line);
   background: var(--c-surface);
   color: var(--c-text);
-  font-size: 2.25rem;
+  font-size: 2.75rem;
   font-weight: 700;
+  line-height: 1;
   cursor: default;
-  transform: translateZ(12px);
-  transform-style: preserve-3d;
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent),
-    0 10px 18px -14px rgb(0 0 0 / 0.45);
+  overflow: hidden;
+  transform: translateZ(10px);
+  /* Inset only — outer shadows were banding across the middle row */
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent);
   transition:
     transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
     border-color 0.28s ease,
@@ -422,7 +403,13 @@
 
 @media (min-width: 640px) {
   .hero-cell-3d {
-    font-size: 3rem;
+    font-size: 3.35rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .hero-cell-3d {
+    font-size: 3.6rem;
   }
 }
 
@@ -433,18 +420,16 @@
 .hero-cell-3d.is-playable:hover {
   border-color: color-mix(in srgb, var(--brand-500) 55%, var(--c-line));
   background: var(--c-bg);
-  transform: translateZ(28px) translateY(-3px);
+  transform: translateZ(18px) translateY(-2px);
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #fff 14%, transparent),
-    0 18px 28px -16px rgb(27 99 255 / 0.45);
+    inset 0 1px 0 color-mix(in srgb, #fff 12%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--brand-500) 18%, transparent);
 }
 
 .hero-cell-3d.is-win {
   border-color: color-mix(in srgb, var(--brand-400) 70%, var(--c-line));
   background: color-mix(in srgb, var(--brand-500) 12%, var(--c-surface));
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--brand-500) 35%, transparent),
-    0 14px 24px -14px rgb(27 99 255 / 0.55);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-500) 35%, transparent);
 }
 
 .hero-cell-ghost {
@@ -453,17 +438,12 @@
   display: grid;
   place-items: center;
   font-family: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
-  font-size: 1.85rem;
+  font-size: inherit;
+  line-height: 1;
   color: color-mix(in srgb, var(--brand-300) 35%, transparent);
   opacity: 0;
   transition: opacity 0.2s ease;
   pointer-events: none;
-}
-
-@media (min-width: 640px) {
-  .hero-cell-ghost {
-    font-size: 2.4rem;
-  }
 }
 
 .hero-cell-3d.is-playable:hover .hero-cell-ghost {
@@ -471,12 +451,18 @@
 }
 
 .hero-mark {
-  position: relative;
-  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
   font-family: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
-  letter-spacing: -0.04em;
-  transform: translateZ(8px);
-  text-shadow: 0 6px 14px rgb(0 0 0 / 0.18);
+  font-size: inherit;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  text-align: center;
 }
 
 .hero-mark.is-x {

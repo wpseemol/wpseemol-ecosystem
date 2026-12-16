@@ -1,22 +1,76 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useId, useRef, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { googleLoginUrl } from "@/lib/auth";
+import { UserAvatar } from "@/components/UserAvatar";
+import {
+  avatarSrc,
+  googleLoginUrl,
+  headerFirstName,
+} from "@/lib/auth";
 
 const portfolioUrl = (
   process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.site"
 ).replace(/\/+$/, "");
 
+const navLinks = [
+  { href: "/play/ai", label: "vs AI" },
+  { href: "/play/online", label: "Online" },
+  { href: "/play/ai-channel", label: "AI Channel" },
+  { href: "/friends", label: "Friends" },
+] as const;
+
 export function SiteHeader() {
-  const { user, loading, logout, label } = useAuth();
+  const { user, loading, logout } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const menuId = useId();
+  const accountId = useId();
+  const headerRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen && !accountOpen) return;
+    const onPointer = (e: MouseEvent) => {
+      if (!headerRef.current?.contains(e.target as Node)) {
+        setMenuOpen(false);
+        setAccountOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        setAccountOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen, accountOpen]);
+
+  useEffect(() => {
+    const close = () => {
+      setMenuOpen(false);
+      setAccountOpen(false);
+    };
+    window.addEventListener("resize", close);
+    return () => window.removeEventListener("resize", close);
+  }, []);
+
+  const firstName = user ? headerFirstName(user) : "";
 
   return (
-    <header className="relative z-20 border-b border-line bg-ink/80 backdrop-blur-md">
-      <div className="shell flex h-14 items-center justify-between gap-4 sm:h-16">
-        <Link href="/" className="min-w-0">
+    <header
+      ref={headerRef}
+      className="relative z-30 border-b border-line bg-ink/85 backdrop-blur-md"
+    >
+      <div className="shell flex h-14 items-center justify-between gap-3 sm:h-16 sm:gap-4">
+        <Link href="/" className="min-w-0 shrink-0" onClick={() => setMenuOpen(false)}>
           <p className="font-mono text-2xs uppercase tracking-[0.16em] text-muted">
             wpSeemol
           </p>
@@ -24,64 +78,188 @@ export function SiteHeader() {
             Tic-Tac-Toe
           </span>
         </Link>
-        <nav className="flex items-center gap-2 text-sm text-body sm:gap-3">
-          <Link
-            href="/play/ai"
-            className="hidden text-muted transition-colors hover:text-brand-ink sm:inline"
-          >
-            vs AI
-          </Link>
-          <Link
-            href="/play/online"
-            className="hidden text-muted transition-colors hover:text-brand-ink sm:inline"
-          >
-            Online
-          </Link>
-          <Link
-            href="/play/ai-channel"
-            className="hidden text-muted transition-colors hover:text-brand-ink md:inline"
-          >
-            AI Channel
-          </Link>
-          <Link
-            href="/friends"
-            className="hidden text-muted transition-colors hover:text-brand-ink sm:inline"
-          >
-            Friends
-          </Link>
+
+        <nav className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+          {/* Desktop links */}
+          <div className="mr-1 hidden items-center gap-4 lg:flex">
+            {navLinks.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className="text-sm text-muted transition-colors hover:text-brand-ink"
+              >
+                {l.label}
+              </Link>
+            ))}
+          </div>
+
           <a
             href={portfolioUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-10 items-center rounded-xl border border-line bg-elev px-2.5 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:text-brand-ink sm:px-3"
+            className="hidden h-10 items-center rounded-xl border border-line bg-elev px-3 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:text-brand-ink sm:inline-flex"
           >
             Site
           </a>
+
           <ThemeToggle />
-          {loading ? null : user ? (
-            <div className="flex items-center gap-2">
-              <span className="hidden max-w-[8rem] truncate font-mono text-2xs text-muted sm:inline">
-                {label}
-              </span>
-              <FlairButton
-                variant="ghost"
-                className="px-3! py-1.5! text-xs!"
-                onClick={() => void logout()}
+
+          {/* Mobile menu toggle */}
+          <button
+            type="button"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-elev text-body transition-colors hover:bg-surface lg:hidden"
+            aria-expanded={menuOpen}
+            aria-controls={menuId}
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            onClick={() => {
+              setAccountOpen(false);
+              setMenuOpen((v) => !v);
+            }}
+          >
+            {menuOpen ? (
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden>
+                <path
+                  d="M6 6l12 12M18 6L6 18"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden>
+                <path
+                  d="M4 7h16M4 12h16M4 17h16"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                />
+              </svg>
+            )}
+          </button>
+
+          {loading ? (
+            <span
+              className="inline-flex h-10 w-24 animate-pulse rounded-full border border-line bg-elev"
+              aria-hidden
+            />
+          ) : user ? (
+            <div className="relative">
+              <button
+                type="button"
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-elev py-1 pr-2.5 pl-1 transition-colors hover:bg-surface sm:pr-3"
+                aria-expanded={accountOpen}
+                aria-controls={accountId}
+                aria-label={`Account — ${firstName}`}
+                onClick={() => {
+                  setMenuOpen(false);
+                  setAccountOpen((v) => !v);
+                }}
               >
-                Log out
-              </FlairButton>
+                <UserAvatar
+                  src={avatarSrc(user)}
+                  name={firstName}
+                  size={28}
+                />
+                <span className="hidden max-w-[7.5rem] truncate text-sm font-medium text-body sm:inline">
+                  {firstName}
+                </span>
+                <svg
+                  viewBox="0 0 24 24"
+                  className={`hidden h-3.5 w-3.5 text-muted transition-transform sm:block ${
+                    accountOpen ? "rotate-180" : ""
+                  }`}
+                  fill="none"
+                  aria-hidden
+                >
+                  <path
+                    d="M6 9l6 6 6-6"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+
+              {accountOpen ? (
+                <div
+                  id={accountId}
+                  role="menu"
+                  className="absolute top-[calc(100%+0.5rem)] right-0 z-40 min-w-[12rem] overflow-hidden rounded-card border border-line bg-elev shadow-[0_16px_40px_-20px_rgb(0_0_0_/_0.45)]"
+                >
+                  <div className="border-b border-line px-3.5 py-3">
+                    <p className="truncate text-sm font-medium text-body">
+                      {firstName}
+                    </p>
+                    <p className="mt-0.5 truncate font-mono text-2xs text-muted">
+                      {user.email}
+                    </p>
+                  </div>
+                  <div className="p-1.5">
+                    <Link
+                      href="/friends"
+                      role="menuitem"
+                      className="block rounded-lg px-3 py-2 text-sm text-body transition-colors hover:bg-surface"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      Friends
+                    </Link>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="block w-full rounded-lg px-3 py-2 text-left text-sm text-danger transition-colors hover:bg-surface"
+                      onClick={() => {
+                        setAccountOpen(false);
+                        void logout();
+                      }}
+                    >
+                      Log out
+                    </button>
+                  </div>
+                </div>
+              ) : null}
             </div>
           ) : (
             <FlairButton
               href={googleLoginUrl("tictactoe")}
               variant="primary"
-              className="px-3! py-1.5! text-xs!"
+              className="h-10! min-w-[5.75rem] px-4! py-2! text-sm!"
             >
               Sign in
             </FlairButton>
           )}
         </nav>
       </div>
+
+      {/* Mobile / tablet nav panel */}
+      {menuOpen ? (
+        <div
+          id={menuId}
+          className="border-t border-line bg-ink lg:hidden"
+        >
+          <div className="shell flex flex-col gap-1 py-3">
+            {navLinks.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className="rounded-xl px-3 py-2.5 text-sm font-medium text-body transition-colors hover:bg-surface"
+                onClick={() => setMenuOpen(false)}
+              >
+                {l.label}
+              </Link>
+            ))}
+            <a
+              href={portfolioUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-xl px-3 py-2.5 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:bg-surface hover:text-brand-ink sm:hidden"
+              onClick={() => setMenuOpen(false)}
+            >
+              Portfolio site
+            </a>
+          </div>
+        </div>
+      ) : null}
     </header>
   );
 }

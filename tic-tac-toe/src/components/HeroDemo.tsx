@@ -262,7 +262,7 @@ export function HeroDemo() {
 
   return (
     <div
-      className={`hero-demo w-full max-w-md transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+      className={`hero-demo w-full max-w-[min(100%,34rem)] transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
         enter ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
       }`}
     >
@@ -346,7 +346,6 @@ export function HeroDemo() {
               );
             })}
           </div>
-          <div className="hero-board-shadow" aria-hidden />
         </div>
       </div>
 
