@@ -16,9 +16,9 @@ const { loadEnvFile } = require(
 ) as { loadEnvFile: (cwd?: string) => unknown };
 loadEnvFile(rootDir);
 
-// Ensure DATABASE_URL for Prisma when only .env exists
-if (!process.env.DATABASE_URL) {
-  process.env.DATABASE_URL = "file:./dev.db";
+const raw = process.env.DATABASE_URL ?? "file:./prisma/dev.db";
+if (raw.startsWith("file:") && !raw.slice(5).startsWith("/")) {
+  process.env.DATABASE_URL = `file:${resolve(rootDir, raw.slice(5))}`;
 }
 
 const nextConfig: NextConfig = {
