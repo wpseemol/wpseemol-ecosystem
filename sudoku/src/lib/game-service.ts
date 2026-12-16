@@ -1,4 +1,9 @@
-import type { Difficulty, GameSession, SudokuPuzzle, User } from "@prisma/client";
+import type {
+  Difficulty,
+  GameSession,
+  SudokuPuzzle,
+  User,
+} from "@/generated/prisma";
 import { prisma } from "./db";
 import { generatePuzzle } from "./sudoku/generator";
 import { isComplete, isValidPlacement } from "./sudoku/solver";

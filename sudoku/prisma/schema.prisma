@@ -1,5 +1,7 @@
 generator client {
   provider = "prisma-client-js"
+  // Package-local output so generate does not overwrite backend-api's shared client.
+  output   = "../src/generated/prisma"
 }
 
 datasource db {

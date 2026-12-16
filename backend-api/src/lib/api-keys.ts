@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import type { AppLevel } from "@prisma/client";
+import type { AppLevel } from "@/generated/prisma";
 
 const OVERRIDE_ENV: Record<AppLevel, string> = {
   wpseemol: "API_PUBLIC_KEY_WPSEEMOL",

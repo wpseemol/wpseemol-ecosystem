@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import type { AppLevel } from "@prisma/client";
+import type { AppLevel } from "@/generated/prisma";
 
 function secret(): string {
   const s = process.env.AUTH_SECRET || process.env.GOOGLE_CLIENT_SECRET;

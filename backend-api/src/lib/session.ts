@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { AppLevel, Session, User, UserRole } from "@prisma/client";
+import type { AppLevel, Session, User, UserRole } from "@/generated/prisma";
 import { prisma } from "@/db";
 
 const SESSION_DAYS = 30;

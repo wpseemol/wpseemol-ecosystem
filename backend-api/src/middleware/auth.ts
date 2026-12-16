@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import type { AppLevel, User } from "@prisma/client";
+import type { AppLevel, User } from "@/generated/prisma";
 import type { AppUserRole } from "@/lib/roles";
 import {
   appLevelFromRequest,

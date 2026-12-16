@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { Game, User } from "@prisma/client";
+import type { Game, User } from "@/generated/prisma";
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "@/db";

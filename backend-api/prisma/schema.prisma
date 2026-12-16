@@ -4,6 +4,8 @@
 
 generator client {
   provider = "prisma-client-js"
+  // Package-local so other apps (e.g. sudoku SQLite) cannot overwrite this client.
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
