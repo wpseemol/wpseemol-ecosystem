@@ -289,6 +289,11 @@ export default function PlayAiPage() {
                     >
                       <span className="text-sm text-body">
                         {resultLabel(g)}
+                        {g.aiDifficulty ? (
+                          <span className="ml-1.5 capitalize text-muted">
+                            · {g.aiDifficulty}
+                          </span>
+                        ) : null}
                       </span>
                       <span className="font-mono text-2xs text-muted">
                         {formatWhen(g.updatedAt)}

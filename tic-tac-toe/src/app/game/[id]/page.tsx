@@ -12,6 +12,7 @@ import { apiFetch } from "@/lib/auth";
 import { winnerOf } from "@/lib/local-game";
 import { getMatchNote, saveMatchNote } from "@/lib/match-notes";
 import {
+  getSavedAiDifficulty,
   playerAvatarSrc,
   playerLabel,
   type Cell,
@@ -352,9 +353,11 @@ export default function GamePage() {
     setBusy(true);
     setError("");
     try {
+      const difficulty =
+        game?.aiDifficulty || getSavedAiDifficulty();
       const data = await apiFetch<{ game: GameDto }>("/v1/tictactoe/games", {
         method: "POST",
-        body: JSON.stringify({ mode: "ai" }),
+        body: JSON.stringify({ mode: "ai", difficulty }),
       });
       router.push(`/game/${data.game.id}`);
     } catch (e) {
@@ -476,6 +479,7 @@ export default function GamePage() {
             <div className="min-w-0">
               <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
                 {game.mode.replace("_", " ")}
+                {game.aiDifficulty ? ` · ${game.aiDifficulty}` : ""}
               </p>
               <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">
                 {statusLine}
