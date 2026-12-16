@@ -76,7 +76,9 @@ export function createApp(): Express {
         authProfile: "PATCH /v1/auth/profile",
         authLogins: "GET /v1/auth/logins",
         authLogout: "POST /v1/auth/logout",
-        uploadAvatar: "POST /v1/uploads/avatar",
+        uploadKinds: "GET /v1/uploads/kinds",
+        uploadByKind: "POST /v1/uploads/:kind (user-images|blog-images|blog-category-images|project-images)",
+        uploadAvatar: "POST /v1/uploads/avatar → user-images",
         contact: "POST /api/contact",
       },
     });

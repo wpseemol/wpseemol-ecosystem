@@ -76,7 +76,8 @@ export async function uploadAvatar(
     ok: true;
     url: string;
     user: AuthUser;
-  }>("/v1/uploads/avatar", { method: "POST", body: form });
+    folder?: string;
+  }>("/v1/uploads/user-images", { method: "POST", body: form });
   return { url: data.url, user: data.user };
 }
 

@@ -1,10 +1,12 @@
-# Dev-only: PostgreSQL + Adminer.
-# Image uploads in local API use disk (`backend-api/uploads`) — see STORAGE_DRIVER=local.
+# Dev-only: PostgreSQL + Adminer + uploads CDN container.
+# API writes files into backend-api/uploads/<kind>/...
+# Uploads container serves them at http://localhost:9000/<kind>/...
 # Production images → Cloudflare R2 (backend-api/.env.pro).
 #
-#   pnpm db:up      # start Postgres + Adminer
-#   pnpm db:down    # stop
-#   Adminer: http://localhost:8080
+#   pnpm db:up      # Postgres + Adminer + uploads
+#   pnpm db:down
+#   Adminer:  http://localhost:8080
+#   Uploads:  http://localhost:9000/health
 
 services:
   db:
@@ -38,6 +40,23 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+  # Dev image CDN — serves associative folders:
+  #   user-images / blog-images / blog-category-images / project-images
+  uploads:
+    image: nginx:alpine
+    container_name: wpseemol-uploads-dev
+    restart: unless-stopped
+    ports:
+      - "9000:80"
+    volumes:
+      - ./backend-api/uploads:/usr/share/nginx/html:ro
+      - ./docker/uploads-nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
 volumes:
   wpseemol_pgdata:

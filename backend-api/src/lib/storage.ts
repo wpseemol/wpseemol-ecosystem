@@ -8,11 +8,17 @@ import { randomBytes } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  uploadKindMeta,
+  type UploadKind,
+} from "@/lib/upload-kinds";
 
 export type StoredObject = {
   key: string;
   url: string;
   bucket: string;
+  kind: UploadKind;
+  folder: string;
 };
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -36,7 +42,6 @@ function required(name: string): string {
 export function storageDriver(): "local" | "s3" {
   const d = (env("STORAGE_DRIVER") || "").toLowerCase();
   if (d === "local" || d === "s3") return d;
-  // Auto: use S3 when credentials exist, else local disk
   if (
     env("S3_ENDPOINT") &&
     env("S3_ACCESS_KEY_ID") &&
@@ -90,15 +95,23 @@ export function uploadsDir(): string {
 }
 
 export function publicObjectUrl(key: string): string {
+  const clean = key.replace(/^\/+/, "");
+
   if (storageDriver() === "local") {
+    // Prefer uploads Docker CDN (http://localhost:9000) when set
+    const dedicated = env("UPLOAD_PUBLIC_BASE");
+    if (dedicated) {
+      return `${dedicated.replace(/\/+$/, "")}/${clean}`;
+    }
     const base = (
       env("API_PUBLIC_URL") ||
       `http://localhost:${env("PORT") || "4000"}`
     ).replace(/\/+$/, "");
-    return `${base}/media/${key.replace(/^\/+/, "")}`;
+    return `${base}/media/${clean}`;
   }
+
   const base = required("S3_PUBLIC_URL").replace(/\/+$/, "");
-  return `${base}/${key.replace(/^\/+/, "")}`;
+  return `${base}/${clean}`;
 }
 
 export async function ensureBucket(): Promise<string> {
@@ -129,24 +142,51 @@ export function assertImageMime(mime: string) {
   }
 }
 
-export function avatarObjectKey(userId: string, mime: string): string {
-  const ext =
-    mime === "image/png"
-      ? "png"
-      : mime === "image/webp"
-        ? "webp"
-        : mime === "image/gif"
-          ? "gif"
-          : "jpg";
+function extForMime(mime: string): string {
+  if (mime === "image/png") return "png";
+  if (mime === "image/webp") return "webp";
+  if (mime === "image/gif") return "gif";
+  return "jpg";
+}
+
+/**
+ * Build object key: `<folder>/<ownerId>/<timestamp>-<rand>.<ext>`
+ * e.g. user-images/cmx…/1734…-a1b2c3d4.jpg
+ */
+export function buildObjectKey(opts: {
+  kind: UploadKind;
+  ownerId: string;
+  mime: string;
+  /** Optional filename slug (sanitized) */
+  slug?: string;
+}): string {
+  const { folder } = uploadKindMeta(opts.kind);
+  const ext = extForMime(opts.mime);
   const id = randomBytes(8).toString("hex");
-  return `avatars/${userId}/${Date.now()}-${id}.${ext}`;
+  const slug = (opts.slug || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 40);
+  const name = slug
+    ? `${Date.now()}-${slug}-${id}.${ext}`
+    : `${Date.now()}-${id}.${ext}`;
+  return `${folder}/${opts.ownerId}/${name}`;
+}
+
+/** @deprecated use buildObjectKey({ kind: "user-images", ... }) */
+export function avatarObjectKey(userId: string, mime: string): string {
+  return buildObjectKey({ kind: "user-images", ownerId: userId, mime });
 }
 
 export async function uploadObject(opts: {
   key: string;
   body: Buffer;
   contentType: string;
+  kind: UploadKind;
 }): Promise<StoredObject> {
+  const folder = uploadKindMeta(opts.kind).folder;
+
   if (storageDriver() === "local") {
     const abs = join(uploadsDir(), opts.key);
     await mkdir(dirname(abs), { recursive: true });
@@ -155,6 +195,8 @@ export async function uploadObject(opts: {
       key: opts.key,
       bucket: "local",
       url: publicObjectUrl(opts.key),
+      kind: opts.kind,
+      folder,
     };
   }
 
@@ -175,5 +217,7 @@ export async function uploadObject(opts: {
     key: opts.key,
     bucket,
     url: publicObjectUrl(opts.key),
+    kind: opts.kind,
+    folder,
   };
 }

@@ -45,6 +45,18 @@ API routes:
 
 User defaults from Gmail: **name** + **googleImageUrl**. User may later set **username** and custom **imageUrl** via `PATCH /v1/auth/profile`.
 
+## Image uploads
+
+- **Dev:** `STORAGE_DRIVER=local` → `backend-api/uploads/<folder>/...` served at `/media/...`
+- **Prod:** `STORAGE_DRIVER=s3` → Cloudflare R2
+- Folders / kinds (`src/lib/upload-kinds.ts`):
+  - `user-images`
+  - `blog-images`
+  - `blog-category-images`
+  - `project-images`
+- API: `POST /v1/uploads/:kind` (multipart `file`), `GET /v1/uploads/kinds`
+- Profile photo uses `user-images` (also `POST /v1/uploads/avatar`)
+
 ## Production hosts
 
 | App | Prod URL |

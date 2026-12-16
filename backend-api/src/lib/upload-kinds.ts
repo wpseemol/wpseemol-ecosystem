@@ -1,0 +1,38 @@
+import { z } from "zod";
+
+/**
+ * Associative upload folders — add new kinds here when needed.
+ * Files land under: uploads/<folder>/... (local) or bucket/<folder>/... (R2)
+ */
+export const UPLOAD_KINDS = {
+  "user-images": {
+    folder: "user-images",
+    label: "User profile photos",
+    maxBytes: 2 * 1024 * 1024,
+  },
+  "blog-images": {
+    folder: "blog-images",
+    label: "Blog post images",
+    maxBytes: 5 * 1024 * 1024,
+  },
+  "blog-category-images": {
+    folder: "blog-category-images",
+    label: "Blog category images",
+    maxBytes: 2 * 1024 * 1024,
+  },
+  "project-images": {
+    folder: "project-images",
+    label: "Project / portfolio images",
+    maxBytes: 5 * 1024 * 1024,
+  },
+} as const;
+
+export type UploadKind = keyof typeof UPLOAD_KINDS;
+
+export const uploadKindSchema = z.enum(
+  Object.keys(UPLOAD_KINDS) as [UploadKind, ...UploadKind[]],
+);
+
+export function uploadKindMeta(kind: UploadKind) {
+  return UPLOAD_KINDS[kind];
+}

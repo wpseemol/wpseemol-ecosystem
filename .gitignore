@@ -30,6 +30,9 @@ backend-api/prisma/*.db-journal
 # Docker Postgres volume dumps / local overrides
 docker-data/
 
-# Local avatar / upload files (dev STORAGE_DRIVER=local)
-backend-api/uploads/
+# Local upload files (dev STORAGE_DRIVER=local) — keep folder stubs
+backend-api/uploads/**
+!backend-api/uploads/
+!backend-api/uploads/*/
+!backend-api/uploads/*/.gitkeep
 

@@ -48,6 +48,7 @@ pnpm dev                # pick project(s), or: pnpm dev all
 | `locate` | http://localhost:3001 | https://locate.wpseemol.site |
 | `backend-api` | http://localhost:4000 | https://api.wpseemol.site |
 | Adminer | http://localhost:8080 | — |
+| Uploads | Docker `wpseemol-uploads-dev` → http://localhost:9000 | Cloudflare R2 |
 
 Each app’s `.env.dev` / `.env.pro` already point at these hosts (`NEXT_PUBLIC_API_URL`, CORS, Google redirect).
 
