@@ -4,23 +4,41 @@ Developer portfolio for **Seemol Chakroborti (wpseemol)** — full-stack web dev
 Built with Next.js 16 (App Router), TypeScript, **Tailwind CSS v4**, GSAP 3.15 and a
 hand-written canvas renderer.
 
+## Monorepo layout
+
+```txt
+frontend/       Next.js portfolio (UI)
+backend-api/    Hono + Prisma API (Postgres / Prisma free ~2GB)
+```
+
 ---
 
 ## Quick start
 
 ```bash
-pnpm install
-pnpm dev        # http://localhost:3000
+npm install
+
+# Frontend (portfolio)
+npm run dev:frontend          # http://localhost:3000
+
+# Backend API (needs DATABASE_URL in backend-api/.env)
+npm run db:generate
+npm run db:push
+npm run dev:api               # http://localhost:4000
 ```
+
+Connect them: set `NEXT_PUBLIC_API_URL=http://localhost:4000` in `frontend/.env`
+(contact form posts to `POST /api/contact`).
 
 Other commands:
 
 ```bash
-pnpm build      # production build
-pnpm start      # serve the production build
+npm run build:frontend
+npm run build:api
+npm run db:studio
 ```
 
-Requires Node 18.18+ (Node 20 or 22 recommended).
+Requires Node 18.18+ (Node 20 or 22 recommended). See `backend-api/README.md` for Prisma Postgres setup.
 
 ### Upgrade Next.js again later
 

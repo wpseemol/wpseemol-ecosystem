@@ -1,0 +1,28 @@
+# Local development Postgres only.
+# Production uses Vercel Prisma Postgres (Free) — set DATABASE_URL there, not here.
+#
+# Start:  docker compose up -d
+# Stop:   docker compose down
+# Reset:  docker compose down -v
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: wpseemol-postgres-dev
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: wpseemol
+      POSTGRES_PASSWORD: wpseemol_dev
+      POSTGRES_DB: wpseemol_dev
+    volumes:
+      - wpseemol_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wpseemol -d wpseemol_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  wpseemol_pgdata:

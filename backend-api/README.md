@@ -8,21 +8,29 @@ Prisma + Hono API for the wpseemol portfolio (contact enquiries).
 - **Prisma** — ORM + migrations
 - **PostgreSQL** — Prisma Postgres free (~2GB) or Vercel/Neon Postgres
 
-## Setup
+## Database strategy
 
-1. Copy env:
+| Env | Database |
+|-----|----------|
+| **Dev** | Docker Compose Postgres (`docker-compose.yml` at repo root) |
+| **Prod** | Vercel Prisma Postgres Free (`prisma-postgres-coral-notebook`) |
+
+## Setup (local / dev)
+
+1. Start Postgres only:
+
+```bash
+# from repo root
+npm run db:up
+# or: docker compose up -d
+```
+
+2. Copy env and keep the local URL:
 
 ```bash
 cp .env.example .env
+# DATABASE_URL=postgresql://wpseemol:wpseemol_dev@localhost:5432/wpseemol_dev?schema=public
 ```
-
-2. Create a Postgres database (pick one):
-
-- [Prisma Postgres](https://www.prisma.io/postgres) (free tier)
-- Vercel → Storage → Postgres
-- [Neon](https://neon.tech)
-
-Paste the connection string into `DATABASE_URL`.
 
 3. Install & push schema (from repo root):
 
@@ -38,6 +46,13 @@ npm run db:push
 npm run dev:api
 # → http://localhost:4000
 ```
+
+## Production (Vercel Prisma Postgres)
+
+1. Vercel → Integrations → **Prisma Postgres** → your free DB  
+2. Copy **DATABASE_URL** into the **backend-api** Vercel project env  
+3. Set `CORS_ORIGINS` to your live site (`https://www.wpseemol.site`)  
+4. Deploy `backend-api` — do **not** use Docker in production
 
 ## Endpoints
 

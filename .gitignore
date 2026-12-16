@@ -18,3 +18,6 @@ pnpm-debug.log*
 # Prisma
 backend-api/prisma/*.db
 backend-api/prisma/*.db-journal
+
+# Docker Postgres volume dumps / local overrides
+docker-data/

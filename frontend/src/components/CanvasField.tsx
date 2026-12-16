@@ -411,12 +411,12 @@ export default function CanvasField() {
       <div className="absolute inset-0 bg-ink" />
       <div
         ref={glowARef}
-        className="absolute -top-[20%] -left-[15%] h-[70vh] w-[70vw] rounded-full opacity-50 blur-[110px]"
+        className="absolute top-[-20%] left-[-15%] h-[70vh] w-[70vw] rounded-full opacity-50 blur-[110px]"
         style={{ background: 'radial-gradient(circle, rgb(var(--c-glow-a) / 0.4), transparent 68%)' }}
       />
       <div
         ref={glowBRef}
-        className="absolute top-[38%] -right-[10%] h-[60vh] w-[55vw] rounded-full opacity-40 blur-[110px]"
+        className="absolute top-[38%] right-[-10%] h-[60vh] w-[55vw] rounded-full opacity-40 blur-[110px]"
         style={{ background: 'radial-gradient(circle, rgb(var(--c-glow-b) / 0.28), transparent 68%)' }}
       />
       {/* Stage-driven wash — color shifts with skills / projects scroll */}
