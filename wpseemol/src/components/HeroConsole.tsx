@@ -1,6 +1,7 @@
 "use client";
 
 import { gsap } from "gsap";
+import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -30,6 +31,28 @@ const LOOP_PAUSE_MS = 4200;
 const IDLE_RESUME_MS = 12000;
 const TYPE_MS_PER_CHAR = 28;
 
+const SITE_PATHS: Record<string, string> = {
+  contact: "/contact",
+  projects: "/projects",
+  tools: "/tools",
+  about: "/about",
+  services: "/services",
+  home: "/",
+  ".": "/",
+  "..": "/",
+};
+
+function resolveSitePath(raw: string): string | null {
+  const key = raw
+    .trim()
+    .toLowerCase()
+    .replace(/^\.\//, "")
+    .replace(/\/+$/, "");
+  if (!key) return null;
+  if (key.startsWith("/")) return key;
+  return SITE_PATHS[key] ?? null;
+}
+
 function runCommand(raw: string): TermLine[] {
   const cmd = raw.trim();
   const lower = cmd.toLowerCase().replace(/\s+/g, "");
@@ -52,7 +75,7 @@ function runCommand(raw: string): TermLine[] {
     return [
       {
         kind: "out",
-        text: "help · clear() · whoami · status · hire · ls · node · echo · console.log()",
+        text: "help · clear() · cd · open · hire · ls · whoami · status · node · echo · console.log()",
       },
     ];
   }
@@ -61,7 +84,10 @@ function runCommand(raw: string): TermLine[] {
   if (binL === "pwd") return [{ kind: "out", text: "/home/seemol/portfolio" }];
   if (binL === "ls") {
     return [
-      { kind: "out", text: "seemol.config.ts  projects/  tools/  contact/" },
+      {
+        kind: "out",
+        text: "seemol.config.ts  projects/  tools/  contact/  about/  services/",
+      },
     ];
   }
 
@@ -74,7 +100,20 @@ function runCommand(raw: string): TermLine[] {
   }
 
   if (binL === "hire" || lower === "seemol.hire") {
-    return [{ kind: "ok", text: "→ open /contact — let's talk." }];
+    return [{ kind: "ok", text: "__NAV__/contact" }];
+  }
+
+  if (binL === "cd" || binL === "open" || binL === "goto") {
+    const dest = resolveSitePath(args[0] || "");
+    if (!dest) {
+      return [
+        {
+          kind: "err",
+          text: `cd: no such path — try: contact projects tools about services`,
+        },
+      ];
+    }
+    return [{ kind: "ok", text: `__NAV__${dest}` }];
   }
 
   if (binL === "echo") {
@@ -105,6 +144,7 @@ function runCommand(raw: string): TermLine[] {
  * Clear tab / clear() wipes the terminal without growing the hero layout.
  */
 export default function HeroConsole() {
+  const router = useRouter();
   const lines = site.codeSnippet.lines as Token[][];
   const total = lines.reduce(
     (sum, l) => sum + l.reduce((s, t) => s + t.v.length, 0) + 1,
@@ -119,6 +159,7 @@ export default function HeroConsole() {
 
   const cardRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const codeScrollRef = useRef<HTMLPreElement>(null);
   const termScrollRef = useRef<HTMLDivElement>(null);
   const tweenRef = useRef<gsap.core.Tween | null>(null);
   const loopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -214,6 +255,13 @@ export default function HeroConsole() {
     el.scrollTop = el.scrollHeight;
   }, [termLines, showResult, userMode]);
 
+  // Keep the typing caret / console.log line in view without a visible scrollbar
+  useEffect(() => {
+    const el = codeScrollRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  }, [typed, showResult]);
+
   useEffect(() => {
     const el = cardRef.current;
     if (!el) return;
@@ -263,8 +311,21 @@ export default function HeroConsole() {
     if (!cmd) return;
 
     const replies = runCommand(cmd);
+    const nav = replies.find((r) => r.text.startsWith("__NAV__"));
     if (replies.some((r) => r.text === "__CLEAR__")) {
       clearConsole();
+    } else if (nav) {
+      const path = nav.text.slice("__NAV__".length);
+      setTermLines((prev) =>
+        [
+          ...prev,
+          { kind: "in" as const, text: cmd },
+          { kind: "ok" as const, text: `→ opening ${path}` },
+        ].slice(-20),
+      );
+      setUserLine("");
+      window.setTimeout(() => router.push(path), 180);
+      return;
     } else {
       setTermLines((prev) =>
         [...prev, { kind: "in" as const, text: cmd }, ...replies].slice(-20),
@@ -282,11 +343,11 @@ export default function HeroConsole() {
       role="region"
       aria-label="Interactive code console"
       onClick={enterUserMode}
-      className="flex h-[min(28rem,58vh)] flex-col overflow-hidden rounded-2xl border border-[#1e2a44] bg-[#070b12] shadow-[0_0_0_1px_rgba(125,162,255,0.12),0_24px_60px_rgba(0,0,0,0.45)] sm:h-[30rem]"
+      className="flex h-[min(30rem,62vh)] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border border-[#1e2a44] bg-[#070b12] shadow-[0_0_0_1px_rgba(125,162,255,0.12),0_24px_60px_rgba(0,0,0,0.45)] sm:h-[32rem]"
       style={{ transformStyle: "preserve-3d", perspective: 900 }}
     >
       {/* Title bar + clear tab */}
-      <div className="flex shrink-0 items-center gap-2 border-b border-white/10 bg-[#0c121c] px-3 py-2.5 sm:px-4">
+      <div className="flex min-w-0 shrink-0 items-center gap-2 border-b border-white/10 bg-[#0c121c] px-3 py-2.5 sm:px-4">
         <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#ff5f57]" />
         <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#febc2e]" />
         <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#28c840]" />
@@ -306,9 +367,12 @@ export default function HeroConsole() {
         </span>
       </div>
 
-      {/* Fixed code pane — scrolls inside, does not grow the card */}
-      <pre className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pt-4 pb-2 font-mono text-[11px] leading-[1.65] break-words whitespace-pre-wrap sm:text-[12.5px]">
-        <code className="block max-w-full">
+      {/* Code pane — full snippet visible; quiet scroll if needed */}
+      <pre
+        ref={codeScrollRef}
+        className="min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-3 pb-3 font-mono text-[11px] leading-[1.55] whitespace-pre-wrap break-all [overflow-wrap:anywhere] [-ms-overflow-style:none] [scrollbar-width:none] sm:text-[12px] sm:leading-[1.6] [&::-webkit-scrollbar]:hidden"
+      >
+        <code className="block min-w-0 w-full max-w-full">
           <span className="text-slate-600">{site.codeSnippet.comment}</span>
           {"\n"}
           {lines.map((line, li) => {
@@ -331,7 +395,7 @@ export default function HeroConsole() {
             });
             consumed += 1;
             return (
-              <span key={li}>
+              <span key={li} className="block max-w-full">
                 {rendered}
                 {"\n"}
               </span>
@@ -343,14 +407,14 @@ export default function HeroConsole() {
         </code>
       </pre>
 
-      {/* Fixed terminal pane */}
+      {/* Terminal — compact so code stays readable; quiet scroll */}
       {(showResult || userMode) && (
-        <div className="flex h-[9.5rem] shrink-0 flex-col border-t border-white/5 sm:h-40">
+        <div className="flex h-[7.75rem] min-w-0 shrink-0 flex-col overflow-hidden border-t border-white/5 sm:h-[8.5rem]">
           <div
             ref={termScrollRef}
-            className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-2 font-mono text-[11px] leading-relaxed break-all sm:text-[12.5px]"
+            className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-2 font-mono text-[11px] leading-relaxed break-all [overflow-wrap:anywhere] [-ms-overflow-style:none] [scrollbar-width:none] sm:text-[12px] [&::-webkit-scrollbar]:hidden"
           >
-            <p className="text-slate-500">
+            <p className="max-w-full text-slate-500">
               <span className="text-[#5B8CFF]">$</span> node seemol.config.ts
             </p>
             <p className="mt-1 text-[#C4CEDF]">{CONSOLE_RESULT}</p>
@@ -358,7 +422,7 @@ export default function HeroConsole() {
             {termLines.map((line, i) => {
               if (line.kind === "in") {
                 return (
-                  <p key={`in-${i}`} className="mt-1.5 text-slate-300">
+                  <p key={`in-${i}`} className="mt-1.5 max-w-full text-slate-300">
                     <span className="text-[#5B8CFF]">$</span> {line.text}
                   </p>
                 );
@@ -370,7 +434,7 @@ export default function HeroConsole() {
                     ? "text-[#7ee787]"
                     : "text-[#C4CEDF]";
               return (
-                <p key={`out-${i}`} className={`mt-0.5 ${color}`}>
+                <p key={`out-${i}`} className={`mt-0.5 max-w-full ${color}`}>
                   {line.text}
                 </p>
               );

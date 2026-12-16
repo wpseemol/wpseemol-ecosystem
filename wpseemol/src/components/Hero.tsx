@@ -200,7 +200,7 @@ export default function Hero() {
                     <LoadIn className="relative" delay={0.3}>
                         <div
                             ref={visualRef}
-                            className="relative mx-auto max-w-md will-change-transform"
+                            className="relative mx-auto w-full min-w-0 max-w-md will-change-transform"
                             style={{
                                 transformStyle: "preserve-3d",
                                 perspective: 1000,
@@ -223,7 +223,7 @@ export default function Hero() {
                                 </div>
                             </div>
 
-                            <div className="relative -mt-16 w-[86%] sm:-mt-20">
+                            <div className="relative -mt-16 w-[86%] min-w-0 max-w-full overflow-hidden sm:-mt-20">
                                 <HeroConsole />
                             </div>
                         </div>
