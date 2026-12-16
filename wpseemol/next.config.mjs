@@ -1,10 +1,19 @@
+import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const rootDir = dirname(fileURLToPath(import.meta.url));
-const { loadEnvFile } = require(resolve(rootDir, '../scripts/load-env-file.cjs'));
+// Prefer in-app copy (Vercel Root Directory = wpseemol); fall back to monorepo scripts/
+const { loadEnvFile } = require(
+  resolve(
+    rootDir,
+    existsSync(resolve(rootDir, 'scripts/load-env-file.cjs'))
+      ? 'scripts/load-env-file.cjs'
+      : '../scripts/load-env-file.cjs',
+  ),
+);
 loadEnvFile(rootDir);
 
 /** @type {import('next').NextConfig} */
