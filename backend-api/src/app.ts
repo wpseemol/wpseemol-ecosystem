@@ -2,6 +2,7 @@ import cors from "cors";
 import express, { type Express } from "express";
 import { z } from "zod";
 import { prisma } from "@/db";
+import { publicRedirects } from "@/lib/public-links";
 import { storageDriver, uploadsDir } from "@/lib/storage";
 import { siteLock } from "@/middleware/site-lock";
 import v1Router from "@/routes/v1";
@@ -79,10 +80,8 @@ export function createApp(): Express {
 
   app.get("/", (_req, res) => {
     if (isProduction()) {
-      const site =
-        process.env.FRONTEND_WPSEEMOL_URL?.trim() ||
-        process.env.FRONTEND_URL?.trim() ||
-        "https://www.wpseemol.site";
+      const { wpseemol, locate, health } = publicRedirects();
+      const label = (url: string) => url.replace(/^https?:\/\//, "");
       res
         .status(200)
         .type("html")
@@ -95,11 +94,17 @@ export function createApp(): Express {
   <style>
     body { font-family: system-ui, sans-serif; max-width: 32rem; margin: 4rem auto; padding: 0 1.25rem; line-height: 1.5; color: #111; }
     a { color: #0b57d0; }
+    ul { padding-left: 1.2rem; }
   </style>
 </head>
 <body>
   <p>This is the <strong>wpseemol API</strong> — not the website.</p>
-  <p>Go to the site: <a href="${site}">${site.replace(/^https?:\/\//, "")}</a></p>
+  <p>Go to:</p>
+  <ul>
+    <li><a href="${wpseemol}">${label(wpseemol)}</a></li>
+    <li><a href="${locate}">${label(locate)}</a></li>
+    <li><a href="${health}">API health</a> (${health})</li>
+  </ul>
 </body>
 </html>`);
       return;

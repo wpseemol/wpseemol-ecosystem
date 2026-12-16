@@ -149,7 +149,7 @@ Authorized redirect URI must match exactly:
 
 ## API lock (production)
 
-- **Public:** `GET /v1/health`, `GET /health`, `GET /v1/auth/google/callback`, `OPTIONS *`
+- **Public:** `GET /`, `GET /v1/health`, `GET /health`, `GET /v1/auth/google/callback`, `OPTIONS *`
 - **Site-only:** all other routes — browser `Origin` / `Referer` must match `CORS_ORIGINS` (or `API_LOCK_ORIGINS`)
 - Dev (`NODE_ENV=development`) skips the lock so local `curl` still works
 
