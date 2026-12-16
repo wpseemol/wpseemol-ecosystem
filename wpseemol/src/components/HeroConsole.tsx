@@ -7,11 +7,14 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type MouseEvent,
 } from "react";
 import site from "@/data/site.json";
 import { introDone } from "@/lib/intro";
 
 type Token = { t: string; v: string };
+
+type TermLine = { kind: "in" | "out" | "err" | "ok"; text: string };
 
 const TOKEN_CLASS: Record<string, string> = {
   kw: "text-[#7DA2FF]",
@@ -24,12 +27,82 @@ const TOKEN_CLASS: Record<string, string> = {
 
 const CONSOLE_RESULT = "Let's build something great.";
 const LOOP_PAUSE_MS = 4200;
-const IDLE_RESUME_MS = 10000;
+const IDLE_RESUME_MS = 12000;
 const TYPE_MS_PER_CHAR = 28;
 
+function runCommand(raw: string): TermLine[] {
+  const cmd = raw.trim();
+  const lower = cmd.toLowerCase().replace(/\s+/g, "");
+  const [bin, ...args] = cmd.split(/\s+/);
+  const binL = (bin || "").toLowerCase();
+
+  if (!bin) return [];
+
+  if (
+    binL === "clear" ||
+    binL === "cls" ||
+    lower === "clear()" ||
+    lower === "console.clear()" ||
+    lower === "console.clear"
+  ) {
+    return [{ kind: "ok", text: "__CLEAR__" }];
+  }
+
+  if (binL === "help" || binL === "?") {
+    return [
+      {
+        kind: "out",
+        text: "help · clear() · whoami · status · hire · ls · node · echo · console.log()",
+      },
+    ];
+  }
+
+  if (binL === "whoami") return [{ kind: "out", text: "seemol" }];
+  if (binL === "pwd") return [{ kind: "out", text: "/home/seemol/portfolio" }];
+  if (binL === "ls") {
+    return [
+      { kind: "out", text: "seemol.config.ts  projects/  tools/  contact/" },
+    ];
+  }
+
+  if (
+    binL === "status" ||
+    lower === "seemol.status" ||
+    lower === "seemol.status()"
+  ) {
+    return [{ kind: "out", text: "'available'" }];
+  }
+
+  if (binL === "hire" || lower === "seemol.hire") {
+    return [{ kind: "ok", text: "→ open /contact — let's talk." }];
+  }
+
+  if (binL === "echo") {
+    return [{ kind: "out", text: args.join(" ") || "" }];
+  }
+
+  if (binL === "node") {
+    const file = args[0] || "";
+    if (!file || file === "seemol.config.ts" || file === "./seemol.config.ts") {
+      return [{ kind: "out", text: CONSOLE_RESULT }];
+    }
+    return [{ kind: "err", text: `Error: Cannot find module '${file}'` }];
+  }
+
+  const logMatch = cmd.match(
+    /^console\.log\s*\(\s*(['"`])([\s\S]*?)\1\s*\)\s*;?\s*$/i,
+  );
+  if (logMatch) return [{ kind: "out", text: logMatch[2] }];
+  if (/^console\.log\b/i.test(cmd)) {
+    return [{ kind: "out", text: CONSOLE_RESULT }];
+  }
+
+  return [{ kind: "err", text: `command not found: ${bin}` }];
+}
+
 /**
- * Hero console: types the snippet, prints console.log output, loops.
- * User click/type pauses the loop; idle resumes the demo.
+ * Fixed-height hero console. Demo types + loops; click/type for shell.
+ * Clear tab / clear() wipes the terminal without growing the hero layout.
  */
 export default function HeroConsole() {
   const lines = site.codeSnippet.lines as Token[][];
@@ -42,10 +115,11 @@ export default function HeroConsole() {
   const [showResult, setShowResult] = useState(false);
   const [userMode, setUserMode] = useState(false);
   const [userLine, setUserLine] = useState("");
-  const [userOutput, setUserOutput] = useState<string[]>([]);
+  const [termLines, setTermLines] = useState<TermLine[]>([]);
 
   const cardRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const termScrollRef = useRef<HTMLDivElement>(null);
   const tweenRef = useRef<gsap.core.Tween | null>(null);
   const loopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -61,11 +135,17 @@ export default function HeroConsole() {
     }
   }, []);
 
+  const clearConsole = useCallback(() => {
+    setTermLines([]);
+    setUserLine("");
+  }, []);
+
   const runDemo = useCallback(() => {
     if (cancelledRef.current || userModeRef.current) return;
     clearTimers();
     setTyped(0);
     setShowResult(false);
+    setTermLines([]);
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setTyped(total);
@@ -92,6 +172,17 @@ export default function HeroConsole() {
     });
   }, [clearTimers, total]);
 
+  const scheduleIdleResume = useCallback(() => {
+    if (idleTimer.current) clearTimeout(idleTimer.current);
+    idleTimer.current = setTimeout(() => {
+      userModeRef.current = false;
+      setUserMode(false);
+      setUserLine("");
+      setTermLines([]);
+      runDemo();
+    }, IDLE_RESUME_MS);
+  }, [runDemo]);
+
   const enterUserMode = useCallback(() => {
     userModeRef.current = true;
     setUserMode(true);
@@ -99,38 +190,16 @@ export default function HeroConsole() {
     setTyped(total);
     setShowResult(true);
     inputRef.current?.focus();
-
-    if (idleTimer.current) clearTimeout(idleTimer.current);
-    idleTimer.current = setTimeout(() => {
-      userModeRef.current = false;
-      setUserMode(false);
-      setUserLine("");
-      setUserOutput([]);
-      runDemo();
-    }, IDLE_RESUME_MS);
-  }, [clearTimers, runDemo, total]);
-
-  const bumpIdle = useCallback(() => {
-    if (!userModeRef.current) return;
-    if (idleTimer.current) clearTimeout(idleTimer.current);
-    idleTimer.current = setTimeout(() => {
-      userModeRef.current = false;
-      setUserMode(false);
-      setUserLine("");
-      setUserOutput([]);
-      runDemo();
-    }, IDLE_RESUME_MS);
-  }, [runDemo]);
+    scheduleIdleResume();
+  }, [clearTimers, scheduleIdleResume, total]);
 
   useEffect(() => {
     cancelledRef.current = false;
     let cancelled = false;
-
     introDone.then(() => {
       if (cancelled) return;
       runDemo();
     });
-
     return () => {
       cancelled = true;
       cancelledRef.current = true;
@@ -139,7 +208,12 @@ export default function HeroConsole() {
     };
   }, [clearTimers, runDemo]);
 
-  // Pointer tilt
+  useEffect(() => {
+    const el = termScrollRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  }, [termLines, showResult, userMode]);
+
   useEffect(() => {
     const el = cardRef.current;
     if (!el) return;
@@ -173,23 +247,28 @@ export default function HeroConsole() {
     };
   }, []);
 
+  function onClearClick(e: MouseEvent) {
+    e.stopPropagation();
+    enterUserMode();
+    clearConsole();
+    scheduleIdleResume();
+    inputRef.current?.focus();
+  }
+
   function onUserKey(e: KeyboardEvent<HTMLInputElement>) {
-    bumpIdle();
+    scheduleIdleResume();
     if (e.key !== "Enter") return;
     e.preventDefault();
     const cmd = userLine.trim();
     if (!cmd) return;
-    if (cmd.toLowerCase() === "clear") {
-      setUserOutput([]);
+
+    const replies = runCommand(cmd);
+    if (replies.some((r) => r.text === "__CLEAR__")) {
+      clearConsole();
     } else {
-      const reply = cmd.toLowerCase().includes("help")
-        ? "try: seemol.status | clear | hire"
-        : cmd.toLowerCase().includes("hire")
-          ? "→ /contact — let's talk."
-          : cmd.toLowerCase().includes("status")
-            ? "status: available"
-            : `// ${CONSOLE_RESULT}`;
-      setUserOutput((prev) => [...prev.slice(-4), `› ${cmd}`, reply]);
+      setTermLines((prev) =>
+        [...prev, { kind: "in" as const, text: cmd }, ...replies].slice(-20),
+      );
     }
     setUserLine("");
   }
@@ -203,23 +282,33 @@ export default function HeroConsole() {
       role="region"
       aria-label="Interactive code console"
       onClick={enterUserMode}
-      className="overflow-hidden rounded-2xl border border-[#1e2a44] bg-[#070b12] shadow-[0_0_0_1px_rgba(125,162,255,0.12),0_24px_60px_rgba(0,0,0,0.45)]"
+      className="flex h-[min(28rem,58vh)] flex-col overflow-hidden rounded-2xl border border-[#1e2a44] bg-[#070b12] shadow-[0_0_0_1px_rgba(125,162,255,0.12),0_24px_60px_rgba(0,0,0,0.45)] sm:h-[30rem]"
       style={{ transformStyle: "preserve-3d", perspective: 900 }}
     >
-      <div className="flex items-center gap-2 border-b border-white/10 bg-[#0c121c] px-4 py-3">
-        <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
-        <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
-        <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
-        <span className="ml-2 flex-1 text-center font-mono text-2xs text-slate-500">
+      {/* Title bar + clear tab */}
+      <div className="flex shrink-0 items-center gap-2 border-b border-white/10 bg-[#0c121c] px-3 py-2.5 sm:px-4">
+        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#ff5f57]" />
+        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#febc2e]" />
+        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#28c840]" />
+        <span className="ml-1 min-w-0 flex-1 truncate text-center font-mono text-2xs text-slate-500">
           seemol.config.ts
         </span>
-        <span className="font-mono text-[10px] uppercase tracking-wider text-slate-600">
+        <button
+          type="button"
+          onClick={onClearClick}
+          className="shrink-0 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-slate-400 transition hover:border-[#5B8CFF]/50 hover:text-[#9BB6FF]"
+          title="clear()"
+        >
+          Clear
+        </button>
+        <span className="hidden shrink-0 font-mono text-[10px] uppercase tracking-wider text-slate-600 sm:inline">
           {userMode ? "interactive" : "demo"}
         </span>
       </div>
 
-      <pre className="overflow-x-auto px-4 pt-5 pb-2 font-mono text-[12px] leading-[1.75] sm:text-[13px]">
-        <code>
+      {/* Fixed code pane — scrolls inside, does not grow the card */}
+      <pre className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pt-4 pb-2 font-mono text-[11px] leading-[1.65] break-words whitespace-pre-wrap sm:text-[12.5px]">
+        <code className="block max-w-full">
           <span className="text-slate-600">{site.codeSnippet.comment}</span>
           {"\n"}
           {lines.map((line, li) => {
@@ -254,28 +343,48 @@ export default function HeroConsole() {
         </code>
       </pre>
 
+      {/* Fixed terminal pane */}
       {(showResult || userMode) && (
-        <div className="border-t border-white/5 px-4 py-3 font-mono text-[12px] sm:text-[13px]">
-          <p className="text-slate-500">
-            <span className="text-[#5B8CFF]">›</span> node seemol.config.ts
-          </p>
-          <p className="mt-1 text-[#C4CEDF]">{CONSOLE_RESULT}</p>
-          {userOutput.map((line, i) => (
-            <p
-              key={`${i}-${line.slice(0, 12)}`}
-              className="mt-1 text-slate-400"
-            >
-              {line}
+        <div className="flex h-[9.5rem] shrink-0 flex-col border-t border-white/5 sm:h-40">
+          <div
+            ref={termScrollRef}
+            className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-2 font-mono text-[11px] leading-relaxed break-all sm:text-[12.5px]"
+          >
+            <p className="text-slate-500">
+              <span className="text-[#5B8CFF]">$</span> node seemol.config.ts
             </p>
-          ))}
-          <div className="mt-2 flex items-center gap-2">
-            <span className="text-[#5B8CFF]">›</span>
+            <p className="mt-1 text-[#C4CEDF]">{CONSOLE_RESULT}</p>
+
+            {termLines.map((line, i) => {
+              if (line.kind === "in") {
+                return (
+                  <p key={`in-${i}`} className="mt-1.5 text-slate-300">
+                    <span className="text-[#5B8CFF]">$</span> {line.text}
+                  </p>
+                );
+              }
+              const color =
+                line.kind === "err"
+                  ? "text-[#ff7b72]"
+                  : line.kind === "ok"
+                    ? "text-[#7ee787]"
+                    : "text-[#C4CEDF]";
+              return (
+                <p key={`out-${i}`} className={`mt-0.5 ${color}`}>
+                  {line.text}
+                </p>
+              );
+            })}
+          </div>
+
+          <div className="flex shrink-0 min-w-0 items-center gap-2 border-t border-white/5 px-4 py-2">
+            <span className="shrink-0 text-[#5B8CFF]">$</span>
             <input
               ref={inputRef}
               value={userLine}
               onChange={(e) => {
                 setUserLine(e.target.value);
-                bumpIdle();
+                scheduleIdleResume();
               }}
               onKeyDown={onUserKey}
               onFocus={enterUserMode}
@@ -283,10 +392,10 @@ export default function HeroConsole() {
               autoComplete="off"
               aria-label="Console input"
               placeholder={userMode ? "type a command…" : "click to write…"}
-              className="min-w-0 flex-1 bg-transparent text-[#C4CEDF] outline-none placeholder:text-slate-600"
+              className="min-w-0 flex-1 overflow-hidden bg-transparent text-[11px] text-[#C4CEDF] outline-none placeholder:text-slate-600 sm:text-[12.5px]"
             />
             <span
-              className={`inline-block h-[1.05em] w-[0.55em] bg-[#5B8CFF] ${
+              className={`inline-block h-[1.05em] w-[0.55em] shrink-0 bg-[#5B8CFF] ${
                 userMode ? "animate-caret" : "opacity-40"
               }`}
             />
@@ -294,7 +403,7 @@ export default function HeroConsole() {
         </div>
       )}
 
-      <div className="h-px bg-gradient-to-r from-transparent via-[#5B8CFF]/60 to-transparent" />
+      <div className="h-px shrink-0 bg-gradient-to-r from-transparent via-[#5B8CFF]/60 to-transparent" />
     </div>
   );
 }
