@@ -94,7 +94,12 @@ export async function exchangeGoogleCode(code: string): Promise<GoogleProfile> {
   };
 }
 
-export type FrontendLevel = "locate" | "wpseemol" | "tictactoe";
+export type FrontendLevel =
+  | "locate"
+  | "wpseemol"
+  | "tictactoe"
+  | "admin"
+  | "social";
 
 /** Default (wpseemol) — kept for call sites that do not know level yet. */
 export function frontendRedirectBase(): string {
@@ -113,6 +118,16 @@ export function frontendRedirectBaseForLevel(level: FrontendLevel): string {
     return (
       process.env.FRONTEND_TICTACTOE_URL?.trim() ||
       "http://localhost:3002"
+    ).replace(/\/+$/, "");
+  }
+  if (level === "admin") {
+    return (
+      process.env.FRONTEND_ADMIN_URL?.trim() || "http://localhost:3003"
+    ).replace(/\/+$/, "");
+  }
+  if (level === "social") {
+    return (
+      process.env.FRONTEND_SOCIAL_URL?.trim() || "http://localhost:3004"
     ).replace(/\/+$/, "");
   }
   return (

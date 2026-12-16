@@ -2,21 +2,28 @@
  * Print derived (or overridden) API public keys for the current env file.
  *
  * Usage:
- *   node --env-file=.env.dev --import tsx scripts/print-api-keys.ts
- *   node --env-file=.env.pro --import tsx scripts/print-api-keys.ts
  *   pnpm print-api-keys
+ *   pnpm print-api-keys:pro
  */
 import { createHmac } from "node:crypto";
 
-type Level = "wpseemol" | "locate" | "tictactoe";
+type Level = "wpseemol" | "locate" | "tictactoe" | "admin" | "social";
 
 const OVERRIDE: Record<Level, string> = {
   wpseemol: "API_PUBLIC_KEY_WPSEEMOL",
   locate: "API_PUBLIC_KEY_LOCATE",
   tictactoe: "API_PUBLIC_KEY_TICTACTOE",
+  admin: "API_PUBLIC_KEY_ADMIN",
+  social: "API_PUBLIC_KEY_SOCIAL",
 };
 
-const LEVELS: Level[] = ["wpseemol", "locate", "tictactoe"];
+const LEVELS: Level[] = [
+  "wpseemol",
+  "locate",
+  "tictactoe",
+  "admin",
+  "social",
+];
 
 function apiKeyEnv(): string {
   const raw = (
@@ -49,8 +56,12 @@ function expectedPublicKey(level: Level): string {
 const env = apiKeyEnv();
 const secretSet = Boolean(process.env.API_SECRET_KEY?.trim());
 
-console.log(`# API public keys (env=${env}, secret=${secretSet ? "set" : "MISSING"})`);
-console.log("# Paste into each app's .env.dev / .env.pro as NEXT_PUBLIC_API_PUBLIC_KEY");
+console.log(
+  `# API public keys (env=${env}, secret=${secretSet ? "set" : "MISSING"})`,
+);
+console.log(
+  "# Paste into each app's env as NEXT_PUBLIC_API_PUBLIC_KEY or VITE_API_PUBLIC_KEY",
+);
 console.log("");
 
 for (const level of LEVELS) {

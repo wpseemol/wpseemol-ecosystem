@@ -6,11 +6,21 @@ export const SESSION_COOKIES: Record<AppLevel, string> = {
   wpseemol: "wpseemol_session",
   locate: "locate_session",
   tictactoe: "tictactoe_session",
+  admin: "admin_session",
+  social: "social_session",
 };
 
 export type AppSessionTokens = Record<AppLevel, string>;
 
 const SESSION_MAX_AGE_SEC = 30 * 24 * 60 * 60;
+
+const ALL_LEVELS: AppLevel[] = [
+  "wpseemol",
+  "locate",
+  "tictactoe",
+  "admin",
+  "social",
+];
 
 function cookieSecure(): boolean {
   return (
@@ -49,20 +59,22 @@ export function setSessionCookie(
 
 /** Set cookies for every tool so one Google login covers the ecosystem. */
 export function setAllSessionCookies(res: Response, tokens: AppSessionTokens) {
-  setSessionCookie(res, tokens.wpseemol, "wpseemol");
-  setSessionCookie(res, tokens.locate, "locate");
-  setSessionCookie(res, tokens.tictactoe, "tictactoe");
+  for (const level of ALL_LEVELS) {
+    setSessionCookie(res, tokens[level], level);
+  }
 }
 
 /** @deprecated use setAllSessionCookies */
 export function setBothSessionCookies(
   res: Response,
-  tokens: { wpseemol: string; locate: string; tictactoe?: string },
+  tokens: Partial<AppSessionTokens> & { wpseemol: string; locate: string },
 ) {
   setAllSessionCookies(res, {
     wpseemol: tokens.wpseemol,
     locate: tokens.locate,
     tictactoe: tokens.tictactoe || tokens.wpseemol,
+    admin: tokens.admin || tokens.wpseemol,
+    social: tokens.social || tokens.wpseemol,
   });
 }
 
@@ -82,9 +94,9 @@ export function clearSessionCookie(res: Response, level: AppLevel) {
 
 /** Logout from any tool signs out every tool. */
 export function clearAllSessionCookies(res: Response) {
-  clearSessionCookie(res, "wpseemol");
-  clearSessionCookie(res, "locate");
-  clearSessionCookie(res, "tictactoe");
+  for (const level of ALL_LEVELS) {
+    clearSessionCookie(res, level);
+  }
 }
 
 export function readCookie(
@@ -126,7 +138,13 @@ function originHost(raw: string | undefined): string | null {
 /** Resolve which app is calling from Origin / Referer / optional header. */
 export function appLevelFromRequest(req: Request): AppLevel {
   const header = req.header("x-app-level");
-  if (header === "locate" || header === "wpseemol" || header === "tictactoe") {
+  if (
+    header === "locate" ||
+    header === "wpseemol" ||
+    header === "tictactoe" ||
+    header === "admin" ||
+    header === "social"
+  ) {
     return header;
   }
 
@@ -141,6 +159,12 @@ export function appLevelFromRequest(req: Request): AppLevel {
   const tttBase = (
     process.env.FRONTEND_TICTACTOE_URL?.trim() || "http://localhost:3002"
   ).replace(/\/+$/, "");
+  const adminBase = (
+    process.env.FRONTEND_ADMIN_URL?.trim() || "http://localhost:3003"
+  ).replace(/\/+$/, "");
+  const socialBase = (
+    process.env.FRONTEND_SOCIAL_URL?.trim() || "http://localhost:3004"
+  ).replace(/\/+$/, "");
 
   const origin =
     originHost(req.header("origin") || undefined) ||
@@ -148,9 +172,13 @@ export function appLevelFromRequest(req: Request): AppLevel {
 
   if (origin && origin === originHost(locateBase)) return "locate";
   if (origin && origin === originHost(tttBase)) return "tictactoe";
+  if (origin && origin === originHost(adminBase)) return "admin";
+  if (origin && origin === originHost(socialBase)) return "social";
   if (origin && origin === originHost(wpseemolBase)) return "wpseemol";
 
   if (origin?.includes("locate.")) return "locate";
   if (origin?.includes("tictactoe.")) return "tictactoe";
+  if (origin?.includes("admin.")) return "admin";
+  if (origin?.includes("social.")) return "social";
   return "wpseemol";
 }

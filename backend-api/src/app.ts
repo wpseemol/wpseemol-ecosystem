@@ -33,10 +33,16 @@ function allowedOrigins(): string[] {
     "http://127.0.0.1:3001",
     "http://localhost:3002",
     "http://127.0.0.1:3002",
+    "http://localhost:3003",
+    "http://127.0.0.1:3003",
+    "http://localhost:3004",
+    "http://127.0.0.1:3004",
     "https://www.wpseemol.site",
     "https://wpseemol.site",
     "https://locate.wpseemol.site",
     "https://tictactoe.wpseemol.site",
+    "https://admin.wpseemol.site",
+    "https://social.wpseemol.site",
   ];
 }
 

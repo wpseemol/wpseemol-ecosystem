@@ -21,6 +21,8 @@ function lockOrigins(): string[] {
     "https://wpseemol.site",
     "https://locate.wpseemol.site",
     "https://tictactoe.wpseemol.site",
+    "https://admin.wpseemol.site",
+    "https://social.wpseemol.site",
   ];
 }
 

@@ -39,7 +39,9 @@ export function parseOAuthState(state: string): { level: AppLevel } | null {
     if (
       raw.level !== "locate" &&
       raw.level !== "wpseemol" &&
-      raw.level !== "tictactoe"
+      raw.level !== "tictactoe" &&
+      raw.level !== "admin" &&
+      raw.level !== "social"
     ) {
       return null;
     }

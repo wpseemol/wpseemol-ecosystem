@@ -26,6 +26,11 @@ export const UPLOAD_KINDS = {
     label: "Project / portfolio images",
     maxBytes: 5 * 1024 * 1024,
   },
+  "social-images": {
+    folder: "social-images",
+    label: "Social post images",
+    maxBytes: 5 * 1024 * 1024,
+  },
 } as const;
 
 export type UploadKind = keyof typeof UPLOAD_KINDS;

@@ -23,6 +23,7 @@ export type AuthUser = {
   lastName: string | null;
   username: string | null;
   role: UserRole;
+  disabledAt: Date | null;
   /** Custom image if set, otherwise Google (Gmail) image */
   image: string | null;
   googleImageUrl: string | null;
@@ -40,6 +41,7 @@ export function publicUser(user: User): AuthUser {
     lastName: user.lastName,
     username: user.username,
     role: user.role,
+    disabledAt: user.disabledAt,
     image: user.imageUrl || user.googleImageUrl || null,
     googleImageUrl: user.googleImageUrl,
     imageUrl: user.imageUrl,
@@ -76,7 +78,13 @@ export async function createLoginSession(opts: {
   return { session, token };
 }
 
-const ALL_LEVELS: AppLevel[] = ["wpseemol", "locate", "tictactoe"];
+const ALL_LEVELS: AppLevel[] = [
+  "wpseemol",
+  "locate",
+  "tictactoe",
+  "admin",
+  "social",
+];
 
 /**
  * Login once → sessions for every app (shared auth across tools).
@@ -89,7 +97,7 @@ export async function createDualLoginSessions(opts: {
   userAgent?: string | null;
 }): Promise<{
   primary: { session: Session; token: string };
-  tokens: { wpseemol: string; locate: string; tictactoe: string };
+  tokens: Record<AppLevel, string>;
 }> {
   const primary = await createLoginSession({
     userId: opts.userId,
@@ -98,11 +106,13 @@ export async function createDualLoginSessions(opts: {
     userAgent: opts.userAgent,
   });
 
-  const tokens: { wpseemol: string; locate: string; tictactoe: string } = {
+  const tokens = {
     wpseemol: "",
     locate: "",
     tictactoe: "",
-  };
+    admin: "",
+    social: "",
+  } as Record<AppLevel, string>;
   tokens[opts.primaryLevel] = primary.token;
 
   for (const level of ALL_LEVELS) {
@@ -142,6 +152,7 @@ export async function findSessionUser(token: string) {
 
   if (!session || session.revokedAt) return null;
   if (session.expiresAt.getTime() <= Date.now()) return null;
+  if (session.user.disabledAt) return null;
 
   return session;
 }

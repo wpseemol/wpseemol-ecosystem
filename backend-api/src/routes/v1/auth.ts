@@ -24,7 +24,13 @@ import {
 } from "@/lib/session";
 import { requireAuth, type AuthedRequest } from "@/middleware/auth";
 
-const appLevelSchema = z.enum(["locate", "wpseemol", "tictactoe"]);
+const appLevelSchema = z.enum([
+  "locate",
+  "wpseemol",
+  "tictactoe",
+  "admin",
+  "social",
+]);
 
 const registerSchema = z.object({
   email: z.string().trim().email().max(200),
@@ -104,8 +110,14 @@ function redirectWithError(
 function levelFromStateParam(stateRaw: string | null): FrontendLevel {
   if (!stateRaw) return "wpseemol";
   const state = parseOAuthState(stateRaw);
-  if (state?.level === "locate") return "locate";
-  if (state?.level === "tictactoe") return "tictactoe";
+  if (
+    state?.level === "locate" ||
+    state?.level === "tictactoe" ||
+    state?.level === "admin" ||
+    state?.level === "social"
+  ) {
+    return state.level;
+  }
   return "wpseemol";
 }
 
