@@ -5,6 +5,10 @@ import { requireAuth, requireRole, type AuthedRequest } from "@/middleware/auth"
 
 const adminRouter: Router = Router();
 
+function paramId(value: string | string[]): string {
+  return Array.isArray(value) ? value[0] : value;
+}
+
 adminRouter.use(requireAuth, requireRole("admin"));
 
 const patchUserSchema = z.object({
@@ -79,7 +83,7 @@ adminRouter.patch("/users/:id", async (req: AuthedRequest, res) => {
       res.status(400).json({ ok: false, error: "Invalid payload." });
       return;
     }
-    const id = req.params.id;
+    const id = paramId(req.params.id);
     if (id === req.auth!.user.id && parsed.data.disabled === true) {
       res.status(400).json({ ok: false, error: "Cannot disable yourself." });
       return;
@@ -172,7 +176,7 @@ adminRouter.get("/posts", async (_req, res) => {
 /** DELETE /v1/admin/posts/:id */
 adminRouter.delete("/posts/:id", async (req, res) => {
   try {
-    await prisma.socialPost.delete({ where: { id: req.params.id } });
+    await prisma.socialPost.delete({ where: { id: paramId(req.params.id) } });
     res.json({ ok: true });
   } catch (err) {
     console.error("[admin/posts DELETE]", err);
@@ -183,7 +187,9 @@ adminRouter.delete("/posts/:id", async (req, res) => {
 /** DELETE /v1/admin/comments/:id */
 adminRouter.delete("/comments/:id", async (req, res) => {
   try {
-    await prisma.socialComment.delete({ where: { id: req.params.id } });
+    await prisma.socialComment.delete({
+      where: { id: paramId(req.params.id) },
+    });
     res.json({ ok: true });
   } catch (err) {
     console.error("[admin/comments DELETE]", err);

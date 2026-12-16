@@ -5,6 +5,10 @@ import { requireAuth, type AuthedRequest } from "@/middleware/auth";
 
 const socialRouter: Router = Router();
 
+function paramId(value: string | string[]): string {
+  return Array.isArray(value) ? value[0] : value;
+}
+
 const authorSelect = {
   id: true,
   email: true,
@@ -122,7 +126,7 @@ socialRouter.get("/posts", async (req, res) => {
 socialRouter.get("/posts/:id", async (req, res) => {
   try {
     const viewerId = (req as AuthedRequest).auth?.user.id;
-    const post = await serializePost(req.params.id, viewerId);
+    const post = await serializePost(paramId(req.params.id), viewerId);
     if (!post) {
       res.status(404).json({ ok: false, error: "Post not found." });
       return;
@@ -169,7 +173,7 @@ socialRouter.post(
   requireAuth,
   async (req: AuthedRequest, res) => {
     try {
-      const postId = req.params.id;
+      const postId = paramId(req.params.id);
       const userId = req.auth!.user.id;
       const exists = await prisma.socialPost.findUnique({
         where: { id: postId },
@@ -199,7 +203,7 @@ socialRouter.delete(
   requireAuth,
   async (req: AuthedRequest, res) => {
     try {
-      const postId = req.params.id;
+      const postId = paramId(req.params.id);
       const userId = req.auth!.user.id;
       await prisma.socialLike.deleteMany({ where: { postId, userId } });
       const post = await serializePost(postId, userId);
@@ -218,7 +222,7 @@ socialRouter.delete(
 /** GET /v1/social/posts/:id/comments */
 socialRouter.get("/posts/:id/comments", async (req, res) => {
   try {
-    const postId = req.params.id;
+    const postId = paramId(req.params.id);
     const comments = await prisma.socialComment.findMany({
       where: { postId },
       orderBy: { createdAt: "asc" },
@@ -251,7 +255,7 @@ socialRouter.post(
         res.status(400).json({ ok: false, error: "Invalid comment." });
         return;
       }
-      const postId = req.params.id;
+      const postId = paramId(req.params.id);
       const exists = await prisma.socialPost.findUnique({
         where: { id: postId },
         select: { id: true },
@@ -287,7 +291,7 @@ socialRouter.post(
 /** GET /v1/social/users/:id/posts */
 socialRouter.get("/users/:id/posts", async (req, res) => {
   try {
-    const authorId = req.params.id;
+    const authorId = paramId(req.params.id);
     const viewerId = (req as AuthedRequest).auth?.user.id;
     const user = await prisma.user.findUnique({
       where: { id: authorId },

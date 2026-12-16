@@ -3,3 +3,5 @@ packages:
   - "backend-api"
   - "locate"
   - "tic-tac-toe"
+  - "social"
+  - "admin"

@@ -22,7 +22,8 @@ Never commit real `.env.dev` / `.env.pro` secrets.
 Loaders:
 
 - `backend-api` → `src/load-env.ts` + `node --env-file=.env.dev|pro`
-- `wpseemol` / `locate` / `tic-tac-toe` → `scripts/load-env-file.cjs` from `next.config`
+- `wpseemol` / `locate` / `tic-tac-toe` / `social` → `scripts/load-env-file.cjs` from `next.config`
+- `admin` (Vite) → loads `.env.dev` / `.env.pro` from `vite.config.ts` (`VITE_*`)
 
 When adding a **new** app in this ecosystem, create the same pair of files and wire the loader.
 
@@ -30,11 +31,12 @@ When adding a **new** app in this ecosystem, create the same pair of files and w
 
 Browser apps send **`X-Api-Public-Key`** (and **`X-App-Level`**) on API calls. The real secret stays on the API only:
 
-- **backend-api** `.env.dev` / `.env.pro`: `API_SECRET_KEY` — **different** values per env. Optional overrides: `API_PUBLIC_KEY_WPSEEMOL`, `API_PUBLIC_KEY_LOCATE`, `API_PUBLIC_KEY_TICTACTOE`.
-- Each frontend: `NEXT_PUBLIC_API_PUBLIC_KEY=` (safe to expose; paste from `pnpm --filter backend-api print-api-keys` / `print-api-keys:pro`).
-- Never put `API_SECRET_KEY` in any Next.js `NEXT_PUBLIC_*` variable.
+- **backend-api** `.env.dev` / `.env.pro`: `API_SECRET_KEY` — **different** values per env. Optional overrides: `API_PUBLIC_KEY_WPSEEMOL`, `API_PUBLIC_KEY_LOCATE`, `API_PUBLIC_KEY_TICTACTOE`, `API_PUBLIC_KEY_ADMIN`, `API_PUBLIC_KEY_SOCIAL`.
+- Next frontends: `NEXT_PUBLIC_API_PUBLIC_KEY=` (safe to expose; paste from `pnpm --filter backend-api print-api-keys` / `print-api-keys:pro`).
+- Vite admin: `VITE_API_PUBLIC_KEY=` (same derived public key for `admin` level).
+- Never put `API_SECRET_KEY` in any frontend public env.
 
-New frontends must set `NEXT_PUBLIC_API_PUBLIC_KEY` + send `X-App-Level` / `X-Api-Public-Key` like the existing apps.
+New frontends must set the public key + send `X-App-Level` / `X-Api-Public-Key` like the existing apps. Levels: `locate` | `wpseemol` | `tictactoe` | `admin` | `social`.
 
 ## Google OAuth (remember for new projects)
 
@@ -74,6 +76,8 @@ User defaults from Gmail: **name** + **googleImageUrl**. User may later set **us
 | `wpseemol` | `https://www.wpseemol.site` |
 | `locate` | `https://locate.wpseemol.site` |
 | `tic-tac-toe` | `https://tictactoe.wpseemol.site` |
+| `admin` | `https://admin.wpseemol.site` |
+| `social` | `https://social.wpseemol.site` |
 | `backend-api` | `https://api.wpseemol.site` |
 
 Google redirect (prod): `https://api.wpseemol.site/v1/auth/google/callback`
@@ -81,5 +85,6 @@ Google redirect (prod): `https://api.wpseemol.site/v1/auth/google/callback`
 When adding another frontend that needs login:
 
 1. Reuse the same backend Google credentials (add its origin to `CORS_ORIGINS`).
-2. Pass the correct `level` (`locate` | `wpseemol` | `tictactoe` | new enum value if needed).
+2. Pass the correct `level` (`locate` | `wpseemol` | `tictactoe` | `admin` | `social` | new enum value if needed).
 3. Redirect users through the same `/v1/auth/google` flow; do not add password login for wpseemol.
+4. Upload kinds for media stay server-side (`social-images`, etc.); browsers never get DB or storage secrets.
