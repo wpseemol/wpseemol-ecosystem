@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Board } from "@/components/Board";
-import { BrandAdSlot } from "@/components/BrandAdSlot";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
 import { apiFetch } from "@/lib/auth";
@@ -32,6 +31,16 @@ function resultLabel(g: GameDto) {
   return g.status;
 }
 
+function friendlyError(raw: string) {
+  if (/500|Internal/i.test(raw)) {
+    return "Server error — try again in a moment. If it keeps happening, refresh the page.";
+  }
+  if (/Failed to fetch|NetworkError|network/i.test(raw)) {
+    return "Could not reach the API. Check that the backend is running.";
+  }
+  return raw;
+}
+
 export default function GamePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -56,7 +65,9 @@ export default function GamePage() {
   useEffect(() => {
     if (!user || !id) return;
     void load().catch((e) =>
-      setError(e instanceof Error ? e.message : "Failed to load game"),
+      setError(
+        friendlyError(e instanceof Error ? e.message : "Failed to load game"),
+      ),
     );
     void loadRecent().catch(() => undefined);
     const t = setInterval(() => {
@@ -91,7 +102,9 @@ export default function GamePage() {
       setError("");
       void loadRecent();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Move failed");
+      setError(
+        friendlyError(e instanceof Error ? e.message : "Move failed"),
+      );
     }
   }
 
@@ -107,7 +120,9 @@ export default function GamePage() {
       setGame(data.game);
       void loadRecent();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Undo failed");
+      setError(
+        friendlyError(e instanceof Error ? e.message : "Undo failed"),
+      );
     } finally {
       setBusy(false);
     }
@@ -123,7 +138,11 @@ export default function GamePage() {
       });
       router.push(`/game/${data.game.id}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not start game");
+      setError(
+        friendlyError(
+          e instanceof Error ? e.message : "Could not start game",
+        ),
+      );
     } finally {
       setBusy(false);
     }
@@ -131,13 +150,15 @@ export default function GamePage() {
 
   if (loading) {
     return (
-      <p className="shell py-16 font-mono text-sm text-muted">Loading…</p>
+      <p className="shell py-12 font-mono text-sm text-muted sm:py-16">
+        Loading…
+      </p>
     );
   }
 
   if (!user) {
     return (
-      <div className="shell py-16 text-center">
+      <div className="shell py-12 text-center sm:py-16">
         <p className="text-muted">Sign in to view this game.</p>
         <FlairButton
           href={`/login?next=${encodeURIComponent(`/game/${id}`)}`}
@@ -152,9 +173,29 @@ export default function GamePage() {
 
   if (!game) {
     return (
-      <p className="shell py-16 font-mono text-sm text-muted">
-        {error || "Loading board…"}
-      </p>
+      <div className="shell py-12 sm:py-16">
+        <p className="font-mono text-sm text-muted">
+          {error || "Loading board…"}
+        </p>
+        {error ? (
+          <FlairButton
+            variant="ghost"
+            className="mt-4 px-4! py-2! text-sm!"
+            onClick={() => {
+              setError("");
+              void load().catch((e) =>
+                setError(
+                  friendlyError(
+                    e instanceof Error ? e.message : "Failed to load game",
+                  ),
+                ),
+              );
+            }}
+          >
+            Retry
+          </FlairButton>
+        ) : null}
+      </div>
     );
   }
 
@@ -188,42 +229,48 @@ export default function GamePage() {
       : game.playerO?.name || game.playerO?.email || "—";
 
   return (
-    <div className="shell py-8 sm:py-10">
-      <div className="grid items-start gap-6 lg:grid-cols-[160px_minmax(0,1fr)_300px] lg:gap-8">
-        {/* Left ad — desktop */}
-        <div className="hidden justify-center lg:flex">
-          <BrandAdSlot format="sky" />
-        </div>
+    <div className="shell py-6 sm:py-10">
+      {/* Mobile-first: board first, then info / history */}
+      <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,18rem)] lg:items-start lg:gap-10">
+        <section className="min-w-0">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
+                {game.mode.replace("_", " ")}
+              </p>
+              <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">
+                {statusLine}
+              </h1>
+              <p className="mt-1.5 text-sm text-muted">
+                <span className="text-body">X</span> {xLabel}
+                <span className="mx-1.5 text-muted/60">·</span>
+                <span className="text-body">O</span> {oLabel}
+              </p>
+            </div>
+            {myTurn ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-400/40 bg-brand-500/10 px-2.5 py-1 font-mono text-2xs uppercase tracking-[0.12em] text-brand-ink">
+                Your move
+              </span>
+            ) : null}
+          </div>
 
-        {/* Match panel */}
-        <div className="mx-auto w-full max-w-md min-w-0">
-          <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
-            {game.mode.replace("_", " ")}
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight">
-            {statusLine}
-          </h1>
-          <p className="mt-2 text-sm text-muted">
-            X: {xLabel} · O: {oLabel}
-          </p>
-
-          <dl className="mt-4 grid grid-cols-2 gap-2 text-xs text-muted sm:grid-cols-3">
-            <div className="rounded-xl border border-line bg-elev px-3 py-2">
-              <dt className="font-mono text-[10px] uppercase tracking-[0.12em]">
+          <dl className="mt-4 grid grid-cols-3 gap-2 text-xs">
+            <div className="rounded-xl border border-line bg-elev px-2.5 py-2 sm:px-3">
+              <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
                 Match
               </dt>
               <dd className="mt-0.5 truncate font-mono text-body">
                 …{game.id.slice(-8)}
               </dd>
             </div>
-            <div className="rounded-xl border border-line bg-elev px-3 py-2">
-              <dt className="font-mono text-[10px] uppercase tracking-[0.12em]">
+            <div className="rounded-xl border border-line bg-elev px-2.5 py-2 sm:px-3">
+              <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
                 Updated
               </dt>
               <dd className="mt-0.5 text-body">{formatWhen(game.updatedAt)}</dd>
             </div>
-            <div className="rounded-xl border border-line bg-elev px-3 py-2 col-span-2 sm:col-span-1">
-              <dt className="font-mono text-[10px] uppercase tracking-[0.12em]">
+            <div className="rounded-xl border border-line bg-elev px-2.5 py-2 sm:px-3">
+              <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
                 Moves
               </dt>
               <dd className="mt-0.5 text-body">
@@ -232,9 +279,16 @@ export default function GamePage() {
             </div>
           </dl>
 
-          {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
+          {error ? (
+            <p
+              role="alert"
+              className="mt-3 rounded-xl border border-danger/40 bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] px-3 py-2 text-sm text-danger"
+            >
+              {error}
+            </p>
+          ) : null}
 
-          <div className="mt-6">
+          <div className="mx-auto mt-5 w-full max-w-[min(100%,22rem)] sm:mt-6 sm:max-w-sm">
             <Board
               board={game.board}
               disabled={!myTurn}
@@ -243,11 +297,11 @@ export default function GamePage() {
             />
           </div>
 
-          <div className="mt-6 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap gap-2 sm:mt-6">
             {game.mode === "ai" ? (
               <FlairButton
                 variant="ghost"
-                className="px-4! py-2! text-sm!"
+                className="min-h-11 flex-1 px-4! py-2.5! text-sm! sm:flex-none"
                 disabled={!game.canUndo || busy}
                 onClick={() => void undo()}
               >
@@ -256,35 +310,35 @@ export default function GamePage() {
             ) : null}
             <FlairButton
               variant="primary"
-              className="px-4! py-2! text-sm!"
+              className="min-h-11 flex-1 px-4! py-2.5! text-sm! sm:flex-none"
               disabled={busy}
               onClick={() => void newAiGame()}
             >
               New vs AI
             </FlairButton>
             <FlairButton
-              href="/friends"
-              variant="ghost"
-              className="px-4! py-2! text-sm!"
-            >
-              Friends
-            </FlairButton>
-            <FlairButton
               href="/play/online"
               variant="ghost"
-              className="px-4! py-2! text-sm!"
+              className="min-h-11 px-4! py-2.5! text-sm!"
             >
               Online
             </FlairButton>
+            <FlairButton
+              href="/friends"
+              variant="ghost"
+              className="min-h-11 px-4! py-2.5! text-sm!"
+            >
+              Friends
+            </FlairButton>
           </div>
 
-          <label className="mt-8 block">
+          <label className="mt-6 block sm:mt-8">
             <span className="flex items-center justify-between gap-2">
               <span className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
                 Match note
               </span>
               <span className="text-[11px] text-muted">
-                {noteSaved ? "Saved locally" : "Saving…"}
+                {noteSaved ? "Saved on device" : "Saving…"}
               </span>
             </span>
             <textarea
@@ -294,23 +348,18 @@ export default function GamePage() {
                 setNoteSaved(false);
               }}
               rows={3}
-              placeholder="Private note for this match (saved on this device)…"
-              className="mt-2 w-full resize-y rounded-xl border border-line bg-elev px-3 py-2.5 text-sm text-body outline-none focus:border-brand-400"
+              placeholder="Private note for this match…"
+              className="mt-2 w-full resize-y rounded-xl border border-line bg-elev px-3 py-2.5 text-base text-body outline-none focus:border-brand-400 sm:text-sm"
             />
           </label>
-        </div>
+        </section>
 
-        {/* Right: ad + history */}
-        <aside className="flex min-w-0 flex-col gap-5">
-          <div className="hidden justify-center lg:flex xl:justify-start">
-            <BrandAdSlot format="box" />
-          </div>
-
+        <aside className="min-w-0">
           <div className="rounded-card border border-line bg-elev p-4">
             <p className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
               Recent games
             </p>
-            <ul className="mt-3 space-y-1.5">
+            <ul className="mt-3 max-h-64 space-y-1.5 overflow-y-auto sm:max-h-none">
               {recent.length === 0 ? (
                 <li className="text-sm text-muted">No history yet.</li>
               ) : (
@@ -318,7 +367,7 @@ export default function GamePage() {
                   <li key={g.id}>
                     <Link
                       href={`/game/${g.id}`}
-                      className={`block rounded-lg border px-3 py-2 text-sm transition-colors ${
+                      className={`block rounded-lg border px-3 py-2.5 text-sm transition-colors active:bg-surface ${
                         g.id === game.id
                           ? "border-brand-400 bg-brand-500/10 text-body"
                           : "border-transparent hover:border-line hover:bg-surface"
@@ -339,17 +388,12 @@ export default function GamePage() {
             </ul>
             <Link
               href="/account"
-              className="mt-3 inline-block text-xs text-muted transition-colors hover:text-brand-ink"
+              className="mt-3 inline-block min-h-10 py-2 text-xs text-muted transition-colors hover:text-brand-ink"
             >
               Account &amp; profile →
             </Link>
           </div>
         </aside>
-      </div>
-
-      {/* Mobile / tablet bottom banner */}
-      <div className="mt-8 flex justify-center lg:hidden">
-        <BrandAdSlot format="banner" className="max-w-lg" />
       </div>
     </div>
   );

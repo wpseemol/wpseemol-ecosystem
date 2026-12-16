@@ -108,35 +108,47 @@ export function BrandAdSlot({ format = "box", className = "" }: Props) {
 
   const size =
     format === "sky"
-      ? "min-h-[280px] w-full max-w-[160px]"
+      ? "min-h-[220px] w-full max-w-[160px]"
       : format === "banner"
-        ? "min-h-[90px] w-full"
-        : "min-h-[200px] w-full max-w-[300px]";
+        ? "min-h-[72px] w-full"
+        : "min-h-[180px] w-full max-w-[280px]";
+
+  const isBanner = format === "banner";
 
   return (
     <aside
-      className={`brand-ad relative overflow-hidden rounded-lg border border-line bg-elev/80 ${size} ${className}`}
+      className={`brand-ad relative overflow-hidden rounded-lg border border-line bg-elev/90 backdrop-blur-sm ${size} ${className}`}
       aria-label="Sponsored personal brand"
     >
       <div
-        className={`absolute inset-0 flex flex-col p-3 transition-opacity duration-500 ${
+        className={`absolute inset-0 transition-opacity duration-500 ${
           ready && filled ? "opacity-100" : "pointer-events-none opacity-0"
-        }`}
+        } ${isBanner ? "flex items-center gap-3 p-2.5 pr-8" : "flex flex-col p-3"}`}
       >
-        <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-          {creative.label}
-        </p>
-        <p className="mt-2 font-display text-sm font-semibold leading-snug text-body">
-          {creative.headline}
-        </p>
-        <p className="mt-1.5 flex-1 text-xs leading-relaxed text-muted">
-          {creative.body}
-        </p>
+        <div className={isBanner ? "min-w-0 flex-1" : "contents"}>
+          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+            {creative.label}
+          </p>
+          <p
+            className={`font-display font-semibold leading-snug text-body ${
+              isBanner ? "mt-0.5 truncate text-xs" : "mt-2 text-sm"
+            }`}
+          >
+            {creative.headline}
+          </p>
+          {!isBanner ? (
+            <p className="mt-1.5 flex-1 text-xs leading-relaxed text-muted">
+              {creative.body}
+            </p>
+          ) : null}
+        </div>
         <a
           href={creative.href}
           target="_blank"
           rel="noopener noreferrer sponsored"
-          className="mt-3 inline-flex w-fit items-center rounded-md border border-line bg-surface px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-brand-ink transition-colors hover:border-brand-400"
+          className={`inline-flex shrink-0 items-center rounded-md border border-line bg-surface px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-brand-ink transition-colors hover:border-brand-400 ${
+            isBanner ? "" : "mt-3 w-fit"
+          }`}
         >
           {creative.cta} →
         </a>

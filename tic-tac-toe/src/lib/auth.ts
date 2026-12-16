@@ -91,9 +91,12 @@ export async function apiFetch<T>(
     error?: string;
   };
   if (!res.ok) {
-    throw new Error(
-      (data as { error?: string }).error || `Request failed (${res.status})`,
-    );
+    const msg = (data as { error?: string }).error;
+    if (msg) throw new Error(msg);
+    if (res.status >= 500) {
+      throw new Error(`Server error (${res.status}). Try again shortly.`);
+    }
+    throw new Error(`Request failed (${res.status})`);
   }
   return data;
 }

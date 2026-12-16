@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
+import { PageAds } from "@/components/PageAds";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
@@ -60,11 +61,15 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
       </head>
-      <body className="flex min-h-full flex-col bg-ink font-sans text-body">
+      <body
+        className="flex min-h-full flex-col bg-ink font-sans text-body"
+        data-scroll-behavior="smooth"
+      >
         <ThemeProvider>
           <AuthProvider>
             <SiteHeader />
-            <main className="flex-1">{children}</main>
+            <main className="flex-1 pb-28 lg:pb-8">{children}</main>
+            <PageAds />
           </AuthProvider>
         </ThemeProvider>
       </body>
