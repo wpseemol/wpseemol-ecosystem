@@ -15,7 +15,7 @@ export default function PackageOrbit() {
 
     let disposed = false;
     let frame = 0;
-    let renderer: { dispose: () => void; domElement: HTMLCanvasElement; setSize: (w: number, h: number) => void; render: (s: unknown, c: unknown) => void } | null = null;
+    let renderer: import("three").WebGLRenderer | null = null;
 
     void (async () => {
       const THREE = await import("three");

@@ -1,10 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { WorkingProject } from "@/lib/working-projects";
 import WorkingProjects from "./WorkingProjects";
 import FlairButton from "./FlairButton";
 import { ArrowIcon } from "./Icons";
+
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(ScrollTrigger);
+}
 
 export default function ProjectsPager({
   projects,
@@ -23,6 +29,13 @@ export default function ProjectsPager({
     return projects.slice(start, start + size);
   }, [safePage, projects, size]);
 
+  const go = (next: number) => {
+    setPage(next);
+    requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+    });
+  };
+
   if (!projects.length) return null;
 
   return (
@@ -30,7 +43,7 @@ export default function ProjectsPager({
       <WorkingProjects projects={slice} startIndex={safePage * size} />
 
       {totalPages > 1 ? (
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
           <p className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
             Page {safePage + 1} / {totalPages}
             <span className="mx-2 opacity-40">·</span>
@@ -43,7 +56,7 @@ export default function ProjectsPager({
               variant="ghost"
               className="px-4 py-2 disabled:pointer-events-none disabled:opacity-40"
               disabled={safePage <= 0}
-              onClick={() => setPage((p) => Math.max(0, p - 1))}
+              onClick={() => go(Math.max(0, safePage - 1))}
               aria-label="Previous projects page"
             >
               <ArrowIcon
@@ -58,9 +71,7 @@ export default function ProjectsPager({
               variant="ghost"
               className="px-4 py-2 disabled:pointer-events-none disabled:opacity-40"
               disabled={safePage >= totalPages - 1}
-              onClick={() =>
-                setPage((p) => Math.min(totalPages - 1, p + 1))
-              }
+              onClick={() => go(Math.min(totalPages - 1, safePage + 1))}
               aria-label="Next projects page"
             >
               Next

@@ -210,6 +210,7 @@ export default function ProjectPagePreview({
   return (
     <div
       ref={frameRef}
+      data-preview-frame
       className={`group/preview relative z-3 aspect-16/10 cursor-ns-resize overflow-hidden bg-surface touch-none ${className}`}
     >
       <div
@@ -237,8 +238,19 @@ export default function ProjectPagePreview({
 
       <div className="pointer-events-none absolute left-3 top-3 z-2">
         {live ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-elev px-2.5 py-0.5 font-mono text-2xs uppercase tracking-[0.14em] text-brand-ink">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border border-line bg-elev/95 px-2.5 py-0.5 font-mono text-2xs uppercase tracking-[0.14em] text-brand-ink shadow-[0_0_0_1px_color-mix(in_oklab,var(--brand-500)_20%,transparent)] transition-[box-shadow,transform,opacity] duration-300 ${
+              scrolling
+                ? "scale-[1.03] shadow-[0_0_18px_-4px_rgb(var(--c-glow-a)/0.65)]"
+                : ""
+            }`}
+          >
             <span className="relative flex h-1.5 w-1.5">
+              <span
+                className={`absolute inline-flex h-full w-full rounded-full bg-brand-500 opacity-60 ${
+                  scrolling ? "animate-ping" : ""
+                }`}
+              />
               <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand-500" />
             </span>
             Live preview
@@ -250,14 +262,20 @@ export default function ProjectPagePreview({
 
       <div className="pointer-events-none absolute inset-x-3 bottom-3 z-2 flex items-end justify-between gap-3">
         <div
-          className={`rounded-full border border-line bg-elev px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-opacity duration-300 ${
+          className={`rounded-full border border-line bg-elev/95 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-[opacity,transform,border-color,box-shadow] duration-300 ${
             scrolling || canScroll
               ? "opacity-100"
               : "opacity-0 group-hover/preview:opacity-100"
+          } ${
+            progress >= 0.98
+              ? "border-[color-mix(in_oklab,var(--brand-500)_55%,transparent)] shadow-[0_0_20px_-6px_rgb(var(--c-glow-a)/0.7)]"
+              : ""
           }`}
         >
           {progress >= 0.98 ? (
-            <span className="text-brand-ink">End of page · scroll for next</span>
+            <span className="text-brand-ink">
+              End of page · scroll for next
+            </span>
           ) : scrolling ? (
             <span className="inline-flex items-center gap-2 text-brand-ink">
               <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
