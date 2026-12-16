@@ -38,6 +38,8 @@ Browser apps send **`X-Api-Public-Key`** (and **`X-App-Level`**) on API calls. T
 
 New frontends must set the public key + send `X-App-Level` / `X-Api-Public-Key` like the existing apps. Levels: `locate` | `wpseemol` | `tictactoe` | `admin` | `social`.
 
+`online-photoshop` reuses **`wpseemol`** AppLevel (same derived public key as `wpseemol`). Do not paste another app’s key into its env — key and `X-App-Level` must match.
+
 ## Google OAuth (remember for new projects)
 
 wpseemol login is **Google-only**. Credentials live in **`backend-api/.env.dev`** and **`backend-api/.env.pro`**:

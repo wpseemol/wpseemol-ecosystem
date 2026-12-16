@@ -1,10 +1,21 @@
 "use client";
 
+import { useEffect } from "react";
 import { useEditorStore } from "@/store/useEditorStore";
+
+const ADS_KEY = "ops-ads-collapsed";
 
 export function AdSidebar() {
   const collapsed = useEditorStore((s) => s.adCollapsed);
   const setAdCollapsed = useEditorStore((s) => s.setAdCollapsed);
+
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(ADS_KEY) === "1") setAdCollapsed(true);
+    } catch {
+      // ignore
+    }
+  }, [setAdCollapsed]);
 
   if (collapsed) {
     return (
@@ -29,7 +40,8 @@ export function AdSidebar() {
           type="button"
           onClick={() => setAdCollapsed(true)}
           className="rounded px-1.5 py-0.5 text-xs text-muted hover:bg-surface hover:text-body"
-          aria-label="Collapse ad space"
+          aria-label="Close all ads"
+          title="Close all ads"
         >
           ›
         </button>
@@ -47,7 +59,10 @@ export function AdSidebar() {
             Multi-layer editing in the browser — part of the wpseemol ecosystem.
           </p>
           <a
-            href={process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.site"}
+            href={
+              process.env.NEXT_PUBLIC_WPSEEMOL_URL ||
+              "https://www.wpseemol.site"
+            }
             className="mt-3 inline-flex text-xs font-semibold text-brand hover:underline"
             target="_blank"
             rel="noreferrer"

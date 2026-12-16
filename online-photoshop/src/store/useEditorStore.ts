@@ -308,7 +308,14 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   setViewport: (v) => set((s) => ({ viewport: { ...s.viewport, ...v } })),
   setNewProjectOpen: (newProjectOpen) => set({ newProjectOpen }),
   setExportOpen: (exportOpen) => set({ exportOpen }),
-  setAdCollapsed: (adCollapsed) => set({ adCollapsed }),
+  setAdCollapsed: (adCollapsed) => {
+    try {
+      sessionStorage.setItem("ops-ads-collapsed", adCollapsed ? "1" : "0");
+    } catch {
+      // ignore
+    }
+    set({ adCollapsed });
+  },
   togglePanel: (key) =>
     set((s) => ({
       panelsCollapsed: {

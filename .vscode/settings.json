@@ -1,0 +1,18 @@
+{
+  "tailwindCSS.experimental.configFile": {
+    "wpseemol/src/app/globals.css": "wpseemol/**",
+    "locate/src/app/globals.css": "locate/**",
+    "tic-tac-toe/src/app/globals.css": "tic-tac-toe/**",
+    "social/src/app/globals.css": "social/**",
+    "online-photoshop/src/app/globals.css": "online-photoshop/**",
+    "sudoku/src/app/globals.css": "sudoku/**"
+  },
+  "tailwindCSS.classAttributes": ["class", "className"],
+  "tailwindCSS.includeLanguages": {
+    "typescript": "javascript",
+    "typescriptreact": "javascript"
+  },
+  "files.associations": {
+    "*.css": "tailwindcss"
+  }
+}
