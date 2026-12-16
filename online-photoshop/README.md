@@ -1,36 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Online Photoshop
 
-## Getting Started
+Browser-based multi-layer **photo & graphic editor** for the wpseemol ecosystem.
 
-First, run the development server:
+- **Stack:** Next.js App Router, React, TypeScript, Tailwind CSS v4, GSAP, custom canvas engine, Zustand
+- **Theme:** Shared wpseemol tokens (`THEME.md` / Signal Blue, Bricolage + Manrope + JetBrains Mono)
+- **Port:** `3005` locally · intended host `https://photoshop.wpseemol.site`
+
+## Screens
+
+1. **Start Hub** — open files, dropzone, templates, format badges, 300px ad sidebar  
+2. **New Project modal** — presets, template gallery, document settings  
+3. **Editor workspace** — tools, layers, history, filters, export
+
+## Dev
 
 ```bash
-npm run dev
+# from monorepo root
+pnpm install
+pnpm dev:photoshop
 # or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm --filter online-photoshop dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Copy `.env.dev.example` → `.env.dev` and paste `NEXT_PUBLIC_API_PUBLIC_KEY` from `pnpm --filter backend-api print-api-keys` (wpseemol line until a dedicated AppLevel exists).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Architecture
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Path | Role |
+|------|------|
+| `src/types/editor.ts` | Layer, Document, Tool types |
+| `src/store/useEditorStore.ts` | Documents, tools, undo/redo |
+| `src/engine/` | Compositing, filters, raster tools |
+| `src/components/editor/` | Hub, modal, toolbar, canvas, panels |
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Auth Account button uses shared Google OAuth (`level=wpseemol`).
