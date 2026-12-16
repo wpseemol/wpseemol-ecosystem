@@ -413,7 +413,9 @@ export default function AccountPage() {
                       disabled={saving}
                       onClick={() => void clearCustomImage()}
                     >
-                      Use Gmail photo
+                      {user.googleImageUrl
+                        ? 'Use Gmail photo'
+                        : 'Clear custom photo'}
                     </FlairButton>
                   ) : null}
                 </div>

@@ -646,7 +646,7 @@ export default function ImageSaveForWebModal({
               type="button"
               variant="primary"
               className="flex-1 px-4! py-2.5! text-sm!"
-              disabled={saving || !img || !crop || overLimit}
+              disabled={saving || !img || !crop}
               onClick={() => void handleSave()}
             >
               {saving ? 'Uploading…' : 'Save & upload'}
