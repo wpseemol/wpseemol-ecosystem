@@ -56,7 +56,11 @@ async function authFetch<T>(
     headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(`${base}${path}`, { ...init, headers });
+  const res = await fetch(`${base}${path}`, {
+    ...init,
+    headers,
+    credentials: "include",
+  });
   const data = (await res.json().catch(() => ({}))) as T & {
     ok?: boolean;
     error?: string;

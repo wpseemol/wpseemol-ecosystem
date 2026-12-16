@@ -12,7 +12,6 @@ import {
   clearToken,
   displayName,
   fetchMe,
-  getToken,
   logoutRemote,
   setToken,
   type AuthUser,
@@ -35,12 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
-    const token = getToken();
-    if (!token) {
-      setUser(null);
-      setLoading(false);
-      return;
-    }
+    // Local bearer and/or shared API session cookie (locate ↔ wpseemol).
     try {
       const { user: next } = await fetchMe();
       setUser(next);

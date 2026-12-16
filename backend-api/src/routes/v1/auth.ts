@@ -11,6 +11,10 @@ import {
 import { createOAuthState, parseOAuthState } from "@/lib/oauth-state";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { roleForEmail } from "@/lib/roles";
+import {
+  clearSessionCookie,
+  setSessionCookie,
+} from "@/lib/session-cookie";
 import { createLoginSession, publicUser } from "@/lib/session";
 import { requireAuth, type AuthedRequest } from "@/middleware/auth";
 
@@ -201,6 +205,7 @@ authRouter.get("/google/callback", async (req, res) => {
     const url = new URL("/login/callback", base);
     url.searchParams.set("token", token);
     url.searchParams.set("level", session.level);
+    setSessionCookie(res, token);
     res.redirect(url.toString());
   } catch (err) {
     console.error("[auth/google/callback]", err);
@@ -252,6 +257,7 @@ authRouter.post("/register", async (req, res) => {
       userAgent: meta.userAgent,
     });
 
+    setSessionCookie(res, token);
     res.status(201).json({
       ok: true,
       token,
@@ -301,6 +307,7 @@ authRouter.post("/login", async (req, res) => {
       userAgent: meta.userAgent,
     });
 
+    setSessionCookie(res, token);
     res.json({
       ok: true,
       token,
@@ -315,6 +322,8 @@ authRouter.post("/login", async (req, res) => {
 });
 
 authRouter.get("/me", requireAuth, async (req: AuthedRequest, res) => {
+  // Refresh cookie so the other frontend (locate ↔ wpseemol) can pick up the session
+  setSessionCookie(res, req.auth!.token);
   res.json({
     ok: true,
     user: req.auth!.user,
@@ -421,6 +430,7 @@ authRouter.post("/logout", requireAuth, async (req: AuthedRequest, res) => {
       where: { id: req.auth!.sessionId },
       data: { revokedAt: new Date() },
     });
+    clearSessionCookie(res);
     res.json({ ok: true });
   } catch (err) {
     console.error("[auth/logout]", err);

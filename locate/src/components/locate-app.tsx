@@ -3,12 +3,12 @@
 import dynamic from "next/dynamic";
 import { useCallback, useRef, useState } from "react";
 import { formatCoord, reverseGeocode } from "@/lib/geocode";
+import { wpseemolSiteUrl } from "@/lib/site";
 import type { AddressParts, Coords, LocateState } from "@/lib/types";
 import { AddressFields } from "./address-fields";
 import { BrandPanel } from "./brand-panel";
 import { CopyButton } from "./copy-button";
 import { FlairButton } from "./flair-button";
-import { SiteHeader } from "./site-header";
 
 const LocationMap = dynamic(
   () => import("./location-map").then((m) => m.LocationMap),
@@ -142,8 +142,6 @@ export function LocateApp() {
 
   return (
     <div className="flex min-h-full flex-1 flex-col pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0">
-      <SiteHeader />
-
       <main className="shell flex flex-1 flex-col gap-3 px-3 py-3 sm:gap-5 sm:px-6 sm:py-6 xl:px-10 lg:grid lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-3 sm:gap-5">
           {/* Compact hero — phone first */}
@@ -263,12 +261,7 @@ export function LocateApp() {
           <p>
             Locate · by{" "}
             <a
-              href={
-                process.env.NEXT_PUBLIC_WPSEEMOL_URL?.replace(/\/+$/, "") ||
-                (process.env.NODE_ENV === "production"
-                  ? "https://www.wpseemol.site"
-                  : "http://localhost:3000")
-              }
+              href={wpseemolSiteUrl()}
               className="text-brand-ink underline-offset-2 hover:underline"
               target="_blank"
               rel="noopener noreferrer"

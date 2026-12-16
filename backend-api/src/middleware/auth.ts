@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import type { AppLevel, User } from "@prisma/client";
 import type { AppUserRole } from "@/lib/roles";
+import { readSessionCookie } from "@/lib/session-cookie";
 import { findSessionUser, type AuthUser, publicUser } from "@/lib/session";
 
 export type AuthedRequest = Request & {
@@ -20,14 +21,18 @@ function bearerToken(req: Request): string | null {
   return token.trim();
 }
 
-/** Require Authorization: Bearer <token> */
+function requestToken(req: Request): string | null {
+  return bearerToken(req) || readSessionCookie(req.header("cookie") || undefined);
+}
+
+/** Require Authorization: Bearer <token> or shared session cookie */
 export async function requireAuth(
   req: AuthedRequest,
   res: Response,
   next: NextFunction,
 ) {
   try {
-    const token = bearerToken(req);
+    const token = requestToken(req);
     if (!token) {
       res.status(401).json({ ok: false, error: "Missing bearer token." });
       return;

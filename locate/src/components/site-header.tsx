@@ -1,14 +1,49 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { useAuth } from "@/components/AuthProvider";
+import { FlairButton } from "@/components/flair-button";
+import NotificationBell from "@/components/NotificationBell";
+import UserAvatar from "@/components/UserAvatar";
+import { getToken } from "@/lib/auth";
 import { wpseemolSiteUrl } from "@/lib/site";
 import { ThemeToggle } from "./theme-toggle";
 
+function AuthSlotSkeleton({ expectUser }: { expectUser: boolean }) {
+  if (expectUser) {
+    return (
+      <div className="flex items-center gap-2" aria-hidden aria-busy="true">
+        <span className="grid h-10 w-10 place-items-center rounded-xl border border-line bg-elev">
+          <span className="h-4 w-4 rounded-sm bg-line/80" />
+        </span>
+        <span className="hidden h-10 w-[7.5rem] items-center gap-2 rounded-xl border border-line bg-elev py-1 pr-3 pl-1 sm:inline-flex">
+          <span className="h-7 w-7 rounded-full bg-line/80" />
+          <span className="h-2.5 flex-1 rounded bg-line/70" />
+        </span>
+      </div>
+    );
+  }
+  return (
+    <span
+      className="hidden h-10 w-[4.75rem] rounded-xl border border-line bg-elev sm:inline-block"
+      aria-hidden
+      aria-busy="true"
+    />
+  );
+}
+
 export function SiteHeader() {
+  const { user, displayName, loading: authLoading } = useAuth();
   const [hidden, setHidden] = useState(false);
+  const [expectUser, setExpectUser] = useState(false);
   const lastY = useRef(0);
   const ticking = useRef(false);
   const siteHref = wpseemolSiteUrl();
+
+  useEffect(() => {
+    setExpectUser(Boolean(getToken()));
+  }, []);
 
   useEffect(() => {
     lastY.current = window.scrollY;
@@ -53,14 +88,14 @@ export function SiteHeader() {
         }`}
       >
         <div className="shell flex h-14 items-center justify-between gap-3 px-3 sm:h-16 sm:px-6 xl:px-10">
-          <div className="min-w-0">
+          <Link href="/" className="min-w-0">
             <p className="font-mono text-2xs uppercase tracking-[0.16em] text-muted">
               wpSeemol
             </p>
             <h1 className="truncate font-display text-base leading-none text-body sm:text-xl">
               Locate
             </h1>
-          </div>
+          </Link>
           <div className="flex shrink-0 items-center gap-2">
             <a
               href={siteHref}
@@ -70,7 +105,48 @@ export function SiteHeader() {
             >
               Site
             </a>
-            <ThemeToggle />
+            {!authLoading && !user ? <ThemeToggle /> : null}
+            {authLoading ? (
+              <AuthSlotSkeleton expectUser={expectUser} />
+            ) : user ? (
+              <div className="flex items-center gap-2">
+                <NotificationBell user={user} />
+                <Link
+                  href="/account"
+                  className="hidden items-center gap-2 rounded-xl border border-line bg-elev py-1 pr-3 pl-1 text-sm font-medium sm:inline-flex"
+                  aria-label={`Account — ${displayName || user.email}`}
+                >
+                  <UserAvatar
+                    src={user.image}
+                    name={user.name || displayName || user.email}
+                    size={28}
+                  />
+                  <span className="max-w-28 truncate">{displayName}</span>
+                </Link>
+                <Link
+                  href="/account"
+                  className="grid h-10 w-10 place-items-center overflow-hidden rounded-xl border border-line bg-elev sm:hidden"
+                  aria-label={`Account — ${displayName || user.email}`}
+                >
+                  <UserAvatar
+                    src={user.image}
+                    name={user.name || displayName || user.email}
+                    size={40}
+                    className="rounded-xl"
+                  />
+                </Link>
+              </div>
+            ) : (
+              <>
+                <FlairButton
+                  href="/login"
+                  variant="ghost"
+                  className="px-3! py-2! text-sm! sm:px-3.5!"
+                >
+                  Login
+                </FlairButton>
+              </>
+            )}
           </div>
         </div>
       </header>

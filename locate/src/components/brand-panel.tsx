@@ -37,7 +37,32 @@ function SponsoredAd({ ad }: { ad: AdItem }) {
   );
 }
 
-export function BrandPanel() {
+function DisplayAdSlot({
+  sizeLabel,
+  compact,
+}: {
+  sizeLabel: string;
+  compact?: boolean;
+}) {
+  return (
+    <div
+      className={`flex flex-col items-center justify-center rounded-xl border border-dashed border-line bg-surface text-center ${compact ? "min-h-[72px] px-3 py-3" : "min-h-[120px] px-4 py-5"}`}
+      role="complementary"
+      aria-label="Advertisement"
+    >
+      <div className="flex items-center gap-2">
+        <AdLabel />
+        <span className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
+          Advertisement
+        </span>
+      </div>
+      <p className="mt-1.5 text-[13px] text-muted">Your ad can run here</p>
+      <p className="mt-0.5 font-mono text-2xs text-muted/80">{sizeLabel}</p>
+    </div>
+  );
+}
+
+export function BrandPanel({ compact = false }: { compact?: boolean }) {
   const href = wpseemolSiteUrl();
   const host = wpseemolHostLabel();
   const ad: AdItem = {
@@ -49,8 +74,22 @@ export function BrandPanel() {
   };
 
   return (
-    <aside className="space-y-3" aria-label="Sponsored">
+    <aside className="space-y-2.5 sm:space-y-3" aria-label="Sponsored">
+      <div className="flex items-center justify-between gap-2 px-0.5">
+        <p className="font-mono text-2xs uppercase tracking-[0.16em] text-muted">
+          Sponsored
+        </p>
+        <span className="text-[11px] text-muted">Supports this tool</span>
+      </div>
+
       <SponsoredAd ad={ad} />
+
+      <DisplayAdSlot
+        compact={compact}
+        sizeLabel={compact ? "Mobile banner" : "Sidebar · 300×250"}
+      />
+
+      {!compact ? <DisplayAdSlot sizeLabel="Sidebar · 300×250" /> : null}
     </aside>
   );
 }

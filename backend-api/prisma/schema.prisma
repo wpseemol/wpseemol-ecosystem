@@ -27,8 +27,12 @@ enum UserRole {
 model User {
   id             String       @id @default(cuid())
   email          String       @unique @db.VarChar(200)
-  /// Google display name (from Gmail profile)
+  /// Google display name (from Gmail profile) — also refreshed from name parts
   name           String?      @db.VarChar(120)
+  firstName      String?      @db.VarChar(60)
+  /// Optional — user may skip
+  middleName     String?      @db.VarChar(60)
+  lastName       String?      @db.VarChar(60)
   /// Optional custom username (user can set later)
   username       String?      @unique @db.VarChar(32)
   /// Access role (default: regular user)

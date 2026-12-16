@@ -1,17 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import {
   useEffect,
   useRef,
   type ButtonHTMLAttributes,
+  type ComponentPropsWithoutRef,
   type CSSProperties,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { gsap } from "gsap";
 
 type Variant = "stroke" | "solid" | "primary" | "ghost";
 
-type Props = {
+type Common = {
   children: ReactNode;
   className?: string;
   /**
@@ -20,20 +23,35 @@ type Props = {
    */
   flairColor?: string;
   variant?: Variant;
+};
+
+type AsLink = Common & {
+  href: string;
+} & Omit<
+  ComponentPropsWithoutRef<typeof Link>,
+  "href" | "className" | "children"
+>;
+
+type AsButton = Common & {
+  href?: undefined;
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children">;
+
+function isExternalHref(href: string) {
+  return /^(https?:)?\/\//i.test(href) || href.startsWith("mailto:");
+}
 
 /**
  * Same `button__flair` animation as wpseemol (GSAP circle from pointer).
  */
-export function FlairButton({
-  children,
-  className = "",
-  variant = "stroke",
-  flairColor,
-  type = "button",
-  ...rest
-}: Props) {
-  const rootRef = useRef<HTMLButtonElement>(null);
+export function FlairButton(props: AsLink | AsButton) {
+  const {
+    children,
+    className = "",
+    variant = "stroke",
+    flairColor,
+    ...rest
+  } = props;
+  const rootRef = useRef<HTMLElement>(null);
   const flairRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -110,8 +128,8 @@ export function FlairButton({
     ? ({ ["--flair-fill" as string]: flairColor } as CSSProperties)
     : undefined;
 
-  return (
-    <button ref={rootRef} type={type} className={classes} {...rest}>
+  const inner = (
+    <>
       <span
         ref={flairRef}
         className="button__flair"
@@ -121,6 +139,44 @@ export function FlairButton({
       <span className="button__label relative z-1 inline-flex items-center gap-2">
         {children}
       </span>
+    </>
+  );
+
+  if ("href" in props && props.href) {
+    const { href, ...linkRest } = rest as AsLink;
+    if (isExternalHref(href)) {
+      return (
+        <a
+          ref={rootRef as RefObject<HTMLAnchorElement>}
+          href={href}
+          className={classes}
+          {...(linkRest as ComponentPropsWithoutRef<"a">)}
+        >
+          {inner}
+        </a>
+      );
+    }
+    return (
+      <Link
+        ref={rootRef as RefObject<HTMLAnchorElement>}
+        href={href}
+        className={classes}
+        {...linkRest}
+      >
+        {inner}
+      </Link>
+    );
+  }
+
+  const buttonRest = rest as AsButton;
+  return (
+    <button
+      ref={rootRef as RefObject<HTMLButtonElement>}
+      type={buttonRest.type ?? "button"}
+      className={classes}
+      {...buttonRest}
+    >
+      {inner}
     </button>
   );
 }
