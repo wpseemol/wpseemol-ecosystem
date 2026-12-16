@@ -2,13 +2,22 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Board } from "@/components/Board";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
+import { UserAvatar } from "@/components/UserAvatar";
+import { WinMoment } from "@/components/WinMoment";
 import { apiFetch } from "@/lib/auth";
+import { winnerOf } from "@/lib/local-game";
 import { getMatchNote, saveMatchNote } from "@/lib/match-notes";
-import type { GameDto } from "@/lib/ttt";
+import {
+  playerAvatarSrc,
+  playerLabel,
+  type Cell,
+  type GameDto,
+  type GamePlayer,
+} from "@/lib/ttt";
 
 function formatWhen(iso: string) {
   try {
@@ -41,20 +50,150 @@ function friendlyError(raw: string) {
   return raw;
 }
 
+function sleep(ms: number) {
+  return new Promise<void>((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+}
+
+function UndoIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden
+    >
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h10.5a5.5 5.5 0 1 1 0 11H11" />
+    </svg>
+  );
+}
+
+function RedoIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden
+    >
+      <path d="m15 14 5-5-5-5" />
+      <path d="M20 9H9.5a5.5 5.5 0 1 0 0 11H13" />
+    </svg>
+  );
+}
+
+function AiAvatar({ size = 36 }: { size?: number }) {
+  return (
+    <div
+      className="grid shrink-0 place-items-center rounded-full border border-brand-400/40 bg-brand-500/15 text-brand-400"
+      style={{ width: size, height: size }}
+      aria-hidden
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="h-[55%] w-[55%]"
+      >
+        <rect x="5" y="8" width="14" height="10" rx="2" />
+        <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+        <circle cx="9.5" cy="13" r="1" fill="currentColor" stroke="none" />
+        <circle cx="14.5" cy="13" r="1" fill="currentColor" stroke="none" />
+        <path d="M12 3v2M8 18v1.5M16 18v1.5" />
+      </svg>
+    </div>
+  );
+}
+
+function PlayerChip({
+  mark,
+  player,
+  isAi,
+  active,
+}: {
+  mark: "X" | "O";
+  player: GamePlayer | null;
+  isAi: boolean;
+  active?: boolean;
+}) {
+  const label = isAi ? "AI" : playerLabel(player);
+  const handle = isAi
+    ? "computer"
+    : player?.username
+      ? `@${player.username}`
+      : player?.email?.split("@")[0] || "player";
+
+  return (
+    <div
+      className={`flex min-w-0 items-center gap-2.5 rounded-xl border px-2.5 py-2 transition-colors ${
+        active
+          ? "border-brand-400/50 bg-brand-500/10"
+          : "border-line bg-elev"
+      }`}
+    >
+      {isAi ? (
+        <AiAvatar size={36} />
+      ) : (
+        <UserAvatar src={playerAvatarSrc(player)} name={label} size={36} />
+      )}
+      <div className="min-w-0">
+        <p className="truncate text-sm font-medium text-body">
+          <span
+            className={`mr-1.5 font-display font-bold ${
+              mark === "O" ? "text-brand-400" : "text-brand-ink"
+            }`}
+          >
+            {mark}
+          </span>
+          {label}
+        </p>
+        <p className="truncate font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+          {handle}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export default function GamePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { user, loading } = useAuth();
   const [game, setGame] = useState<GameDto | null>(null);
+  const [displayBoard, setDisplayBoard] = useState<Cell[] | null>(null);
   const [recent, setRecent] = useState<GameDto[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [aiThinking, setAiThinking] = useState(false);
+  const [redoStack, setRedoStack] = useState<number[]>([]);
+  const [celebrate, setCelebrate] = useState(false);
+  const [winOpen, setWinOpen] = useState(false);
   const [note, setNote] = useState("");
   const [noteSaved, setNoteSaved] = useState(false);
+  const moveLock = useRef(false);
+  const prevStatus = useRef<string | null>(null);
+  const celebratedKey = useRef<string | null>(null);
 
   const load = useCallback(async () => {
     const data = await apiFetch<{ game: GameDto }>(`/v1/tictactoe/games/${id}`);
     setGame(data.game);
+    if (!moveLock.current) {
+      setDisplayBoard(null);
+      setAiThinking(false);
+    }
   }, [id]);
 
   const loadRecent = useCallback(async () => {
@@ -71,6 +210,7 @@ export default function GamePage() {
     );
     void loadRecent().catch(() => undefined);
     const t = setInterval(() => {
+      if (moveLock.current) return;
       void load().catch(() => undefined);
     }, 1500);
     return () => clearInterval(t);
@@ -80,7 +220,31 @@ export default function GamePage() {
     if (!user || !id) return;
     setNote(getMatchNote(user.id, id));
     setNoteSaved(false);
+    setRedoStack([]);
+    setCelebrate(false);
+    setWinOpen(false);
+    prevStatus.current = null;
+    celebratedKey.current = null;
   }, [user, id]);
+
+  useEffect(() => {
+    if (!game || !user) return;
+    const finished = game.status === "finished";
+    const wasActive = prevStatus.current === "active";
+    prevStatus.current = game.status;
+
+    if (!finished || !wasActive) return;
+
+    const key = `${game.id}:${game.winner ?? "none"}`;
+    if (celebratedKey.current === key) return;
+    celebratedKey.current = key;
+    setCelebrate(true);
+    setWinOpen(true);
+  }, [game, user]);
+
+  const closeWinMoment = useCallback(() => {
+    setWinOpen(false);
+  }, []);
 
   useEffect(() => {
     if (!user || !id) return;
@@ -91,25 +255,70 @@ export default function GamePage() {
     return () => window.clearTimeout(t);
   }, [note, user, id]);
 
-  async function move(index: number) {
-    if (!game || game.status !== "active") return;
+  async function move(index: number, opts?: { fromRedo?: boolean }) {
+    if (!game || game.status !== "active" || moveLock.current) return;
+
+    const myMark =
+      game.playerX?.id === user?.id
+        ? "X"
+        : game.playerO?.id === user?.id
+          ? "O"
+          : null;
+    if (!myMark || game.turn !== myMark || game.aiPlaysAs === myMark) return;
+    if (game.board[index]) return;
+
+    moveLock.current = true;
+    setError("");
+    if (!opts?.fromRedo) setRedoStack([]);
+
+    const optimistic = [...game.board] as Cell[];
+    optimistic[index] = myMark;
+    setDisplayBoard(optimistic);
+
+    const expectsAi =
+      game.mode === "ai" &&
+      game.aiPlaysAs &&
+      game.status === "active";
+
+    if (expectsAi) setAiThinking(true);
+
+    const started = Date.now();
     try {
       const data = await apiFetch<{ game: GameDto }>(
         `/v1/tictactoe/games/${id}/move`,
         { method: "POST", body: JSON.stringify({ index }) },
       );
+
+      if (expectsAi && data.game.moveHistory && data.game.moveHistory.length > (game.moveHistory?.length ?? 0) + 1) {
+        const elapsed = Date.now() - started;
+        const wait = Math.max(0, 700 - elapsed);
+        if (wait) await sleep(wait);
+      }
+
       setGame(data.game);
-      setError("");
+      setDisplayBoard(null);
       void loadRecent();
     } catch (e) {
       setError(
         friendlyError(e instanceof Error ? e.message : "Move failed"),
       );
+      setDisplayBoard(null);
+    } finally {
+      setAiThinking(false);
+      moveLock.current = false;
     }
   }
 
   async function undo() {
-    if (!game?.canUndo || busy) return;
+    if (!game?.canUndo || busy || moveLock.current) return;
+    const history = game.moveHistory ?? [];
+    if (history.length === 0) return;
+
+    const humanMove =
+      history.length >= 2
+        ? history[history.length - 2]!
+        : history[history.length - 1]!;
+
     setBusy(true);
     setError("");
     try {
@@ -118,6 +327,8 @@ export default function GamePage() {
         { method: "POST" },
       );
       setGame(data.game);
+      setDisplayBoard(null);
+      setRedoStack((prev) => [...prev, humanMove]);
       void loadRecent();
     } catch (e) {
       setError(
@@ -126,6 +337,15 @@ export default function GamePage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function redo() {
+    if (redoStack.length === 0 || busy || moveLock.current || !game) return;
+    if (game.status !== "active") return;
+    const next = redoStack[redoStack.length - 1];
+    if (next == null) return;
+    setRedoStack((prev) => prev.slice(0, -1));
+    await move(next, { fromRedo: true });
   }
 
   async function newAiGame() {
@@ -209,11 +429,13 @@ export default function GamePage() {
     game.status === "active" &&
     myMark &&
     game.turn === myMark &&
-    game.aiPlaysAs !== myMark;
+    game.aiPlaysAs !== myMark &&
+    !aiThinking;
 
   let statusLine = `Turn: ${game.turn}`;
-  if (game.status === "waiting") statusLine = "Waiting for opponent…";
-  if (game.status === "finished") {
+  if (aiThinking) statusLine = "AI is thinking…";
+  else if (game.status === "waiting") statusLine = "Waiting for opponent…";
+  else if (game.status === "finished") {
     statusLine =
       game.winner === "draw"
         ? "Draw"
@@ -222,15 +444,32 @@ export default function GamePage() {
           : "Finished";
   }
 
-  const xLabel = game.playerX?.name || game.playerX?.email || "—";
-  const oLabel =
-    game.aiPlaysAs === "O"
-      ? "AI"
-      : game.playerO?.name || game.playerO?.email || "—";
+  const xIsAi = game.aiPlaysAs === "X";
+  const oIsAi = game.aiPlaysAs === "O";
+  const boardCells = displayBoard ?? game.board;
+  const { line: winLine } = winnerOf(boardCells);
+  const canRedo =
+    redoStack.length > 0 &&
+    game.mode === "ai" &&
+    game.status === "active" &&
+    !busy &&
+    !aiThinking;
+
+  let winOutcome: "you" | "ai" | "opponent" | "draw" = "draw";
+  if (game.winner === "draw") winOutcome = "draw";
+  else if (game.winner && myMark && game.winner === myMark) winOutcome = "you";
+  else if (game.winner && game.aiPlaysAs === game.winner) winOutcome = "ai";
+  else if (game.winner) winOutcome = "opponent";
 
   return (
     <div className="shell py-6 sm:py-10">
-      {/* Mobile-first: board first, then info / history */}
+      <WinMoment
+        open={winOpen}
+        outcome={winOutcome}
+        seconds={3}
+        onDone={closeWinMoment}
+        onDismiss={closeWinMoment}
+      />
       <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,18rem)] lg:items-start lg:gap-10">
         <section className="min-w-0">
           <div className="flex flex-wrap items-end justify-between gap-3">
@@ -241,17 +480,43 @@ export default function GamePage() {
               <h1 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">
                 {statusLine}
               </h1>
-              <p className="mt-1.5 text-sm text-muted">
-                <span className="text-body">X</span> {xLabel}
-                <span className="mx-1.5 text-muted/60">·</span>
-                <span className="text-body">O</span> {oLabel}
-              </p>
             </div>
             {myTurn ? (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-400/40 bg-brand-500/10 px-2.5 py-1 font-mono text-2xs uppercase tracking-[0.12em] text-brand-ink">
                 Your move
               </span>
             ) : null}
+            {aiThinking ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-400/40 bg-brand-500/10 px-2.5 py-1 font-mono text-2xs uppercase tracking-[0.12em] text-brand-ink">
+                <span className="ai-think-dots" aria-hidden>
+                  <span />
+                  <span />
+                  <span />
+                </span>
+                Thinking
+              </span>
+            ) : null}
+          </div>
+
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            <PlayerChip
+              mark="X"
+              player={game.playerX}
+              isAi={xIsAi}
+              active={
+                (game.status === "active" && game.turn === "X" && !aiThinking) ||
+                (aiThinking && game.aiPlaysAs === "X")
+              }
+            />
+            <PlayerChip
+              mark="O"
+              player={game.playerO}
+              isAi={oIsAi}
+              active={
+                (game.status === "active" && game.turn === "O" && !aiThinking) ||
+                (aiThinking && game.aiPlaysAs === "O")
+              }
+            />
           </div>
 
           <dl className="mt-4 grid grid-cols-3 gap-2 text-xs">
@@ -290,28 +555,47 @@ export default function GamePage() {
 
           <div className="mx-auto mt-5 w-full max-w-[min(100%,22rem)] sm:mt-6 sm:max-w-sm">
             <Board
-              board={game.board}
+              board={boardCells}
               disabled={!myTurn}
               highlightTurn={Boolean(myTurn)}
+              thinking={aiThinking}
+              winLine={game.status === "finished" ? winLine : null}
+              celebrate={celebrate && game.status === "finished"}
               onMove={(i) => void move(i)}
             />
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-2 sm:mt-6">
+          <div className="mt-5 flex flex-wrap items-center gap-2 sm:mt-6">
             {game.mode === "ai" ? (
-              <FlairButton
-                variant="ghost"
-                className="min-h-11 flex-1 px-4! py-2.5! text-sm! sm:flex-none"
-                disabled={!game.canUndo || busy}
-                onClick={() => void undo()}
-              >
-                Undo
-              </FlairButton>
+              <>
+                <button
+                  type="button"
+                  title="Undo"
+                  aria-label="Undo"
+                  disabled={!game.canUndo || busy || aiThinking}
+                  onClick={() => void undo()}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-line bg-elev px-3 text-body transition enabled:hover:border-brand-400 enabled:hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <UndoIcon className="h-4 w-4" />
+                  <span className="hidden text-sm sm:inline">Undo</span>
+                </button>
+                <button
+                  type="button"
+                  title="Redo"
+                  aria-label="Redo"
+                  disabled={!canRedo}
+                  onClick={() => void redo()}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-line bg-elev px-3 text-body transition enabled:hover:border-brand-400 enabled:hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <RedoIcon className="h-4 w-4" />
+                  <span className="hidden text-sm sm:inline">Redo</span>
+                </button>
+              </>
             ) : null}
             <FlairButton
               variant="primary"
               className="min-h-11 flex-1 px-4! py-2.5! text-sm! sm:flex-none"
-              disabled={busy}
+              disabled={busy || aiThinking}
               onClick={() => void newAiGame()}
             >
               New vs AI

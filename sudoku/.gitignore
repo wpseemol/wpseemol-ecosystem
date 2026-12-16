@@ -11,3 +11,6 @@ prisma/prod.db
 .DS_Store
 *.tsbuildinfo
 .vercel
+
+# Prisma client (package-local)
+src/generated/

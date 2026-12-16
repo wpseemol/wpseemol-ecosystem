@@ -269,6 +269,16 @@ authRouter.get("/google/callback", async (req, res) => {
     res.redirect(url.toString());
   } catch (err) {
     console.error("[auth/google/callback]", err);
+    const msg = err instanceof Error ? err.message : "";
+    // Prisma client / URL mix-ups surface as opaque google_failed otherwise.
+    if (
+      /file:|datasource|Can't reach database|P1001|P1017|PrismaClientInitialization/i.test(
+        msg,
+      )
+    ) {
+      redirectWithError(res, "db_unavailable", levelHint);
+      return;
+    }
     redirectWithError(res, "google_failed", levelHint);
   }
 });

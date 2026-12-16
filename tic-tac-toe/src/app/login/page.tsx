@@ -13,7 +13,10 @@ const ERRORS: Record<string, string> = {
   invalid_state: "Login session expired. Please try again.",
   email_not_verified: "Your Google email is not verified.",
   google_failed: "Google login failed. Try again.",
+  db_unavailable:
+    "API database is unavailable. Restart backend-api and try again.",
   access_denied: "Google sign-in was cancelled.",
+  account_disabled: "This account has been disabled.",
 };
 
 function safeNextPath(raw: string | null): string | null {

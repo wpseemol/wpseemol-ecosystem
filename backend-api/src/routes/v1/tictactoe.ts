@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { Game, User } from "@/generated/prisma";
+import type { Game, User } from "@prisma/client";
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "@/db";
@@ -7,9 +7,10 @@ import { sendInviteEmail } from "@/lib/mail";
 import { publicUser } from "@/lib/session";
 import {
   applyMove,
-  bestAiMove,
   parseBoard,
+  pickAiMove,
   serializeBoard,
+  type AiDifficulty,
   type Mark,
 } from "@/lib/ttt-engine";
 import { requireAuth, type AuthedRequest } from "@/middleware/auth";
@@ -57,6 +58,7 @@ function publicGame(
     turn: game.turn,
     winner: game.winner,
     aiPlaysAs: game.aiPlaysAs,
+    aiDifficulty: game.aiDifficulty ?? null,
     moveHistory,
     canUndo: game.mode === "ai" && moveHistory.length > 0,
     playerX: briefUser(game.playerX),
@@ -80,7 +82,9 @@ async function maybeAiMove(gameId: string) {
 
   const cells = parseBoard(game.board);
   const ai = game.aiPlaysAs as Mark;
-  const index = bestAiMove(cells, ai);
+  const difficulty = (game.aiDifficulty ?? "hard") as AiDifficulty;
+  const index = pickAiMove(cells, ai, difficulty);
+  if (index < 0) return game;
   const result = applyMove(cells, index, ai);
   if ("error" in result) return game;
 
@@ -556,18 +560,26 @@ tttRouter.post(
   },
 );
 
-/** POST /v1/tictactoe/games — { mode: ai | ai_channel } */
+/** POST /v1/tictactoe/games — { mode: ai | ai_channel, difficulty?: easy|medium|hard } */
 tttRouter.post("/games", requireAuth, async (req: AuthedRequest, res) => {
   const body = z
-    .object({ mode: z.enum(["ai", "ai_channel"]) })
+    .object({
+      mode: z.enum(["ai", "ai_channel"]),
+      difficulty: z.enum(["easy", "medium", "hard"]).optional(),
+    })
     .safeParse(req.body);
   if (!body.success) {
-    res.status(400).json({ ok: false, error: "mode must be ai or ai_channel." });
+    res.status(400).json({
+      ok: false,
+      error: "mode must be ai or ai_channel; difficulty easy|medium|hard.",
+    });
     return;
   }
 
   const me = req.auth!.user.id;
   const mode = body.data.mode;
+  const difficulty =
+    mode === "ai" ? (body.data.difficulty ?? "medium") : null;
 
   if (mode === "ai_channel") {
     const open = await prisma.game.findFirst({
@@ -601,6 +613,7 @@ tttRouter.post("/games", requireAuth, async (req: AuthedRequest, res) => {
       playerXId: me,
       playerOId: null,
       aiPlaysAs: "O",
+      aiDifficulty: difficulty,
       board: ",,,,,,,,",
       turn: "X",
       moveHistory: "[]",

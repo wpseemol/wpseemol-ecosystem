@@ -1,4 +1,4 @@
-import type { AppLevel } from "@/generated/prisma";
+import type { AppLevel } from "@prisma/client";
 import type { Request, Response } from "express";
 
 /** One cookie per app (same API) — login sets all; logout clears all. */

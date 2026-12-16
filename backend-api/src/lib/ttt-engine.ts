@@ -65,6 +65,29 @@ function minimax(
   return best;
 }
 
+export type AiDifficulty = "easy" | "medium" | "hard";
+
+function emptyIndexes(cells: Cell[]): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < 9; i++) if (!cells[i]) out.push(i);
+  return out;
+}
+
+function randomOf(indexes: number[]): number {
+  if (indexes.length === 0) return -1;
+  return indexes[Math.floor(Math.random() * indexes.length)]!;
+}
+
+/** Immediate winning move for `mark`, or -1. */
+function winningMove(cells: Cell[], mark: Mark): number {
+  for (const i of emptyIndexes(cells)) {
+    const next = [...cells] as Cell[];
+    next[i] = mark;
+    if (winnerOf(next) === mark) return i;
+  }
+  return -1;
+}
+
 /** Best move for AI mark (perfect play). */
 export function bestAiMove(cells: Cell[], ai: Mark): number {
   const human: Mark = ai === "X" ? "O" : "X";
@@ -72,6 +95,48 @@ export function bestAiMove(cells: Cell[], ai: Mark): number {
   const { index } = minimax(copy, ai, human, true);
   if (index >= 0) return index;
   return cells.findIndex((c) => !c);
+}
+
+/**
+ * Difficulty-tuned AI:
+ * - easy: mostly random; sometimes blocks/takes a win
+ * - medium: often optimal; sometimes slips
+ * - hard: perfect minimax
+ */
+export function pickAiMove(
+  cells: Cell[],
+  ai: Mark,
+  difficulty: AiDifficulty = "hard",
+): number {
+  const empties = emptyIndexes(cells);
+  if (empties.length === 0) return -1;
+
+  const human: Mark = ai === "X" ? "O" : "X";
+  const perfect = bestAiMove(cells, ai);
+  const winNow = winningMove(cells, ai);
+  const block = winningMove(cells, human);
+
+  if (difficulty === "hard") {
+    return perfect >= 0 ? perfect : empties[0]!;
+  }
+
+  if (difficulty === "easy") {
+    // Take an obvious win ~40% of the time; otherwise random.
+    if (winNow >= 0 && Math.random() < 0.4) return winNow;
+    // Rarely block (~25%).
+    if (block >= 0 && Math.random() < 0.25) return block;
+    return randomOf(empties);
+  }
+
+  // medium — usually solid, occasional mistake
+  if (winNow >= 0) return winNow;
+  if (block >= 0 && Math.random() < 0.85) return block;
+  if (perfect >= 0 && Math.random() < 0.55) return perfect;
+
+  const preferred = [4, 0, 2, 6, 8, 1, 3, 5, 7].filter((i) =>
+    empties.includes(i),
+  );
+  return randomOf(preferred.length ? preferred : empties);
 }
 
 export function applyMove(

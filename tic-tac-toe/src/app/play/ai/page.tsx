@@ -8,7 +8,13 @@ import { BrandAdSlot } from "@/components/BrandAdSlot";
 import { FlairButton } from "@/components/FlairButton";
 import { GuestModePage } from "@/components/GuestModePage";
 import { apiFetch, displayName } from "@/lib/auth";
-import type { GameDto } from "@/lib/ttt";
+import {
+  AI_DIFFICULTIES,
+  getSavedAiDifficulty,
+  saveAiDifficulty,
+  type AiDifficulty,
+  type GameDto,
+} from "@/lib/ttt";
 
 function formatWhen(iso: string) {
   try {
@@ -35,7 +41,12 @@ export default function PlayAiPage() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [difficulty, setDifficulty] = useState<AiDifficulty>("medium");
   const [recent, setRecent] = useState<GameDto[]>([]);
+
+  useEffect(() => {
+    setDifficulty(getSavedAiDifficulty());
+  }, []);
 
   useEffect(() => {
     if (!user) {
@@ -63,13 +74,22 @@ export default function PlayAiPage() {
     };
   }, [user]);
 
+  function chooseDifficulty(level: AiDifficulty) {
+    setDifficulty(level);
+    saveAiDifficulty(level);
+  }
+
   async function start() {
     setBusy(true);
     setError("");
     try {
+      saveAiDifficulty(difficulty);
       const data = await apiFetch<{ ok: boolean; game: GameDto }>(
         "/v1/tictactoe/games",
-        { method: "POST", body: JSON.stringify({ mode: "ai" }) },
+        {
+          method: "POST",
+          body: JSON.stringify({ mode: "ai", difficulty }),
+        },
       );
       router.push(`/game/${data.game.id}`);
     } catch (e) {
@@ -103,8 +123,8 @@ export default function PlayAiPage() {
             Play vs AI
           </h1>
           <p className="mt-2 max-w-xl text-sm text-muted">
-            You are X. The server AI plays O with unbeatable minimax. Matches
-            save to your history.
+            You are X. Pick a difficulty — Easy slips often, Medium is fair,
+            Hard never misses. Matches save to your history.
           </p>
         </div>
         <dl className="grid grid-cols-2 gap-2 text-center text-xs sm:gap-3">
@@ -168,9 +188,41 @@ export default function PlayAiPage() {
                 <p className="mt-1 font-display text-base font-semibold text-brand-ink">
                   Arena AI
                 </p>
-                <p className="mt-0.5 text-xs text-muted">Perfect minimax</p>
+                <p className="mt-0.5 text-xs capitalize text-muted">
+                  {difficulty} difficulty
+                </p>
               </div>
             </div>
+
+            <fieldset className="mt-5">
+              <legend className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                Difficulty
+              </legend>
+              <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                {AI_DIFFICULTIES.map((opt) => {
+                  const selected = difficulty === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => chooseDifficulty(opt.id)}
+                      className={`rounded-xl border px-3 py-3 text-left transition ${
+                        selected
+                          ? "border-brand-400 bg-brand-500/10"
+                          : "border-line bg-surface hover:border-brand-400/50"
+                      }`}
+                    >
+                      <span className="block font-display text-sm font-semibold text-body">
+                        {opt.label}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-muted">
+                        {opt.blurb}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
 
             <div className="mt-6 flex flex-wrap gap-3">
               <FlairButton
@@ -178,7 +230,7 @@ export default function PlayAiPage() {
                 disabled={busy}
                 onClick={() => void start()}
               >
-                {busy ? "Starting…" : "Start match"}
+                {busy ? "Starting…" : `Start · ${difficulty}`}
               </FlairButton>
               <FlairButton href="/play/online" variant="ghost">
                 Play online instead
@@ -203,6 +255,11 @@ export default function PlayAiPage() {
                     >
                       <span className="font-mono text-xs text-body">
                         …{g.id.slice(-8)}
+                        {g.aiDifficulty ? (
+                          <span className="ml-2 capitalize text-muted">
+                            · {g.aiDifficulty}
+                          </span>
+                        ) : null}
                       </span>
                       <span className="text-xs text-muted">
                         {formatWhen(g.updatedAt)} ·{" "}

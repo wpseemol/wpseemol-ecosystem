@@ -304,6 +304,159 @@
   animation: cell-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
+@keyframes ai-think-bounce {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+  40% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+
+.ai-think-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.ai-think-dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--brand-400);
+  animation: ai-think-bounce 1.05s ease-in-out infinite;
+}
+
+.ai-think-dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.ai-think-dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+/* Win celebration */
+@keyframes board-blast-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-400) 45%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 18px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.board-blast {
+  animation: board-blast-pulse 0.9s ease-out 2;
+}
+
+@keyframes win-cell-glow {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+.win-cell {
+  animation: win-cell-glow 0.85s ease-in-out 3;
+}
+
+@keyframes win-mark-pop {
+  0% {
+    transform: scale(0.7);
+  }
+  55% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.win-cell-mark {
+  animation: win-mark-pop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@keyframes win-burst-fly {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4) rotate(0deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--rot));
+  }
+}
+
+.win-burst__bit {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  border-radius: 2px;
+  background: oklch(0.72 0.16 var(--hue));
+  animation: win-burst-fly 0.95s cubic-bezier(0.16, 1, 0.3, 1) var(--delay) both;
+}
+
+@keyframes win-title-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.win-moment__title {
+  animation: win-title-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes win-count-pop {
+  from {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.win-moment__count {
+  animation: win-count-pop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@keyframes win-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.win-moment__card {
+  animation: win-card-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @keyframes hero-copy-in {
   from {
     opacity: 0;
