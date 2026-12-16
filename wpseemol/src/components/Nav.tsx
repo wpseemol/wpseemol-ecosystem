@@ -4,10 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
-import Image from "next/image";
 import ThemeToggle from "./ThemeToggle";
 import Logo from "./Logo";
 import FlairButton from "./FlairButton";
+import UserAvatar from "./UserAvatar";
 import { useAuth } from "./AuthProvider";
 import { CloseIcon, MenuIcon } from "./Icons";
 
@@ -210,20 +210,11 @@ export default function Nav() {
                                 className="hidden items-center gap-2 rounded-full border bg-elev py-1 pr-3 pl-1 text-sm font-medium sm:inline-flex"
                                 aria-label={`Account — ${displayName || user.email}`}
                             >
-                                {user.image ? (
-                                    <Image
-                                        src={user.image}
-                                        alt=""
-                                        width={28}
-                                        height={28}
-                                        className="h-7 w-7 rounded-full object-cover"
-                                        unoptimized
-                                    />
-                                ) : (
-                                    <span className="grid h-7 w-7 place-items-center rounded-full bg-surface text-xs font-semibold">
-                                        {(displayName || "?")[0]?.toUpperCase()}
-                                    </span>
-                                )}
+                                <UserAvatar
+                                    src={user.image}
+                                    name={displayName || user.email}
+                                    size={28}
+                                />
                                 <span className="max-w-28 truncate">
                                     {displayName}
                                 </span>

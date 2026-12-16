@@ -1,9 +1,10 @@
-# Dev-only PostgreSQL + Adminer (phpMyAdmin-style GUI).
-# Production → Vercel Prisma Postgres Free (set DATABASE_URL in Vercel).
+# Dev-only: PostgreSQL + Adminer.
+# Image uploads in local API use disk (`backend-api/uploads`) — see STORAGE_DRIVER=local.
+# Production images → Cloudflare R2 (backend-api/.env.pro).
 #
-#   npm run db:up      # start Postgres + Adminer
-#   npm run db:down    # stop
-#   Adminer UI: http://localhost:8080
+#   pnpm db:up      # start Postgres + Adminer
+#   pnpm db:down    # stop
+#   Adminer: http://localhost:8080
 
 services:
   db:

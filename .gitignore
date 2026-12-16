@@ -29,3 +29,7 @@ backend-api/prisma/*.db-journal
 
 # Docker Postgres volume dumps / local overrides
 docker-data/
+
+# Local avatar / upload files (dev STORAGE_DRIVER=local)
+backend-api/uploads/
+

@@ -2,6 +2,7 @@ import cors from "cors";
 import express, { type Express } from "express";
 import { z } from "zod";
 import { prisma } from "@/db";
+import { storageDriver, uploadsDir } from "@/lib/storage";
 import v1Router from "@/routes/v1";
 import healthRouter from "@/routes/v1/health";
 
@@ -54,6 +55,11 @@ export function createApp(): Express {
   );
   app.use(express.json({ limit: "32kb" }));
 
+  // Dev local uploads (STORAGE_DRIVER=local) — http://localhost:4000/media/...
+  if (storageDriver() === "local") {
+    app.use("/media", express.static(uploadsDir(), { fallthrough: true }));
+  }
+
   app.get("/", (_req, res) => {
     res.json({
       ok: true,
@@ -70,6 +76,7 @@ export function createApp(): Express {
         authProfile: "PATCH /v1/auth/profile",
         authLogins: "GET /v1/auth/logins",
         authLogout: "POST /v1/auth/logout",
+        uploadAvatar: "POST /v1/uploads/avatar",
         contact: "POST /api/contact",
       },
     });

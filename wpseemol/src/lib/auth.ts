@@ -51,7 +51,8 @@ async function authFetch<T>(
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  if (init.body && !headers.has("Content-Type")) {
+  const isForm = typeof FormData !== "undefined" && init.body instanceof FormData;
+  if (init.body && !isForm && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
 
@@ -64,6 +65,19 @@ async function authFetch<T>(
     throw new Error(data.error || `Request failed (${res.status})`);
   }
   return data;
+}
+
+export async function uploadAvatar(
+  file: File,
+): Promise<{ url: string; user: AuthUser }> {
+  const form = new FormData();
+  form.append("file", file);
+  const data = await authFetch<{
+    ok: true;
+    url: string;
+    user: AuthUser;
+  }>("/v1/uploads/avatar", { method: "POST", body: form });
+  return { url: data.url, user: data.user };
 }
 
 export async function fetchMe(): Promise<{ user: AuthUser; level: string }> {
