@@ -372,8 +372,8 @@ tttRouter.post(
       data: {
         mode: "pvp",
         status: "active",
-        playerXId: row.fromUserId,
-        playerOId: me,
+        playerX: { connect: { id: row.fromUserId } },
+        playerO: { connect: { id: me } },
         turn: "X",
         board: ",,,,,,,,",
       },
@@ -442,7 +442,7 @@ tttRouter.post("/invites", requireAuth, async (req: AuthedRequest, res) => {
     data: {
       mode: "pvp",
       status: "waiting",
-      playerXId: me.id,
+      playerX: { connect: { id: me.id } },
       board: ",,,,,,,,",
       turn: "X",
     },
@@ -606,22 +606,29 @@ tttRouter.post("/games", requireAuth, async (req: AuthedRequest, res) => {
     }
   }
 
-  const game = await prisma.game.create({
-    data: {
-      mode,
-      status: "active",
-      playerXId: me,
-      playerOId: null,
-      aiPlaysAs: "O",
-      aiDifficulty: difficulty,
-      board: ",,,,,,,,",
-      turn: "X",
-      moveHistory: "[]",
-    },
-    include: { playerX: true, playerO: true },
-  });
+  try {
+    const game = await prisma.game.create({
+      data: {
+        mode,
+        status: "active",
+        playerX: { connect: { id: me } },
+        aiPlaysAs: "O",
+        aiDifficulty: difficulty,
+        board: ",,,,,,,,",
+        turn: "X",
+        moveHistory: "[]",
+      },
+      include: { playerX: true, playerO: true },
+    });
 
-  res.status(201).json({ ok: true, game: publicGame(game) });
+    res.status(201).json({ ok: true, game: publicGame(game) });
+  } catch (err) {
+    console.error("[tictactoe/games POST]", err);
+    res.status(500).json({
+      ok: false,
+      error: "Could not start game. Try again in a moment.",
+    });
+  }
 });
 
 /** GET /v1/tictactoe/games/:id */
