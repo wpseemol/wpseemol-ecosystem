@@ -8,7 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
-  type KeyboardEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent,
 } from "react";
 import site from "@/data/site.json";
@@ -26,18 +26,9 @@ type CmdResult = {
   nav?: string;
 };
 
-const TOKEN_CLASS: Record<string, string> = {
-  kw: "text-[#7DA2FF]",
-  var: "text-[#9BB6FF]",
-  prop: "text-[#A8B8D8]",
-  str: "text-[#E8B88A]",
-  fn: "text-[#85A6FF]",
-  plain: "text-slate-400",
-};
-
 const CONSOLE_RESULT = "Let's build something great.";
 const LOOP_PAUSE_MS = 4200;
-const IDLE_RESUME_MS = 18000;
+const IDLE_RESUME_MS = 22000;
 const TYPE_MS_PER_CHAR = 28;
 const TERM_H = "8.25rem";
 
@@ -90,7 +81,7 @@ function runCommand(raw: string): CmdResult {
     return {
       clearCode: true,
       clearTerm: true,
-      lines: [{ kind: "ok", text: "editor cleared — type in the code pane" }],
+      lines: [{ kind: "ok", text: "editor cleared — write freely above" }],
     };
   }
 
@@ -107,7 +98,7 @@ function runCommand(raw: string): CmdResult {
       lines: [
         {
           kind: "out",
-          text: "edit the code pane · clear() · rm · reset · cd · hire · ls · node · echo",
+          text: "edit freely above · Tab indent · clear() · rm · reset · cd · hire · ls · node",
         },
       ],
     };
@@ -175,29 +166,20 @@ function runCommand(raw: string): CmdResult {
 }
 
 /**
- * Hero console: demo types the snippet; click the code pane to edit it
- * like a real editor. Terminal stays absolute at the bottom for commands.
+ * Full-freedom editor + shell console.
+ * Code pane is always a real textarea (I-beam cursor). Terminal is absolute bottom.
  */
 export default function HeroConsole() {
   const router = useRouter();
   const lines = site.codeSnippet.lines as Token[][];
   const demoSource = useMemo(() => buildDemoSource(lines), [lines]);
-  const total = useMemo(
-    () =>
-      lines.reduce(
-        (sum, l) => sum + l.reduce((s, t) => s + t.v.length, 0) + 1,
-        0,
-      ),
-    [lines],
-  );
 
-  const [typed, setTyped] = useState(0);
+  const [editorText, setEditorText] = useState("");
   const [showTerm, setShowTerm] = useState(false);
   const [userMode, setUserMode] = useState(false);
-  const [editingCode, setEditingCode] = useState(false);
-  const [editorText, setEditorText] = useState(demoSource);
   const [userLine, setUserLine] = useState("");
   const [termLines, setTermLines] = useState<TermLine[]>([]);
+  const [editorFocused, setEditorFocused] = useState(false);
 
   const cardRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -226,74 +208,76 @@ export default function HeroConsole() {
   const runDemo = useCallback(() => {
     if (cancelledRef.current || userModeRef.current) return;
     clearTimers();
-    setTyped(0);
+    setEditorText("");
     setShowTerm(false);
     setTermLines([]);
-    setEditingCode(false);
-    setEditorText(demoSource);
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setTyped(total);
+      setEditorText(demoSource);
       setShowTerm(true);
       return;
     }
 
     const obj = { n: 0 };
     tweenRef.current = gsap.to(obj, {
-      n: total,
-      duration: Math.max(2.4, total * (TYPE_MS_PER_CHAR / 1000)),
+      n: demoSource.length,
+      duration: Math.max(2.4, demoSource.length * (TYPE_MS_PER_CHAR / 1000)),
       ease: "none",
       onUpdate: () => {
-        if (!userModeRef.current) setTyped(Math.floor(obj.n));
+        if (!userModeRef.current) {
+          setEditorText(demoSource.slice(0, Math.floor(obj.n)));
+        }
       },
       onComplete: () => {
         if (userModeRef.current || cancelledRef.current) return;
-        setTyped(total);
+        setEditorText(demoSource);
         setShowTerm(true);
         loopTimer.current = setTimeout(() => {
           if (!userModeRef.current && !cancelledRef.current) runDemo();
         }, LOOP_PAUSE_MS);
       },
     });
-  }, [clearTimers, demoSource, total]);
+  }, [clearTimers, demoSource]);
 
   const scheduleIdleResume = useCallback(() => {
     if (idleTimer.current) clearTimeout(idleTimer.current);
     idleTimer.current = setTimeout(() => {
+      // Don't steal focus / wipe while the user is still in the editor
+      if (
+        document.activeElement === editorRef.current
+        || document.activeElement === inputRef.current
+      ) {
+        scheduleIdleResume();
+        return;
+      }
       userModeRef.current = false;
       setUserMode(false);
-      setEditingCode(false);
+      setEditorFocused(false);
       setUserLine("");
       setTermLines([]);
-      setEditorText(demoSource);
       runDemo();
     }, IDLE_RESUME_MS);
-  }, [demoSource, runDemo]);
+  }, [runDemo]);
 
   const enterUserMode = useCallback(() => {
     userModeRef.current = true;
     setUserMode(true);
     clearTimers();
-    setTyped(total);
+    setEditorText((prev) => (prev.length ? prev : demoSource));
     setShowTerm(true);
     scheduleIdleResume();
-  }, [clearTimers, scheduleIdleResume, total]);
+  }, [clearTimers, demoSource, scheduleIdleResume]);
 
-  const openCodeEditor = useCallback(
+  const focusEditor = useCallback(
     (e?: MouseEvent) => {
       e?.stopPropagation();
       enterUserMode();
-      setEditingCode(true);
-      setEditorText((prev) => (prev.trim() ? prev : demoSource));
+      setEditorFocused(true);
       window.requestAnimationFrame(() => {
-        const el = editorRef.current;
-        if (!el) return;
-        el.focus();
-        const end = el.value.length;
-        el.setSelectionRange(end, end);
+        editorRef.current?.focus();
       });
     },
-    [demoSource, enterUserMode],
+    [enterUserMode],
   );
 
   useEffect(() => {
@@ -317,6 +301,13 @@ export default function HeroConsole() {
     el.scrollTop = el.scrollHeight;
   }, [termLines, showTerm, userMode]);
 
+  // Keep caret near the typing end during demo (when not focused)
+  useEffect(() => {
+    const el = editorRef.current;
+    if (!el || userModeRef.current || editorFocused) return;
+    el.scrollTop = el.scrollHeight;
+  }, [editorText, editorFocused]);
+
   useEffect(() => {
     const el = cardRef.current;
     if (!el) return;
@@ -333,6 +324,7 @@ export default function HeroConsole() {
     });
 
     const onMove = (e: PointerEvent) => {
+      if (userModeRef.current) return;
       const r = el.getBoundingClientRect();
       rotY(((e.clientX - r.left) / r.width - 0.5) * 8);
       rotX(-((e.clientY - r.top) / r.height - 0.5) * 8);
@@ -358,7 +350,23 @@ export default function HeroConsole() {
     inputRef.current?.focus();
   }
 
-  function onUserKey(e: KeyboardEvent<HTMLInputElement>) {
+  function onEditorKeyDown(e: ReactKeyboardEvent<HTMLTextAreaElement>) {
+    scheduleIdleResume();
+    // Tab = indent (editor freedom), not focus jump
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const el = e.currentTarget;
+      const start = el.selectionStart;
+      const end = el.selectionEnd;
+      const next = `${el.value.slice(0, start)}  ${el.value.slice(end)}`;
+      setEditorText(next);
+      window.requestAnimationFrame(() => {
+        el.selectionStart = el.selectionEnd = start + 2;
+      });
+    }
+  }
+
+  function onUserKey(e: ReactKeyboardEvent<HTMLInputElement>) {
     scheduleIdleResume();
     if (e.key !== "Enter") return;
     e.preventDefault();
@@ -369,14 +377,12 @@ export default function HeroConsole() {
 
     if (result.clearTerm) clearConsole();
     if (result.clearCode) {
-      setEditingCode(true);
       setEditorText("");
       window.requestAnimationFrame(() => editorRef.current?.focus());
     }
     if (result.resetDemo) {
       setEditorText(demoSource);
-      setEditingCode(true);
-      setTyped(total);
+      window.requestAnimationFrame(() => editorRef.current?.focus());
     }
 
     if (result.nav) {
@@ -403,8 +409,7 @@ export default function HeroConsole() {
     setUserLine("");
   }
 
-  let consumed = 0;
-  const done = typed >= total;
+  const dirty = editorText !== demoSource && editorText.length > 0;
 
   return (
     <div
@@ -414,20 +419,18 @@ export default function HeroConsole() {
       className="relative h-[min(30rem,62vh)] w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-[#1e2a44] bg-[#070b12] shadow-[0_0_0_1px_rgba(125,162,255,0.12),0_24px_60px_rgba(0,0,0,0.45)] sm:h-[32rem]"
       style={{ transformStyle: "preserve-3d", perspective: 900 }}
     >
-      {/* Title bar */}
-      <div className="relative z-20 flex min-w-0 items-center gap-2 border-b border-white/10 bg-[#0c121c] px-3 py-2.5 sm:px-4">
-        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#ff5f57]" />
-        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#febc2e]" />
-        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#28c840]" />
+      {/* Title bar — pointer on controls */}
+      <div className="relative z-20 flex min-w-0 cursor-default items-center gap-2 border-b border-white/10 bg-[#0c121c] px-3 py-2.5 sm:px-4">
+        <span className="h-2.5 w-2.5 shrink-0 cursor-pointer rounded-full bg-[#ff5f57]" />
+        <span className="h-2.5 w-2.5 shrink-0 cursor-pointer rounded-full bg-[#febc2e]" />
+        <span className="h-2.5 w-2.5 shrink-0 cursor-pointer rounded-full bg-[#28c840]" />
         <span className="ml-1 min-w-0 flex-1 truncate text-center font-mono text-2xs text-slate-500">
-          {editingCode && editorText !== demoSource
-            ? "sandbox.ts"
-            : "seemol.config.ts"}
+          {dirty ? "sandbox.ts" : "seemol.config.ts"}
         </span>
         <button
           type="button"
           onClick={onClearClick}
-          className="shrink-0 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-slate-400 transition hover:border-[#5B8CFF]/50 hover:text-[#9BB6FF]"
+          className="shrink-0 cursor-pointer rounded-md border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-slate-400 transition hover:border-[#5B8CFF]/50 hover:text-[#9BB6FF]"
           title="clear()"
         >
           Clear
@@ -437,86 +440,50 @@ export default function HeroConsole() {
         </span>
       </div>
 
-      {/* Code pane — click anywhere here to write in the object */}
+      {/* Always-on text editor — I-beam cursor, full freedom */}
       <div
-        className="absolute inset-x-0 top-[2.6rem] bottom-0 z-0"
+        className="absolute inset-x-0 top-[2.6rem] bottom-0 z-0 cursor-text"
         style={{ paddingBottom: `calc(${TERM_H} + 0.5rem)` }}
-        onClick={openCodeEditor}
+        onMouseDown={focusEditor}
       >
-        {editingCode ? (
-          <textarea
-            ref={editorRef}
-            value={editorText}
-            onChange={(e) => {
-              setEditorText(e.target.value);
-              scheduleIdleResume();
-            }}
-            onFocus={enterUserMode}
-            spellCheck={false}
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="off"
-            aria-label="Code editor"
-            placeholder="// write anything here…"
-            className="h-full w-full resize-none overflow-x-hidden overflow-y-auto bg-transparent px-4 pt-3 pb-2 font-mono text-[11px] leading-[1.55] text-[#C4CEDF] outline-none placeholder:text-slate-600 [-ms-overflow-style:none] [scrollbar-width:none] sm:text-[12px] sm:leading-[1.6] [&::-webkit-scrollbar]:hidden"
-          />
-        ) : (
-          <pre className="h-full overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-3 pb-2 font-mono text-[11px] leading-[1.55] whitespace-pre-wrap break-all [overflow-wrap:anywhere] [-ms-overflow-style:none] [scrollbar-width:none] sm:text-[12px] sm:leading-[1.6] [&::-webkit-scrollbar]:hidden">
-            <code className="block min-w-0 w-full max-w-full">
-              <span className="text-slate-600">{site.codeSnippet.comment}</span>
-              {"\n"}
-              {lines.map((line, li) => {
-                const rendered = line.map((tok, ti) => {
-                  const start = consumed;
-                  consumed += tok.v.length;
-                  const take = Math.max(
-                    0,
-                    Math.min(tok.v.length, typed - start),
-                  );
-                  if (take <= 0) return null;
-                  return (
-                    <span
-                      key={ti}
-                      className={TOKEN_CLASS[tok.t] ?? TOKEN_CLASS.plain}
-                    >
-                      {tok.v.slice(0, take)}
-                    </span>
-                  );
-                });
-                consumed += 1;
-                return (
-                  <span key={li} className="block max-w-full">
-                    {rendered}
-                    {"\n"}
-                  </span>
-                );
-              })}
-              {!done ? (
-                <span className="inline-block h-[1.05em] w-[0.55em] translate-y-[0.18em] bg-[#5B8CFF]" />
-              ) : (
-                <span className="mt-2 block font-mono text-[10px] text-slate-600">
-                  click here to edit this object…
-                </span>
-              )}
-            </code>
-          </pre>
-        )}
+        <textarea
+          ref={editorRef}
+          value={editorText}
+          onChange={(e) => {
+            enterUserMode();
+            setEditorText(e.target.value);
+            scheduleIdleResume();
+          }}
+          onFocus={() => {
+            enterUserMode();
+            setEditorFocused(true);
+          }}
+          onBlur={() => setEditorFocused(false)}
+          onKeyDown={onEditorKeyDown}
+          spellCheck={false}
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
+          aria-label="Code editor"
+          placeholder="// click and write anything…"
+          className="h-full w-full cursor-text resize-none overflow-x-hidden overflow-y-auto bg-transparent px-4 pt-3 pb-2 font-mono text-[11px] leading-[1.55] text-[#C4CEDF] caret-[#5B8CFF] outline-none selection:bg-[#5B8CFF]/35 selection:text-white placeholder:text-slate-600 [-ms-overflow-style:none] [scrollbar-width:none] sm:text-[12px] sm:leading-[1.6] [&::-webkit-scrollbar]:hidden"
+        />
       </div>
 
-      {/* Absolute terminal — commands only */}
+      {/* Absolute terminal */}
       {(showTerm || userMode) && (
         <div
-          className="absolute inset-x-0 bottom-0 z-10 flex flex-col overflow-hidden border-t border-white/10 bg-[#070b12]/95 backdrop-blur-sm"
+          className="absolute inset-x-0 bottom-0 z-10 flex cursor-text flex-col overflow-hidden border-t border-white/10 bg-[#070b12]/95 backdrop-blur-sm"
           style={{ height: TERM_H }}
-          onClick={(e) => {
+          onMouseDown={(e) => {
             e.stopPropagation();
             enterUserMode();
-            inputRef.current?.focus();
+            window.requestAnimationFrame(() => inputRef.current?.focus());
           }}
         >
           <div
             ref={termScrollRef}
-            className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-2 font-mono text-[11px] leading-relaxed break-all [overflow-wrap:anywhere] [-ms-overflow-style:none] [scrollbar-width:none] sm:text-[12px] [&::-webkit-scrollbar]:hidden"
+            className="min-h-0 min-w-0 flex-1 cursor-text overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-2 font-mono text-[11px] leading-relaxed break-all [overflow-wrap:anywhere] [-ms-overflow-style:none] [scrollbar-width:none] sm:text-[12px] [&::-webkit-scrollbar]:hidden"
           >
             <p className="max-w-full text-slate-500">
               <span className="text-[#5B8CFF]">$</span> node seemol.config.ts
@@ -545,7 +512,7 @@ export default function HeroConsole() {
             })}
           </div>
 
-          <div className="flex shrink-0 min-w-0 items-center gap-2 border-t border-white/5 px-4 py-2">
+          <div className="flex shrink-0 min-w-0 cursor-text items-center gap-2 border-t border-white/5 px-4 py-2">
             <span className="shrink-0 text-[#5B8CFF]">$</span>
             <input
               ref={inputRef}
@@ -560,11 +527,11 @@ export default function HeroConsole() {
               autoComplete="off"
               aria-label="Console input"
               placeholder={userMode ? "type a command…" : "click to write…"}
-              className="min-w-0 flex-1 overflow-hidden bg-transparent text-[11px] text-[#C4CEDF] outline-none placeholder:text-slate-600 sm:text-[12.5px]"
+              className="min-w-0 flex-1 cursor-text overflow-hidden bg-transparent text-[11px] text-[#C4CEDF] caret-[#5B8CFF] outline-none selection:bg-[#5B8CFF]/35 selection:text-white placeholder:text-slate-600 sm:text-[12.5px]"
             />
             <span
               className={`inline-block h-[1.05em] w-[0.55em] shrink-0 bg-[#5B8CFF] ${
-                userMode ? "animate-caret" : "opacity-40"
+                userMode && !editorFocused ? "animate-caret" : "opacity-40"
               }`}
             />
           </div>
