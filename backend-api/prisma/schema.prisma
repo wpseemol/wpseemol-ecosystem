@@ -11,6 +11,55 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+/// App that issued the login (shared auth for both frontends)
+enum AppLevel {
+  locate
+  wpseemol
+}
+
+/// Shared account — can sign in from locate or wpseemol
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  name         String?
+  passwordHash String
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  sessions     Session[]
+  logins       LoginEvent[]
+
+  @@index([createdAt])
+}
+
+/// Opaque bearer session after login
+model Session {
+  id        String    @id @default(cuid())
+  token     String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  level     AppLevel
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// Saved login history (which app / when)
+model LoginEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  level     AppLevel
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([level])
+}
+
 /// Contact / project enquiry from the portfolio form
 model ContactInquiry {
   id          String   @id @default(cuid())

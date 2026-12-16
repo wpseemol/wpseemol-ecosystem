@@ -1,7 +1,9 @@
 import cors from "cors";
-import express from "express";
+import express, { type Express } from "express";
 import { z } from "zod";
-import { prisma } from "./db.js";
+import { prisma } from "@/db";
+import v1Router from "@/routes/v1";
+import healthRouter from "@/routes/v1/health";
 
 const contactSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -24,12 +26,14 @@ function allowedOrigins(): string[] {
   return [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3001",
     "https://www.wpseemol.site",
     "https://wpseemol.site",
   ];
 }
 
-export function createApp() {
+export function createApp(): Express {
   const app = express();
 
   app.use(
@@ -43,7 +47,7 @@ export function createApp() {
         cb(new Error(`CORS blocked: ${origin}`));
       },
       methods: ["GET", "POST", "OPTIONS"],
-      allowedHeaders: ["Content-Type", "Accept"],
+      allowedHeaders: ["Content-Type", "Accept", "Authorization"],
       maxAge: 86400,
     }),
   );
@@ -55,20 +59,21 @@ export function createApp() {
       service: "wpseemol-backend-api",
       stack: "express + prisma + postgresql",
       docs: {
-        health: "GET /health",
+        health: "GET /v1/health",
+        healthLegacy: "GET /health",
+        authRegister: "POST /v1/auth/register",
+        authLogin: "POST /v1/auth/login",
+        authMe: "GET /v1/auth/me",
+        authLogins: "GET /v1/auth/logins",
+        authLogout: "POST /v1/auth/logout",
         contact: "POST /api/contact",
       },
     });
   });
 
-  app.get("/health", async (_req, res) => {
-    try {
-      await prisma.$queryRaw`SELECT 1`;
-      res.json({ ok: true, db: "up" });
-    } catch {
-      res.status(503).json({ ok: false, db: "down" });
-    }
-  });
+  app.use("/v1", v1Router);
+  // Legacy alias — same handler as /v1/health
+  app.use("/health", healthRouter);
 
   app.post("/api/contact", async (req, res) => {
     const parsed = contactSchema.safeParse(req.body);
@@ -119,5 +124,5 @@ export function createApp() {
   return app;
 }
 
-const app = createApp();
+const app: Express = createApp();
 export default app;

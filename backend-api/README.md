@@ -64,8 +64,35 @@ NEXT_PUBLIC_API_URL=http://localhost:4000
 | Method | Path | Description |
 |--------|------|-------------|
 | `GET` | `/` | Service info |
-| `GET` | `/health` | DB health |
+| `GET` | `/v1/health` | DB health (v1) |
+| `GET` | `/health` | DB health (legacy alias) |
+| `POST` | `/v1/auth/register` | Create shared user (`level`: `locate` \| `wpseemol`) |
+| `POST` | `/v1/auth/login` | Login from locate or wpseemol (saves login + level) |
+| `GET` | `/v1/auth/me` | Current user (Bearer token) |
+| `GET` | `/v1/auth/logins` | Login history (`?level=locate` optional) |
+| `POST` | `/v1/auth/logout` | Revoke current session |
 | `POST` | `/api/contact` | Save contact enquiry |
+
+### Auth (shared by `locate` + `wpseemol`)
+
+```bash
+# Register
+curl -s -X POST http://localhost:4000/v1/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"you@example.com","password":"secret123","name":"Seemol","level":"wpseemol"}'
+
+# Login from locate
+curl -s -X POST http://localhost:4000/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"you@example.com","password":"secret123","level":"locate"}'
+
+# Show profile
+curl -s http://localhost:4000/v1/auth/me -H "Authorization: Bearer <token>"
+
+# Show login history (filter by app level)
+curl -s 'http://localhost:4000/v1/auth/logins?level=locate' \
+  -H "Authorization: Bearer <token>"
+```
 
 ## Production
 

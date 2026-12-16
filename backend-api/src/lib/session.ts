@@ -1,0 +1,69 @@
+import { randomBytes } from "node:crypto";
+import type { AppLevel, Session, User } from "@prisma/client";
+import { prisma } from "@/db";
+
+const SESSION_DAYS = 30;
+
+export function createSessionToken(): string {
+  return randomBytes(32).toString("hex");
+}
+
+export function sessionExpiry(from = new Date()): Date {
+  const d = new Date(from);
+  d.setDate(d.getDate() + SESSION_DAYS);
+  return d;
+}
+
+export type AuthUser = Pick<User, "id" | "email" | "name" | "createdAt">;
+
+export function publicUser(user: User): AuthUser {
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    createdAt: user.createdAt,
+  };
+}
+
+export async function createLoginSession(opts: {
+  userId: string;
+  level: AppLevel;
+  ip?: string | null;
+  userAgent?: string | null;
+}): Promise<{ session: Session; token: string }> {
+  const token = createSessionToken();
+  const [session] = await prisma.$transaction([
+    prisma.session.create({
+      data: {
+        token,
+        userId: opts.userId,
+        level: opts.level,
+        expiresAt: sessionExpiry(),
+      },
+    }),
+    prisma.loginEvent.create({
+      data: {
+        userId: opts.userId,
+        level: opts.level,
+        ip: opts.ip || null,
+        userAgent: opts.userAgent || null,
+      },
+    }),
+  ]);
+
+  return { session, token };
+}
+
+export async function findSessionUser(token: string) {
+  if (!token) return null;
+
+  const session = await prisma.session.findUnique({
+    where: { token },
+    include: { user: true },
+  });
+
+  if (!session || session.revokedAt) return null;
+  if (session.expiresAt.getTime() <= Date.now()) return null;
+
+  return session;
+}

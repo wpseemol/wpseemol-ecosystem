@@ -8,37 +8,66 @@ hand-written canvas renderer.
 
 ```txt
 wpseemol/       Next.js portfolio (UI)
-backend-api/    Hono + Prisma API (Postgres / Prisma free ~2GB)
+backend-api/    Express + Prisma API (Postgres)
+locate/         Next.js locate app
 ```
 
 ---
 
-## Quick start
+## Dev mode
+
+Requires Node 18.18+ (Node 20 or 22 recommended).
 
 ```bash
-npm install
-
-# Frontend (portfolio)
-npm run dev:wpseemol          # http://localhost:3000
-
-# Backend API (needs DATABASE_URL in backend-api/.env)
-npm run db:generate
-npm run db:push
-npm run dev:api               # http://localhost:4000
+pnpm install
+pnpm db:up              # Postgres + Adminer
+pnpm db:generate && pnpm db:push
+pnpm dev                # pick project(s), or: pnpm dev all
 ```
 
-Connect them: set `NEXT_PUBLIC_API_URL=http://localhost:4000` in `wpseemol/.env`
-(contact form posts to `POST /api/contact`).
+### Local ports
 
-Other commands:
+| Project         | URL                       |
+| --------------- | ------------------------- |
+| `wpseemol`      | http://localhost:3000     |
+| `locate`        | http://localhost:3001     |
+| `backend-api`   | http://localhost:4000     |
+| Adminer (DB UI) | http://localhost:8080     |
+
+Connect portfolio → API: set `NEXT_PUBLIC_API_URL=http://localhost:4000` in `wpseemol/.env`
+(contact form posts to `POST /api/contact`). Health: `GET /v1/health`.
+
+### Adminer (Postgres GUI)
+
+Start stack with `pnpm db:up`, then open http://localhost:8080 and log in:
+
+| Field    | Value          |
+| -------- | -------------- |
+| System   | PostgreSQL     |
+| Server   | `db`           |
+| Username | `wpseemol`     |
+| Password | `wpseemol_dev` |
+| Database | `wpseemol_dev` |
+
+Use server **`db`** (Docker service name), not `localhost`.
+
+Local `DATABASE_URL` (already in `backend-api/.env.example`):
+
+```env
+postgresql://wpseemol:wpseemol_dev@localhost:5432/wpseemol_dev?schema=public
+```
+
+Other useful commands:
 
 ```bash
-npm run build:wpseemol
-npm run build:api
-npm run db:studio
+pnpm db:down            # stop Postgres + Adminer
+pnpm db:ui              # Adminer only
+pnpm db:studio          # Prisma Studio
+pnpm build:wpseemol
+pnpm build:api
 ```
 
-Requires Node 18.18+ (Node 20 or 22 recommended). See `backend-api/README.md` for Prisma Postgres setup.
+See `backend-api/README.md` for more API / Prisma details.
 
 ### Upgrade Next.js
 
