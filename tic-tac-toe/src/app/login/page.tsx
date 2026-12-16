@@ -11,7 +11,7 @@ function LoginInner() {
   const error = params.get("error");
 
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center px-4 py-20 text-center">
+    <div className="shell flex flex-col items-center py-20 text-center">
       <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
         /login
       </p>

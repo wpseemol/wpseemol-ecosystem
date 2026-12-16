@@ -35,7 +35,7 @@ export default function PlayAiPage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center">
+      <div className="shell py-16 text-center">
         <h1 className="font-display text-3xl font-bold">Play vs AI</h1>
         <p className="mt-3 text-muted">Sign in to start a match against the machine.</p>
         <FlairButton
@@ -50,7 +50,7 @@ export default function PlayAiPage() {
   }
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-16 text-center">
+    <div className="shell py-16 text-center">
       <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
         mode / ai
       </p>

@@ -64,7 +64,7 @@ export default function FriendsPage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center">
+      <div className="shell py-16 text-center">
         <h1 className="font-display text-3xl font-bold">Friends</h1>
         <FlairButton
           href={googleLoginUrl("tictactoe")}
@@ -83,7 +83,7 @@ export default function FriendsPage() {
   const accepted = rows.filter((r) => r.status === "accepted");
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-12">
+    <div className="shell max-w-2xl! py-12">
       <h1 className="font-display text-4xl font-bold">Friends</h1>
       {msg ? <p className="mt-3 text-sm text-signal">{msg}</p> : null}
       {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}

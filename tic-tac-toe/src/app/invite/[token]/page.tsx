@@ -49,7 +49,7 @@ export default function InvitePage() {
   }
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-16 text-center">
+    <div className="shell py-16 text-center">
       <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
         invite
       </p>

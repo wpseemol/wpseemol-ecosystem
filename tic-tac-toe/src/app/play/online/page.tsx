@@ -100,7 +100,7 @@ export default function OnlinePlayPage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center">
+      <div className="shell py-16 text-center">
         <h1 className="font-display text-3xl font-bold">Play online</h1>
         <p className="mt-3 text-muted">Sign in to challenge friends.</p>
         <FlairButton
@@ -115,7 +115,7 @@ export default function OnlinePlayPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
+    <div className="shell max-w-3xl! py-12">
       <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
         mode / online
       </p>

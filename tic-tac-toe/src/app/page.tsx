@@ -1,39 +1,93 @@
+import Link from "next/link";
 import { FlairButton } from "@/components/FlairButton";
 import { HeroDemo } from "@/components/HeroDemo";
 
+const modes = [
+  {
+    label: "vs AI",
+    detail: "Perfect minimax opponent — practice or prove a draw.",
+    href: "/play/ai",
+  },
+  {
+    label: "Online",
+    detail: "Challenge friends or send an email invite to start a match.",
+    href: "/play/online",
+  },
+  {
+    label: "AI channel",
+    detail: "Join a shared public table hosted by the arena AI.",
+    href: "/play/ai-channel",
+  },
+] as const;
+
 export default function HomePage() {
   return (
-    <section className="relative mx-auto flex min-h-[calc(100vh-4.5rem)] w-full max-w-6xl flex-col justify-center gap-12 px-4 py-14 sm:px-6 lg:flex-row lg:items-center lg:gap-16 lg:py-16 xl:px-10">
-      <div className="hero-copy max-w-xl shrink-0 lg:w-[46%]">
-        <p className="font-mono text-2xs uppercase tracking-[0.2em] text-muted">
-          wpseemol arena
-        </p>
-        <h1 className="mt-4 font-display text-[clamp(2.75rem,8vw,5.5rem)] font-extrabold leading-[0.92] tracking-[-0.03em] text-body">
-          TIC-
-          <br />
-          TAC-
-          <br />
-          <span className="grad-text">TOE</span>
-        </h1>
-        <p className="mt-6 max-w-md text-[15px] leading-relaxed text-muted sm:text-base">
-          A focused multiplayer arena — challenge AI, invite friends, or join a
-          shared channel. One Google login across the wpseemol suite.
-        </p>
-        <div className="mt-9 flex flex-wrap gap-3">
-          <FlairButton href="/play/ai" variant="primary">
-            Play vs AI
-          </FlairButton>
-          <FlairButton href="/play/online" variant="ghost">
-            Play online
-          </FlairButton>
-          <FlairButton href="/play/ai-channel" variant="ghost">
-            AI channel
-          </FlairButton>
-        </div>
-      </div>
+    <section
+      className="relative flex min-h-[calc(100vh-4.5rem)] flex-col justify-center py-14 sm:py-16 lg:py-20"
+      aria-labelledby="hero-heading"
+    >
+      <div className="shell grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
+        <div className="hero-copy min-w-0">
+          <div className="inline-flex items-center gap-2.5 rounded-full border border-line bg-elev px-3.5 py-1.5">
+            <span className="relative flex h-2 w-2" aria-hidden>
+              <span className="absolute inline-flex h-full w-full animate-pulse-dot rounded-full bg-signal" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-signal" />
+            </span>
+            <span className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
+              wpseemol arena · live
+            </span>
+          </div>
 
-      <div className="flex flex-1 justify-center lg:justify-end">
-        <HeroDemo />
+          <h1
+            id="hero-heading"
+            className="mt-6 font-display text-[clamp(2.5rem,6.5vw,4.25rem)] font-extrabold leading-[0.98] tracking-[-0.035em] text-body"
+          >
+            Tic-Tac-Toe
+            <span className="mt-1 block text-[0.42em] font-semibold tracking-[-0.02em] text-brand-ink sm:mt-1.5">
+              Multiplayer arena
+            </span>
+          </h1>
+
+          <p className="mt-5 max-w-xl text-[15px] leading-[1.65] text-muted sm:text-[17px]">
+            A focused board game for quick matches — play the machine, duel a
+            friend, or sit at a shared AI table. One Google login across the
+            wpseemol suite.
+          </p>
+
+          <ul className="mt-8 max-w-xl space-y-0 border-t border-line">
+            {modes.map((m) => (
+              <li key={m.href} className="border-b border-line">
+                <Link
+                  href={m.href}
+                  className="group flex items-baseline justify-between gap-4 py-3.5 transition-colors"
+                >
+                  <span className="min-w-[6.5rem] font-mono text-2xs uppercase tracking-[0.14em] text-brand-ink transition-colors group-hover:text-brand-400">
+                    {m.label}
+                  </span>
+                  <span className="flex-1 text-sm leading-snug text-muted transition-colors group-hover:text-body">
+                    {m.detail}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-8 flex flex-wrap gap-3">
+            <FlairButton href="/play/ai" variant="primary">
+              Play vs AI
+            </FlairButton>
+            <FlairButton href="/play/online" variant="ghost">
+              Play online
+            </FlairButton>
+            <FlairButton href="/play/ai-channel" variant="ghost">
+              AI channel
+            </FlairButton>
+          </div>
+        </div>
+
+        <div className="flex min-w-0 justify-center lg:justify-end">
+          <HeroDemo />
+        </div>
       </div>
     </section>
   );

@@ -49,7 +49,7 @@ export default function GamePage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center">
+      <div className="shell py-16 text-center">
         <p className="text-muted">Sign in to view this game.</p>
         <FlairButton
           href={googleLoginUrl("tictactoe")}
@@ -87,7 +87,7 @@ export default function GamePage() {
   }
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-10">
+    <div className="shell max-w-lg! py-10">
       <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
         {game.mode.replace("_", " ")}
       </p>

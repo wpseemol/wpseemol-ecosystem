@@ -15,13 +15,13 @@ export function SiteHeader() {
 
   return (
     <header className="relative z-20 border-b border-line bg-ink/80 backdrop-blur-md">
-      <div className="shell flex items-center justify-between gap-4 px-4 py-3 sm:px-6 xl:px-10">
+      <div className="shell flex h-14 items-center justify-between gap-4 sm:h-16">
         <Link href="/" className="min-w-0">
           <p className="font-mono text-2xs uppercase tracking-[0.16em] text-muted">
             wpSeemol
           </p>
           <span className="block truncate font-display text-base leading-none text-body sm:text-xl">
-            TIC-TAC-TOE
+            Tic-Tac-Toe
           </span>
         </Link>
         <nav className="flex items-center gap-2 text-sm text-body sm:gap-3">

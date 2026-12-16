@@ -97,6 +97,7 @@
   --radius-card: 1.125rem;
   --text-2xs: 0.6875rem;
   --breakpoint-shell: 100rem;
+  --max-width-shell: var(--container-shell);
 }
 
 @layer base {
@@ -120,13 +121,14 @@
   }
 }
 
-@layer utilities {
+@layer components {
+  /* Same shell as wpseemol — header + hero share one horizontal edge */
   .shell {
-    width: 100%;
-    max-width: var(--container-shell);
-    margin-inline: auto;
+    @apply mx-auto w-full max-w-shell px-5 sm:px-8 md:px-10 lg:px-12 xl:px-14;
   }
+}
 
+@layer utilities {
   .grad-text {
     color: var(--c-brand-ink);
   }
@@ -256,6 +258,22 @@
   background-color: var(--flair-fill, var(--solid-black));
 }
 
+@keyframes pulse-dot {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 0.55;
+  }
+}
+
+.animate-pulse-dot {
+  animation: pulse-dot 2.2s ease-in-out infinite;
+}
+
 /* Game board motion */
 @keyframes pulse-turn {
   0%,
@@ -308,6 +326,9 @@
 }
 .hero-copy > *:nth-child(4) {
   animation: hero-copy-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.22s both;
+}
+.hero-copy > *:nth-child(5) {
+  animation: hero-copy-in 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.28s both;
 }
 
 /* ——— Hero 3D board ——— */
@@ -467,22 +488,21 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-board-3d {
-    transition: none !important;
-    transform: none !important;
-  }
-  .hero-cell-3d,
-  .hero-cell-3d.is-playable:hover {
-    transform: none !important;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .hero-board-3d {
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .hero-cell-3d,
+  .hero-cell-3d.is-playable:hover {
+    transform: none !important;
   }
 }
