@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import FlairButton from '@/components/FlairButton';
+import ImageSaveForWebModal from '@/components/ImageSaveForWebModal';
 import UserAvatar from '@/components/UserAvatar';
 import {
   displayName,
@@ -18,6 +19,7 @@ export default function AccountPage() {
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -60,17 +62,25 @@ export default function AccountPage() {
     }
   };
 
-  const onPickImage = async (file: File | null) => {
+  const onPickImage = (file: File | null) => {
     if (!file) return;
+    setStatus(null);
+    setPendingFile(file);
+  };
+
+  const onConfirmOptimized = async (file: File) => {
     setUploading(true);
     setStatus(null);
     try {
       const { user: next } = await uploadAvatar(file);
       setUser(next);
+      setPendingFile(null);
       setStatus('Photo updated.');
       await refresh();
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : 'Upload failed.');
+      const message = err instanceof Error ? err.message : 'Upload failed.';
+      setStatus(message);
+      throw err instanceof Error ? err : new Error(message);
     } finally {
       setUploading(false);
     }
@@ -137,7 +147,7 @@ export default function AccountPage() {
                 className="sr-only"
                 disabled={uploading}
                 onChange={(e) => {
-                  void onPickImage(e.target.files?.[0] ?? null);
+                  onPickImage(e.target.files?.[0] ?? null);
                   e.target.value = '';
                 }}
               />
@@ -160,8 +170,8 @@ export default function AccountPage() {
             ) : null}
           </div>
           <span className="mt-1 block text-xs text-muted">
-            JPEG / PNG / WebP / GIF · max 2&nbsp;MB. First login uses your Gmail
-            photo until you upload one.
+            Pick a photo, then crop / resize / set quality before upload (max
+            2&nbsp;MB). First login uses your Gmail photo until you upload one.
           </span>
         </div>
 
@@ -188,6 +198,16 @@ export default function AccountPage() {
       <Link href="/" className="mt-12 inline-block text-sm text-muted hover:text-body">
         ← Back home
       </Link>
+
+      {pendingFile ? (
+        <ImageSaveForWebModal
+          file={pendingFile}
+          onCancel={() => {
+            if (!uploading) setPendingFile(null);
+          }}
+          onConfirm={onConfirmOptimized}
+        />
+      ) : null}
     </section>
   );
 }
