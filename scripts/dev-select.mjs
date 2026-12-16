@@ -1,13 +1,18 @@
 #!/usr/bin/env node
 /**
  * Interactive monorepo `pnpm dev` picker.
- * ↑/↓ move · space toggle · enter run · q quit
+ * ↑/↓ move · space toggle · enter run · a all · q quit
+ *
+ * Assigns a free port per project so wpseemol / locate / backend-api
+ * can run together without colliding.
  *
  * Non-interactive:
  *   pnpm dev wpseemol
  *   pnpm dev backend-api locate
+ *   pnpm dev all
  *   DEV_PROJECT=wpseemol pnpm dev
  */
+import { createServer } from 'node:net';
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -15,6 +20,13 @@ import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+/** Preferred ports — kept when free; otherwise next free port is used. */
+const PREFERRED_PORTS = {
+  wpseemol: 3000,
+  locate: 3001,
+  'backend-api': 4000,
+};
 
 function readJson(path) {
   return JSON.parse(readFileSync(path, 'utf8'));
@@ -44,6 +56,7 @@ function discoverProjects() {
       return {
         dir,
         name: pkg.name || dir,
+        preferredPort: PREFERRED_PORTS[dir] ?? 3100,
         description: typeof pkg.description === 'string' ? pkg.description : '',
       };
     })
@@ -51,19 +64,55 @@ function discoverProjects() {
     .sort((a, b) => a.dir.localeCompare(b.dir));
 }
 
+function isPortFree(port) {
+  return new Promise((resolvePromise) => {
+    const server = createServer();
+    server.unref();
+    server.on('error', () => resolvePromise(false));
+    server.listen(port, '127.0.0.1', () => {
+      server.close(() => resolvePromise(true));
+    });
+  });
+}
+
+async function findFreePort(start, used) {
+  let port = start;
+  for (let i = 0; i < 80; i++) {
+    if (!used.has(port) && (await isPortFree(port))) return port;
+    port += 1;
+  }
+  throw new Error(`No free port near ${start}`);
+}
+
+async function assignPorts(projects) {
+  const used = new Set();
+  const assigned = [];
+  for (const p of projects) {
+    const port = await findFreePort(p.preferredPort, used);
+    used.add(port);
+    assigned.push({ ...p, port });
+  }
+  return assigned;
+}
+
 function resolveFromArgs(projects, args) {
   const env = process.env.DEV_PROJECT?.trim();
   const tokens = [...args];
   if (env) tokens.unshift(...env.split(/[,\s]+/).filter(Boolean));
 
+  if (tokens.some((t) => t === 'all' || t === '*')) {
+    return [...projects];
+  }
+
   const picked = [];
   for (const token of tokens) {
+    if (token === 'all' || token === '*') continue;
     const hit = projects.find(
       (p) => p.dir === token || p.name === token || p.dir.endsWith(`/${token}`),
     );
     if (!hit) {
       console.error(`Unknown project: ${token}`);
-      console.error(`Available: ${projects.map((p) => p.dir).join(', ')}`);
+      console.error(`Available: ${projects.map((p) => p.dir).join(', ')}, all`);
       process.exit(1);
     }
     if (!picked.includes(hit)) picked.push(hit);
@@ -71,41 +120,79 @@ function resolveFromArgs(projects, args) {
   return picked;
 }
 
-function runProjects(projects) {
-  if (projects.length === 1) {
-    const p = projects[0];
-    console.log(`\n→ Running ${p.dir} (${p.name})\n`);
-    const child = spawn('pnpm', ['--dir', p.dir, 'run', 'dev'], {
-      cwd: root,
-      stdio: 'inherit',
-      shell: process.platform === 'win32',
-    });
-    child.on('exit', (code, signal) => {
-      if (signal) process.kill(process.pid, signal);
-      process.exit(code ?? 1);
-    });
-    return;
+function buildEnv(project, all) {
+  const env = { ...process.env, PORT: String(project.port) };
+  const api = all.find((p) => p.dir === 'backend-api');
+  const portfolio = all.find((p) => p.dir === 'wpseemol');
+  const locate = all.find((p) => p.dir === 'locate');
+
+  if (project.dir === 'backend-api') {
+    const origins = new Set([
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
+    ]);
+    if (portfolio) {
+      origins.add(`http://localhost:${portfolio.port}`);
+      origins.add(`http://127.0.0.1:${portfolio.port}`);
+      env.FRONTEND_URL = `http://localhost:${portfolio.port}`;
+    }
+    if (locate) {
+      origins.add(`http://localhost:${locate.port}`);
+      origins.add(`http://127.0.0.1:${locate.port}`);
+    }
+    env.CORS_ORIGINS = [...origins].join(',');
   }
 
-  console.log(`\n→ Running ${projects.length} projects in parallel\n`);
+  if (project.dir === 'wpseemol' && api) {
+    env.NEXT_PUBLIC_API_URL = `http://localhost:${api.port}`;
+  }
+
+  return env;
+}
+
+function runProjects(projects) {
+  console.log('\nPorts');
+  for (const p of projects) {
+    const note =
+      p.port === p.preferredPort ? '' : ` (preferred ${p.preferredPort} busy)`;
+    console.log(`  ${p.dir.padEnd(14)} http://localhost:${p.port}${note}`);
+  }
+  console.log('');
+
   const children = projects.map((p) => {
-    const child = spawn('pnpm', ['--dir', p.dir, 'run', 'dev'], {
+    const env = buildEnv(p, projects);
+    const args =
+      p.dir === 'backend-api'
+        ? ['--dir', p.dir, 'run', 'dev']
+        : ['--dir', p.dir, 'exec', 'next', 'dev', '-p', String(p.port)];
+
+    const child = spawn('pnpm', args, {
       cwd: root,
-      stdio: ['inherit', 'pipe', 'pipe'],
+      env,
+      stdio: projects.length === 1 ? 'inherit' : ['inherit', 'pipe', 'pipe'],
       shell: process.platform === 'win32',
     });
-    const prefix = `[${p.dir}] `;
-    const pipe = (stream) => {
-      const rl = createInterface({ input: stream });
-      rl.on('line', (line) => process.stdout.write(`${prefix}${line}\n`));
-    };
-    pipe(child.stdout);
-    pipe(child.stderr);
-    child.on('exit', (code) => {
+
+    if (projects.length > 1) {
+      const prefix = `[${p.dir}:${p.port}] `;
+      const pipe = (stream) => {
+        const rl = createInterface({ input: stream });
+        rl.on('line', (line) => process.stdout.write(`${prefix}${line}\n`));
+      };
+      pipe(child.stdout);
+      pipe(child.stderr);
+    }
+
+    child.on('exit', (code, signal) => {
+      if (projects.length === 1) {
+        if (signal) process.kill(process.pid, signal);
+        process.exit(code ?? 1);
+      }
       if (code && code !== 0) {
-        console.error(`${prefix}exited with code ${code}`);
+        console.error(`[${p.dir}:${p.port}] exited with code ${code}`);
       }
     });
+
     return child;
   });
 
@@ -120,11 +207,12 @@ function runProjects(projects) {
 
 async function promptSelect(projects) {
   if (!process.stdin.isTTY) {
-    console.error('No TTY — pass a project name, e.g. pnpm dev wpseemol');
+    console.error('No TTY — pass a project name, e.g. pnpm dev all');
     process.exit(1);
   }
 
-  const selected = new Set([0]);
+  // Nothing pre-selected — space to toggle, enter runs selection (or cursor if empty).
+  const selected = new Set();
   let cursor = 0;
   const { stdin, stdout } = process;
 
@@ -135,23 +223,24 @@ async function promptSelect(projects) {
   };
 
   const render = (first = false) => {
-    if (!first) clear(projects.length + 4);
+    if (!first) clear(projects.length + 5);
     stdout.write('Select project(s) to run\n');
     stdout.write('↑/↓ move · space toggle · enter run · a all · q quit\n\n');
     for (let i = 0; i < projects.length; i++) {
       const p = projects[i];
       const mark = selected.has(i) ? '●' : '○';
       const pointer = i === cursor ? '❯' : ' ';
-      const label = `${p.dir.padEnd(14)} ${p.name}`;
+      const label = `${p.dir.padEnd(14)} :${p.preferredPort}  ${p.name}`;
       const line =
         i === cursor
           ? `\x1b[36m${pointer} ${mark} ${label}\x1b[0m`
           : `  ${mark} ${label}`;
       stdout.write(`${line}\n`);
     }
+    stdout.write('\n');
   };
 
-  return new Promise((resolvePromise, reject) => {
+  return new Promise((resolvePromise) => {
     stdin.setRawMode(true);
     stdin.resume();
     stdin.setEncoding('utf8');
@@ -200,10 +289,10 @@ async function promptSelect(projects) {
         return;
       }
       if (key === '\r' || key === '\n') {
-        if (selected.size === 0) {
-          selected.add(cursor);
-        }
-        const picks = [...selected].sort((a, b) => a - b).map((i) => projects[i]);
+        if (selected.size === 0) selected.add(cursor);
+        const picks = [...selected]
+          .sort((a, b) => a - b)
+          .map((i) => projects[i]);
         finish(picks);
       }
     };
@@ -226,7 +315,8 @@ async function main() {
     chosen = await promptSelect(projects);
   }
 
-  runProjects(chosen);
+  const withPorts = await assignPorts(chosen);
+  runProjects(withPorts);
 }
 
 main().catch((err) => {
