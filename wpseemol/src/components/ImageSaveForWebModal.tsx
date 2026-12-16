@@ -7,7 +7,9 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
 import FlairButton from '@/components/FlairButton';
+import { getLenis } from '@/lib/lenis';
 import {
   blobToFile,
   centeredAspectCrop,
@@ -98,6 +100,7 @@ export default function ImageSaveForWebModal({
   const [estimating, setEstimating] = useState(false);
   const [mode, setMode] = useState<'crop' | 'preview'>('crop');
   const [saving, setSaving] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -178,6 +181,26 @@ export default function ImageSaveForWebModal({
     };
   }, []);
 
+  /** Portal above footer stacking + lock page scroll (Lenis + body). */
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    const prevPadding = document.body.style.paddingRight;
+    const scrollbar = window.innerWidth - document.documentElement.clientWidth;
+    document.body.style.overflow = 'hidden';
+    if (scrollbar > 0) {
+      document.body.style.paddingRight = `${scrollbar}px`;
+    }
+
+    const lenis = getLenis();
+    lenis?.stop();
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.body.style.paddingRight = prevPadding;
+      lenis?.start();
+    };
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !saving) onCancel();
@@ -185,6 +208,10 @@ export default function ImageSaveForWebModal({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onCancel, saving]);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const overLimit = estimateBytes != null && estimateBytes > MAX_BYTES;
 
@@ -311,19 +338,23 @@ export default function ImageSaveForWebModal({
         }
       : null;
 
-  return (
+  const modal = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[200] flex items-center justify-center overflow-y-auto overscroll-contain bg-black/60 p-4 backdrop-blur-sm"
       role="presentation"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !saving) onCancel();
+      }}
+      onWheel={(e) => e.stopPropagation()}
+      onTouchMove={(e) => {
+        if (e.target === e.currentTarget) e.preventDefault();
       }}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex max-h-[min(94vh,760px)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border bg-elev shadow-xl lg:flex-row"
+        className="my-auto flex max-h-[min(94vh,760px)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border bg-elev shadow-xl lg:flex-row"
       >
         <div className="relative min-h-[260px] flex-1 bg-[#0a0a0a] lg:min-h-[480px]">
           <div
@@ -628,4 +659,7 @@ export default function ImageSaveForWebModal({
       </div>
     </div>
   );
+
+  if (!mounted) return null;
+  return createPortal(modal, document.body);
 }
