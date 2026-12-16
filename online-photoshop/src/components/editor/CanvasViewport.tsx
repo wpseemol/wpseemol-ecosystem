@@ -69,11 +69,11 @@ export function CanvasViewport() {
       showTransform: tool === "move" && toolOptions.showTransform,
       antsPhase: antsPhase.current,
     });
-  }, [doc, viewport, cropBox, tool, toolOptions.showTransform, renderTick]);
+  }, [doc, viewport, cropBox, tool, toolOptions.showTransform]);
 
   useEffect(() => {
     paint();
-  }, [paint]);
+  }, [paint, renderTick]);
 
   useEffect(() => {
     let raf = 0;
@@ -417,7 +417,7 @@ export function CanvasViewport() {
     }
 
     if (dragMode.current === "crop" && dragStart.current) {
-      let w = pt.x - dragStart.current.x;
+      const w = pt.x - dragStart.current.x;
       let h = pt.y - dragStart.current.y;
       const aspect = toolOptions.cropAspect;
       if (aspect === "1:1") h = w;

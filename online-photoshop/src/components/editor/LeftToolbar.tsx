@@ -57,16 +57,17 @@ export function LeftToolbar() {
   const swapColors = useEditorStore((s) => s.swapColors);
   const resetColors = useEditorStore((s) => s.resetColors);
 
-  let lastGroup = -1;
-
   return (
     <div className="flex w-12 shrink-0 flex-col items-center border-r border-line bg-elev py-1">
       <div className="flex flex-1 flex-col items-center gap-0.5 overflow-y-auto">
-        {TOOLS.map((t) => {
-          const showGap = t.group !== undefined && t.group !== lastGroup;
-          if (t.group !== undefined) lastGroup = t.group;
+        {TOOLS.map((t, i) => {
+          const prevGroup = i > 0 ? TOOLS[i - 1]?.group : undefined;
+          const showGap =
+            t.group !== undefined &&
+            t.group > 0 &&
+            t.group !== prevGroup;
           return (
-            <div key={t.id} className={showGap && t.group! > 0 ? "mt-1.5" : ""}>
+            <div key={t.id} className={showGap ? "mt-1.5" : ""}>
               <button
                 type="button"
                 title={`${t.label} (${t.key})`}

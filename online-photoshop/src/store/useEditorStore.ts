@@ -143,7 +143,13 @@ async function restoreSnapshot(raw: string): Promise<EditorDocument> {
       ensureLayerCanvas(layer.id, layer.width, layer.height);
     }
   }
-  return { ...doc, layers: doc.layers.map(({ imageDataUrl: _, ...l }) => ({ ...l, imageDataUrl: null })) };
+  return {
+    ...doc,
+    layers: doc.layers.map((layer) => ({
+      ...layer,
+      imageDataUrl: null,
+    })),
+  };
 }
 
 type EditorState = {
