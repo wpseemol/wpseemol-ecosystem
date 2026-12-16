@@ -1,5 +1,5 @@
-import { Hono } from "hono";
-import { cors } from "hono/cors";
+import cors from "cors";
+import express from "express";
 import { z } from "zod";
 import { prisma } from "./db.js";
 
@@ -29,95 +29,95 @@ function allowedOrigins(): string[] {
   ];
 }
 
-export const app = new Hono();
+export function createApp() {
+  const app = express();
 
-app.use(
-  "*",
-  cors({
-    origin: (origin) => {
-      const allowed = allowedOrigins();
-      if (!origin) return allowed[0] ?? "*";
-      return allowed.includes(origin) ? origin : allowed[0] ?? "";
-    },
-    allowMethods: ["GET", "POST", "OPTIONS"],
-    allowHeaders: ["Content-Type", "Accept"],
-    maxAge: 86400,
-  }),
-);
+  app.use(
+    cors({
+      origin(origin, cb) {
+        const allowed = allowedOrigins();
+        if (!origin || allowed.includes(origin)) {
+          cb(null, true);
+          return;
+        }
+        cb(new Error(`CORS blocked: ${origin}`));
+      },
+      methods: ["GET", "POST", "OPTIONS"],
+      allowedHeaders: ["Content-Type", "Accept"],
+      maxAge: 86400,
+    }),
+  );
+  app.use(express.json({ limit: "32kb" }));
 
-app.get("/", (c) =>
-  c.json({
-    ok: true,
-    service: "wpseemol-backend-api",
-    docs: {
-      health: "GET /health",
-      contact: "POST /api/contact",
-    },
-  }),
-);
+  app.get("/", (_req, res) => {
+    res.json({
+      ok: true,
+      service: "wpseemol-backend-api",
+      stack: "express + prisma + postgresql",
+      docs: {
+        health: "GET /health",
+        contact: "POST /api/contact",
+      },
+    });
+  });
 
-app.get("/health", async (c) => {
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-    return c.json({ ok: true, db: "up" });
-  } catch {
-    return c.json({ ok: false, db: "down" }, 503);
-  }
-});
+  app.get("/health", async (_req, res) => {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      res.json({ ok: true, db: "up" });
+    } catch {
+      res.status(503).json({ ok: false, db: "down" });
+    }
+  });
 
-app.post("/api/contact", async (c) => {
-  let body: unknown;
-  try {
-    body = await c.req.json();
-  } catch {
-    return c.json({ ok: false, error: "Invalid JSON body." }, 400);
-  }
-
-  const parsed = contactSchema.safeParse(body);
-  if (!parsed.success) {
-    return c.json(
-      {
+  app.post("/api/contact", async (req, res) => {
+    const parsed = contactSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
         ok: false,
         error: "Validation failed.",
         issues: parsed.error.flatten().fieldErrors,
-      },
-      400,
-    );
-  }
+      });
+      return;
+    }
 
-  const data = parsed.data;
+    const data = parsed.data;
 
-  // Honeypot: pretend success, do not store
-  if (data.company && data.company.trim()) {
-    return c.json({ ok: true, id: "ignored" }, 201);
-  }
+    // Honeypot: pretend success, do not store
+    if (data.company && data.company.trim()) {
+      res.status(201).json({ ok: true, id: "ignored" });
+      return;
+    }
 
-  try {
-    const row = await prisma.contactInquiry.create({
-      data: {
-        name: data.name,
-        email: data.email,
-        subject: data.subject,
-        message: data.message,
-        projectType: data.projectType || null,
-        budget: data.budget || null,
-      },
-      select: { id: true, createdAt: true },
-    });
+    try {
+      const row = await prisma.contactInquiry.create({
+        data: {
+          name: data.name,
+          email: data.email,
+          subject: data.subject,
+          message: data.message,
+          projectType: data.projectType || null,
+          budget: data.budget || null,
+        },
+        select: { id: true, createdAt: true },
+      });
 
-    return c.json({ ok: true, id: row.id, createdAt: row.createdAt }, 201);
-  } catch (err) {
-    console.error("[contact]", err);
-    return c.json(
-      { ok: false, error: "Could not save enquiry. Try again later." },
-      500,
-    );
-  }
-});
+      res.status(201).json({ ok: true, id: row.id, createdAt: row.createdAt });
+    } catch (err) {
+      console.error("[contact]", err);
+      res.status(500).json({
+        ok: false,
+        error: "Could not save enquiry. Try again later.",
+      });
+    }
+  });
 
-app.notFound((c) => c.json({ ok: false, error: "Not found" }, 404));
+  app.use((_req, res) => {
+    res.status(404).json({ ok: false, error: "Not found" });
+  });
 
-app.onError((err, c) => {
-  console.error(err);
-  return c.json({ ok: false, error: "Internal server error" }, 500);
-});
+  return app;
+}
+
+const app = createApp();
+export default app;

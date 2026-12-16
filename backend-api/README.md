@@ -1,96 +1,60 @@
 # backend-api
 
-Prisma + Hono API for the wpseemol portfolio (contact enquiries).
+**Express + Prisma + PostgreSQL** API for the wpseemol portfolio.
 
 ## Stack
 
-- **Hono** — HTTP API
-- **Prisma** — ORM + migrations
-- **PostgreSQL** — Prisma Postgres free (~2GB) or Vercel/Neon Postgres
+| Piece | Tech |
+|-------|------|
+| HTTP | Express |
+| ORM | Prisma |
+| Dev DB | Docker Postgres (`docker-compose.yml` at repo root) |
+| Prod DB | Vercel Prisma Postgres Free |
 
-## Database strategy
+## Dev setup (all-in-one)
 
-| Env | Database |
-|-----|----------|
-| **Dev** | Docker Compose Postgres (`docker-compose.yml` at repo root) |
-| **Prod** | Vercel Prisma Postgres Free (`prisma-postgres-coral-notebook`) |
-
-## Setup (local / dev)
-
-1. Start Postgres only:
-
-```bash
-# from repo root
-npm run db:up
-# or: docker compose up -d
-```
-
-2. Copy env and keep the local URL:
-
-```bash
-cp .env.example .env
-# DATABASE_URL=postgresql://wpseemol:wpseemol_dev@localhost:5432/wpseemol_dev?schema=public
-```
-
-3. Install & push schema (from repo root):
+From **repo root**:
 
 ```bash
 npm install
-npm run db:generate
-npm run db:push
+npm run setup:dev          # docker postgres + prisma generate + db push
+npm run dev:api            # http://localhost:4000
+npm run dev:frontend       # http://localhost:3000
 ```
 
-4. Run API:
+Or step by step:
 
 ```bash
+npm run db:up              # Postgres on :5432
+cp backend-api/.env.example backend-api/.env
+npm run db:generate
+npm run db:push
 npm run dev:api
-# → http://localhost:4000
 ```
 
-## Production (Vercel Prisma Postgres)
+Local `DATABASE_URL`:
 
-1. Vercel → Integrations → **Prisma Postgres** → your free DB  
-2. Copy **DATABASE_URL** into the **backend-api** Vercel project env  
-3. Set `CORS_ORIGINS` to your live site (`https://www.wpseemol.site`)  
-4. Deploy `backend-api` — do **not** use Docker in production
-
-## Endpoints
-
-| Method | Path | Description |
-|--------|------|-------------|
-| `GET` | `/health` | DB health check |
-| `POST` | `/api/contact` | Save contact enquiry |
-
-### Contact body
-
-```json
-{
-  "name": "Jane Doe",
-  "email": "jane@company.com",
-  "subject": "Next.js rebuild",
-  "message": "Project details… (min 20 chars)",
-  "projectType": "nextjs-frontend",
-  "budget": "$1k–$5k"
-}
+```env
+postgresql://wpseemol:wpseemol_dev@localhost:5432/wpseemol_dev?schema=public
 ```
 
-## Connect frontend
-
-In `frontend/.env`:
+Frontend `.env`:
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:4000
 ```
 
-Production:
+## Endpoints
 
-```env
-NEXT_PUBLIC_API_URL=https://api.your-domain.com
-```
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/` | Service info |
+| `GET` | `/health` | DB health |
+| `POST` | `/api/contact` | Save contact enquiry |
 
-## Deploy on Vercel
+## Production
 
-1. New Vercel project → Root Directory = `backend-api`
-2. Set `DATABASE_URL` + `CORS_ORIGINS`
-3. Build runs `prisma generate`
-4. Point frontend `NEXT_PUBLIC_API_URL` at the API deployment URL
+1. Vercel project → Root Directory = `backend-api`
+2. Env: `DATABASE_URL` from Prisma Postgres Free integration
+3. Env: `CORS_ORIGINS=https://www.wpseemol.site,https://wpseemol.site`
+4. Frontend: `NEXT_PUBLIC_API_URL=<your-api-url>`

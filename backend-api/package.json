@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "wpseemol portfolio API — Prisma + Hono",
+  "description": "wpseemol portfolio API — Express + Prisma + PostgreSQL",
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "prisma generate && tsc -p tsconfig.json",
@@ -15,12 +15,15 @@
     "db:studio": "prisma studio"
   },
   "dependencies": {
-    "@hono/node-server": "^1.19.0",
     "@prisma/client": "^6.19.0",
-    "hono": "^4.10.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.3",
     "@types/node": "^26.6.5",
     "prisma": "^6.19.0",
     "tsx": "^4.20.6",

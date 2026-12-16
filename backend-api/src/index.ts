@@ -1,11 +1,8 @@
-import { serve } from "@hono/node-server";
-import { app } from "./app.js";
+import "dotenv/config";
+import app from "./app.js";
 
 const port = Number(process.env.PORT || 4000);
 
-console.log(`[backend-api] listening on http://localhost:${port}`);
-
-serve({
-  fetch: app.fetch,
-  port,
+app.listen(port, () => {
+  console.log(`[backend-api] Express + Prisma listening on http://localhost:${port}`);
 });

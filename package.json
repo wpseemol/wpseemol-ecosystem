@@ -13,6 +13,7 @@
     "dev": "npm run dev --workspace=frontend",
     "dev:frontend": "npm run dev --workspace=frontend",
     "dev:api": "npm run dev --workspace=backend-api",
+    "setup:dev": "npm run db:up && npm run db:generate && npm run db:push",
     "build": "npm run build --workspace=frontend",
     "build:frontend": "npm run build --workspace=frontend",
     "build:api": "npm run build --workspace=backend-api",

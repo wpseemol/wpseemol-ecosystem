@@ -1,9 +1,9 @@
-# Local development Postgres only.
-# Production uses Vercel Prisma Postgres (Free) — set DATABASE_URL there, not here.
+# Dev-only PostgreSQL for backend-api (Express + Prisma).
+# Production → Vercel Prisma Postgres Free (set DATABASE_URL in Vercel).
 #
-# Start:  docker compose up -d
-# Stop:   docker compose down
-# Reset:  docker compose down -v
+#   npm run db:up      # start
+#   npm run db:down    # stop
+#   npm run setup:dev  # db up + prisma generate + db push
 
 services:
   db:
