@@ -68,28 +68,20 @@ export default function ToolsList({ tools }: { tools: Tool[] }) {
     if (!row) return;
 
     const rect = row.getBoundingClientRect();
-    const cardW = Math.min(416, window.innerWidth - 32);
-    const cardH = cardW * (10 / 16) + 48;
-    const gap = 20;
+    const cardW = Math.min(400, window.innerWidth - 32);
+    const cardH = cardW * (10 / 16) + 52;
 
-    let left = rect.right + gap;
-    let top = rect.top + rect.height / 2 - cardH / 2;
-
-    // Prefer right of row; flip left if overflowing
-    if (left + cardW > window.innerWidth - 16) {
-      left = rect.left - cardW - gap;
-    }
-    if (left < 16) {
-      left = Math.max(16, (window.innerWidth - cardW) / 2);
-      top = rect.bottom + 12;
-    }
-
-    top = Math.max(72, Math.min(top, window.innerHeight - cardH - 16));
+    // Dock to the viewport’s right edge, vertically tracked to the active row.
+    const top = Math.max(
+      88,
+      Math.min(rect.top + 8, window.innerHeight - cardH - 20),
+    );
 
     setPreviewStyle({
       position: "fixed",
       top,
-      left,
+      right: 20,
+      left: "auto",
       width: cardW,
     });
   }, []);

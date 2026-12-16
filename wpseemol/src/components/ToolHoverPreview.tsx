@@ -170,7 +170,8 @@ function PreviewScroller({
   const tweenRef = useRef<gsap.core.Tween | null>(null);
   const [progress, setProgress] = useState(0);
   const [scrolling, setScrolling] = useState(false);
-  const [mode, setMode] = useState<"live" | "mock">("live");
+  // Mock scrub is the reliable wheel UX (matches /projects); live embed optional.
+  const [mode, setMode] = useState<"live" | "mock">("mock");
 
   const measure = () => {
     const frame = frameRef.current;
@@ -366,25 +367,26 @@ function PreviewScroller({
           )}
         </div>
 
-        {mode === "mock" ? (
-          <span
-            aria-hidden
-            className="relative h-14 w-1.5 overflow-hidden rounded-full bg-line"
-          >
-            <span
-              className="absolute inset-x-0 top-0 w-full rounded-full bg-brand-600 transition-[height] duration-100"
-              style={{ height: `${Math.max(12, progress * 100)}%` }}
-            />
-          </span>
-        ) : (
+        <div className="flex items-center gap-2">
           <button
             type="button"
             className="pointer-events-auto rounded-full border border-line bg-elev/95 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-muted transition-colors hover:text-brand-ink"
-            onClick={() => setMode("mock")}
+            onClick={() => setMode((m) => (m === "live" ? "mock" : "live"))}
           >
-            Demo scroll
+            {mode === "live" ? "Demo scroll" : "Live embed"}
           </button>
-        )}
+          {mode === "mock" ? (
+            <span
+              aria-hidden
+              className="relative h-14 w-1.5 overflow-hidden rounded-full bg-line"
+            >
+              <span
+                className="absolute inset-x-0 top-0 w-full rounded-full bg-brand-600 transition-[height] duration-100"
+                style={{ height: `${Math.max(12, progress * 100)}%` }}
+              />
+            </span>
+          ) : null}
+        </div>
       </div>
     </div>
   );
@@ -473,7 +475,7 @@ export default function ToolHoverPreview({
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
       className={`z-30 flex w-[min(100%,22rem)] flex-col overflow-hidden rounded-2xl border border-line bg-elev shadow-[0_28px_70px_-28px_rgb(0_0_0_/0.65)] sm:w-[24rem] lg:w-[26rem] ${
-        !tool ? "pointer-events-none" : ""
+        !open || !tool ? "pointer-events-none" : ""
       }`}
       style={{
         opacity: 0,
