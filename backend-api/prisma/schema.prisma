@@ -193,7 +193,7 @@ model Game {
   mode         GameMode
   status       GameStatus @default(waiting)
   /// 9 cells: "" | "X" | "O"
-  board        String     @default(",,,,,,,,,") @db.VarChar(32)
+  board        String     @default(",,,,,,,,") @db.VarChar(32)
   /// Whose turn: X or O
   turn         String     @default("X") @db.VarChar(1)
   playerXId    String?

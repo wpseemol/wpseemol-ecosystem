@@ -1,0 +1,621 @@
+import { randomBytes } from "node:crypto";
+import type { Game, User } from "@prisma/client";
+import { Router } from "express";
+import { z } from "zod";
+import { prisma } from "@/db";
+import { sendInviteEmail } from "@/lib/mail";
+import { publicUser } from "@/lib/session";
+import {
+  applyMove,
+  bestAiMove,
+  parseBoard,
+  serializeBoard,
+  type Mark,
+} from "@/lib/ttt-engine";
+import { requireAuth, type AuthedRequest } from "@/middleware/auth";
+
+const tttRouter: Router = Router();
+
+function tttSiteBase(): string {
+  return (
+    process.env.FRONTEND_TICTACTOE_URL?.trim() || "http://localhost:3002"
+  ).replace(/\/+$/, "");
+}
+
+function briefUser(u: User | null | undefined) {
+  return u ? publicUser(u) : null;
+}
+
+function publicGame(
+  game: Game & {
+    playerX?: User | null;
+    playerO?: User | null;
+  },
+) {
+  return {
+    id: game.id,
+    mode: game.mode,
+    status: game.status,
+    board: parseBoard(game.board),
+    turn: game.turn,
+    winner: game.winner,
+    aiPlaysAs: game.aiPlaysAs,
+    playerX: briefUser(game.playerX),
+    playerO: briefUser(game.playerO),
+    updatedAt: game.updatedAt,
+    createdAt: game.createdAt,
+  };
+}
+
+async function loadGame(id: string) {
+  return prisma.game.findUnique({
+    where: { id },
+    include: { playerX: true, playerO: true },
+  });
+}
+
+async function maybeAiMove(gameId: string) {
+  const game = await loadGame(gameId);
+  if (!game || game.status !== "active" || !game.aiPlaysAs) return game;
+  if (game.turn !== game.aiPlaysAs) return game;
+
+  const cells = parseBoard(game.board);
+  const ai = game.aiPlaysAs as Mark;
+  const index = bestAiMove(cells, ai);
+  const result = applyMove(cells, index, ai);
+  if ("error" in result) return game;
+
+  const winner = result.winner;
+  return prisma.game.update({
+    where: { id: gameId },
+    data: {
+      board: serializeBoard(result.cells),
+      turn: winner ? game.turn : ai === "X" ? "O" : "X",
+      status: winner ? "finished" : "active",
+      winner: winner === "draw" ? "draw" : winner,
+    },
+    include: { playerX: true, playerO: true },
+  });
+}
+
+function areFriends(a: string, b: string) {
+  return prisma.friendship.findFirst({
+    where: {
+      status: "accepted",
+      OR: [
+        { fromUserId: a, toUserId: b },
+        { fromUserId: b, toUserId: a },
+      ],
+    },
+  });
+}
+
+/** GET /v1/tictactoe/friends */
+tttRouter.get("/friends", requireAuth, async (req: AuthedRequest, res) => {
+  const me = req.auth!.user.id;
+  const rows = await prisma.friendship.findMany({
+    where: {
+      OR: [{ fromUserId: me }, { toUserId: me }],
+    },
+    include: { fromUser: true, toUser: true },
+    orderBy: { updatedAt: "desc" },
+  });
+
+  res.json({
+    ok: true,
+    friends: rows.map((r) => {
+      const other = r.fromUserId === me ? r.toUser : r.fromUser;
+      return {
+        id: r.id,
+        status: r.status,
+        direction: r.fromUserId === me ? "outgoing" : "incoming",
+        user: publicUser(other),
+        createdAt: r.createdAt,
+      };
+    }),
+  });
+});
+
+/** POST /v1/tictactoe/friends — { email | userId } */
+tttRouter.post("/friends", requireAuth, async (req: AuthedRequest, res) => {
+  const body = z
+    .object({
+      email: z.string().email().optional(),
+      userId: z.string().min(1).optional(),
+    })
+    .safeParse(req.body);
+  if (!body.success || (!body.data.email && !body.data.userId)) {
+    res.status(400).json({ ok: false, error: "Provide email or userId." });
+    return;
+  }
+
+  const me = req.auth!.user.id;
+  const target = body.data.userId
+    ? await prisma.user.findUnique({ where: { id: body.data.userId } })
+    : await prisma.user.findUnique({
+        where: { email: body.data.email!.toLowerCase() },
+      });
+
+  if (!target) {
+    res.status(404).json({ ok: false, error: "User not found." });
+    return;
+  }
+  if (target.id === me) {
+    res.status(400).json({ ok: false, error: "Cannot friend yourself." });
+    return;
+  }
+
+  const existing = await prisma.friendship.findFirst({
+    where: {
+      OR: [
+        { fromUserId: me, toUserId: target.id },
+        { fromUserId: target.id, toUserId: me },
+      ],
+    },
+  });
+  if (existing) {
+    res.json({ ok: true, friendship: existing, already: true });
+    return;
+  }
+
+  const friendship = await prisma.friendship.create({
+    data: { fromUserId: me, toUserId: target.id, status: "pending" },
+  });
+  res.status(201).json({ ok: true, friendship });
+});
+
+/** POST /v1/tictactoe/friends/:id/accept|decline */
+tttRouter.post(
+  "/friends/:id/accept",
+  requireAuth,
+  async (req: AuthedRequest, res) => {
+    const me = req.auth!.user.id;
+    const row = await prisma.friendship.findUnique({
+      where: { id: String(req.params.id) },
+    });
+    if (!row || row.toUserId !== me || row.status !== "pending") {
+      res.status(404).json({ ok: false, error: "Request not found." });
+      return;
+    }
+    const friendship = await prisma.friendship.update({
+      where: { id: row.id },
+      data: { status: "accepted" },
+    });
+    res.json({ ok: true, friendship });
+  },
+);
+
+tttRouter.post(
+  "/friends/:id/decline",
+  requireAuth,
+  async (req: AuthedRequest, res) => {
+    const me = req.auth!.user.id;
+    const row = await prisma.friendship.findUnique({
+      where: { id: String(req.params.id) },
+    });
+    if (!row || row.toUserId !== me || row.status !== "pending") {
+      res.status(404).json({ ok: false, error: "Request not found." });
+      return;
+    }
+    const friendship = await prisma.friendship.update({
+      where: { id: row.id },
+      data: { status: "declined" },
+    });
+    res.json({ ok: true, friendship });
+  },
+);
+
+/** GET /v1/tictactoe/play-requests */
+tttRouter.get("/play-requests", requireAuth, async (req: AuthedRequest, res) => {
+  const me = req.auth!.user.id;
+  const rows = await prisma.playRequest.findMany({
+    where: {
+      status: "pending",
+      OR: [{ fromUserId: me }, { toUserId: me }],
+    },
+    include: { fromUser: true, toUser: true },
+    orderBy: { createdAt: "desc" },
+  });
+  res.json({
+    ok: true,
+    requests: rows.map((r) => ({
+      id: r.id,
+      status: r.status,
+      direction: r.fromUserId === me ? "outgoing" : "incoming",
+      from: publicUser(r.fromUser),
+      to: publicUser(r.toUser),
+      gameId: r.gameId,
+      createdAt: r.createdAt,
+    })),
+  });
+});
+
+/** POST /v1/tictactoe/play-requests — { userId } */
+tttRouter.post(
+  "/play-requests",
+  requireAuth,
+  async (req: AuthedRequest, res) => {
+    const body = z.object({ userId: z.string().min(1) }).safeParse(req.body);
+    if (!body.success) {
+      res.status(400).json({ ok: false, error: "userId required." });
+      return;
+    }
+    const me = req.auth!.user.id;
+    const toUserId = body.data.userId;
+    if (toUserId === me) {
+      res.status(400).json({ ok: false, error: "Cannot challenge yourself." });
+      return;
+    }
+    const friend = await areFriends(me, toUserId);
+    if (!friend) {
+      res.status(403).json({
+        ok: false,
+        error: "You can only challenge accepted friends.",
+      });
+      return;
+    }
+
+    const play = await prisma.playRequest.create({
+      data: { fromUserId: me, toUserId, status: "pending" },
+      include: { fromUser: true, toUser: true },
+    });
+    res.status(201).json({ ok: true, request: play });
+  },
+);
+
+tttRouter.post(
+  "/play-requests/:id/accept",
+  requireAuth,
+  async (req: AuthedRequest, res) => {
+    const me = req.auth!.user.id;
+    const row = await prisma.playRequest.findUnique({
+      where: { id: String(req.params.id) },
+    });
+    if (!row || row.toUserId !== me || row.status !== "pending") {
+      res.status(404).json({ ok: false, error: "Play request not found." });
+      return;
+    }
+
+    const game = await prisma.game.create({
+      data: {
+        mode: "pvp",
+        status: "active",
+        playerXId: row.fromUserId,
+        playerOId: me,
+        turn: "X",
+        board: ",,,,,,,,",
+      },
+      include: { playerX: true, playerO: true },
+    });
+
+    await prisma.playRequest.update({
+      where: { id: row.id },
+      data: { status: "accepted", gameId: game.id },
+    });
+
+    res.json({ ok: true, game: publicGame(game) });
+  },
+);
+
+tttRouter.post(
+  "/play-requests/:id/decline",
+  requireAuth,
+  async (req: AuthedRequest, res) => {
+    const me = req.auth!.user.id;
+    const row = await prisma.playRequest.findUnique({
+      where: { id: String(req.params.id) },
+    });
+    if (!row || row.toUserId !== me || row.status !== "pending") {
+      res.status(404).json({ ok: false, error: "Play request not found." });
+      return;
+    }
+    await prisma.playRequest.update({
+      where: { id: row.id },
+      data: { status: "declined" },
+    });
+    res.json({ ok: true });
+  },
+);
+
+/** POST /v1/tictactoe/invites — email invite for non-users */
+tttRouter.post("/invites", requireAuth, async (req: AuthedRequest, res) => {
+  const body = z
+    .object({ email: z.string().trim().email().max(200) })
+    .safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ ok: false, error: "Valid email required." });
+    return;
+  }
+
+  const email = body.data.email.toLowerCase();
+  const me = req.auth!.user;
+  if (email === me.email.toLowerCase()) {
+    res.status(400).json({ ok: false, error: "Cannot invite yourself." });
+    return;
+  }
+
+  const existingUser = await prisma.user.findUnique({ where: { email } });
+  if (existingUser) {
+    res.status(409).json({
+      ok: false,
+      error: "User already registered — send a friend or play request instead.",
+      userId: existingUser.id,
+    });
+    return;
+  }
+
+  const token = randomBytes(24).toString("hex");
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const game = await prisma.game.create({
+    data: {
+      mode: "pvp",
+      status: "waiting",
+      playerXId: me.id,
+      board: ",,,,,,,,",
+      turn: "X",
+    },
+  });
+
+  const invite = await prisma.gameInvite.create({
+    data: {
+      email,
+      token,
+      fromUserId: me.id,
+      gameId: game.id,
+      expiresAt,
+    },
+  });
+
+  const inviteUrl = `${tttSiteBase()}/invite/${token}`;
+  const mailed = await sendInviteEmail({
+    to: email,
+    fromName: me.name || me.email,
+    inviteUrl,
+  });
+
+  res.status(201).json({
+    ok: true,
+    invite: {
+      id: invite.id,
+      email,
+      expiresAt,
+      gameId: game.id,
+      inviteUrl: mailed.logged ? inviteUrl : undefined,
+    },
+  });
+});
+
+/** GET /v1/tictactoe/invites/:token — public peek */
+tttRouter.get("/invites/:token", async (req, res) => {
+  const invite = await prisma.gameInvite.findUnique({
+    where: { token: String(req.params.token) },
+    include: { fromUser: true, game: true },
+  });
+  if (!invite || invite.expiresAt < new Date()) {
+    res.status(404).json({ ok: false, error: "Invite expired or missing." });
+    return;
+  }
+  res.json({
+    ok: true,
+    invite: {
+      email: invite.email,
+      from: publicUser(invite.fromUser),
+      gameId: invite.gameId,
+      acceptedAt: invite.acceptedAt,
+      expiresAt: invite.expiresAt,
+    },
+  });
+});
+
+/** POST /v1/tictactoe/invites/:token/accept — after login */
+tttRouter.post(
+  "/invites/:token/accept",
+  requireAuth,
+  async (req: AuthedRequest, res) => {
+    const me = req.auth!.user;
+    const invite = await prisma.gameInvite.findUnique({
+      where: { token: String(req.params.token) },
+    });
+    if (!invite || invite.expiresAt < new Date()) {
+      res.status(404).json({ ok: false, error: "Invite expired or missing." });
+      return;
+    }
+    if (invite.acceptedAt) {
+      res.json({ ok: true, gameId: invite.gameId, already: true });
+      return;
+    }
+    if (me.email.toLowerCase() !== invite.email.toLowerCase()) {
+      res.status(403).json({
+        ok: false,
+        error: "Sign in with the invited Gmail address.",
+      });
+      return;
+    }
+
+    const gameId = invite.gameId;
+    if (!gameId) {
+      res.status(400).json({ ok: false, error: "Invite has no game." });
+      return;
+    }
+
+    const game = await prisma.game.update({
+      where: { id: gameId },
+      data: {
+        playerOId: me.id,
+        status: "active",
+      },
+      include: { playerX: true, playerO: true },
+    });
+
+    await prisma.gameInvite.update({
+      where: { id: invite.id },
+      data: { acceptedAt: new Date() },
+    });
+
+    // Auto-friend both sides
+    const existing = await areFriends(invite.fromUserId, me.id);
+    if (!existing) {
+      await prisma.friendship.create({
+        data: {
+          fromUserId: invite.fromUserId,
+          toUserId: me.id,
+          status: "accepted",
+        },
+      });
+    }
+
+    res.json({ ok: true, game: publicGame(game) });
+  },
+);
+
+/** POST /v1/tictactoe/games — { mode: ai | ai_channel } */
+tttRouter.post("/games", requireAuth, async (req: AuthedRequest, res) => {
+  const body = z
+    .object({ mode: z.enum(["ai", "ai_channel"]) })
+    .safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ ok: false, error: "mode must be ai or ai_channel." });
+    return;
+  }
+
+  const me = req.auth!.user.id;
+  const mode = body.data.mode;
+
+  if (mode === "ai_channel") {
+    const open = await prisma.game.findFirst({
+      where: {
+        mode: "ai_channel",
+        status: { in: ["waiting", "active"] },
+        OR: [{ playerXId: null }, { playerOId: null }],
+      },
+      include: { playerX: true, playerO: true },
+      orderBy: { createdAt: "asc" },
+    });
+    if (open && open.playerXId !== me && open.playerOId !== me) {
+      const asO = !open.playerOId;
+      const joined = await prisma.game.update({
+        where: { id: open.id },
+        data: asO
+          ? { playerOId: me, status: "active" }
+          : { playerXId: me, status: "active" },
+        include: { playerX: true, playerO: true },
+      });
+      const afterAi = await maybeAiMove(joined.id);
+      res.json({ ok: true, game: publicGame(afterAi || joined) });
+      return;
+    }
+  }
+
+  const game = await prisma.game.create({
+    data: {
+      mode,
+      status: "active",
+      playerXId: me,
+      playerOId: null,
+      aiPlaysAs: "O",
+      board: ",,,,,,,,",
+      turn: "X",
+    },
+    include: { playerX: true, playerO: true },
+  });
+
+  res.status(201).json({ ok: true, game: publicGame(game) });
+});
+
+/** GET /v1/tictactoe/games/:id */
+tttRouter.get("/games/:id", requireAuth, async (req: AuthedRequest, res) => {
+  const game = await loadGame(String(req.params.id));
+  if (!game) {
+    res.status(404).json({ ok: false, error: "Game not found." });
+    return;
+  }
+  const me = req.auth!.user.id;
+  const allowed =
+    game.playerXId === me ||
+    game.playerOId === me ||
+    game.mode === "ai_channel";
+  if (!allowed) {
+    res.status(403).json({ ok: false, error: "Forbidden." });
+    return;
+  }
+  const refreshed = (await maybeAiMove(game.id)) || game;
+  res.json({ ok: true, game: publicGame(refreshed) });
+});
+
+/** POST /v1/tictactoe/games/:id/move — { index: 0..8 } */
+tttRouter.post(
+  "/games/:id/move",
+  requireAuth,
+  async (req: AuthedRequest, res) => {
+    const body = z
+      .object({ index: z.number().int().min(0).max(8) })
+      .safeParse(req.body);
+    if (!body.success) {
+      res.status(400).json({ ok: false, error: "index 0–8 required." });
+      return;
+    }
+
+    const me = req.auth!.user.id;
+    let game = await loadGame(String(req.params.id));
+    if (!game || game.status !== "active") {
+      res.status(400).json({ ok: false, error: "Game not active." });
+      return;
+    }
+
+    const mark: Mark | null =
+      game.playerXId === me ? "X" : game.playerOId === me ? "O" : null;
+    if (!mark) {
+      res.status(403).json({ ok: false, error: "Not your game." });
+      return;
+    }
+    if (game.aiPlaysAs === mark) {
+      res.status(400).json({ ok: false, error: "AI plays that side." });
+      return;
+    }
+    if (game.turn !== mark) {
+      res.status(400).json({ ok: false, error: "Not your turn." });
+      return;
+    }
+
+    const cells = parseBoard(game.board);
+    const result = applyMove(cells, body.data.index, mark);
+    if ("error" in result) {
+      res.status(400).json({ ok: false, error: result.error });
+      return;
+    }
+
+    const winner = result.winner;
+    game = await prisma.game.update({
+      where: { id: game.id },
+      data: {
+        board: serializeBoard(result.cells),
+        turn: winner ? mark : mark === "X" ? "O" : "X",
+        status: winner ? "finished" : "active",
+        winner: winner === "draw" ? "draw" : winner,
+      },
+      include: { playerX: true, playerO: true },
+    });
+
+    if (!winner) {
+      game = (await maybeAiMove(game.id)) || game;
+    }
+
+    res.json({ ok: true, game: publicGame(game) });
+  },
+);
+
+/** GET /v1/tictactoe/games — my recent */
+tttRouter.get("/games", requireAuth, async (req: AuthedRequest, res) => {
+  const me = req.auth!.user.id;
+  const rows = await prisma.game.findMany({
+    where: {
+      OR: [{ playerXId: me }, { playerOId: me }],
+    },
+    include: { playerX: true, playerO: true },
+    orderBy: { updatedAt: "desc" },
+    take: 20,
+  });
+  res.json({ ok: true, games: rows.map(publicGame) });
+});
+
+export default tttRouter;

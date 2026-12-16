@@ -48,7 +48,7 @@ CREATE TABLE "Game" (
     "id" TEXT NOT NULL,
     "mode" "GameMode" NOT NULL,
     "status" "GameStatus" NOT NULL DEFAULT 'waiting',
-    "board" VARCHAR(32) NOT NULL DEFAULT ',,,,,,,,,',
+    "board" VARCHAR(32) NOT NULL DEFAULT ',,,,,,,,',
     "turn" VARCHAR(1) NOT NULL DEFAULT 'X',
     "playerXId" TEXT,
     "playerOId" TEXT,
