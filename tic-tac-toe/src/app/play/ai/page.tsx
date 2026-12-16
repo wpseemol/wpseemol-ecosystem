@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { BrandAdSlot } from "@/components/BrandAdSlot";
 import { FlairButton } from "@/components/FlairButton";
+import { GuestModePage } from "@/components/GuestModePage";
 import { apiFetch, displayName } from "@/lib/auth";
 import type { GameDto } from "@/lib/ttt";
 
@@ -85,41 +86,7 @@ export default function PlayAiPage() {
   }
 
   if (!user) {
-    return (
-      <div className="shell py-8 sm:py-12">
-        <header className="border-b border-line pb-6">
-          <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
-            /play/ai
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-4xl">
-            Play vs AI
-          </h1>
-          <p className="mt-2 max-w-xl text-sm text-muted">
-            Sign in to start a saved match against perfect minimax.
-          </p>
-        </header>
-        <div className="mt-8 flex flex-wrap items-center gap-3">
-          <FlairButton href="/login?next=/play/ai" variant="primary">
-            Sign in
-          </FlairButton>
-          <FlairButton href="/" variant="ghost">
-            Arena home
-          </FlairButton>
-        </div>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_minmax(0,16rem)]">
-          <BrandAdSlot
-            format="banner"
-            allowEmpty={false}
-            className="!max-w-none shadow-lg"
-          />
-          <BrandAdSlot
-            format="box"
-            allowEmpty={false}
-            className="mx-auto shadow-lg sm:mx-0"
-          />
-        </div>
-      </div>
-    );
+    return <GuestModePage mode="ai" />;
   }
 
   const active = recent.filter((g) => g.status === "active");
