@@ -75,8 +75,10 @@ Log in once (`vercel login`), then from the repo — **API first**:
 # 0) DB schema (if schema changed)
 cd backend-api && pnpm run db:migrate:deploy
 
-# 1) API first
+# 1) API first (from backend-api folder)
 cd backend-api && vercel --prod
+# If build fails with exit 127: prisma/tsc were missing — fixed via npm run build:vercel
+
 
 # 2) Frontends
 cd ../wpseemol && vercel --prod
