@@ -11,9 +11,18 @@ export type Tool = {
   stack: string[];
   highlights: string[];
   /** Visual preview style inside the scroll stage */
-  preview?: "map" | "board" | "feed" | "generic";
+  preview?: "map" | "board" | "feed" | "canvas" | "grid" | "generic";
   /** Optional real screenshot under /public */
   screenshot?: string;
+};
+
+/** Env overrides for live tool origins (dev + prod). */
+const TOOL_ENV_URL: Record<string, string> = {
+  locate: "NEXT_PUBLIC_LOCATE_URL",
+  "tic-tac-toe": "NEXT_PUBLIC_TICTACTOE_URL",
+  social: "NEXT_PUBLIC_SOCIAL_URL",
+  "online-photoshop": "NEXT_PUBLIC_PHOTOSHOP_URL",
+  sudoku: "NEXT_PUBLIC_SUDOKU_URL",
 };
 
 export function getTools(): Tool[] {
@@ -26,16 +35,9 @@ export function getTool(slug: string): Tool | undefined {
 
 /** Prefer env, then local dev URL in development, else production URL. */
 export function toolHref(tool: Tool): string {
-  if (tool.slug === "locate") {
-    const fromEnv = process.env.NEXT_PUBLIC_LOCATE_URL?.replace(/\/+$/, "");
-    if (fromEnv) return fromEnv;
-  }
-  if (tool.slug === "tic-tac-toe") {
-    const fromEnv = process.env.NEXT_PUBLIC_TICTACTOE_URL?.replace(/\/+$/, "");
-    if (fromEnv) return fromEnv;
-  }
-  if (tool.slug === "social") {
-    const fromEnv = process.env.NEXT_PUBLIC_SOCIAL_URL?.replace(/\/+$/, "");
+  const envKey = TOOL_ENV_URL[tool.slug];
+  if (envKey) {
+    const fromEnv = process.env[envKey]?.replace(/\/+$/, "");
     if (fromEnv) return fromEnv;
   }
   if (process.env.NODE_ENV !== "production" && tool.devUrl) {

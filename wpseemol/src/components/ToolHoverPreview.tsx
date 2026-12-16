@@ -136,6 +136,114 @@ function ToolMockScrollBody({ tool }: { tool: Tool }) {
     );
   }
 
+  if (kind === "canvas") {
+    return (
+      <div className="bg-ink text-body">
+        <div className="flex h-9 items-center gap-2 border-b border-line bg-elev px-3">
+          <span className="h-2 w-2 rounded-full bg-brand-500" />
+          <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+            Studio · layers
+          </span>
+        </div>
+        <div className="grid grid-cols-[2.5rem_1fr_5.5rem]">
+          <div className="flex flex-col gap-1 border-r border-line bg-elev p-1.5">
+            {["✥", "⬚", "✎", "▣", "T"].map((icon) => (
+              <span
+                key={icon}
+                className="grid h-7 place-items-center rounded-md border border-line bg-surface font-mono text-[10px] text-brand-ink"
+              >
+                {icon}
+              </span>
+            ))}
+          </div>
+          <div
+            className="relative min-h-[16rem]"
+            style={{
+              background:
+                "linear-gradient(135deg, color-mix(in srgb, var(--brand-500) 28%, #121826), #07090f 70%)",
+            }}
+          >
+            <div className="absolute inset-6 rounded-lg border border-line bg-surface/40 shadow-lg backdrop-blur-sm" />
+            <p className="absolute right-4 bottom-4 left-4 font-display text-sm font-semibold">
+              {tool.name}
+            </p>
+          </div>
+          <div className="space-y-2 border-l border-line bg-elev p-2">
+            {["Background", "Layer 1", "Text"].map((name, i) => (
+              <div
+                key={name}
+                className="rounded-md border border-line bg-surface px-2 py-1.5 font-mono text-[9px] text-muted"
+                style={{ opacity: 1 - i * 0.15 }}
+              >
+                {name}
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="space-y-3 border-t border-line p-4">
+          {tool.highlights.map((h) => (
+            <div
+              key={h}
+              className="rounded-xl border border-line bg-surface p-4 text-sm text-muted"
+            >
+              {h}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === "grid") {
+    const cells = [
+      5, 3, 0, 0, 7, 0, 0, 0, 0, 6, 0, 0, 1, 9, 5, 0, 0, 0, 0, 9, 8, 0, 0, 0, 0,
+      6, 0, 8, 0, 0, 0, 6, 0, 0, 0, 3, 4, 0, 0, 8, 0, 3, 0, 0, 1, 7, 0, 0, 0, 2,
+      0, 0, 0, 6, 0, 6, 0, 0, 0, 0, 2, 8, 0, 0, 0, 0, 4, 1, 9, 0, 0, 5, 0, 0, 0,
+      0, 8, 0, 0, 7, 9,
+    ];
+    return (
+      <div className="bg-ink p-5 text-body">
+        <div className="flex items-center justify-between">
+          <p className="font-display text-xl font-bold">{tool.name}</p>
+          <span className="rounded-full border border-brand-500/40 bg-brand-500/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-brand-ink">
+            0/3
+          </span>
+        </div>
+        <div className="mx-auto mt-5 grid aspect-square w-full max-w-[16rem] grid-cols-9 gap-px rounded-lg border-2 border-line bg-line p-px">
+          {cells.map((n, i) => {
+            const r = Math.floor(i / 9);
+            const c = i % 9;
+            const thickR = r % 3 === 0 && r !== 0;
+            const thickC = c % 3 === 0 && c !== 0;
+            return (
+              <div
+                key={i}
+                className={`flex aspect-square items-center justify-center bg-surface font-mono text-[10px] font-semibold text-brand-ink ${
+                  thickR ? "border-t border-line" : ""
+                } ${thickC ? "border-l border-line" : ""}`}
+              >
+                {n || ""}
+              </div>
+            );
+          })}
+        </div>
+        <p className="mt-4 text-center font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+          Easy → Medium → Hard · first-solver
+        </p>
+        <div className="mt-6 space-y-3">
+          {tool.highlights.map((h) => (
+            <div
+              key={h}
+              className="rounded-xl border border-line bg-surface p-4 text-sm text-muted"
+            >
+              {h}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4 bg-ink p-5 text-body">
       <p className="font-display text-3xl font-bold">{tool.name}</p>
@@ -476,7 +584,7 @@ export default function ToolHoverPreview({
       aria-hidden={!open || !tool}
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
-      className={`z-30 flex w-[min(100%,22rem)] flex-col overflow-hidden rounded-2xl border border-line bg-elev shadow-[0_28px_70px_-28px_rgb(0_0_0_/0.65)] sm:w-[24rem] lg:w-[26rem] ${
+      className={`z-20 flex w-[min(100%,22rem)] flex-col overflow-hidden rounded-2xl border border-line bg-elev shadow-[0_28px_70px_-28px_rgb(0_0_0_/0.65)] sm:w-[24rem] lg:w-[26rem] ${
         !open || !tool ? "pointer-events-none" : ""
       }`}
       style={{

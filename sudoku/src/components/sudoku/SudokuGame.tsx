@@ -244,9 +244,27 @@ export function SudokuGame() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/" className="font-mono text-sm font-semibold text-brand-ink">
-          › _sudoku
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href="/" className="font-mono text-sm font-semibold text-brand-ink">
+            › _sudoku
+          </Link>
+          <a
+            href={(
+              process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.site"
+            ).replace(/\/+$/, "")}
+            className="font-mono text-xs text-muted hover:text-brand-ink"
+          >
+            wpseemol
+          </a>
+          <a
+            href={`${(
+              process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.site"
+            ).replace(/\/+$/, "")}/tools`}
+            className="font-mono text-xs text-muted hover:text-brand-ink"
+          >
+            tools
+          </a>
+        </div>
         <div className="flex items-center gap-2">
           <button
             type="button"

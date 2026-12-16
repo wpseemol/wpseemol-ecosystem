@@ -112,6 +112,14 @@ export function SiteHeader() {
           >
             Site
           </a>
+          <a
+            href={`${portfolioUrl}/tools`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden h-10 items-center rounded-xl border border-line bg-elev px-3 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:text-brand-ink md:inline-flex"
+          >
+            Tools
+          </a>
 
           <ThemeToggle />
 
@@ -275,6 +283,15 @@ export function SiteHeader() {
               onClick={() => setMenuOpen(false)}
             >
               Portfolio site
+            </a>
+            <a
+              href={`${portfolioUrl}/tools`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-xl px-3 py-2.5 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:bg-surface hover:text-brand-ink md:hidden"
+              onClick={() => setMenuOpen(false)}
+            >
+              All tools
             </a>
           </div>
         </div>

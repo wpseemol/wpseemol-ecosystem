@@ -425,6 +425,105 @@ function PreviewCanvas({
     );
   }
 
+  if (kind === "canvas") {
+    return (
+      <div
+        className={`bg-ink text-body ${tall ? "min-h-[34rem]" : "h-full min-h-[12rem]"}`}
+      >
+        <div className="flex h-8 items-center gap-2 border-b border-line bg-elev px-3">
+          <span className="h-2 w-2 rounded-full bg-brand-500" />
+          <span className="font-mono text-[10px] tracking-[0.14em] text-muted uppercase">
+            Studio
+          </span>
+        </div>
+        <div className="grid min-h-[11rem] grid-cols-[2.25rem_1fr_4.75rem]">
+          <div className="flex flex-col gap-1 border-r border-line bg-elev p-1">
+            {["✥", "⬚", "✎", "▣"].map((icon) => (
+              <span
+                key={icon}
+                className="grid h-6 place-items-center rounded border border-line bg-surface font-mono text-[9px] text-brand-ink"
+              >
+                {icon}
+              </span>
+            ))}
+          </div>
+          <div
+            className="relative"
+            style={{
+              background:
+                "linear-gradient(135deg, color-mix(in srgb, var(--brand-500) 28%, #121826), #07090f 70%)",
+            }}
+          >
+            <div className="absolute inset-4 rounded-md border border-line bg-surface/35" />
+          </div>
+          <div className="space-y-1.5 border-l border-line bg-elev p-1.5">
+            {["BG", "L1", "Tx"].map((name) => (
+              <div
+                key={name}
+                className="rounded border border-line bg-surface px-1.5 py-1 font-mono text-[8px] text-muted"
+              >
+                {name}
+              </div>
+            ))}
+          </div>
+        </div>
+        {tall ? (
+          <div className="space-y-2 border-t border-line p-4">
+            {tool.highlights.map((h) => (
+              <div
+                key={h}
+                className="rounded-xl border border-line bg-surface p-3 text-sm text-muted"
+              >
+                {h}
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (kind === "grid") {
+    const cells = [
+      5, 3, 0, 0, 7, 0, 0, 0, 0, 6, 0, 0, 1, 9, 5, 0, 0, 0, 0, 9, 8, 0, 0, 0, 0,
+      6, 0, 8, 0, 0, 0, 6, 0, 0, 0, 3, 4, 0, 0, 8, 0, 3, 0, 0, 1, 7, 0, 0, 0, 2,
+      0, 0, 0, 6, 0, 6, 0, 0, 0, 0, 2, 8, 0, 0, 0, 0, 4, 1, 9, 0, 0, 5, 0, 0, 0,
+      0, 8, 0, 0, 7, 9,
+    ];
+    return (
+      <div
+        className={`flex flex-col gap-3 bg-ink p-4 ${tall ? "min-h-[34rem]" : "h-full min-h-[12rem]"}`}
+      >
+        <div className="flex items-center justify-between">
+          <p className="font-display text-lg font-bold text-body">{tool.name}</p>
+          <span className="rounded-full border border-brand-500/40 bg-brand-500/10 px-2 py-0.5 font-mono text-[10px] tracking-[0.12em] text-brand-ink uppercase">
+            0/3
+          </span>
+        </div>
+        <div className="mx-auto grid aspect-square w-full max-w-[14rem] grid-cols-9 gap-px rounded-md border-2 border-line bg-line p-px">
+          {cells.map((n, i) => (
+            <div
+              key={i}
+              className="flex aspect-square items-center justify-center bg-surface font-mono text-[9px] font-semibold text-brand-ink"
+            >
+              {n || ""}
+            </div>
+          ))}
+        </div>
+        {tall
+          ? tool.highlights.map((h) => (
+              <div
+                key={h}
+                className="rounded-xl border border-line bg-surface p-3 text-sm text-muted"
+              >
+                {h}
+              </div>
+            ))
+          : null}
+      </div>
+    );
+  }
+
   return (
     <div
       className={`flex flex-col justify-between bg-ink p-5 ${tall ? "min-h-[32rem]" : "h-full min-h-[12rem]"}`}

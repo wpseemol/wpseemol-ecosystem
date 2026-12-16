@@ -125,7 +125,33 @@ export function TopMenuBar() {
     {
       key: "More",
       items: [
-        { label: "Keyboard Shortcuts", action: () => alert("V Move · B Brush · E Eraser · T Text · U Shape · H Hand · Z Zoom · Ctrl+Z Undo") },
+        {
+          label: "Keyboard Shortcuts",
+          action: () =>
+            alert(
+              "V Move · B Brush · E Eraser · T Text · U Shape · H Hand · Z Zoom · Ctrl+Z Undo",
+            ),
+        },
+        {
+          label: "wpseemol Home",
+          action: () => {
+            const base = (
+              process.env.NEXT_PUBLIC_WPSEEMOL_URL ||
+              "https://www.wpseemol.site"
+            ).replace(/\/+$/, "");
+            window.open(base, "_blank", "noopener,noreferrer");
+          },
+        },
+        {
+          label: "All Tools",
+          action: () => {
+            const base = (
+              process.env.NEXT_PUBLIC_WPSEEMOL_URL ||
+              "https://www.wpseemol.site"
+            ).replace(/\/+$/, "");
+            window.open(`${base}/tools`, "_blank", "noopener,noreferrer");
+          },
+        },
       ],
     },
   ];

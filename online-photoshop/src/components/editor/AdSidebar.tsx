@@ -58,17 +58,30 @@ export function AdSidebar() {
           <p className="mt-1 text-xs text-muted">
             Multi-layer editing in the browser — part of the wpseemol ecosystem.
           </p>
-          <a
-            href={
-              process.env.NEXT_PUBLIC_WPSEEMOL_URL ||
-              "https://www.wpseemol.site"
-            }
-            className="mt-3 inline-flex text-xs font-semibold text-brand hover:underline"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Visit portfolio →
-          </a>
+          <div className="mt-3 flex flex-wrap gap-3">
+            <a
+              href={(
+                process.env.NEXT_PUBLIC_WPSEEMOL_URL ||
+                "https://www.wpseemol.site"
+              ).replace(/\/+$/, "")}
+              className="inline-flex text-xs font-semibold text-brand hover:underline"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Home →
+            </a>
+            <a
+              href={`${(
+                process.env.NEXT_PUBLIC_WPSEEMOL_URL ||
+                "https://www.wpseemol.site"
+              ).replace(/\/+$/, "")}/tools`}
+              className="inline-flex text-xs font-semibold text-brand hover:underline"
+              target="_blank"
+              rel="noreferrer"
+            >
+              All tools →
+            </a>
+          </div>
         </div>
         <div className="flex min-h-[100px] items-center justify-center rounded-xl border border-dashed border-line bg-surface text-xs text-muted">
           300 × 100 promo

@@ -68,10 +68,22 @@ export default function ToolsList({ tools }: { tools: Tool[] }) {
     if (!row) return;
 
     const rect = row.getBoundingClientRect();
-    const cardW = Math.min(400, window.innerWidth - 32);
-    const cardH = cardW * (10 / 16) + 52;
+    const actions = row.querySelector(
+      "[data-tool-actions]",
+    ) as HTMLElement | null;
+    const actionsRect = actions?.getBoundingClientRect();
 
-    // Dock to the viewport’s right edge, vertically tracked to the active row.
+    // Keep the Open button visible — dock the card to its left, not over it.
+    const gap = 16;
+    const maxCardW = Math.min(416, window.innerWidth - 48);
+    const rightEdge = actionsRect
+      ? Math.max(actionsRect.left - gap, 120)
+      : window.innerWidth - 20;
+    const leftBound = 16;
+    const cardW = Math.min(maxCardW, Math.max(260, rightEdge - leftBound));
+    const cardH = cardW * (10 / 16) + 52;
+    const right = Math.max(20, window.innerWidth - rightEdge);
+
     const top = Math.max(
       88,
       Math.min(rect.top + 8, window.innerHeight - cardH - 20),
@@ -80,7 +92,7 @@ export default function ToolsList({ tools }: { tools: Tool[] }) {
     setPreviewStyle({
       position: "fixed",
       top,
-      right: 20,
+      right,
       left: "auto",
       width: cardW,
     });
@@ -193,7 +205,10 @@ export default function ToolsList({ tools }: { tools: Tool[] }) {
                 </ul>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div
+                data-tool-actions
+                className="relative z-40 flex flex-wrap items-center gap-2"
+              >
                 {coarse ? (
                   <FlairButton
                     type="button"

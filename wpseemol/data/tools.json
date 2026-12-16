@@ -47,6 +47,38 @@
         "Ready for chat and calls next"
       ],
       "preview": "feed"
+    },
+    {
+      "slug": "online-photoshop",
+      "name": "Photoshop",
+      "tagline": "Multi-layer editing in the browser.",
+      "description": "A Photopea-style studio in the wpseemol theme — layers, brushes, export, and house promo slots, shared Google login with the rest of the suite.",
+      "status": "beta",
+      "url": "https://photoshop.wpseemol.site",
+      "devUrl": "http://localhost:3005",
+      "stack": ["Next.js", "Canvas", "Zustand"],
+      "highlights": [
+        "Layers, tools, and document tabs",
+        "Export flows built for the web",
+        "Same Signal Blue theme as the portfolio"
+      ],
+      "preview": "canvas"
+    },
+    {
+      "slug": "sudoku",
+      "name": "Sudoku",
+      "tagline": "Monthly winners, first-solver patterns.",
+      "description": "Full-stack Sudoku with Easy → Medium → Hard escalation, a 3-mistake destroy rule, pattern first-solves on your profile, and a monthly winner spotlight.",
+      "status": "live",
+      "url": "https://sudoku.wpseemol.site",
+      "devUrl": "http://localhost:3006",
+      "stack": ["Next.js", "Prisma", "SQLite"],
+      "highlights": [
+        "Server-authoritative moves and mistakes",
+        "First-solver badges on unique patterns",
+        "Hero monthly winner + profile history"
+      ],
+      "preview": "grid"
     }
   ]
 }
