@@ -79,7 +79,29 @@ export function createApp(): Express {
 
   app.get("/", (_req, res) => {
     if (isProduction()) {
-      res.json({ ok: true, service: "wpseemol-backend-api" });
+      const site =
+        process.env.FRONTEND_WPSEEMOL_URL?.trim() ||
+        process.env.FRONTEND_URL?.trim() ||
+        "https://www.wpseemol.site";
+      res
+        .status(200)
+        .type("html")
+        .send(`<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>wpseemol API</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 32rem; margin: 4rem auto; padding: 0 1.25rem; line-height: 1.5; color: #111; }
+    a { color: #0b57d0; }
+  </style>
+</head>
+<body>
+  <p>This is the <strong>wpseemol API</strong> — not the website.</p>
+  <p>Go to the site: <a href="${site}">${site.replace(/^https?:\/\//, "")}</a></p>
+</body>
+</html>`);
       return;
     }
     res.json({
