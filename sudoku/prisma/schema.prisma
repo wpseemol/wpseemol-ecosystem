@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum GameStatus {
+  ACTIVE
+  SOLVED
+  DESTROYED
+}
+
+model User {
+  id          String   @id @default(cuid())
+  displayName String
+  username    String?  @unique
+  avatarUrl   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sessions          GameSession[]
+  firstSolvedPuzzles SudokuPuzzle[] @relation("FirstSolver")
+  monthlyWins       MonthlyRotation[] @relation("MonthlyWinner")
+}
+
+model MonthlyRotation {
+  id               String   @id @default(cuid())
+  monthKey         String   @unique
+  /// JSON array of Difficulty strings, e.g. ["MEDIUM","HARD","EASY"]
+  priorityOrder    String
+  activeDifficulty Difficulty
+  winnerUserId     String?
+  createdAt        DateTime @default(now())
+
+  winner User? @relation("MonthlyWinner", fields: [winnerUserId], references: [id])
+}
+
+model SudokuPuzzle {
+  id               String     @id @default(cuid())
+  patternHash      String     @unique
+  difficulty       Difficulty
+  /// 81-char string, 0 = empty
+  initialGrid      String
+  /// 81-char solved string
+  solutionGrid     String
+  challengeRating  Int        @default(1)
+  firstSolverUserId String?
+  firstSolvedAt    DateTime?
+  createdAt        DateTime   @default(now())
+
+  firstSolver User?         @relation("FirstSolver", fields: [firstSolverUserId], references: [id])
+  sessions    GameSession[]
+}
+
+model GameSession {
+  id             String     @id @default(cuid())
+  userId         String
+  puzzleId       String
+  difficulty     Difficulty
+  /// 81-char current board
+  currentGrid    String
+  /// JSON: array of 81 arrays of note digits
+  notesGrid      String     @default("[]")
+  mistakes       Int        @default(0)
+  status         GameStatus @default(ACTIVE)
+  elapsedSeconds Int        @default(0)
+  startedAt      DateTime   @default(now())
+  completedAt    DateTime?
+
+  user   User         @relation(fields: [userId], references: [id])
+  puzzle SudokuPuzzle @relation(fields: [puzzleId], references: [id])
+
+  @@index([userId, status])
+  @@index([puzzleId])
+}

@@ -12,7 +12,8 @@
     "tic-tac-toe",
     "social",
     "admin-dashboard",
-    "online-photoshop"
+    "online-photoshop",
+    "sudoku"
   ],
   "scripts": {
     "dev": "node scripts/dev-select.mjs",
@@ -26,6 +27,7 @@
     "dev:admin-dashboard": "node scripts/dev-select.mjs admin-dashboard",
     "dev:photoshop": "node scripts/dev-select.mjs online-photoshop",
     "dev:online-photoshop": "node scripts/dev-select.mjs online-photoshop",
+    "dev:sudoku": "node scripts/dev-select.mjs sudoku",
     "setup:dev": "npm run db:up && npm run db:generate && npm run db:push",
     "build": "npm run build --workspace=wpseemol",
     "build:wpseemol": "npm run build --workspace=wpseemol",

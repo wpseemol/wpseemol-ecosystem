@@ -29,6 +29,7 @@ const PREFERRED_PORTS = {
   'admin-dashboard': 3003,
   social: 3004,
   'online-photoshop': 3005,
+  sudoku: 3006,
   'backend-api': 4000,
 };
 
