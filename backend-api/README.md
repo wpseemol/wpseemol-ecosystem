@@ -17,9 +17,10 @@ From **repo root**:
 
 ```bash
 npm install
-npm run setup:dev          # docker postgres + prisma generate + db push
+npm run setup:dev          # docker postgres + Adminer + prisma generate + db push
 npm run dev:api            # http://localhost:4000
 npm run dev:wpseemol       # http://localhost:3000
+# Table GUI (phpMyAdmin-style): http://localhost:8080
 ```
 
 Or step by step:
@@ -37,6 +38,20 @@ Local `DATABASE_URL`:
 ```env
 postgresql://wpseemol:wpseemol_dev@localhost:5432/wpseemol_dev?schema=public
 ```
+
+### Adminer (table GUI)
+
+http://localhost:8080 — like phpMyAdmin for Postgres.
+
+| Field | Value |
+|-------|-------|
+| System | PostgreSQL |
+| Server | `db` |
+| Username | `wpseemol` |
+| Password | `wpseemol_dev` |
+| Database | `wpseemol_dev` |
+
+Also: `npm run db:studio` (Prisma Studio) or `npm run db:ui` (Adminer only).
 
 Frontend `.env`:
 
