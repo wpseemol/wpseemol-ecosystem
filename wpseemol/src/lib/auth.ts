@@ -1,0 +1,93 @@
+export type AuthUser = {
+  id: string;
+  email: string;
+  name: string | null;
+  username: string | null;
+  image: string | null;
+  googleImageUrl: string | null;
+  imageUrl: string | null;
+  createdAt: string;
+};
+
+const TOKEN_KEY = "wpseemol_auth_token";
+
+export function apiBase(): string {
+  return (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
+}
+
+export function googleLoginUrl(level: "wpseemol" | "locate" = "wpseemol"): string {
+  const base = apiBase();
+  if (!base) return "#";
+  return `${base}/v1/auth/google?level=${level}`;
+}
+
+export function getToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setToken(token: string) {
+  localStorage.setItem(TOKEN_KEY, token);
+}
+
+export function clearToken() {
+  localStorage.removeItem(TOKEN_KEY);
+}
+
+export function displayName(user: AuthUser): string {
+  return user.username || user.name || user.email;
+}
+
+async function authFetch<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const base = apiBase();
+  if (!base) throw new Error("NEXT_PUBLIC_API_URL is not set");
+
+  const token = getToken();
+  const headers = new Headers(init.headers);
+  headers.set("Accept", "application/json");
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (init.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const res = await fetch(`${base}${path}`, { ...init, headers });
+  const data = (await res.json().catch(() => ({}))) as T & {
+    ok?: boolean;
+    error?: string;
+  };
+  if (!res.ok) {
+    throw new Error(data.error || `Request failed (${res.status})`);
+  }
+  return data;
+}
+
+export async function fetchMe(): Promise<{ user: AuthUser; level: string }> {
+  const data = await authFetch<{ ok: true; user: AuthUser; level: string }>(
+    "/v1/auth/me",
+  );
+  return { user: data.user, level: data.level };
+}
+
+export async function updateProfile(input: {
+  username?: string | null;
+  imageUrl?: string | null;
+}): Promise<AuthUser> {
+  const data = await authFetch<{ ok: true; user: AuthUser }>(
+    "/v1/auth/profile",
+    { method: "PATCH", body: JSON.stringify(input) },
+  );
+  return data.user;
+}
+
+export async function logoutRemote(): Promise<void> {
+  const token = getToken();
+  if (!token) return;
+  try {
+    await authFetch("/v1/auth/logout", { method: "POST" });
+  } catch {
+    // still clear local session
+  }
+}

@@ -14,13 +14,27 @@ export function sessionExpiry(from = new Date()): Date {
   return d;
 }
 
-export type AuthUser = Pick<User, "id" | "email" | "name" | "createdAt">;
+export type AuthUser = {
+  id: string;
+  email: string;
+  name: string | null;
+  username: string | null;
+  /** Custom image if set, otherwise Google (Gmail) image */
+  image: string | null;
+  googleImageUrl: string | null;
+  imageUrl: string | null;
+  createdAt: Date;
+};
 
 export function publicUser(user: User): AuthUser {
   return {
     id: user.id,
     email: user.email,
     name: user.name,
+    username: user.username,
+    image: user.imageUrl || user.googleImageUrl || null,
+    googleImageUrl: user.googleImageUrl,
+    imageUrl: user.imageUrl,
     createdAt: user.createdAt,
   };
 }

@@ -9,6 +9,7 @@ import ChatFlairButton from '@/components/ChatFlairButton';
 import Cursor from '@/components/Cursor';
 import Intro from '@/components/Intro';
 import SmoothScroll from '@/components/SmoothScroll';
+import { AuthProvider } from '@/components/AuthProvider';
 import { ThemeProvider, themeInitScript } from '@/components/ThemeProvider';
 
 import seo from '@/data/seo.json';
@@ -174,24 +175,26 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <ThemeProvider>
-          <NextTopLoader
-            color="var(--brand)"
-            height={2}
-            showSpinner={false}
-            shadow={false}
-          />
-          <SmoothScroll />
-          <Cursor />
-          <Intro />
-          <Nav />
-          <div className="relative">
-            {/* main z-1 covers fixed footer mark until the reveal hole opens */}
-            <main id="main" className="relative z-1 bg-ink">
-              {children}
-            </main>
-            <Footer />
-          </div>
-          <ChatFlairButton />
+          <AuthProvider>
+            <NextTopLoader
+              color="var(--brand)"
+              height={2}
+              showSpinner={false}
+              shadow={false}
+            />
+            <SmoothScroll />
+            <Cursor />
+            <Intro />
+            <Nav />
+            <div className="relative">
+              {/* main z-1 covers fixed footer mark until the reveal hole opens */}
+              <main id="main" className="relative z-1 bg-ink">
+                {children}
+              </main>
+              <Footer />
+            </div>
+            <ChatFlairButton />
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>

@@ -37,8 +37,9 @@ pnpm dev                # pick project(s), or: pnpm dev all
 Connect portfolio → API: set `NEXT_PUBLIC_API_URL=http://localhost:4000` in `wpseemol/.env`
 (contact form posts to `POST /api/contact`). Health: `GET /v1/health`.
 
-Shared login (both apps): `POST /v1/auth/login` with `"level": "locate"` or `"wpseemol"`.
-See login history: `GET /v1/auth/logins?level=locate` (Bearer token).
+wpseemol login is **Google only** — set `GOOGLE_CLIENT_*` in `backend-api/.env`,
+then open http://localhost:3000/login. Gmail name + photo are used first; username /
+custom image on `/account`.
 
 ### Adminer (Postgres GUI)
 

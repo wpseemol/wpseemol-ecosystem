@@ -61,9 +61,12 @@ export function createApp(): Express {
       docs: {
         health: "GET /v1/health",
         healthLegacy: "GET /health",
+        authGoogle: "GET /v1/auth/google?level=wpseemol",
+        authGoogleCallback: "GET /v1/auth/google/callback",
         authRegister: "POST /v1/auth/register",
         authLogin: "POST /v1/auth/login",
         authMe: "GET /v1/auth/me",
+        authProfile: "PATCH /v1/auth/profile",
         authLogins: "GET /v1/auth/logins",
         authLogout: "POST /v1/auth/logout",
         contact: "POST /api/contact",

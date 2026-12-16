@@ -17,16 +17,25 @@ enum AppLevel {
   wpseemol
 }
 
-/// Shared account — can sign in from locate or wpseemol
+/// Shared account — Google (wpseemol) and/or password (locate)
 model User {
-  id           String       @id @default(cuid())
-  email        String       @unique
-  name         String?
-  passwordHash String
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
-  sessions     Session[]
-  logins       LoginEvent[]
+  id             String       @id @default(cuid())
+  email          String       @unique
+  /// Google display name (from Gmail profile)
+  name           String?
+  /// Optional custom username (user can set later)
+  username       String?      @unique
+  /// Google avatar URL (from Gmail profile) — used until user sets imageUrl
+  googleImageUrl String?
+  /// Optional custom avatar URL
+  imageUrl       String?
+  googleId       String?      @unique
+  /// Null for Google-only accounts
+  passwordHash   String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  sessions       Session[]
+  logins         LoginEvent[]
 
   @@index([createdAt])
 }

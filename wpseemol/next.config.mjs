@@ -12,6 +12,7 @@ const nextConfig = {
         remotePatterns: [
             { protocol: "https", hostname: "avatars.githubusercontent.com" },
             { protocol: "https", hostname: "opengraph.githubassets.com" },
+            { protocol: "https", hostname: "lh3.googleusercontent.com" },
         ],
     },
 };

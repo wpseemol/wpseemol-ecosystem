@@ -1,11 +1,15 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "@/db";
-import { hashPassword, verifyPassword } from "@/lib/password";
 import {
-  createLoginSession,
-  publicUser,
-} from "@/lib/session";
+  exchangeGoogleCode,
+  frontendRedirectBase,
+  googleAuthUrl,
+  googleConfigured,
+} from "@/lib/google-oauth";
+import { createOAuthState, parseOAuthState } from "@/lib/oauth-state";
+import { hashPassword, verifyPassword } from "@/lib/password";
+import { createLoginSession, publicUser } from "@/lib/session";
 import { requireAuth, type AuthedRequest } from "@/middleware/auth";
 
 const appLevelSchema = z.enum(["locate", "wpseemol"]);
@@ -14,14 +18,33 @@ const registerSchema = z.object({
   email: z.string().trim().email().max(200),
   password: z.string().min(8).max(128),
   name: z.string().trim().min(1).max(120).optional(),
-  level: appLevelSchema.default("wpseemol"),
+  level: appLevelSchema.default("locate"),
 });
 
 const loginSchema = z.object({
   email: z.string().trim().email().max(200),
   password: z.string().min(1).max(128),
-  /** Which app is signing in — saved on the session + login history */
   level: appLevelSchema,
+});
+
+const profileSchema = z.object({
+  username: z
+    .string()
+    .trim()
+    .min(3)
+    .max(32)
+    .regex(/^[a-zA-Z0-9_]+$/, "Username: letters, numbers, underscore only")
+    .optional()
+    .nullable(),
+  /** Custom image URL — leave empty/null to use Gmail photo again */
+  imageUrl: z
+    .string()
+    .trim()
+    .url()
+    .max(2000)
+    .optional()
+    .nullable()
+    .or(z.literal("")),
 });
 
 const authRouter: Router = Router();
@@ -38,9 +61,128 @@ function clientMeta(req: AuthedRequest) {
   };
 }
 
+function redirectWithError(res: { redirect: (url: string) => void }, message: string) {
+  const base = frontendRedirectBase();
+  const url = new URL("/login", base);
+  url.searchParams.set("error", message);
+  res.redirect(url.toString());
+}
+
 /**
- * POST /v1/auth/register
- * Create a shared account (usable from locate + wpseemol).
+ * GET /v1/auth/google?level=wpseemol
+ * Start Google OAuth (wpseemol primary).
+ */
+authRouter.get("/google", (req, res) => {
+  try {
+    if (!googleConfigured()) {
+      res.status(503).json({
+        ok: false,
+        error:
+          "Google login is not configured. Add GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI to backend-api/.env",
+      });
+      return;
+    }
+
+    const levelParsed = appLevelSchema.safeParse(req.query.level ?? "wpseemol");
+    if (!levelParsed.success) {
+      res.status(400).json({ ok: false, error: "Invalid level." });
+      return;
+    }
+
+    const state = createOAuthState(levelParsed.data);
+    res.redirect(googleAuthUrl(state));
+  } catch (err) {
+    console.error("[auth/google]", err);
+    res.status(500).json({ ok: false, error: "Could not start Google login." });
+  }
+});
+
+/**
+ * GET /v1/auth/google/callback
+ * Google redirects here — upsert user (Gmail name + photo), issue session.
+ */
+authRouter.get("/google/callback", async (req, res) => {
+  try {
+    if (!googleConfigured()) {
+      redirectWithError(res, "google_not_configured");
+      return;
+    }
+
+    const err = typeof req.query.error === "string" ? req.query.error : null;
+    if (err) {
+      redirectWithError(res, err);
+      return;
+    }
+
+    const code = typeof req.query.code === "string" ? req.query.code : null;
+    const stateRaw = typeof req.query.state === "string" ? req.query.state : null;
+    if (!code || !stateRaw) {
+      redirectWithError(res, "missing_code");
+      return;
+    }
+
+    const state = parseOAuthState(stateRaw);
+    if (!state) {
+      redirectWithError(res, "invalid_state");
+      return;
+    }
+
+    const profile = await exchangeGoogleCode(code);
+    if (!profile.emailVerified) {
+      redirectWithError(res, "email_not_verified");
+      return;
+    }
+
+    let user = await prisma.user.findFirst({
+      where: {
+        OR: [{ googleId: profile.id }, { email: profile.email }],
+      },
+    });
+
+    if (user) {
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          googleId: profile.id,
+          email: profile.email,
+          // Keep custom username; refresh Google name/photo defaults
+          name: profile.name ?? user.name,
+          googleImageUrl: profile.picture ?? user.googleImageUrl,
+        },
+      });
+    } else {
+      user = await prisma.user.create({
+        data: {
+          email: profile.email,
+          googleId: profile.id,
+          name: profile.name,
+          googleImageUrl: profile.picture,
+          passwordHash: null,
+        },
+      });
+    }
+
+    const meta = clientMeta(req as AuthedRequest);
+    const { token, session } = await createLoginSession({
+      userId: user.id,
+      level: state.level,
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+    });
+
+    const base = frontendRedirectBase();
+    const url = new URL("/login/callback", base);
+    url.searchParams.set("token", token);
+    url.searchParams.set("level", session.level);
+    res.redirect(url.toString());
+  } catch (err) {
+    console.error("[auth/google/callback]", err);
+    redirectWithError(res, "google_failed");
+  }
+});
+
+/**
+ * POST /v1/auth/register — password accounts (e.g. locate)
  */
 authRouter.post("/register", async (req, res) => {
   const parsed = registerSchema.safeParse(req.body);
@@ -96,8 +238,7 @@ authRouter.post("/register", async (req, res) => {
 });
 
 /**
- * POST /v1/auth/login
- * Sign in from locate or wpseemol — level is stored for history.
+ * POST /v1/auth/login — password login (locate). wpseemol uses Google.
  */
 authRouter.post("/login", async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
@@ -115,7 +256,11 @@ authRouter.post("/login", async (req, res) => {
 
   try {
     const user = await prisma.user.findUnique({ where: { email: normalized } });
-    if (!user || !verifyPassword(password, user.passwordHash)) {
+    if (
+      !user ||
+      !user.passwordHash ||
+      !verifyPassword(password, user.passwordHash)
+    ) {
       res.status(401).json({ ok: false, error: "Invalid email or password." });
       return;
     }
@@ -141,10 +286,6 @@ authRouter.post("/login", async (req, res) => {
   }
 });
 
-/**
- * GET /v1/auth/me
- * Current user + session level (Authorization: Bearer <token>).
- */
 authRouter.get("/me", requireAuth, async (req: AuthedRequest, res) => {
   res.json({
     ok: true,
@@ -154,9 +295,60 @@ authRouter.get("/me", requireAuth, async (req: AuthedRequest, res) => {
 });
 
 /**
- * GET /v1/auth/logins?level=locate|wpseemol
- * Show saved login history for the current user.
+ * PATCH /v1/auth/profile
+ * Set username and/or custom image (defaults stay Gmail name + photo).
  */
+authRouter.patch("/profile", requireAuth, async (req: AuthedRequest, res) => {
+  const parsed = profileSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      ok: false,
+      error: "Validation failed.",
+      issues: parsed.error.flatten().fieldErrors,
+    });
+    return;
+  }
+
+  const data = parsed.data;
+  if (data.username === undefined && data.imageUrl === undefined) {
+    res.status(400).json({ ok: false, error: "Nothing to update." });
+    return;
+  }
+
+  try {
+    if (data.username) {
+      const taken = await prisma.user.findFirst({
+        where: {
+          username: data.username,
+          NOT: { id: req.auth!.user.id },
+        },
+        select: { id: true },
+      });
+      if (taken) {
+        res.status(409).json({ ok: false, error: "Username already taken." });
+        return;
+      }
+    }
+
+    const user = await prisma.user.update({
+      where: { id: req.auth!.user.id },
+      data: {
+        ...(data.username !== undefined
+          ? { username: data.username || null }
+          : {}),
+        ...(data.imageUrl !== undefined
+          ? { imageUrl: data.imageUrl ? data.imageUrl : null }
+          : {}),
+      },
+    });
+
+    res.json({ ok: true, user: publicUser(user) });
+  } catch (err) {
+    console.error("[auth/profile]", err);
+    res.status(500).json({ ok: false, error: "Could not update profile." });
+  }
+});
+
 authRouter.get("/logins", requireAuth, async (req: AuthedRequest, res) => {
   const levelFilter = appLevelSchema.optional().safeParse(req.query.level);
   if (!levelFilter.success) {
@@ -195,10 +387,6 @@ authRouter.get("/logins", requireAuth, async (req: AuthedRequest, res) => {
   }
 });
 
-/**
- * POST /v1/auth/logout
- * Revoke the current bearer session.
- */
 authRouter.post("/logout", requireAuth, async (req: AuthedRequest, res) => {
   try {
     await prisma.session.update({

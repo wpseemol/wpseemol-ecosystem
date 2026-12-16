@@ -4,9 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
+import Image from "next/image";
 import ThemeToggle from "./ThemeToggle";
 import Logo from "./Logo";
 import FlairButton from "./FlairButton";
+import { useAuth } from "./AuthProvider";
 import { CloseIcon, MenuIcon } from "./Icons";
 
 const LINKS = [
@@ -19,6 +21,7 @@ const LINKS = [
 
 export default function Nav() {
     const pathname = usePathname();
+    const { user, displayName, loading: authLoading } = useAuth();
     const [atTop, setAtTop] = useState(true);
     const [navVisible, setNavVisible] = useState(true);
     const [open, setOpen] = useState(false);
@@ -201,6 +204,38 @@ export default function Nav() {
 
                     <div className="flex items-center gap-2">
                         <ThemeToggle />
+                        {!authLoading && user ? (
+                            <Link
+                                href="/account"
+                                className="hidden items-center gap-2 rounded-full border bg-elev py-1 pr-3 pl-1 text-sm font-medium sm:inline-flex"
+                                aria-label={`Account — ${displayName || user.email}`}
+                            >
+                                {user.image ? (
+                                    <Image
+                                        src={user.image}
+                                        alt=""
+                                        width={28}
+                                        height={28}
+                                        className="h-7 w-7 rounded-full object-cover"
+                                        unoptimized
+                                    />
+                                ) : (
+                                    <span className="grid h-7 w-7 place-items-center rounded-full bg-surface text-xs font-semibold">
+                                        {(displayName || "?")[0]?.toUpperCase()}
+                                    </span>
+                                )}
+                                <span className="max-w-28 truncate">
+                                    {displayName}
+                                </span>
+                            </Link>
+                        ) : (
+                            <Link
+                                href="/login"
+                                className="hidden rounded-full border bg-elev px-3.5 py-2 text-sm font-medium text-muted transition hover:text-body sm:inline-flex"
+                            >
+                                Login
+                            </Link>
+                        )}
                         <span className="hidden sm:inline-block">
                             <FlairButton
                                 href="/contact"
@@ -268,6 +303,17 @@ export default function Nav() {
                             </li>
                         ))}
                     </ul>
+                    <div className="mt-4" data-drawer-item>
+                        <Link
+                            href={user ? "/account" : "/login"}
+                            className="flex items-center justify-between border-b py-3.5 text-lg font-semibold"
+                        >
+                            {user ? displayName || "Account" : "Login"}
+                            <span className="font-mono text-2xs text-muted">
+                                {user ? "/account" : "/login"}
+                            </span>
+                        </Link>
+                    </div>
                     <FlairButton
                         href="/contact"
                         variant="primary"

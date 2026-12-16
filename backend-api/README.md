@@ -66,32 +66,45 @@ NEXT_PUBLIC_API_URL=http://localhost:4000
 | `GET` | `/` | Service info |
 | `GET` | `/v1/health` | DB health (v1) |
 | `GET` | `/health` | DB health (legacy alias) |
-| `POST` | `/v1/auth/register` | Create shared user (`level`: `locate` \| `wpseemol`) |
-| `POST` | `/v1/auth/login` | Login from locate or wpseemol (saves login + level) |
+| `GET` | `/v1/auth/google?level=wpseemol` | Start Google OAuth (wpseemol) |
+| `GET` | `/v1/auth/google/callback` | Google redirect → session + frontend callback |
+| `POST` | `/v1/auth/register` | Password register (e.g. locate) |
+| `POST` | `/v1/auth/login` | Password login (locate) |
 | `GET` | `/v1/auth/me` | Current user (Bearer token) |
+| `PATCH` | `/v1/auth/profile` | Set `username` / custom `imageUrl` |
 | `GET` | `/v1/auth/logins` | Login history (`?level=locate` optional) |
 | `POST` | `/v1/auth/logout` | Revoke current session |
 | `POST` | `/api/contact` | Save contact enquiry |
 
-### Auth (shared by `locate` + `wpseemol`)
+### Google login (wpseemol)
+
+Add to `backend-api/.env`:
+
+```env
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+GOOGLE_REDIRECT_URI=http://localhost:4000/v1/auth/google/callback
+AUTH_SECRET=long-random-string
+FRONTEND_WPSEEMOL_URL=http://localhost:3000
+```
+
+In [Google Cloud Console](https://console.cloud.google.com/apis/credentials) create an OAuth client
+(Web application) and set the Authorized redirect URI to the same
+`GOOGLE_REDIRECT_URI`.
+
+Flow: open `/login` on wpseemol → Google → Gmail name + photo saved → optional
+username / custom image on `/account`.
 
 ```bash
-# Register
-curl -s -X POST http://localhost:4000/v1/auth/register \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"you@example.com","password":"secret123","name":"Seemol","level":"wpseemol"}'
+# Browser: http://localhost:4000/v1/auth/google?level=wpseemol
 
-# Login from locate
-curl -s -X POST http://localhost:4000/v1/auth/login \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"you@example.com","password":"secret123","level":"locate"}'
-
-# Show profile
+# After login
 curl -s http://localhost:4000/v1/auth/me -H "Authorization: Bearer <token>"
 
-# Show login history (filter by app level)
-curl -s 'http://localhost:4000/v1/auth/logins?level=locate' \
-  -H "Authorization: Bearer <token>"
+curl -s -X PATCH http://localhost:4000/v1/auth/profile \
+  -H "Authorization: Bearer <token>" \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"seemol","imageUrl":null}'
 ```
 
 ## Production
