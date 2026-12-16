@@ -26,12 +26,29 @@ function briefUser(u: User | null | undefined) {
   return u ? publicUser(u) : null;
 }
 
+function parseMoveHistory(raw: string | null | undefined): number[] {
+  try {
+    const parsed = JSON.parse(raw || "[]") as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (n): n is number => typeof n === "number" && n >= 0 && n <= 8,
+    );
+  } catch {
+    return [];
+  }
+}
+
+function serializeMoveHistory(history: number[]): string {
+  return JSON.stringify(history);
+}
+
 function publicGame(
   game: Game & {
     playerX?: User | null;
     playerO?: User | null;
   },
 ) {
+  const moveHistory = parseMoveHistory(game.moveHistory);
   return {
     id: game.id,
     mode: game.mode,
@@ -40,6 +57,8 @@ function publicGame(
     turn: game.turn,
     winner: game.winner,
     aiPlaysAs: game.aiPlaysAs,
+    moveHistory,
+    canUndo: game.mode === "ai" && moveHistory.length > 0,
     playerX: briefUser(game.playerX),
     playerO: briefUser(game.playerO),
     updatedAt: game.updatedAt,
@@ -66,6 +85,9 @@ async function maybeAiMove(gameId: string) {
   if ("error" in result) return game;
 
   const winner = result.winner;
+  const history = parseMoveHistory(game.moveHistory);
+  history.push(index);
+
   return prisma.game.update({
     where: { id: gameId },
     data: {
@@ -73,6 +95,7 @@ async function maybeAiMove(gameId: string) {
       turn: winner ? game.turn : ai === "X" ? "O" : "X",
       status: winner ? "finished" : "active",
       winner: winner === "draw" ? "draw" : winner,
+      moveHistory: serializeMoveHistory(history),
     },
     include: { playerX: true, playerO: true },
   });
@@ -515,6 +538,7 @@ tttRouter.post("/games", requireAuth, async (req: AuthedRequest, res) => {
       aiPlaysAs: "O",
       board: ",,,,,,,,",
       turn: "X",
+      moveHistory: "[]",
     },
     include: { playerX: true, playerO: true },
   });
@@ -585,6 +609,9 @@ tttRouter.post(
     }
 
     const winner = result.winner;
+    const history = parseMoveHistory(game.moveHistory);
+    history.push(body.data.index);
+
     game = await prisma.game.update({
       where: { id: game.id },
       data: {
@@ -592,6 +619,7 @@ tttRouter.post(
         turn: winner ? mark : mark === "X" ? "O" : "X",
         status: winner ? "finished" : "active",
         winner: winner === "draw" ? "draw" : winner,
+        moveHistory: serializeMoveHistory(history),
       },
       include: { playerX: true, playerO: true },
     });
@@ -599,6 +627,67 @@ tttRouter.post(
     if (!winner) {
       game = (await maybeAiMove(game.id)) || game;
     }
+
+    res.json({ ok: true, game: publicGame(game) });
+  },
+);
+
+/** POST /v1/tictactoe/games/:id/undo — AI mode only */
+tttRouter.post(
+  "/games/:id/undo",
+  requireAuth,
+  async (req: AuthedRequest, res) => {
+    const me = req.auth!.user.id;
+    let game = await loadGame(String(req.params.id));
+    if (!game) {
+      res.status(404).json({ ok: false, error: "Game not found." });
+      return;
+    }
+    if (game.mode !== "ai") {
+      res.status(400).json({ ok: false, error: "Undo is only for vs AI." });
+      return;
+    }
+    if (game.playerXId !== me) {
+      res.status(403).json({ ok: false, error: "Not your game." });
+      return;
+    }
+    if (game.status !== "active" && game.status !== "finished") {
+      res.status(400).json({ ok: false, error: "Nothing to undo." });
+      return;
+    }
+
+    const history = parseMoveHistory(game.moveHistory);
+    if (history.length === 0) {
+      res.status(400).json({ ok: false, error: "No moves to undo." });
+      return;
+    }
+
+    // Pop AI reply if present (even length after human+AI), then human move
+    const cells = parseBoard(game.board);
+    const pop = () => {
+      const idx = history.pop();
+      if (idx == null) return;
+      cells[idx] = "";
+    };
+
+    if (history.length >= 2) {
+      pop(); // AI
+      pop(); // human
+    } else {
+      pop(); // lone human move
+    }
+
+    game = await prisma.game.update({
+      where: { id: game.id },
+      data: {
+        board: serializeBoard(cells),
+        turn: "X",
+        status: "active",
+        winner: null,
+        moveHistory: serializeMoveHistory(history),
+      },
+      include: { playerX: true, playerO: true },
+    });
 
     res.json({ ok: true, game: publicGame(game) });
   },

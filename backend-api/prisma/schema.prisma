@@ -204,6 +204,8 @@ model Game {
   winner       String?    @db.VarChar(8)
   /// True when O (or X) is the server AI
   aiPlaysAs    String?    @db.VarChar(1)
+  /// JSON array of cell indexes in play order (for AI undo)
+  moveHistory  String     @default("[]") @db.VarChar(128)
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
   playRequests PlayRequest[]

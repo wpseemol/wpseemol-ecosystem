@@ -8,6 +8,8 @@ export type GameDto = {
   turn: string;
   winner: string | null;
   aiPlaysAs: string | null;
+  moveHistory?: number[];
+  canUndo?: boolean;
   playerX: { id: string; name: string | null; email: string } | null;
   playerO: { id: string; name: string | null; email: string } | null;
   updatedAt: string;
