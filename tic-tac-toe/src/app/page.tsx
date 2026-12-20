@@ -4,142 +4,164 @@ import { HeroDemo } from "@/components/HeroDemo";
 import { FAQ, PORTFOLIO_URL } from "@/lib/seo";
 
 const modes = [
-  {
-    label: "vs AI",
-    detail: "Perfect minimax opponent — practice or prove a draw.",
-    href: "/play/ai",
-  },
-  {
-    label: "Online",
-    detail: "Challenge friends or send an email invite to start a match.",
-    href: "/play/online",
-  },
-  {
-    label: "AI channel",
-    detail: "Join a shared public table hosted by the arena AI.",
-    href: "/play/ai-channel",
-  },
+    {
+        label: "vs AI",
+        detail: "Perfect minimax opponent — practice or prove a draw.",
+        href: "/play/ai",
+    },
+    {
+        label: "Online",
+        detail: "Challenge friends or send an email invite to start a match.",
+        href: "/play/online",
+    },
+    {
+        label: "AI channel",
+        detail: "Join a shared public table hosted by the arena AI.",
+        href: "/play/ai-channel",
+    },
 ] as const;
 
 const faqJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: FAQ.map((f) => ({
-    "@type": "Question",
-    name: f.q,
-    acceptedAnswer: { "@type": "Answer", text: f.a },
-  })),
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: FAQ.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+    })),
 };
 
 export default function HomePage() {
-  return (
-    <>
-    <section
-      className="relative flex min-h-[calc(100vh-4.5rem)] flex-col justify-center py-14 sm:py-16 lg:py-20"
-      aria-labelledby="hero-heading"
-    >
-      <div className="shell">
-        <div className="mx-auto grid w-full max-w-[62rem] items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,30rem)] lg:gap-10 xl:max-w-[68rem] xl:grid-cols-[minmax(0,1fr)_minmax(24rem,32rem)] xl:gap-12">
-        <div className="hero-copy min-w-0">
-          <div className="inline-flex items-center gap-2.5 rounded-full border border-line bg-elev px-3.5 py-1.5">
-            <span className="relative flex h-2 w-2" aria-hidden>
-              <span className="absolute inline-flex h-full w-full animate-pulse-dot rounded-full bg-signal" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-signal" />
-            </span>
-            <span className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
-              wpseemol arena · live
-            </span>
-          </div>
-
-          <h1
-            id="hero-heading"
-            className="mt-6 font-display text-[clamp(2.5rem,6.5vw,4.25rem)] font-extrabold leading-[0.98] tracking-[-0.035em] text-body"
-          >
-            Tic-Tac-Toe
-            <span className="mt-1 block text-[0.42em] font-semibold tracking-[-0.02em] text-brand-ink sm:mt-1.5">
-              Multiplayer arena
-            </span>
-          </h1>
-
-          <p className="mt-5 max-w-xl text-[15px] leading-[1.65] text-muted sm:text-[17px]">
-            A focused board game for quick matches — play the machine, duel a
-            friend, or sit at a shared AI table. One Google login across the
-            wpseemol suite.
-          </p>
-          <p className="mt-3 max-w-xl text-sm text-muted">
-            A free online tic tac toe game by{" "}
-            <a
-              href={PORTFOLIO_URL}
-              rel="author"
-              className="text-brand-ink underline-offset-4 hover:underline"
+    return (
+        <>
+            <section
+                className="relative flex min-h-[calc(100vh-4.5rem)] flex-col justify-center py-14 sm:py-16 lg:py-20"
+                aria-labelledby="hero-heading"
             >
-              Seemol Chakroborti (wpseemol)
-            </a>
-            .
-          </p>
+                <div className="shell">
+                    <div className="mx-auto grid w-full max-w-248 items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,30rem)] lg:gap-10 xl:max-w-272 xl:grid-cols-[minmax(0,1fr)_minmax(24rem,32rem)] xl:gap-12">
+                        <div className="hero-copy min-w-0">
+                            <div className="inline-flex items-center gap-2.5 rounded-full border border-line bg-elev px-3.5 py-1.5">
+                                <span
+                                    className="relative flex h-2 w-2"
+                                    aria-hidden
+                                >
+                                    <span className="absolute inline-flex h-full w-full animate-pulse-dot rounded-full bg-signal" />
+                                    <span className="relative inline-flex h-2 w-2 rounded-full bg-signal" />
+                                </span>
+                                <span className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
+                                    wpseemol arena · live
+                                </span>
+                            </div>
 
-          <ul className="mt-8 max-w-xl space-y-0 border-t border-line">
-            {modes.map((m) => (
-              <li key={m.href} className="border-b border-line">
-                <Link
-                  href={m.href}
-                  className="group flex items-baseline justify-between gap-4 py-3.5 transition-colors"
-                >
-                  <span className="min-w-[6.5rem] font-mono text-2xs uppercase tracking-[0.14em] text-brand-ink transition-colors group-hover:text-brand-400">
-                    {m.label}
-                  </span>
-                  <span className="flex-1 text-sm leading-snug text-muted transition-colors group-hover:text-body">
-                    {m.detail}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                            <h1
+                                id="hero-heading"
+                                className="mt-6 font-display text-[clamp(2.5rem,6.5vw,4.25rem)] font-extrabold leading-[0.98] tracking-[-0.035em] text-body"
+                            >
+                                Tic-Tac-Toe
+                                <span className="mt-1 block text-[0.42em] font-semibold tracking-[-0.02em] text-brand-ink sm:mt-1.5">
+                                    Multiplayer arena
+                                </span>
+                            </h1>
 
-          <div className="mt-8 flex flex-wrap gap-3">
-            <FlairButton href="/play/ai" variant="primary">
-              Play vs AI
-            </FlairButton>
-            <FlairButton href="/play/online" variant="ghost">
-              Play online
-            </FlairButton>
-            <FlairButton href="/play/ai-channel" variant="ghost">
-              AI channel
-            </FlairButton>
-          </div>
-        </div>
+                            <p className="mt-5 max-w-xl text-[15px] leading-[1.65] text-muted sm:text-[17px]">
+                                A focused board game for quick matches — play
+                                the machine, duel a friend, or sit at a shared
+                                AI table. One Google login across the wpseemol
+                                suite.
+                            </p>
+                            <p className="mt-3 max-w-xl text-sm text-muted">
+                                A free online tic tac toe game by{" "}
+                                <a
+                                    href={PORTFOLIO_URL}
+                                    rel="author"
+                                    className="text-brand-ink underline-offset-4 hover:underline"
+                                >
+                                    Seemol Chakroborti (wpseemol)
+                                </a>
+                                .
+                            </p>
 
-        <div className="flex min-w-0 justify-center lg:justify-center">
-          <HeroDemo />
-        </div>
-        </div>
-      </div>
-    </section>
+                            <ul className="mt-8 max-w-xl space-y-0 border-t border-line">
+                                {modes.map((m) => (
+                                    <li
+                                        key={m.href}
+                                        className="border-b border-line"
+                                    >
+                                        <Link
+                                            href={m.href}
+                                            className="group flex items-baseline justify-between gap-4 py-3.5 transition-colors"
+                                        >
+                                            <span className="min-w-26 font-mono text-2xs uppercase tracking-[0.14em] text-brand-ink transition-colors group-hover:text-brand-400">
+                                                {m.label}
+                                            </span>
+                                            <span className="flex-1 text-sm leading-snug text-muted transition-colors group-hover:text-body">
+                                                {m.detail}
+                                            </span>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
 
-    <section className="py-14 sm:py-16" aria-labelledby="faq-heading">
-      <div className="shell">
-        <div className="mx-auto w-full max-w-[62rem] xl:max-w-[68rem]">
-          <h2
-            id="faq-heading"
-            className="font-display text-2xl font-bold tracking-[-0.02em] text-body sm:text-3xl"
-          >
-            About this tic-tac-toe game
-          </h2>
-          <dl className="mt-6 max-w-3xl border-t border-line">
-            {FAQ.map((f) => (
-              <div key={f.q} className="border-b border-line py-4">
-                <dt className="font-semibold text-body">{f.q}</dt>
-                <dd className="mt-1.5 text-sm leading-relaxed text-muted">{f.a}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </div>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-      />
-    </section>
-    </>
-  );
+                            <div className="mt-8 flex flex-wrap gap-3">
+                                <FlairButton href="/play/ai" variant="primary">
+                                    Play vs AI
+                                </FlairButton>
+                                <FlairButton
+                                    href="/play/online"
+                                    variant="ghost"
+                                >
+                                    Play online
+                                </FlairButton>
+                                <FlairButton
+                                    href="/play/ai-channel"
+                                    variant="ghost"
+                                >
+                                    AI channel
+                                </FlairButton>
+                            </div>
+                        </div>
+
+                        <div className="flex min-w-0 justify-center lg:justify-center">
+                            <HeroDemo />
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section className="py-14 sm:py-16" aria-labelledby="faq-heading">
+                <div className="shell">
+                    <div className="mx-auto w-full max-w-248 xl:max-w-272">
+                        <h2
+                            id="faq-heading"
+                            className="font-display text-2xl font-bold tracking-[-0.02em] text-body sm:text-3xl"
+                        >
+                            About this tic-tac-toe game
+                        </h2>
+                        <dl className="mt-6 max-w-3xl border-t border-line">
+                            {FAQ.map((f) => (
+                                <div
+                                    key={f.q}
+                                    className="border-b border-line py-4"
+                                >
+                                    <dt className="font-semibold text-body">
+                                        {f.q}
+                                    </dt>
+                                    <dd className="mt-1.5 text-sm leading-relaxed text-muted">
+                                        {f.a}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </div>
+                </div>
+                <script
+                    type="application/ld+json"
+                    dangerouslySetInnerHTML={{
+                        __html: JSON.stringify(faqJsonLd),
+                    }}
+                />
+            </section>
+        </>
+    );
 }

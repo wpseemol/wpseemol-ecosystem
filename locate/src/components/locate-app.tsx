@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { formatCoord, reverseGeocode } from "@/lib/geocode";
 import { wpseemolSiteUrl } from "@/lib/site";
 import type { AddressParts, Coords, LocateState } from "@/lib/types";
@@ -35,7 +35,7 @@ function geoErrorMessage(code: number): string {
     }
 }
 
-export function LocateApp() {
+export function LocateApp({ faq }: { faq?: ReactNode }) {
     const [state, setState] = useState<LocateState>({
         status: "idle",
         coords: null,
@@ -151,9 +151,9 @@ export function LocateApp() {
                                 <p className="font-mono text-2xs uppercase tracking-[0.16em] text-muted">
                                     Current location
                                 </p>
-                                <h2 className="mt-1 font-display text-[1.35rem] leading-[1.1] text-body sm:text-3xl">
+                                <h1 className="mt-1 font-display text-[1.35rem] leading-[1.1] text-body sm:text-3xl">
                                     Lat, long &amp; checkout address
-                                </h2>
+                                </h1>
                                 <p className="mt-1.5 hidden text-[15px] text-muted sm:block sm:max-w-prose">
                                     Unsure what to type on checkout? Pull your
                                     GPS spot, then copy the fields below.
@@ -264,6 +264,8 @@ export function LocateApp() {
                 </div>
             </main>
 
+            {faq}
+
             <footer className="border-t border-line">
                 <div className="shell flex flex-col gap-1 px-3 py-4 text-[13px] text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6 xl:px-10">
                     <p>
@@ -274,7 +276,7 @@ export function LocateApp() {
                             target="_blank"
                             rel="noopener noreferrer"
                         >
-                            wpSeemol
+                            Seemol Chakroborti (wpSeemol)
                         </a>
                     </p>
                     <p className="font-mono text-2xs uppercase tracking-[0.12em]">

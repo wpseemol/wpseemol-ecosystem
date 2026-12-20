@@ -3,6 +3,16 @@ import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_TITLE,
+  KEYWORDS,
+  LOCATE_URL,
+  NAME_SPELLINGS,
+  PERSON_ID,
+  PORTFOLIO_URL,
+  SITE_NAME,
+} from "@/lib/seo";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({
@@ -23,82 +33,21 @@ const mono = JetBrains_Mono({
   display: "swap",
 });
 
-const locateUrl = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://locate.wpseemol.site"
-).replace(/\/+$/, "");
-const portfolioUrl = (
-  process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.site"
-).replace(/\/+$/, "");
-
-/** Brand + common misspellings so search still finds the site */
-const keywords = [
-  "locate",
-  "gps",
-  "latitude",
-  "longitude",
-  "checkout address",
-  "current location",
-  "my location",
-  "where am i",
-  "location search",
-  "find my location",
-  "my current location now",
-  "gps coordinates",
-  "lat long finder",
-  "latitude longitude finder",
-  "address from location",
-  "Seemol locate",
-  "wpseemol locate",
-  "Seemol location search",
-  "wpseemol location",
-  "wpseemol",
-  "wpsemol",
-  "Semol",
-  "Simul",
-  "Shimul",
-  "Seemol Chakrborti",
-  "seemol chakrborti",
-  "wp seemol",
-  "wpSeemol",
-  "seemol",
-  "Seemol Chakroborti",
-  "seemol chakroborti",
-  "Seemol Chakrobrti",
-  "seemol chakrobrti",
-  "Seemol Chakrobroti",
-  "seemol chakrobroti",
-  "Seemol Chakraborty",
-  "seemol chakraborty",
-  "Seemol Chakraborti",
-  "seemol chakraborti",
-  "Seemol Chakrabarti",
-  "seemol chakrabarti",
-  "Seemol Chakrabarty",
-  "seemol chakrabarty",
-  "Chakroborti",
-  "Chakraborty",
-  "Chakraborti",
-  "Chakrabarti",
-  "Chakrobrti",
-  "Chakrobroti",
-];
-
 export const metadata: Metadata = {
-  metadataBase: new URL(locateUrl),
+  metadataBase: new URL(LOCATE_URL),
   title: {
-    default: "Locate — current location & checkout address | wpSeemol",
-    template: "%s | wpSeemol Locate",
+    default: DEFAULT_TITLE,
+    template: "%s | Locate by wpSeemol",
   },
-  description:
-    "Free GPS locate tool by Seemol Chakroborti (wpSeemol): get latitude, longitude, and copy-ready checkout address fields for order forms.",
-  applicationName: "Locate",
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
   authors: [
-    { name: "Seemol Chakroborti", url: portfolioUrl },
-    { name: "wpSeemol", url: portfolioUrl },
+    { name: "Seemol Chakroborti", url: PORTFOLIO_URL },
+    { name: "wpseemol", url: PORTFOLIO_URL },
   ],
   creator: "Seemol Chakroborti",
   publisher: "wpSeemol",
-  keywords,
+  keywords: KEYWORDS,
   category: "utilities",
   referrer: "origin-when-cross-origin",
   robots: {
@@ -137,22 +86,21 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: "/",
-    siteName: "Locate by wpSeemol",
-    title: "Locate — GPS & checkout address | Seemol Chakroborti",
-    description:
-      "Get lat/lng and copy-paste checkout address fields. Free tool by Seemol Chakroborti (wpSeemol).",
+    siteName: SITE_NAME,
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Locate — GPS & checkout address | wpSeemol",
-    description:
-      "Current location lat/lng plus copy-ready checkout fields. By Seemol Chakroborti.",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
     site: "@wpseemol",
     creator: "@wpseemol",
   },
   other: {
     "application-name": "Locate",
     "apple-mobile-web-app-title": "Locate",
+    llms: `${LOCATE_URL}/llms.txt`,
   },
 };
 
@@ -166,41 +114,59 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-const personId = `${portfolioUrl}/#person`;
-
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "WebSite",
-      "@id": `${locateUrl}/#website`,
-      url: locateUrl,
-      name: "Locate by wpSeemol",
-      alternateName: ["Seemol Locate", "wpseemol Locate", "wpseemol location search"],
+      "@id": `${LOCATE_URL}/#website`,
+      url: LOCATE_URL,
+      name: SITE_NAME,
+      alternateName: [
+        "Locate",
+        "Seemol Locate",
+        "wpseemol Locate",
+        "wpseemol location search",
+        "Seemol location finder",
+      ],
+      description: DEFAULT_DESCRIPTION,
       inLanguage: "en",
-      publisher: { "@id": personId },
+      publisher: { "@id": PERSON_ID },
     },
     {
       "@type": "WebApplication",
-      "@id": `${locateUrl}/#app`,
-      name: "Locate by wpSeemol",
-      url: locateUrl,
-      description:
-        "Free location search tool: find your current location, GPS latitude and longitude, and copy-ready checkout address fields.",
-      image: `${locateUrl}/opengraph-image`,
+      "@id": `${LOCATE_URL}/#app`,
+      name: SITE_NAME,
+      url: LOCATE_URL,
+      description: DEFAULT_DESCRIPTION,
+      image: `${LOCATE_URL}/opengraph-image`,
       applicationCategory: "UtilitiesApplication",
+      applicationSubCategory: "Location finder",
       operatingSystem: "Web",
+      browserRequirements: "Requires a browser with Geolocation support",
+      featureList: [
+        "Find my current location on a map",
+        "GPS latitude and longitude",
+        "Reverse geocoding to a full street address",
+        "One-tap copy of address fields for checkout and delivery forms",
+      ],
       isAccessibleForFree: true,
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-      author: { "@id": personId },
-      creator: { "@id": personId },
+      author: { "@id": PERSON_ID },
+      creator: { "@id": PERSON_ID },
     },
     {
       "@type": "Person",
-      "@id": personId,
+      "@id": PERSON_ID,
       name: "Seemol Chakroborti",
-      alternateName: ["Seemol", "wpseemol", "Seemol Chakraborty"],
-      url: portfolioUrl,
+      alternateName: NAME_SPELLINGS.filter((n) => n !== "Seemol Chakroborti"),
+      jobTitle: "Full-Stack Web Developer",
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Khulna",
+        addressCountry: "BD",
+      },
+      url: PORTFOLIO_URL,
       sameAs: [
         "https://github.com/wpseemol",
         "https://linkedin.com/in/wpseemolme",
@@ -221,6 +187,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
+        <link rel="author" href={PORTFOLIO_URL} />
+        <link rel="me" href="https://github.com/wpseemol" />
+        <link rel="alternate" type="text/plain" title="LLMs.txt" href="/llms.txt" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

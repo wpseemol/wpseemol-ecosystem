@@ -101,9 +101,9 @@ export function SiteHeader() {
                         <p className="font-mono text-2xs uppercase tracking-[0.16em] text-muted">
                             wpSeemol
                         </p>
-                        <h1 className="truncate font-display text-base leading-none text-body sm:text-xl">
+                        <p className="truncate font-display text-base leading-none text-body sm:text-xl">
                             Locate
-                        </h1>
+                        </p>
                     </Link>
                     <div className="flex shrink-0 items-center gap-2">
                         <a
