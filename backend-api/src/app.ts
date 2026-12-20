@@ -86,6 +86,15 @@ export function createApp(): Express {
   );
   app.use(express.json({ limit: "32kb" }));
 
+  // The API must never outrank the real sites for brand searches.
+  app.use((_req, res, next) => {
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    next();
+  });
+  app.get("/robots.txt", (_req, res) => {
+    res.type("text/plain").send("User-agent: *\nDisallow: /\n");
+  });
+
   // Prod: health + Google OAuth callback public; everything else needs site Origin
   app.use(siteLock);
 
@@ -107,6 +116,7 @@ export function createApp(): Express {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>wpseemol API</title>
+  <meta name="robots" content="noindex, nofollow" />
   <style>
     body { font-family: system-ui, sans-serif; max-width: 32rem; margin: 4rem auto; padding: 0 1.25rem; line-height: 1.5; color: #111; }
     a { color: #0b57d0; }

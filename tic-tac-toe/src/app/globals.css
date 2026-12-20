@@ -549,6 +549,96 @@
   display: none;
 }
 
+/* GIF / animated media display unit */
+.gads--media {
+  min-height: 260px;
+}
+
+.gads__link--media {
+  display: block;
+  padding: 0 0 10px;
+}
+
+.gads__media {
+  position: relative;
+  overflow: hidden;
+  margin: 0 8px;
+  border-radius: 10px;
+  border: 1px solid var(--c-line);
+  background: var(--c-surface);
+}
+
+.gads__media-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 140px;
+  aspect-ratio: 14 / 9;
+  object-fit: cover;
+  border: 0;
+  pointer-events: none;
+}
+
+.gads__media-cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 4px 0;
+}
+
+.gads__media-cap .gads__title {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.gads__media-cap .gads__cta {
+  flex-shrink: 0;
+}
+
+.gads__portrait {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 1px solid var(--c-line);
+}
+
+.gads--portrait .gads__title {
+  font-size: 14px;
+}
+
+/* Pattern accents */
+.gads--pat-urgency .gads__admark {
+  background: color-mix(in srgb, var(--danger) 70%, #f5c542);
+}
+
+.gads--pat-signal .gads__icon,
+.gads--pat-night .gads__icon {
+  background: color-mix(in srgb, var(--signal) 22%, var(--c-surface));
+  color: var(--signal);
+}
+
+.gads--pat-premium {
+  border-color: color-mix(in srgb, var(--brand-400) 40%, var(--c-line));
+}
+
+.gads--pat-minimal .gads__desc {
+  display: none;
+}
+
+.gads--pat-compact {
+  min-height: 0;
+}
+
+.gads--pat-bold .gads__title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
 /* Win celebration */
 @keyframes board-blast-pulse {
   0% {

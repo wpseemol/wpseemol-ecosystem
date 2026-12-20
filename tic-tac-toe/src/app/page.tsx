@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FlairButton } from "@/components/FlairButton";
 import { HeroDemo } from "@/components/HeroDemo";
+import { PORTFOLIO_URL } from "@/lib/seo";
 
 const modes = [
   {
@@ -53,6 +54,17 @@ export default function HomePage() {
             A focused board game for quick matches — play the machine, duel a
             friend, or sit at a shared AI table. One Google login across the
             wpseemol suite.
+          </p>
+          <p className="mt-3 max-w-xl text-sm text-muted">
+            A free online tic tac toe game by{" "}
+            <a
+              href={PORTFOLIO_URL}
+              rel="author"
+              className="text-brand-ink underline-offset-4 hover:underline"
+            >
+              Seemol Chakroborti (wpseemol)
+            </a>
+            .
           </p>
 
           <ul className="mt-8 max-w-xl space-y-0 border-t border-line">

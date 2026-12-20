@@ -18,8 +18,10 @@ export const abs = (path: string) =>
 
 /** Every keyword group flattened and de-duplicated. */
 export function allKeywords(extra: string[] = []): string[] {
-  const { primary, secondary, developer } = seo.keywords;
-  return Array.from(new Set([...primary, ...secondary, ...developer, ...extra]));
+  const { primary, secondary, spellings, developer } = seo.keywords;
+  return Array.from(
+    new Set([...primary, ...secondary, ...spellings, ...developer, ...extra]),
+  );
 }
 
 /**
@@ -164,6 +166,7 @@ export function websiteSchema() {
       'Seemol web developer',
       'Seemol Chakraborty web developer',
       'wpseemol web developer',
+      ...seo.keywords.spellings.slice(0, 24),
     ],
     description: seo.site.defaultDescription,
     inLanguage: seo.site.language,

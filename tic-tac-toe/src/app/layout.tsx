@@ -4,6 +4,15 @@ import { AuthProvider } from "@/components/AuthProvider";
 import { PageAds } from "@/components/PageAds";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_TITLE,
+  KEYWORDS,
+  PERSON_ID,
+  PORTFOLIO_URL,
+  SITE_NAME,
+  SITE_URL,
+} from "@/lib/seo";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({
@@ -24,19 +33,33 @@ const mono = JetBrains_Mono({
   display: "swap",
 });
 
-const site = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://tictactoe.wpseemol.site"
-).replace(/\/+$/, "");
-
 export const metadata: Metadata = {
-  metadataBase: new URL(site),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "TIC-TAC-TOE — play online | wpseemol",
-    template: "%s | TIC-TAC-TOE",
+    default: DEFAULT_TITLE,
+    template: "%s | Tic-Tac-Toe by wpseemol",
   },
-  description:
-    "Play tic-tac-toe vs AI, challenge friends online, or join the AI channel. Shared wpseemol Google login.",
-  applicationName: "TIC-TAC-TOE",
+  description: DEFAULT_DESCRIPTION,
+  keywords: KEYWORDS,
+  applicationName: SITE_NAME,
+  authors: [
+    { name: "Seemol Chakroborti", url: PORTFOLIO_URL },
+    { name: "wpseemol", url: PORTFOLIO_URL },
+  ],
+  creator: "Seemol Chakroborti",
+  publisher: "wpseemol",
+  category: "games",
+  alternates: { canonical: "/" },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -49,27 +72,68 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    siteName: "TIC-TAC-TOE",
-    title: "TIC-TAC-TOE — play online | wpseemol",
-    description:
-      "Play tic-tac-toe vs AI, challenge friends online, or join the AI channel.",
-    url: site,
-    images: [
-      {
-        url: "/og-icon.png",
-        width: 512,
-        height: 512,
-        alt: "TIC-TAC-TOE neon board icon",
-      },
-    ],
+    siteName: SITE_NAME,
+    locale: "en_US",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    url: "/",
   },
   twitter: {
-    card: "summary",
-    title: "TIC-TAC-TOE — play online | wpseemol",
-    description:
-      "Play tic-tac-toe vs AI, challenge friends online, or join the AI channel.",
-    images: ["/og-icon.png"],
+    card: "summary_large_image",
+    site: "@wpseemol",
+    creator: "@wpseemol",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
   },
+};
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: SITE_NAME,
+      alternateName: [
+        "Seemol Tic-Tac-Toe",
+        "wpseemol Tic Tac Toe",
+        "TicTacToe wpseemol",
+      ],
+      description: DEFAULT_DESCRIPTION,
+      inLanguage: "en",
+      publisher: { "@id": PERSON_ID },
+    },
+    {
+      "@type": ["VideoGame", "WebApplication"],
+      "@id": `${SITE_URL}/#game`,
+      name: "Tic-Tac-Toe by wpseemol",
+      url: SITE_URL,
+      description: DEFAULT_DESCRIPTION,
+      image: `${SITE_URL}/opengraph-image`,
+      applicationCategory: "GameApplication",
+      genre: ["Board game", "Puzzle"],
+      gamePlatform: "Web browser",
+      operatingSystem: "Web",
+      playMode: ["SinglePlayer", "MultiPlayer"],
+      isAccessibleForFree: true,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      author: { "@id": PERSON_ID },
+      creator: { "@id": PERSON_ID },
+    },
+    {
+      "@type": "Person",
+      "@id": PERSON_ID,
+      name: "Seemol Chakroborti",
+      alternateName: ["Seemol", "wpseemol", "Seemol Chakraborty"],
+      url: PORTFOLIO_URL,
+      sameAs: [
+        "https://github.com/wpseemol",
+        "https://linkedin.com/in/wpseemolme",
+        "https://facebook.com/wpseemol",
+      ],
+    },
+  ],
 };
 
 export const viewport: Viewport = {
@@ -94,6 +158,10 @@ export default function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
       </head>
       <body
         className="flex min-h-full flex-col bg-ink font-sans text-body"

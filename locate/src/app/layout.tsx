@@ -38,7 +38,26 @@ const keywords = [
   "longitude",
   "checkout address",
   "current location",
+  "my location",
+  "where am i",
+  "location search",
+  "find my location",
+  "my current location now",
+  "gps coordinates",
+  "lat long finder",
+  "latitude longitude finder",
+  "address from location",
+  "Seemol locate",
+  "wpseemol locate",
+  "Seemol location search",
+  "wpseemol location",
   "wpseemol",
+  "wpsemol",
+  "Semol",
+  "Simul",
+  "Shimul",
+  "Seemol Chakrborti",
+  "seemol chakrborti",
   "wp seemol",
   "wpSeemol",
   "seemol",
@@ -88,6 +107,8 @@ export const metadata: Metadata = {
     googleBot: {
       index: true,
       follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
     },
   },
   alternates: {
@@ -113,21 +134,13 @@ export const metadata: Metadata = {
     title: "Locate — GPS & checkout address | Seemol Chakroborti",
     description:
       "Get lat/lng and copy-paste checkout address fields. Free tool by Seemol Chakroborti (wpSeemol).",
-    images: [
-      {
-        url: "/icons/icon-512.png",
-        width: 512,
-        height: 512,
-        alt: "Locate by wpSeemol — location pin icon",
-      },
-    ],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Locate — GPS & checkout address | wpSeemol",
     description:
       "Current location lat/lng plus copy-ready checkout fields. By Seemol Chakroborti.",
-    images: ["/icons/icon-512.png"],
+    site: "@wpseemol",
     creator: "@wpseemol",
   },
   other: {
@@ -146,6 +159,50 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+const personId = `${portfolioUrl}/#person`;
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${locateUrl}/#website`,
+      url: locateUrl,
+      name: "Locate by wpSeemol",
+      alternateName: ["Seemol Locate", "wpseemol Locate", "wpseemol location search"],
+      inLanguage: "en",
+      publisher: { "@id": personId },
+    },
+    {
+      "@type": "WebApplication",
+      "@id": `${locateUrl}/#app`,
+      name: "Locate by wpSeemol",
+      url: locateUrl,
+      description:
+        "Free location search tool: find your current location, GPS latitude and longitude, and copy-ready checkout address fields.",
+      image: `${locateUrl}/opengraph-image`,
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Web",
+      isAccessibleForFree: true,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      author: { "@id": personId },
+      creator: { "@id": personId },
+    },
+    {
+      "@type": "Person",
+      "@id": personId,
+      name: "Seemol Chakroborti",
+      alternateName: ["Seemol", "wpseemol", "Seemol Chakraborty"],
+      url: portfolioUrl,
+      sameAs: [
+        "https://github.com/wpseemol",
+        "https://linkedin.com/in/wpseemolme",
+        "https://facebook.com/wpseemol",
+      ],
+    },
+  ],
+};
+
 const themeBoot = `(function(){try{var k='locate-theme';var t=localStorage.getItem(k);if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}var r=document.documentElement;r.classList.toggle('dark',t==='dark');r.style.colorScheme=t}catch(e){}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -157,6 +214,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
       </head>
       <body className="flex min-h-full flex-col touch-manipulation bg-ink font-sans text-body">
         <ThemeProvider>

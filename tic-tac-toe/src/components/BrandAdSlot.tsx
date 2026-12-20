@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useAuth } from "@/components/AuthProvider";
+import { avatarSrc, displayName } from "@/lib/auth";
 import {
-  brandCreatives,
-  pickCreative,
+  adInventorySize,
+  pickNextCreative,
   type BrandCreative,
-} from "@/lib/brand-creatives";
+} from "@/lib/ad-factory";
 
 type Props = {
   format?: "sky" | "banner" | "box" | "responsive";
@@ -25,44 +27,50 @@ function displayHost(href: string) {
 }
 
 function nextCycleMs(filled: boolean) {
-  if (filled) return 12000 + Math.floor(Math.random() * 14000);
-  return 3500 + Math.floor(Math.random() * 4500);
+  if (filled) return 11000 + Math.floor(Math.random() * 15000);
+  return 3000 + Math.floor(Math.random() * 4500);
 }
 
-function sizeClass(format: Props["format"]) {
+function sizeClass(format: Props["format"], hasMedia: boolean) {
   if (format === "sky") return "w-[160px] min-h-[280px] max-w-[160px]";
-  if (format === "banner") return "w-full min-h-[84px] max-w-[728px]";
+  if (format === "banner") return "w-full min-h-[90px] max-w-[728px]";
   if (format === "responsive") return "w-full min-h-[100px] max-w-[336px]";
+  if (hasMedia) return "w-full min-h-[260px] max-w-[280px]";
   return "w-full min-h-[220px] max-w-[280px]";
 }
 
 /**
- * Theme-matched sponsored unit. Empty/closed → nothing (no blank box).
- * Close hides only this slot. Rotates through different creatives/kinds.
+ * Theme-matched sponsored unit from a huge generative inventory
+ * (all running projects × patterns × tones). Close = this slot only.
  */
 export function BrandAdSlot({
   format = "box",
   className = "",
   allowEmpty = true,
-  preferKind,
 }: Props) {
+  const { user } = useAuth();
+  const photo = user ? avatarSrc(user) : null;
+  const name = user ? displayName(user) : null;
+
   const [creative, setCreative] = useState<BrandCreative | null>(null);
   const [filled, setFilled] = useState(false);
   const [ready, setReady] = useState(false);
   const [slotClosed, setSlotClosed] = useState(false);
   const closedTimer = useRef(0);
   const closedRef = useRef(false);
-  const seenRef = useRef<string[]>([]);
+  const lastRef = useRef<BrandCreative | null>(null);
+  const inventory = adInventorySize();
 
   useEffect(() => {
-    const list = brandCreatives();
-    const preferred = preferKind
-      ? list.filter((c) => c.kind === preferKind)
-      : list;
-    const first = pickCreative(preferred.length ? preferred : list);
+    const opts = {
+      userPhoto: photo,
+      userName: name,
+      preferMedia: Math.random() < 0.42,
+    };
+    const first = pickNextCreative(null, opts);
+    lastRef.current = first;
     setCreative(first);
-    seenRef.current = [first.id];
-    const startFilled = allowEmpty ? Math.random() > 0.2 : true;
+    const startFilled = allowEmpty ? Math.random() > 0.18 : true;
     setFilled(startFilled);
     setReady(true);
 
@@ -72,27 +80,7 @@ export function BrandAdSlot({
     if (reduced) return;
 
     let timer = 0;
-    let lastId = first.id;
-    let lastKind = first.kind;
     let isFilled = startFilled;
-
-    const nextDifferent = () => {
-      const all = brandCreatives();
-      // Prefer a different kind + id so rotations feel varied
-      const otherKind = all.filter(
-        (c) => c.kind !== lastKind && c.id !== lastId,
-      );
-      const pool = otherKind.length
-        ? otherKind
-        : all.filter((c) => c.id !== lastId);
-      const next = pickCreative(pool.length ? pool : all, lastId);
-      lastId = next.id;
-      lastKind = next.kind;
-      const seen = seenRef.current;
-      seen.push(next.id);
-      if (seen.length > 8) seen.shift();
-      return next;
-    };
 
     const schedule = () => {
       timer = window.setTimeout(() => {
@@ -101,7 +89,12 @@ export function BrandAdSlot({
           return;
         }
         if (!allowEmpty) {
-          const next = nextDifferent();
+          const next = pickNextCreative(lastRef.current, {
+            userPhoto: photo,
+            userName: name,
+            preferMedia: Math.random() < 0.4,
+          });
+          lastRef.current = next;
           setCreative(next);
           setFilled(true);
           isFilled = true;
@@ -113,7 +106,12 @@ export function BrandAdSlot({
           isFilled = false;
           setFilled(false);
         } else {
-          const next = nextDifferent();
+          const next = pickNextCreative(lastRef.current, {
+            userPhoto: photo,
+            userName: name,
+            preferMedia: Math.random() < 0.45,
+          });
+          lastRef.current = next;
           setCreative(next);
           isFilled = true;
           setFilled(true);
@@ -126,7 +124,7 @@ export function BrandAdSlot({
       window.clearTimeout(timer);
       window.clearTimeout(closedTimer.current);
     };
-  }, [allowEmpty, preferKind]);
+  }, [allowEmpty, photo, name]);
 
   function closeThisSlot() {
     closedRef.current = true;
@@ -137,7 +135,12 @@ export function BrandAdSlot({
       closedTimer.current = 0;
       closedRef.current = false;
       setSlotClosed(false);
-      const next = pickCreative(brandCreatives(), creative?.id);
+      const next = pickNextCreative(lastRef.current, {
+        userPhoto: photo,
+        userName: name,
+        preferMedia: true,
+      });
+      lastRef.current = next;
       setCreative(next);
       setFilled(true);
     }, SLOT_CLOSE_MS);
@@ -146,19 +149,33 @@ export function BrandAdSlot({
   if (!ready || slotClosed || !filled || !creative) return null;
 
   const isBanner = format === "banner";
+  const hasMedia = Boolean(creative.media) && !isBanner;
+  const hasPortrait = Boolean(creative.portraitSrc) && !isBanner;
   const host = displayHost(creative.href);
-  const initial = (creative.headline.trim().charAt(0) || host.charAt(0) || "W").toUpperCase();
+  const initial = (
+    creative.headline.trim().charAt(0) ||
+    host.charAt(0) ||
+    "W"
+  ).toUpperCase();
 
   return (
     <aside
-      className={`gads gads--${format} gads--${creative.kind} ${sizeClass(format)} ${className}`}
+      className={`gads gads--${format} gads--${creative.kind} gads--pat-${creative.pattern} ${hasMedia ? "gads--media" : ""} ${hasPortrait ? "gads--portrait" : ""} ${sizeClass(format, hasMedia || hasPortrait)} ${className}`}
       aria-label="Advertisement"
+      data-ad-inventory={inventory}
+      data-ad-project={creative.projectId}
     >
       <div className="gads__bar">
         <span className="gads__admark" aria-hidden>
           Ad
         </span>
-        <span className="gads__sponsored">Sponsored · {creative.kind}</span>
+        <span className="gads__sponsored">
+          {creative.media
+            ? "Sponsored · GIF"
+            : hasPortrait
+              ? "Sponsored · photo"
+              : creative.label}
+        </span>
         <button
           type="button"
           onClick={closeThisSlot}
@@ -182,25 +199,70 @@ export function BrandAdSlot({
         href={creative.href}
         target="_blank"
         rel="noopener noreferrer sponsored"
-        className={`gads__link ${isBanner ? "gads__link--row" : ""}`}
+        className={`gads__link ${isBanner ? "gads__link--row" : ""} ${hasMedia ? "gads__link--media" : ""}`}
       >
-        <div className="gads__icon" aria-hidden>
-          {initial}
-        </div>
-        <div className="gads__copy">
-          <div className="gads__title">{creative.headline}</div>
-          <div className="gads__meta">
-            <span className="gads__dot">Ad</span>
-            <span className="gads__host">{host}</span>
+        {hasMedia && creative.media ? (
+          <div className="gads__media">
+            {creative.media.src.endsWith(".svg") ? (
+              <object
+                type="image/svg+xml"
+                data={creative.media.src}
+                className="gads__media-img"
+                aria-label={creative.media.alt || creative.headline}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={creative.media.src}
+                  alt={creative.media.alt || creative.headline}
+                  className="gads__media-img"
+                />
+              </object>
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={creative.media.src}
+                alt={creative.media.alt || creative.headline}
+                className="gads__media-img"
+                loading="lazy"
+                decoding="async"
+              />
+            )}
+            <div className="gads__media-cap">
+              <span className="gads__title">{creative.headline}</span>
+              <span className="gads__cta">{creative.cta}</span>
+            </div>
           </div>
-          {!isBanner ? (
-            <div className="gads__desc">{creative.body}</div>
-          ) : null}
-          <div className="gads__cta-row">
-            <span className="gads__url">https://{host}</span>
-            <span className="gads__cta">{creative.cta}</span>
-          </div>
-        </div>
+        ) : (
+          <>
+            {hasPortrait && creative.portraitSrc ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={creative.portraitSrc}
+                alt=""
+                className="gads__portrait"
+                referrerPolicy="no-referrer"
+              />
+            ) : (
+              <div className="gads__icon" aria-hidden>
+                {initial}
+              </div>
+            )}
+            <div className="gads__copy">
+              <div className="gads__title">{creative.headline}</div>
+              <div className="gads__meta">
+                <span className="gads__dot">Ad</span>
+                <span className="gads__host">{host}</span>
+              </div>
+              {!isBanner ? (
+                <div className="gads__desc">{creative.body}</div>
+              ) : null}
+              <div className="gads__cta-row">
+                <span className="gads__url">https://{host}</span>
+                <span className="gads__cta">{creative.cta}</span>
+              </div>
+            </div>
+          </>
+        )}
       </a>
     </aside>
   );
