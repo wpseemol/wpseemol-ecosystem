@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FlairButton } from "@/components/FlairButton";
 import { HeroDemo } from "@/components/HeroDemo";
-import { PORTFOLIO_URL } from "@/lib/seo";
+import { FAQ, PORTFOLIO_URL } from "@/lib/seo";
 
 const modes = [
   {
@@ -21,8 +21,19 @@ const modes = [
   },
 ] as const;
 
+const faqJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: FAQ.map((f) => ({
+    "@type": "Question",
+    name: f.q,
+    acceptedAnswer: { "@type": "Answer", text: f.a },
+  })),
+};
+
 export default function HomePage() {
   return (
+    <>
     <section
       className="relative flex min-h-[calc(100vh-4.5rem)] flex-col justify-center py-14 sm:py-16 lg:py-20"
       aria-labelledby="hero-heading"
@@ -104,5 +115,31 @@ export default function HomePage() {
         </div>
       </div>
     </section>
+
+    <section className="py-14 sm:py-16" aria-labelledby="faq-heading">
+      <div className="shell">
+        <div className="mx-auto w-full max-w-[62rem] xl:max-w-[68rem]">
+          <h2
+            id="faq-heading"
+            className="font-display text-2xl font-bold tracking-[-0.02em] text-body sm:text-3xl"
+          >
+            About this tic-tac-toe game
+          </h2>
+          <dl className="mt-6 max-w-3xl border-t border-line">
+            {FAQ.map((f) => (
+              <div key={f.q} className="border-b border-line py-4">
+                <dt className="font-semibold text-body">{f.q}</dt>
+                <dd className="mt-1.5 text-sm leading-relaxed text-muted">{f.a}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
+    </section>
+    </>
   );
 }

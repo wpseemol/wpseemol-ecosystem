@@ -60,6 +60,16 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
+  verification: {
+    // Public Search Console token (the `content` value only), safe to expose.
+    google:
+      (process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || "")
+        .replace(/^google-site-verification\s*=\s*/i, "")
+        .trim() || "flqEC-KkJiaEi9Z4s5rN7NNIiRKo2pjtBTiMtBoqy5Y",
+  },
+  other: {
+    llms: `${SITE_URL}/llms.txt`,
+  },
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -125,7 +135,23 @@ const jsonLd = {
       "@type": "Person",
       "@id": PERSON_ID,
       name: "Seemol Chakroborti",
-      alternateName: ["Seemol", "wpseemol", "Seemol Chakraborty"],
+      alternateName: [
+        "Seemol",
+        "wpseemol",
+        "wpSeemol",
+        "Seemol Chakraborty",
+        "Seemol Chakrobortty",
+        "Seemol Chakrabortty",
+        "Seemol Chakrobrtty",
+        "Seemol Chakrborti",
+        "Shimul Chakroborti",
+      ],
+      jobTitle: "Full-Stack Web Developer",
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Khulna",
+        addressCountry: "BD",
+      },
       url: PORTFOLIO_URL,
       sameAs: [
         "https://github.com/wpseemol",
@@ -158,6 +184,9 @@ export default function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
+        <link rel="author" href={PORTFOLIO_URL} />
+        <link rel="me" href="https://github.com/wpseemol" />
+        <link rel="alternate" type="text/plain" title="LLMs.txt" href="/llms.txt" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

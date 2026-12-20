@@ -114,6 +114,13 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/",
   },
+  verification: {
+    // Public Search Console token (the `content` value only), safe to expose.
+    google:
+      (process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || "")
+        .replace(/^google-site-verification\s*=\s*/i, "")
+        .trim() || "flqEC-KkJiaEi9Z4s5rN7NNIiRKo2pjtBTiMtBoqy5Y",
+  },
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },
