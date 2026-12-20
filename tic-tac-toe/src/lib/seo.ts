@@ -68,7 +68,23 @@ export function publicPage(
     title,
     description,
     alternates: { canonical: path },
-    openGraph: { title, description, url: path },
-    twitter: { title, description },
+    // Nested openGraph/twitter replace the root objects, so repeat the shared fields.
+    openGraph: {
+      type: "website",
+      siteName: SITE_NAME,
+      locale: "en_US",
+      title,
+      description,
+      url: path,
+      images: ["/opengraph-image"],
+    },
+    twitter: {
+      card: "summary_large_image",
+      site: "@wpseemol",
+      creator: "@wpseemol",
+      title,
+      description,
+      images: ["/opengraph-image"],
+    },
   };
 }

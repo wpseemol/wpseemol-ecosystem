@@ -33,6 +33,17 @@ const nextConfig = {
             { protocol: "https", hostname: "lh3.googleusercontent.com" },
         ],
     },
+    // Apex and www both answered 200; one host must win for search.
+    async redirects() {
+        return [
+            {
+                source: "/:path*",
+                has: [{ type: "host", value: "wpseemol.site" }],
+                destination: "https://www.wpseemol.site/:path*",
+                permanent: true,
+            },
+        ];
+    },
 };
 
 export default nextConfig;
