@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "node --env-file=.env.dev --import tsx --watch src/index.ts",
     "build": "node --env-file=.env.dev ./node_modules/prisma/build/index.js generate && tsc -p tsconfig.json && tsc-alias -p tsconfig.json",
-    "build:vercel": "prisma generate && tsc -p tsconfig.json && tsc-alias -p tsconfig.json",
+    "build:vercel": "prisma generate && prisma migrate deploy && tsc -p tsconfig.json && tsc-alias -p tsconfig.json",
     "start": "NODE_ENV=production node --env-file=.env.pro dist/index.js",
     "postinstall": "prisma generate",
     "db:generate": "node --env-file=.env.dev ./node_modules/prisma/build/index.js generate",

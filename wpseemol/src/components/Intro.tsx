@@ -42,14 +42,24 @@ export default function Intro() {
       defaults: { ease: 'power3.out' },
       onComplete: () => {
         document.body.style.overflow = '';
+        document.documentElement.setAttribute('data-intro', 'skip');
         markIntroSeen();
         finishIntro();
         setPlay(false);
       },
     });
 
-    tl.from('[data-intro-logo]', { autoAlpha: 0, y: 18, duration: 0.6 })
-      .from('[data-intro-line]', { autoAlpha: 0, y: 8, stagger: 0.14, duration: 0.4 }, '-=0.25')
+    tl.fromTo(
+      '[data-intro-logo]',
+      { autoAlpha: 0, y: 18 },
+      { autoAlpha: 1, y: 0, duration: 0.6 },
+    )
+      .fromTo(
+        '[data-intro-line]',
+        { autoAlpha: 0, y: 8 },
+        { autoAlpha: 1, y: 0, stagger: 0.14, duration: 0.4 },
+        '-=0.25',
+      )
       .to(
         counter,
         {
@@ -85,12 +95,15 @@ export default function Intro() {
     };
   }, [play]);
 
-  if (play !== true) return null;
+  // Rendered from the server so the curtain is already up on first paint;
+  // `data-intro` on <html> (set in <head>) decides whether it is visible.
+  if (play === false) return null;
 
   return (
     <div
       ref={rootRef}
       aria-hidden="true"
+      data-intro-root
       className="fixed inset-0 z-100 flex items-center justify-center"
     >
       <div className="absolute inset-0 flex">
@@ -100,7 +113,7 @@ export default function Intro() {
       </div>
 
       <div data-intro-content className="relative flex flex-col items-center gap-6 px-6">
-        <div data-intro-logo>
+        <div data-intro-logo style={{ visibility: 'hidden' }}>
           <Logo size="lg" />
         </div>
 
@@ -115,7 +128,7 @@ export default function Intro() {
         <div className="flex w-56 items-baseline justify-between font-mono text-2xs text-muted sm:w-72">
           <span className="flex flex-col gap-1">
             {BOOT.map((line) => (
-              <span key={line} data-intro-line>
+              <span key={line} data-intro-line style={{ visibility: 'hidden' }}>
                 {line}
               </span>
             ))}

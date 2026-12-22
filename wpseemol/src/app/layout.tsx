@@ -15,6 +15,7 @@ import { ThemeProvider, themeInitScript } from '@/components/ThemeProvider';
 import seo from '@/data/seo.json';
 import { BASE_URL, allKeywords, abs, graph, personSchema, websiteSchema } from '@/lib/seo';
 import { asset } from '@/lib/asset';
+import { introInitScript } from '@/lib/intro';
 
 export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
@@ -136,6 +137,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang={seo.site.language} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: introInitScript }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         {/* Loaded here rather than via an @import inside globals.css. A CSS

@@ -34,6 +34,14 @@ export function shouldPlayIntro() {
   }
 }
 
+/**
+ * Runs in <head> before first paint. The overlay is in the server HTML but
+ * hidden by CSS unless `<html data-intro="play">`, so a first visit in a tab
+ * never flashes the page before the counter, and a repeat visit never flashes
+ * the counter.
+ */
+export const introInitScript = `(function(){try{var d=document.documentElement;if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||sessionStorage.getItem('${INTRO_SEEN_KEY}')==='1'){d.setAttribute('data-intro','skip')}else{d.setAttribute('data-intro','play')}}catch(e){document.documentElement.setAttribute('data-intro','play')}})();`;
+
 export function markIntroSeen() {
   try {
     sessionStorage.setItem(INTRO_SEEN_KEY, '1');

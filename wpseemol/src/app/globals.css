@@ -739,6 +739,14 @@
   animation: none;
   mix-blend-mode: normal;
 }
+/* Intro curtain: in the server HTML, shown only when the <head> script says so */
+html:not([data-intro='play']) [data-intro-root] {
+  display: none;
+}
+html[data-intro='play'] body {
+  overflow: hidden;
+}
+
 ::view-transition-old(root) {
   z-index: 1;
 }
