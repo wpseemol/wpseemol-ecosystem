@@ -2,7 +2,12 @@ import { Router } from "express";
 import multer from "multer";
 import { z } from "zod";
 import { prisma } from "@/db";
-import { buildObjectKey, storageConfigured, uploadObject } from "@/lib/storage";
+import {
+  buildObjectKey,
+  formatStorageError,
+  storageConfigured,
+  uploadObject,
+} from "@/lib/storage";
 import {
   UPLOAD_KINDS,
   uploadKindMeta,
@@ -167,15 +172,13 @@ function runUpload(
     try {
       await handleTypedUpload(req, res, kind, opts);
     } catch (e) {
-      console.error(`[uploads/${kind}]`, e);
-      const message = e instanceof Error ? e.message : "Upload failed.";
-      const status =
-        /only jpeg|too large|not a valid|empty file|type does not match/i.test(
-          message,
-        )
-          ? 400
-          : 500;
-      res.status(status).json({ ok: false, error: message });
+      const formatted = formatStorageError(e);
+      console.error(`[uploads/${kind}]`, formatted.code || "", e);
+      res.status(formatted.status).json({
+        ok: false,
+        error: formatted.message,
+        ...(formatted.code ? { code: formatted.code } : {}),
+      });
     }
   });
 }

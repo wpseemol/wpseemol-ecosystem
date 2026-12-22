@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="360" viewBox="0 0 560 360" role="img" aria-label="Sudoku ad">
+  <rect width="560" height="360" fill="#071640"/>
+  <text x="32" y="46" fill="#2f9e6b" font-family="Arial,sans-serif" font-size="16" font-weight="700" letter-spacing="2">SUDOKU</text>
+  <text x="32" y="82" fill="#eef2fa" font-family="Arial,sans-serif" font-size="26" font-weight="700">Beat the board</text>
+  <g transform="translate(300,55)" fill="none" stroke="#2f9e6b" stroke-width="2">
+    <rect x="0" y="0" width="210" height="210" rx="8" fill="#0a1a30"/>
+    <path d="M70 0v210M140 0v210M0 70h210M0 140h210" opacity="0.55"/>
+  </g>
+  <g font-family="Arial,sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#eef2fa">
+    <text x="335" y="100">5</text>
+    <text x="405" y="100">
+      <animate attributeName="fill" values="#eef2fa;#2f9e6b;#eef2fa" dur="1.8s" repeatCount="indefinite"/>
+      3
+    </text>
+    <text x="475" y="170">9</text>
+    <text x="335" y="240">
+      <animate attributeName="opacity" values="0.2;1;0.2" dur="1.4s" repeatCount="indefinite"/>
+      7
+    </text>
+    <text x="475" y="240">1</text>
+  </g>
+  <rect x="32" y="280" width="148" height="40" rx="20" fill="#2f9e6b"/>
+  <text x="106" y="306" text-anchor="middle" fill="#071640" font-family="Arial,sans-serif" font-size="14" font-weight="700">PLAY NOW</text>
+</svg>

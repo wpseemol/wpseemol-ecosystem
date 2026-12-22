@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "node --env-file=.env.dev --import tsx --watch src/index.ts",
     "build": "node --env-file=.env.dev ./node_modules/prisma/build/index.js generate && tsc -p tsconfig.json && tsc-alias -p tsconfig.json",
-    "build:vercel": "prisma generate && prisma migrate deploy && tsc -p tsconfig.json && tsc-alias -p tsconfig.json",
+    "build:vercel": "prisma generate && node scripts/db-deploy.mjs && tsc -p tsconfig.json && tsc-alias -p tsconfig.json",
     "start": "NODE_ENV=production node --env-file=.env.pro dist/index.js",
     "postinstall": "prisma generate",
     "db:generate": "node --env-file=.env.dev ./node_modules/prisma/build/index.js generate",
@@ -15,9 +15,13 @@
     "db:migrate": "node --env-file=.env.dev ./node_modules/prisma/build/index.js migrate dev",
     "db:migrate:deploy": "node --env-file=.env.pro ./node_modules/prisma/build/index.js migrate deploy",
     "db:migrate:status": "node --env-file=.env.pro ./node_modules/prisma/build/index.js migrate status",
+    "db:deploy": "node --env-file=.env.pro scripts/db-deploy.mjs",
+    "db:deploy:dev": "node --env-file=.env.dev scripts/db-deploy.mjs",
+    "db:seed": "node --env-file=.env.dev prisma/seed.mjs",
     "db:studio": "node --env-file=.env.dev ./node_modules/prisma/build/index.js studio",
     "print-api-keys": "APP_ENV=development node --env-file=.env.dev --import tsx scripts/print-api-keys.ts",
     "print-api-keys:pro": "APP_ENV=production node --env-file=.env.pro --import tsx scripts/print-api-keys.ts",
+    "check-r2": "node --env-file=.env.pro scripts/check-r2.mjs",
     "test:ttt-engine": "node --import tsx --test src/lib/ttt-engine.test.ts",
     "test:ttt-smoke": "APP_ENV=development node --env-file=.env.dev scripts/smoke-ttt-ai.mjs"
   },
@@ -42,5 +46,8 @@
   },
   "engines": {
     "node": ">=18.18.0"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.mjs"
   }
 }

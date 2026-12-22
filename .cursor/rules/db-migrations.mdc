@@ -1,0 +1,13 @@
+---
+description: backend-api schema changes always ship with a committed Prisma migration
+alwaysApply: true
+---
+
+# backend-api database changes
+
+- Every `backend-api/prisma/schema.prisma` change needs a migration in `prisma/migrations/` (`pnpm --filter backend-api db:migrate`), committed with the code. Never rely on `db:push` for anything that ships — production only gets what is in `prisma/migrations/`.
+- If a migration can't be generated (no local DB), write the SQL by hand in a new `<YYYYMMDDHHMMSS>_<name>/migration.sql`; use `IF NOT EXISTS` / `duplicate_object` guards when dev DBs may already have the change.
+- Never edit a migration that has already been deployed; add a new one.
+- Deploys migrate + seed automatically: `build:vercel` → `scripts/db-deploy.mjs` (`migrate deploy`, adopts `db push` DBs, then `prisma/seed.mjs`). A failure fails the build on purpose.
+- Seed (`prisma/seed.mjs`) must stay idempotent (upserts with fixed ids). Production: only `ADMIN_EMAILS` role sync / reference data. Demo rows: development only.
+- If a new migration should be auto-adopted on `db push` databases, add its marker objects to `MARKERS` in `scripts/db-deploy.mjs`.

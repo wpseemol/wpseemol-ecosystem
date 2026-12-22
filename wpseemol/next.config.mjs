@@ -31,6 +31,8 @@ const nextConfig = {
             { protocol: "https", hostname: "avatars.githubusercontent.com" },
             { protocol: "https", hostname: "opengraph.githubassets.com" },
             { protocol: "https", hostname: "lh3.googleusercontent.com" },
+            { protocol: "https", hostname: "**.r2.dev" },
+            { protocol: "https", hostname: "**.wpseemol.site" },
         ],
     },
     // Apex and www both answered 200; one host must win for search.

@@ -1,0 +1,415 @@
+/*
+ * Shared wpseemol ecosystem ad kit — identical in every app (see BrandAdSlot.tsx).
+ * Plain CSS on purpose: works with or without Tailwind, and maps onto each
+ * app's theme tokens through the --gads-* fallbacks below.
+ */
+
+.gads,
+.gads-pos {
+  --gads-line: var(--c-line, var(--line, #e4e4e0));
+  --gads-elev: var(--c-elev, var(--elev, #ffffff));
+  --gads-text: var(--c-text, var(--text, #141414));
+  --gads-muted: var(--c-muted, var(--muted, #667085));
+  --gads-surface: var(--c-surface, var(--bg, #f7f7f5));
+  --gads-brand-ink: var(--c-brand-ink, var(--accent, #1a56db));
+  --gads-brand-400: var(--brand-400, #5b8def);
+  --gads-brand-500: var(--brand-500, #1a56db);
+  --gads-signal: var(--signal, var(--brand-500, #1a56db));
+  --gads-accent: var(--accent-400, var(--brand-400, #5b8def));
+  --gads-danger: var(--danger, #c62828);
+}
+
+/* Slot sizes */
+.gads--box {
+  width: 100%;
+  max-width: 280px;
+  min-height: 220px;
+}
+
+.gads--box.gads--portrait {
+  min-height: 260px;
+}
+
+.gads--sky {
+  width: 160px;
+  max-width: 160px;
+  min-height: 280px;
+}
+
+.gads--banner {
+  width: 100%;
+  max-width: 728px;
+  min-height: 90px;
+}
+
+.gads--responsive {
+  width: 100%;
+  max-width: 336px;
+  min-height: 100px;
+}
+
+/* Floating page placements (PageAds) */
+.gads-pos {
+  position: fixed;
+  z-index: 20;
+  display: none;
+  pointer-events: none;
+}
+
+.gads-pos__inner {
+  pointer-events: auto;
+  width: 16.25rem;
+  max-width: 17.5rem;
+}
+
+.gads-pos--top-left,
+.gads-pos--top-right {
+  top: 4.75rem;
+}
+
+.gads-pos--bottom-left,
+.gads-pos--bottom-right {
+  bottom: 0.75rem;
+}
+
+.gads-pos--left-center,
+.gads-pos--right-center {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.gads-pos--top-left,
+.gads-pos--bottom-left,
+.gads-pos--left-center {
+  left: 0.75rem;
+}
+
+.gads-pos--top-right,
+.gads-pos--bottom-right,
+.gads-pos--right-center {
+  right: 0.75rem;
+}
+
+.gads-pos--bottom {
+  display: block;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 0.75rem max(0.65rem, env(safe-area-inset-bottom));
+}
+
+.gads-pos--bottom .gads-pos__inner {
+  width: auto;
+  max-width: 28rem;
+  margin: 0 auto;
+}
+
+@media (min-width: 1024px) {
+  .gads-pos {
+    display: block;
+  }
+
+  .gads-pos--bottom {
+    display: none;
+  }
+}
+
+/* Unit */
+.gads {
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--gads-line);
+  background: var(--gads-elev);
+  color: var(--gads-text);
+  font-family: var(--font-sans, var(--font, ui-sans-serif, system-ui, sans-serif));
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--gads-text) 8%, transparent);
+  animation: gads-in 0.28s ease both;
+}
+
+@keyframes gads-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.gads__bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 0;
+  min-height: 24px;
+}
+
+.gads__admark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 15px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--gads-brand-400) 85%, #f5c542);
+  color: #0a1020;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.gads__sponsored {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gads-muted);
+}
+
+.gads__x {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--gads-muted);
+  cursor: pointer;
+}
+
+.gads__x:hover {
+  background: var(--gads-surface);
+  color: var(--gads-text);
+}
+
+.gads__link {
+  display: flex;
+  gap: 10px;
+  padding: 8px 12px 12px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.gads__link--row {
+  align-items: center;
+}
+
+.gads__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gads-brand-500) 18%, var(--gads-surface));
+  color: var(--gads-brand-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.gads--tool .gads__icon {
+  background: color-mix(in srgb, var(--gads-signal) 18%, var(--gads-surface));
+  color: var(--gads-signal);
+}
+
+.gads--package .gads__icon {
+  background: color-mix(in srgb, var(--gads-brand-400) 22%, var(--gads-surface));
+}
+
+.gads--hire .gads__icon {
+  background: color-mix(in srgb, var(--gads-accent) 20%, var(--gads-surface));
+}
+
+.gads__copy {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gads__title {
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--gads-brand-ink);
+}
+
+.gads__title:hover {
+  text-decoration: underline;
+}
+
+.gads__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--gads-muted);
+}
+
+.gads__dot {
+  display: inline-flex;
+  align-items: center;
+  height: 15px;
+  padding: 0 4px;
+  border: 1px solid var(--gads-line);
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gads-muted);
+  background: var(--gads-surface);
+}
+
+.gads__host {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gads__desc {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--gads-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.gads__cta-row {
+  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.gads__url {
+  font-size: 11px;
+  color: var(--gads-signal);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.gads__cta {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--gads-brand-400) 45%, var(--gads-line));
+  padding: 3px 10px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gads-brand-ink);
+  background: color-mix(in srgb, var(--gads-brand-500) 12%, transparent);
+}
+
+.gads--banner .gads__title {
+  font-size: 14px;
+}
+
+.gads--banner .gads__desc {
+  display: none;
+}
+
+/* GIF / animated media display unit */
+.gads--media {
+  min-height: 260px;
+}
+
+.gads__link--media {
+  display: block;
+  padding: 0 0 10px;
+}
+
+.gads__media {
+  position: relative;
+  overflow: hidden;
+  margin: 0 8px;
+  border-radius: 10px;
+  border: 1px solid var(--gads-line);
+  background: var(--gads-surface);
+}
+
+.gads__media-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 140px;
+  aspect-ratio: 14 / 9;
+  object-fit: cover;
+  border: 0;
+  pointer-events: none;
+}
+
+.gads__media-cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 4px 0;
+}
+
+.gads__media-cap .gads__title {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.gads__media-cap .gads__cta {
+  flex-shrink: 0;
+}
+
+.gads__portrait {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 1px solid var(--gads-line);
+}
+
+.gads--portrait .gads__title {
+  font-size: 14px;
+}
+
+/* Pattern accents */
+.gads--pat-urgency .gads__admark {
+  background: color-mix(in srgb, var(--gads-danger) 70%, #f5c542);
+}
+
+.gads--pat-signal .gads__icon,
+.gads--pat-night .gads__icon {
+  background: color-mix(in srgb, var(--gads-signal) 22%, var(--gads-surface));
+  color: var(--gads-signal);
+}
+
+.gads--pat-premium {
+  border-color: color-mix(in srgb, var(--gads-brand-400) 40%, var(--gads-line));
+}
+
+.gads--pat-minimal .gads__desc {
+  display: none;
+}
+
+.gads--pat-compact {
+  min-height: 0;
+}
+
+.gads--pat-bold .gads__title {
+  font-size: 16px;
+  font-weight: 700;
+}

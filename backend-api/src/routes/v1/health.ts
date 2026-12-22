@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { prisma } from "@/db";
 import { publicRedirects } from "@/lib/public-links";
+import { storageConfigured, storageDriver } from "@/lib/storage";
 
 /**
  * GET /v1/health — liveness + DB + migration check.
@@ -47,6 +48,10 @@ healthRouter.get("/", async (_req, res) => {
       service: "wpseemol-backend-api",
       version: "v1",
       db: "up",
+      storage: {
+        driver: storageDriver(),
+        configured: storageConfigured(),
+      },
       migrations,
       time,
       redirects,

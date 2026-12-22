@@ -206,3 +206,52 @@ export async function uploadObject(opts: {
     folder,
   };
 }
+
+export function formatStorageError(err: unknown): {
+  status: number;
+  message: string;
+  code?: string;
+} {
+  if (err && typeof err === "object") {
+    const s3Err = err as {
+      name?: string;
+      Code?: string;
+      message?: string;
+      $metadata?: { httpStatusCode?: number };
+    };
+    const code = s3Err.Code || s3Err.name || "";
+    const bucket = env("S3_BUCKET") || "S3_BUCKET";
+
+    if (code === "AccessDenied" || s3Err.$metadata?.httpStatusCode === 403) {
+      return {
+        status: 502,
+        code: code || "AccessDenied",
+        message: `Object storage write denied (R2 AccessDenied). Ensure the Cloudflare R2 API token has "Object Read & Write" permission on bucket "${bucket}" (not Read-only) and matches S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY.`,
+      };
+    }
+    if (code === "InvalidAccessKeyId" || code === "SignatureDoesNotMatch") {
+      return {
+        status: 502,
+        code,
+        message:
+          "Object storage credentials rejected (check S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY).",
+      };
+    }
+    if (code === "NoSuchBucket") {
+      return {
+        status: 502,
+        code,
+        message: `Object storage bucket "${bucket}" was not found (check S3_BUCKET and S3_ENDPOINT).`,
+      };
+    }
+  }
+
+  const message = err instanceof Error ? err.message : "Upload failed.";
+  const status =
+    /only jpeg|too large|not a valid|empty file|type does not match/i.test(
+      message,
+    )
+      ? 400
+      : 500;
+  return { status, message };
+}

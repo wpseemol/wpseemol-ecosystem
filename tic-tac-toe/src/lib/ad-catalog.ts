@@ -72,7 +72,7 @@ export function adProjects(): AdProject[] {
       id: "tictactoe",
       name: "Tic-Tac-Toe Arena",
       kind: "tool",
-      hostKey: "NEXT_PUBLIC_SITE_URL",
+      hostKey: "NEXT_PUBLIC_TICTACTOE_URL",
       fallbackHost: "https://tictactoe.wpseemol.site",
       paths: [
         { path: "/", label: "Arena" },

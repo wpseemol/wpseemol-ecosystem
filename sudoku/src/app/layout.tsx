@@ -1,7 +1,9 @@
+import { PageAds } from "@/components/PageAds";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
+import "./ads.css";
 
 const display = Bricolage_Grotesque({
   variable: "--font-display-face",
@@ -57,7 +59,10 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
       </head>
       <body className="min-h-full bg-ink font-sans text-body">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          {children}
+          <PageAds />
+        </ThemeProvider>
       </body>
     </html>
   );

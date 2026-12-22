@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="360" viewBox="0 0 560 360" role="img" aria-label="Locate ad">
+  <rect width="560" height="360" fill="#0c2e8a"/>
+  <circle cx="380" cy="170" r="90" fill="#1b63ff" opacity="0.25">
+    <animate attributeName="r" values="70;100;70" dur="2.2s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.35;0.12;0.35" dur="2.2s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="380" cy="170" r="48" fill="#4f80ff" opacity="0.35"/>
+  <path d="M380 110c-28 0-50 22-50 50 0 38 50 90 50 90s50-52 50-90c0-28-22-50-50-50z" fill="#ecf2ff"/>
+  <circle cx="380" cy="158" r="16" fill="#1b63ff">
+    <animate attributeName="cy" values="158;152;158" dur="1.5s" repeatCount="indefinite"/>
+  </circle>
+  <text x="36" y="56" fill="#b3c9ff" font-family="Arial,sans-serif" font-size="16" font-weight="700" letter-spacing="2">LOCATE</text>
+  <text x="36" y="96" fill="#ffffff" font-family="Arial,sans-serif" font-size="26" font-weight="700">Drop a live pin</text>
+  <text x="36" y="130" fill="#d8e4ff" font-family="Arial,sans-serif" font-size="14">Share coords in one tap</text>
+  <rect x="36" y="280" width="150" height="40" rx="20" fill="#ffffff"/>
+  <text x="111" y="306" text-anchor="middle" fill="#0c2e8a" font-family="Arial,sans-serif" font-size="14" font-weight="700">OPEN MAP</text>
+</svg>

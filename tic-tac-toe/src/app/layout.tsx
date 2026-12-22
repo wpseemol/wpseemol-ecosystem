@@ -14,6 +14,7 @@ import {
   SITE_URL,
 } from "@/lib/seo";
 import "./globals.css";
+import "./ads.css";
 
 const display = Bricolage_Grotesque({
   variable: "--font-display-face",

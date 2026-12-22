@@ -91,7 +91,9 @@ export async function apiFetch<T>(
   const publicKey = process.env.NEXT_PUBLIC_API_PUBLIC_KEY?.trim();
   if (publicKey) headers.set("X-Api-Public-Key", publicKey);
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  if (init.body && !headers.has("Content-Type")) {
+  const isForm =
+    typeof FormData !== "undefined" && init.body instanceof FormData;
+  if (init.body && !isForm && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
 

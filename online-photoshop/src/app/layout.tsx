@@ -1,8 +1,10 @@
+import { PageAds } from "@/components/PageAds";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
+import "./ads.css";
 
 const display = Bricolage_Grotesque({
   variable: "--font-display-face",
@@ -63,7 +65,10 @@ export default function RootLayout({
       </head>
       <body className="h-full overflow-hidden bg-ink font-sans text-body">
         <ThemeProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider>
+            {children}
+            <PageAds />
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>

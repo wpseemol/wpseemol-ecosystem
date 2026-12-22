@@ -1,0 +1,33 @@
+---
+description: Shared ad kit — every ecosystem app (except wpseemol and admin-dashboard) shows the same ads
+alwaysApply: true
+---
+
+# Shared ad kit (same design in every app)
+
+Every frontend in this ecosystem shows the **same** sponsored ads as `tic-tac-toe`: rotating `gads` units with an "Ad" mark and a close (X) button that hides that slot for 90s.
+
+**Skip:** `wpseemol` (the ads promote it) and `admin-dashboard`. Every other app, including new ones, gets the kit.
+
+## Files (identical copies — `tic-tac-toe` is the source of truth)
+
+| File | Purpose |
+|------|---------|
+| `src/components/BrandAdSlot.tsx` | One ad unit (`format`: `box` / `banner` / `sky` / `responsive`) |
+| `src/components/PageAds.tsx` | Floating 1–3 ads on desktop corners/centers, bottom banner on mobile |
+| `src/lib/ad-catalog.ts` | Ecosystem projects used as ad inventory |
+| `src/lib/ad-factory.ts` | Creative generator |
+| `src/app/ads.css` | All ad styling — plain CSS, works with or without Tailwind |
+| `public/ads/*.svg` | Animated media creatives |
+
+Only **`src/lib/ad-user.ts`** differs per app: `useAdUser()` returns `{ photo, name }` from that app's auth (or nulls when the app has no login, like `sudoku`).
+
+## Wiring a new app
+
+1. Copy the files above from `tic-tac-toe` unchanged.
+2. Write `src/lib/ad-user.ts` for the app's auth.
+3. In `src/app/layout.tsx`: `import "./ads.css";` after `globals.css`, and render `<PageAds />` inside the providers, after the page content.
+4. Inline ad spots use `<BrandAdSlot format="box" allowEmpty />` — never hand-built ad cards or "Your ad can run here" placeholders.
+5. `ads.css` maps colors through `--gads-*` fallbacks (`--c-line` → `--line`, etc.). If the app uses other token names, add the fallback there and copy the updated `ads.css` to **all** apps.
+
+When changing ad design or behavior, edit `tic-tac-toe` and copy the same file to every app so they stay identical. A new project in `ad-catalog.ts` also goes into every copy.
