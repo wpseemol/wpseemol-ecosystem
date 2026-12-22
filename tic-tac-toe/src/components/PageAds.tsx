@@ -37,25 +37,6 @@ function pickSlots(isMobile: boolean): SlotPos[] {
     return shuffle(DESKTOP_POS).slice(0, count);
 }
 
-function wrapClass(pos: SlotPos): string {
-    switch (pos) {
-        case "top-left":
-            return "pointer-events-none fixed top-[4.75rem] left-3 z-20 hidden lg:block";
-        case "top-right":
-            return "pointer-events-none fixed top-[4.75rem] right-3 z-20 hidden lg:block";
-        case "bottom-left":
-            return "pointer-events-none fixed bottom-3 left-3 z-20 hidden lg:block";
-        case "bottom-right":
-            return "pointer-events-none fixed bottom-3 right-3 z-20 hidden lg:block";
-        case "left-center":
-            return "pointer-events-none fixed top-1/2 left-3 z-20 hidden -translate-y-1/2 lg:block";
-        case "right-center":
-            return "pointer-events-none fixed top-1/2 right-3 z-20 hidden -translate-y-1/2 lg:block";
-        case "bottom":
-            return "pointer-events-none fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] lg:hidden";
-    }
-}
-
 function formatFor(pos: SlotPos): "box" | "banner" {
     return pos === "bottom" ? "banner" : "box";
 }
@@ -114,14 +95,8 @@ export function PageAds() {
     return (
         <>
             {units.map((u) => (
-                <div key={u.key} className={wrapClass(u.pos)}>
-                    <div
-                        className={`pointer-events-auto ${
-                            u.pos === "bottom"
-                                ? "mx-auto max-w-md"
-                                : "w-65 max-w-70"
-                        }`}
-                    >
+                <div key={u.key} className={`gads-pos gads-pos--${u.pos}`}>
+                    <div className="gads-pos__inner">
                         <DelayedAd format={u.format} delayMs={u.delayMs} />
                     </div>
                 </div>

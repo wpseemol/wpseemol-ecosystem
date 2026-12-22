@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useAuth } from "@/components/AuthProvider";
-import { avatarSrc, displayName } from "@/lib/auth";
+import { useAdUser } from "@/lib/ad-user";
 import {
   adInventorySize,
   pickNextCreative,
@@ -31,26 +30,20 @@ function nextCycleMs(filled: boolean) {
   return 3000 + Math.floor(Math.random() * 4500);
 }
 
-function sizeClass(format: Props["format"], hasMedia: boolean) {
-  if (format === "sky") return "w-[160px] min-h-[280px] max-w-[160px]";
-  if (format === "banner") return "w-full min-h-[90px] max-w-[728px]";
-  if (format === "responsive") return "w-full min-h-[100px] max-w-[336px]";
-  if (hasMedia) return "w-full min-h-[260px] max-w-[280px]";
-  return "w-full min-h-[220px] max-w-[280px]";
-}
-
 /**
  * Theme-matched sponsored unit from a huge generative inventory
  * (all running projects × patterns × tones). Close = this slot only.
+ *
+ * Shared ad kit: this file, PageAds.tsx, lib/ad-catalog.ts, lib/ad-factory.ts,
+ * app/ads.css and public/ads/* are identical in every ecosystem app. Only
+ * lib/ad-user.ts differs per app.
  */
 export function BrandAdSlot({
   format = "box",
   className = "",
   allowEmpty = true,
 }: Props) {
-  const { user } = useAuth();
-  const photo = user ? avatarSrc(user) : null;
-  const name = user ? displayName(user) : null;
+  const { photo, name } = useAdUser();
 
   const [creative, setCreative] = useState<BrandCreative | null>(null);
   const [filled, setFilled] = useState(false);
@@ -160,7 +153,7 @@ export function BrandAdSlot({
 
   return (
     <aside
-      className={`gads gads--${format} gads--${creative.kind} gads--pat-${creative.pattern} ${hasMedia ? "gads--media" : ""} ${hasPortrait ? "gads--portrait" : ""} ${sizeClass(format, hasMedia || hasPortrait)} ${className}`}
+      className={`gads gads--${format} gads--${creative.kind} gads--pat-${creative.pattern} ${hasMedia ? "gads--media" : ""} ${hasPortrait ? "gads--portrait" : ""} ${className}`}
       aria-label="Advertisement"
       data-ad-inventory={inventory}
       data-ad-project={creative.projectId}
