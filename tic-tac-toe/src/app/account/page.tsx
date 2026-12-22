@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
+import ImageSaveForWebModal from "@/components/ImageSaveForWebModal";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { UserAvatar } from "@/components/UserAvatar";
 import {
@@ -20,8 +21,11 @@ import {
   uploadAvatar,
 } from "@/lib/auth";
 import {
+  PROFILE_SOURCE,
   splitFullName,
   validateNamePart,
+  validateProfileSourceFile,
+  validateProfileUploadFile,
   validateUsername,
 } from "@/lib/validate-profile";
 
@@ -55,6 +59,7 @@ export default function AccountPage() {
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [tab, setTab] = useState<Tab>("overview");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -142,25 +147,35 @@ export default function AccountPage() {
     }
   };
 
-  const onPickImage = async (file: File | null) => {
+  const onPickImage = (file: File | null) => {
     if (!file) return;
     setStatus(null);
-    if (!file.type.startsWith("image/")) {
-      setStatus("Please choose an image file.");
+    const err = validateProfileSourceFile(file);
+    if (err) {
+      setStatus(err);
       return;
     }
-    if (file.size > 2 * 1024 * 1024) {
-      setStatus("Image must be under 2 MB.");
-      return;
+    setPendingFile(file);
+  };
+
+  const onConfirmOptimized = async (file: File) => {
+    const err = validateProfileUploadFile(file);
+    if (err) {
+      setStatus(err);
+      throw new Error(err);
     }
     setUploading(true);
+    setStatus(null);
     try {
       const { user: next } = await uploadAvatar(file);
       setUser(next);
+      setPendingFile(null);
       setStatus("Photo updated.");
       await refresh();
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : "Upload failed.");
+      const message = err instanceof Error ? err.message : "Upload failed.";
+      setStatus(message);
+      throw err instanceof Error ? err : new Error(message);
     } finally {
       setUploading(false);
     }
