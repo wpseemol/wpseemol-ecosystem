@@ -8,7 +8,8 @@
  *   5. Cleanup (DeleteObject)
  *
  * Usage:
- *   pnpm --filter backend-api check-r2
+ *   pnpm --filter backend-api check-r2       # checks .env.pro
+ *   pnpm --filter backend-api check-r2:dev   # checks .env.dev
  */
 import {
   DeleteObjectCommand,
@@ -104,7 +105,7 @@ How to fix in Cloudflare Dashboard:
      - Specify bucket(s): "${bucket}" (or All buckets)
      - Client IP Address Filtering: leave blank (Vercel uses dynamic egress IPs)
   3. Copy the new Access Key ID & Secret Access Key into:
-     - backend-api/.env.pro (S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY)
+     - backend-api/.env.dev and backend-api/.env.pro (S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY)
      - Vercel -> backend-api -> Settings -> Environment Variables -> Redeploy
 `);
   }

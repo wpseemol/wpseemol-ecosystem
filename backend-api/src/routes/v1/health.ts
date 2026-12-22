@@ -51,6 +51,12 @@ healthRouter.get("/", async (_req, res) => {
       storage: {
         driver: storageDriver(),
         configured: storageConfigured(),
+        ...(storageDriver() === "s3"
+          ? {
+              bucket: process.env.S3_BUCKET?.trim() || null,
+              publicUrl: process.env.S3_PUBLIC_URL?.trim() || null,
+            }
+          : {}),
       },
       migrations,
       time,

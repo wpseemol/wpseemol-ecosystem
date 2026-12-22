@@ -98,8 +98,8 @@ export function createApp(): Express {
   // Prod: health + Google OAuth callback public; everything else needs site Origin
   app.use(siteLock);
 
-  // Dev local uploads (STORAGE_DRIVER=local) — http://localhost:4000/media/...
-  if (storageDriver() === "local") {
+  // Dev static fallback for any existing local uploads — http://localhost:4000/media/...
+  if (!isProduction() || storageDriver() === "local") {
     app.use("/media", express.static(uploadsDir(), { fallthrough: true }));
   }
 

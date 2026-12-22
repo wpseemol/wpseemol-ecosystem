@@ -62,31 +62,47 @@ export function storageConfigured(): boolean {
 }
 
 let client: S3Client | null = null;
+let clientCacheKey = "";
 
 export function getS3Client(): S3Client {
-  if (client) return client;
-
   const endpoint = required("S3_ENDPOINT");
+  const region = env("S3_REGION") || "auto";
+  const accessKeyId = required("S3_ACCESS_KEY_ID");
+  const secretAccessKey = required("S3_SECRET_ACCESS_KEY");
   const forcePathStyle =
     env("S3_FORCE_PATH_STYLE") === "true" ||
     env("S3_FORCE_PATH_STYLE") === "1" ||
     endpoint.includes("localhost") ||
     endpoint.includes("127.0.0.1");
 
+  const nextKey = `${endpoint}|${region}|${forcePathStyle}|${accessKeyId}|${secretAccessKey}`;
+  if (client && clientCacheKey === nextKey) return client;
+
   // R2 rejects optional AWS SDK v3 flexible checksums with 403 AccessDenied
   client = new S3Client({
-    region: env("S3_REGION") || "auto",
+    region,
     endpoint,
     forcePathStyle,
     credentials: {
-      accessKeyId: required("S3_ACCESS_KEY_ID"),
-      secretAccessKey: required("S3_SECRET_ACCESS_KEY"),
+      accessKeyId,
+      secretAccessKey,
     },
     requestChecksumCalculation: "WHEN_REQUIRED",
     responseChecksumValidation: "WHEN_REQUIRED",
   });
+  clientCacheKey = nextKey;
 
   return client;
+}
+
+export function storageSummary(): string {
+  if (storageDriver() === "local") {
+    const base =
+      env("UPLOAD_PUBLIC_BASE") ||
+      `${(env("API_PUBLIC_URL") || `http://localhost:${env("PORT") || "4000"}`).replace(/\/+$/, "")}/media`;
+    return `local -> ${uploadsDir()} (${base})`;
+  }
+  return `s3 -> bucket="${env("S3_BUCKET") || "(unset)"}" public="${env("S3_PUBLIC_URL") || "(unset)"}"`;
 }
 
 export function uploadsDir(): string {

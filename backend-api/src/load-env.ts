@@ -1,5 +1,5 @@
 import { config } from "dotenv";
-import { existsSync } from "node:fs";
+import { existsSync, watchFile } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -23,6 +23,17 @@ if (existsSync(legacyPath)) {
 if (existsSync(preferredPath)) {
   // Win over empty GOOGLE_* in legacy `.env` or a stale process env
   config({ path: preferredPath, override: true });
+
+  // Hot-reload `.env.dev` in local dev so S3/R2 credential or driver edits apply without restarting pnpm dev
+  if (preferredName === ".env.dev" && !process.env.VERCEL) {
+    watchFile(preferredPath, { interval: 1000 }, (curr, prev) => {
+      if (curr.mtimeMs === prev.mtimeMs) return;
+      config({ path: preferredPath, override: true });
+      console.log(
+        `[backend-api] Reloaded ${preferredName} (STORAGE_DRIVER=${process.env.STORAGE_DRIVER || "auto"})`,
+      );
+    });
+  }
 } else if (!existsSync(legacyPath)) {
   console.warn(
     `[backend-api] No ${preferredName} (or .env) found in ${root}`,
