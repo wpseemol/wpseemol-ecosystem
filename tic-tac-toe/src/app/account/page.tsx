@@ -471,7 +471,8 @@ export default function AccountPage() {
               <div>
                 <h2 className="font-display text-xl font-bold">Profile photo</h2>
                 <p className="mt-1 text-sm text-muted">
-                  Upload a custom image, or keep your Gmail photo.
+                  Crop, resize, and set quality before upload (max 100&nbsp;KB —
+                  plenty for a sharp avatar, cheaper to store).
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-5">
@@ -484,11 +485,11 @@ export default function AccountPage() {
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    accept={PROFILE_SOURCE.acceptAttr}
                     className="sr-only"
                     disabled={uploading}
                     onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                      void onPickImage(e.target.files?.[0] ?? null);
+                      onPickImage(e.target.files?.[0] ?? null);
                       e.target.value = "";
                     }}
                   />
@@ -549,6 +550,16 @@ export default function AccountPage() {
           </Link>
         </div>
       </div>
+
+      {pendingFile ? (
+        <ImageSaveForWebModal
+          file={pendingFile}
+          onCancel={() => {
+            if (!uploading) setPendingFile(null);
+          }}
+          onConfirm={onConfirmOptimized}
+        />
+      ) : null}
     </section>
   );
 }
