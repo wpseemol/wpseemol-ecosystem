@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="360" viewBox="0 0 560 360" role="img" aria-label="Sellylo ad">
+  <rect width="560" height="360" fill="#1d1236"/>
+  <g transform="translate(330 70)">
+    <rect x="0" y="40" width="120" height="160" rx="10" fill="#ffffff" opacity="0.92">
+      <animateTransform attributeName="transform" type="rotate" values="-6 60 120;-2 60 120;-6 60 120" dur="3s" repeatCount="indefinite"/>
+    </rect>
+    <rect x="60" y="20" width="120" height="120" rx="10" fill="#ff7a59">
+      <animateTransform attributeName="transform" type="rotate" values="8 120 80;3 120 80;8 120 80" dur="3s" repeatCount="indefinite"/>
+    </rect>
+    <rect x="80" y="40" width="80" height="80" rx="6" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="8 6">
+      <animate attributeName="stroke-dashoffset" values="0;28" dur="1.2s" repeatCount="indefinite"/>
+    </rect>
+    <text x="120" y="88" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-size="14" font-weight="700">4×4″</text>
+  </g>
+  <text x="36" y="56" fill="#cdb9ff" font-family="Arial,sans-serif" font-size="16" font-weight="700" letter-spacing="2">SELLYLO</text>
+  <text x="36" y="96" fill="#ffffff" font-family="Arial,sans-serif" font-size="26" font-weight="700">Design it. We print it.</text>
+  <text x="36" y="130" fill="#e4dcff" font-family="Arial,sans-serif" font-size="14">Labels · photos · cards · mugs</text>
+  <text x="36" y="152" fill="#e4dcff" font-family="Arial,sans-serif" font-size="14">Labels from ৳10</text>
+  <rect x="36" y="280" width="170" height="40" rx="20" fill="#ff7a59"/>
+  <text x="121" y="306" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-size="14" font-weight="700">CUSTOMIZE NOW</text>
+</svg>

@@ -142,7 +142,7 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
 
     return (
         <div className="flex min-h-full flex-1 flex-col pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0">
-            <main className="shell flex flex-1 flex-col gap-3 px-3 py-3 sm:gap-5 sm:px-6 sm:py-6 xl:px-10 lg:grid lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start xl:grid-cols-[minmax(0,1fr)_320px]">
+            <main className="shell flex flex-1 flex-col gap-3 px-3 py-3 sm:gap-5 sm:px-6 sm:py-6 xl:px-10">
                 <div className="flex min-w-0 flex-col gap-3 sm:gap-5">
                     {/* Compact hero — phone first */}
                     <section className="rounded-card border border-line bg-elev p-3.5 sm:p-5">
@@ -255,12 +255,8 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
                     </div>
 
                     <div className="lg:hidden">
-                        <BrandPanel compact />
+                        <BrandPanel />
                     </div>
-                </div>
-
-                <div className="hidden lg:sticky lg:top-4 lg:block">
-                    <BrandPanel />
                 </div>
             </main>
 

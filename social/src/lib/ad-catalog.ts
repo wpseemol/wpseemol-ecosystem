@@ -1,4 +1,4 @@
-/** Live wpseemol ecosystem destinations used as ad inventory. */
+/** Ad inventory: live wpseemol ecosystem products + partner sites. */
 
 export type AdProjectId =
   | "wpseemol"
@@ -7,19 +7,25 @@ export type AdProjectId =
   | "sudoku"
   | "social"
   | "photoshop"
-  | "admin"
-  | "api";
+  | "api"
+  | "khulnawash"
+  | "devjoo"
+  | "sellylo";
 
 export type AdProject = {
   id: AdProjectId;
   name: string;
-  kind: "tool" | "portfolio" | "package" | "hire";
-  hostKey: string;
+  kind: "tool" | "portfolio" | "package" | "hire" | "partner";
+  /** Ecosystem apps can be re-pointed per env; partner sites are fixed. */
+  hostKey?: string;
   fallbackHost: string;
+  /** Tag outbound clicks so partners can see traffic from the ecosystem. */
+  utm?: boolean;
   paths: { path: string; label: string }[];
   hooks: string[];
   bodies: string[];
   ctas: string[];
+  /** Only this product's own creatives — never borrowed from another product. */
   media?: string[];
 };
 
@@ -27,8 +33,8 @@ function stripSlash(url: string) {
   return url.replace(/\/+$/, "");
 }
 
-function envUrl(key: string, fallback: string) {
-  const v = process.env[key]?.trim();
+function envUrl(key: string | undefined, fallback: string) {
+  const v = key ? process.env[key]?.trim() : undefined;
   return stripSlash(v || fallback);
 }
 
@@ -36,7 +42,7 @@ export function projectBaseUrl(p: AdProject): string {
   return envUrl(p.hostKey, p.fallbackHost);
 }
 
-/** All running products — ads rotate across these. */
+/** All advertisers — ads rotate across these (minus the app showing them). */
 export function adProjects(): AdProject[] {
   return [
     {
@@ -59,14 +65,17 @@ export function adProjects(): AdProject[] {
         "Built with Next.js & APIs",
         "See real client work",
         "5+ years of shipping",
+        "Need an MVP in weeks?",
+        "Laravel · MERN · Next.js dev",
       ],
       bodies: [
         "Games, maps, social, studio — one ecosystem.",
         "Case-style projects and live tools.",
         "Hire for MVP, API, or multi-app suites.",
         "Signal Blue brand · product-minded builds.",
+        "From idea to deployed product, end to end.",
       ],
-      ctas: ["Visit site", "Browse tools", "See projects", "About Seemol"],
+      ctas: ["Visit site", "Browse tools", "See projects", "About Seemol", "Hire me"],
     },
     {
       id: "tictactoe",
@@ -88,18 +97,17 @@ export function adProjects(): AdProject[] {
         "Undo · redo · rematch",
         "Your move in the arena",
         "Challenge a friend today",
+        "Can you beat Hard mode?",
       ],
       bodies: [
         "Google login · match notes · recent games.",
         "Perfect Hard mode or casual Easy slips.",
         "Live thinking indicator + win moments.",
         "Build a roster, then challenge online.",
+        "Quick 30-second games, endless rematches.",
       ],
       ctas: ["Play now", "vs AI", "Go online", "Find friends", "Open arena"],
-      media: [
-        "/ads/arena-board.svg",
-        "/ads/sudoku-pulse.svg",
-      ],
+      media: ["/ads/arena-board.svg"],
     },
     {
       id: "locate",
@@ -107,23 +115,22 @@ export function adProjects(): AdProject[] {
       kind: "tool",
       hostKey: "NEXT_PUBLIC_LOCATE_URL",
       fallbackHost: "https://locate.wpseemol.site",
-      paths: [
-        { path: "/", label: "Map" },
-        { path: "/share", label: "Share" },
-      ],
+      paths: [{ path: "/", label: "Map" }],
       hooks: [
         "Drop a live map pin",
         "Share delivery coords fast",
         "Copy address fields in one tap",
         "Hand off a location link",
         "Pin · share · done",
+        "Lost the rider again?",
       ],
       bodies: [
         "Live map pin for drivers and meetups.",
         "Share precise coords without the chat mess.",
         "Built for logistics-style handoffs.",
+        "Lat, long and checkout address in seconds.",
       ],
-      ctas: ["Open Locate", "Drop a pin", "Share map"],
+      ctas: ["Open Locate", "Drop a pin", "Share map", "Find me"],
       media: ["/ads/locate-pin.svg"],
     },
     {
@@ -142,13 +149,15 @@ export function adProjects(): AdProject[] {
         "First-solver patterns",
         "3-mistake destroy mode",
         "Beat today's board",
+        "One grid. Zero guesses.",
       ],
       bodies: [
         "Competitive grids with climb difficulty.",
         "Track wins and keep your streak.",
         "Clean board · sharp focus.",
+        "A fresh puzzle every visit.",
       ],
-      ctas: ["Play Sudoku", "Climb Hard", "See winners"],
+      ctas: ["Play Sudoku", "Climb Hard", "See winners", "Start a grid"],
       media: ["/ads/sudoku-pulse.svg"],
     },
     {
@@ -157,22 +166,21 @@ export function adProjects(): AdProject[] {
       kind: "tool",
       hostKey: "NEXT_PUBLIC_SOCIAL_URL",
       fallbackHost: "https://social.wpseemol.site",
-      paths: [
-        { path: "/", label: "Feed" },
-        { path: "/friends", label: "Friends" },
-      ],
+      paths: [{ path: "/", label: "Feed" }],
       hooks: [
         "Social — posts, likes, comments",
         "Lean feed · same Google login",
         "Share a moment with the suite",
         "Friends graph across apps",
+        "A feed without the noise",
       ],
       bodies: [
         "Lightweight social on the wpseemol account.",
         "Posts, likes, comments — no clutter.",
         "Connect once, use everywhere.",
+        "Say hi to the people you play with.",
       ],
-      ctas: ["Open Social", "View feed", "Connect"],
+      ctas: ["Open Social", "View feed", "Connect", "Post now"],
     },
     {
       id: "photoshop",
@@ -186,41 +194,23 @@ export function adProjects(): AdProject[] {
         "Layers · brushes · export",
         "Signal Blue studio",
         "Edit without installing",
+        "Quick edits, zero downloads",
       ],
       bodies: [
         "Browser studio for quick edits.",
         "Layers and brushes — wpseemol branded.",
         "Export and ship visuals fast.",
+        "Crop, paint and export in one tab.",
       ],
       ctas: ["Open studio", "Start editing", "Try brushes"],
     },
     {
-      id: "admin",
-      name: "Admin Dashboard",
-      kind: "package",
-      hostKey: "NEXT_PUBLIC_ADMIN_URL",
-      fallbackHost: "https://admin.wpseemol.site",
-      paths: [{ path: "/", label: "Admin" }],
-      hooks: [
-        "Admin dashboard for the suite",
-        "Users · posts · moderation",
-        "Operate your ecosystem",
-      ],
-      bodies: [
-        "Manage users and content from one panel.",
-        "Built for the wpseemol API surface.",
-      ],
-      ctas: ["Open admin", "Manage suite"],
-    },
-    {
       id: "api",
-      name: "backend-api",
+      name: "API Starter",
       kind: "package",
       hostKey: "NEXT_PUBLIC_API_URL",
       fallbackHost: "https://api.wpseemol.site",
-      paths: [
-        { path: "/v1/health", label: "Health" },
-      ],
+      paths: [{ path: "/v1", label: "Package" }],
       hooks: [
         "API Starter — secure Express + Prisma",
         "Google auth · API public keys",
@@ -234,6 +224,85 @@ export function adProjects(): AdProject[] {
         "Deploy-ready CORS, env, and uploads.",
       ],
       ctas: ["View package", "Contact for API", "Plan a suite"],
+    },
+    {
+      id: "khulnawash",
+      name: "KhulnaWash",
+      kind: "partner",
+      fallbackHost: "https://khulnawash.com",
+      utm: true,
+      paths: [
+        { path: "/", label: "Order" },
+        { path: "/track", label: "Track" },
+      ],
+      hooks: [
+        "ময়লা কাপড়ের দুশ্চিন্তা ছেড়ে দিন",
+        "Laundry pickup in Khulna",
+        "প্রতি পিস মাত্র ৳১০ থেকে",
+        "শীতের কাপড় ফ্রেশ করে নিন",
+        "কম্বল ওয়াশ ৳২৫০ থেকে",
+        "72-hour wash & iron delivery",
+        "৫% ছাড় — কোড KHULNA5",
+        "85+ areas across Khulna",
+      ],
+      bodies: [
+        "বাসা থেকে পিকআপ, ওয়াশ ও আয়রন শেষে হোম ডেলিভারি।",
+        "Home pickup, hygienic wash, ironed and packed.",
+        "৭২ ঘণ্টার মধ্যে ডেলিভারি · অনলাইনে অর্ডার ট্র্যাক।",
+        "Boyra, Sonadanga, Daulatpur and more.",
+        "Call or WhatsApp +8801755087025 — we order for you.",
+      ],
+      ctas: ["Order pickup", "অর্ডার করুন", "Check my area", "Track order"],
+      media: ["https://khulnawash.com/og-image.jpg"],
+    },
+    {
+      id: "devjoo",
+      name: "Devjoo",
+      kind: "partner",
+      fallbackHost: "https://www.devjoo.com",
+      utm: true,
+      paths: [{ path: "/", label: "Studio" }],
+      hooks: [
+        "Devjoo — custom web engineering",
+        "Custom WordPress plugins",
+        "WooCommerce that actually scales",
+        "Laravel, React & Vue builds",
+        "Shopify stores, done right",
+        "Technical SEO by engineers",
+        "No page-builder bloat",
+      ],
+      bodies: [
+        "Founder-led studio by Md Junayed.",
+        "Bespoke production systems, built to last.",
+        "Plugins, stores and apps — custom, not templated.",
+        "Faster sites, cleaner code, better rankings.",
+      ],
+      ctas: ["Hire Devjoo", "See services", "Start a project", "Get a quote"],
+      media: ["https://devjoo.com/images/og-default.jpg"],
+    },
+    {
+      id: "sellylo",
+      name: "Sellylo",
+      kind: "partner",
+      fallbackHost: "https://sellylo.com",
+      utm: true,
+      paths: [{ path: "/", label: "Shop" }],
+      hooks: [
+        "Print products, customized first",
+        "Labels from ৳10",
+        "Business cards from ৳8",
+        "Your photo on a mug",
+        "4 × 6″ photo prints — ৳40",
+        "Design it in the browser",
+      ],
+      bodies: [
+        "Labels, photos, cards and objects — we handle production.",
+        "Real print sizes. Design once, we fulfill.",
+        "Customize as a guest, sign in to checkout.",
+        "No software install — print-ready in minutes.",
+      ],
+      ctas: ["Customize now", "Shop prints", "Design a label", "Make a mug"],
+      media: ["/ads/sellylo-print.svg"],
     },
   ];
 }

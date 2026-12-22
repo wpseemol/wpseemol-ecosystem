@@ -23,11 +23,6 @@
 .gads--box {
   width: 100%;
   max-width: 280px;
-  min-height: 220px;
-}
-
-.gads--box.gads--portrait {
-  min-height: 260px;
 }
 
 .gads--sky {
@@ -325,10 +320,6 @@
 }
 
 /* GIF / animated media display unit */
-.gads--media {
-  min-height: 260px;
-}
-
 .gads__link--media {
   display: block;
   padding: 0 0 10px;
@@ -347,7 +338,6 @@
   display: block;
   width: 100%;
   height: auto;
-  min-height: 140px;
   aspect-ratio: 14 / 9;
   object-fit: cover;
   border: 0;

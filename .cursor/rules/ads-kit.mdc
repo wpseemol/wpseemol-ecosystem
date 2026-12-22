@@ -15,17 +15,27 @@ Every frontend in this ecosystem shows the **same** sponsored ads as `tic-tac-to
 |------|---------|
 | `src/components/BrandAdSlot.tsx` | One ad unit (`format`: `box` / `banner` / `sky` / `responsive`) |
 | `src/components/PageAds.tsx` | Floating 1–3 ads on desktop corners/centers, bottom banner on mobile |
-| `src/lib/ad-catalog.ts` | Ecosystem projects used as ad inventory |
-| `src/lib/ad-factory.ts` | Creative generator |
+| `src/lib/ad-catalog.ts` | Advertisers: ecosystem apps + partner sites (KhulnaWash, Devjoo, Sellylo) |
+| `src/lib/ad-factory.ts` | Builds ~600 unique creatives per app, dealt from a shuffled per-browser deck |
 | `src/app/ads.css` | All ad styling — plain CSS, works with or without Tailwind |
 | `public/ads/*.svg` | Animated media creatives |
 
-Only **`src/lib/ad-user.ts`** differs per app: `useAdUser()` returns `{ photo, name }` from that app's auth (or nulls when the app has no login, like `sudoku`).
+Only **`src/lib/ad-user.ts`** differs per app:
+
+- `AD_SELF_PROJECT` — the app's own `AdProjectId`. An app **never** shows ads for itself (no locate ads on locate).
+- `useAdUser()` returns `{ photo, name }` from that app's auth (or nulls when the app has no login, like `sudoku`).
+
+## Inventory rules
+
+- Pool is split evenly across advertisers; the deck shows every creative once before repeating and never the same advertiser twice in a row.
+- Media (images / SVG) belongs to its own advertiser only — never show one product's image under another product's copy.
+- Partner sites (`kind: "partner"`) have no env host and get `utm_source=wpseemol&utm_medium=ad&utm_campaign=<self>` on links. Write their copy from the real site, not guesses.
+- No fixed sidebar ad columns that leave empty space — ads size to their content.
 
 ## Wiring a new app
 
 1. Copy the files above from `tic-tac-toe` unchanged.
-2. Write `src/lib/ad-user.ts` for the app's auth.
+2. Write `src/lib/ad-user.ts` for the app's auth and set `AD_SELF_PROJECT` (add the app to `AdProjectId` / `ad-catalog.ts` first if it's new).
 3. In `src/app/layout.tsx`: `import "./ads.css";` after `globals.css`, and render `<PageAds />` inside the providers, after the page content.
 4. Inline ad spots use `<BrandAdSlot format="box" allowEmpty />` — never hand-built ad cards or "Your ad can run here" placeholders.
 5. `ads.css` maps colors through `--gads-*` fallbacks (`--c-line` → `--line`, etc.). If the app uses other token names, add the fallback there and copy the updated `ads.css` to **all** apps.

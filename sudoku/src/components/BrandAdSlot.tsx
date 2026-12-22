@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useAdUser } from "@/lib/ad-user";
+import { AD_SELF_PROJECT, useAdUser } from "@/lib/ad-user";
 import {
   adInventorySize,
   pickNextCreative,
@@ -52,10 +52,11 @@ export function BrandAdSlot({
   const closedTimer = useRef(0);
   const closedRef = useRef(false);
   const lastRef = useRef<BrandCreative | null>(null);
-  const inventory = adInventorySize();
+  const inventory = adInventorySize(AD_SELF_PROJECT);
 
   useEffect(() => {
     const opts = {
+      self: AD_SELF_PROJECT,
       userPhoto: photo,
       userName: name,
       preferMedia: Math.random() < 0.42,
@@ -83,6 +84,7 @@ export function BrandAdSlot({
         }
         if (!allowEmpty) {
           const next = pickNextCreative(lastRef.current, {
+            self: AD_SELF_PROJECT,
             userPhoto: photo,
             userName: name,
             preferMedia: Math.random() < 0.4,
@@ -100,6 +102,7 @@ export function BrandAdSlot({
           setFilled(false);
         } else {
           const next = pickNextCreative(lastRef.current, {
+            self: AD_SELF_PROJECT,
             userPhoto: photo,
             userName: name,
             preferMedia: Math.random() < 0.45,
@@ -129,6 +132,7 @@ export function BrandAdSlot({
       closedRef.current = false;
       setSlotClosed(false);
       const next = pickNextCreative(lastRef.current, {
+        self: AD_SELF_PROJECT,
         userPhoto: photo,
         userName: name,
         preferMedia: true,
@@ -164,7 +168,9 @@ export function BrandAdSlot({
         </span>
         <span className="gads__sponsored">
           {creative.media
-            ? "Sponsored · GIF"
+            ? creative.media.type === "gif"
+              ? "Sponsored · GIF"
+              : "Sponsored"
             : hasPortrait
               ? "Sponsored · photo"
               : creative.label}

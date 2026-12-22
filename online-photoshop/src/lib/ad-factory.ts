@@ -5,19 +5,20 @@ import {
   projectBaseUrl,
   type AdPattern,
   type AdProject,
+  type AdProjectId,
   type AdTone,
 } from "@/lib/ad-catalog";
 
 export type BrandCreative = {
   id: string;
-  kind: "tool" | "portfolio" | "package" | "hire";
+  kind: AdProject["kind"];
   label: string;
   headline: string;
   body: string;
   cta: string;
   href: string;
   pattern: AdPattern;
-  projectId: string;
+  projectId: AdProjectId;
   media?: {
     type: "gif" | "image";
     src: string;
@@ -28,13 +29,28 @@ export type BrandCreative = {
 };
 
 export type AdPickOptions = {
-  avoidId?: string;
-  /** Prefer GIF/media creatives */
+  /** The app showing the ad — its own product is never advertised to itself. */
+  self?: AdProjectId | null;
+  /** Prefer image / animated creatives */
   preferMedia?: boolean;
   /** Signed-in user photo for portrait patterns */
   userPhoto?: string | null;
   userName?: string | null;
 };
+
+/** Unique creatives per app — split evenly across every other advertiser. */
+const POOL_TARGET = 600;
+
+/** Patterns whose copy only fits our own products (English, SaaS-style). */
+const PARTNER_PATTERNS: readonly AdPattern[] = AD_PATTERNS.filter(
+  (p) =>
+    p !== "question" &&
+    p !== "urgency" &&
+    p !== "metric" &&
+    p !== "price" &&
+    p !== "portrait" &&
+    p !== "invite",
+);
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -60,30 +76,10 @@ function hashStr(s: string): number {
   return h >>> 0;
 }
 
-/**
- * Theoretical inventory size (projects × paths × hooks × bodies × ctas × patterns × tones).
- * Used for labels / debugging — we sample, we don't allocate 100k objects.
- */
-export function adInventorySize(): number {
-  let n = 0;
-  for (const p of adProjects()) {
-    n +=
-      p.paths.length *
-      p.hooks.length *
-      p.bodies.length *
-      p.ctas.length *
-      AD_PATTERNS.length *
-      AD_TONES.length;
-  }
-  return n;
-}
-
 function toneHeadline(tone: AdTone, hook: string, name: string): string {
   switch (tone) {
     case "friendly":
       return hook.includes(name) ? hook : `${hook} — ${name}`;
-    case "pro":
-      return hook;
     case "playful":
       return `${hook} ✨`;
     case "premium":
@@ -93,31 +89,18 @@ function toneHeadline(tone: AdTone, hook: string, name: string): string {
   }
 }
 
-function patternLabel(pattern: AdPattern, project: AdProject): string {
-  if (pattern === "gif") return "Ad · GIF";
+function patternLabel(pattern: AdPattern, project: AdProject, hasMedia: boolean): string {
+  if (hasMedia) return `Sponsored · ${project.name}`;
   if (pattern === "portrait") return "Ad · photo";
   if (pattern === "price") return "Ad · package";
   return `Ad · ${project.name}`;
 }
 
-function patternKind(
-  pattern: AdPattern,
-  project: AdProject,
-): BrandCreative["kind"] {
+function patternKind(pattern: AdPattern, project: AdProject): BrandCreative["kind"] {
+  if (project.kind === "partner") return "partner";
   if (pattern === "portrait" || pattern === "invite") return "hire";
   if (pattern === "price" || project.id === "api") return "package";
   return project.kind;
-}
-
-function buildHref(project: AdProject, path: string): string {
-  const base = projectBaseUrl(project);
-  if (project.id === "api" && path.startsWith("/v1")) {
-    // Point humans at contact package instead of raw health JSON
-    const site = envSite();
-    return `${site}/contact?package=api-starter`;
-  }
-  if (path === "/") return base;
-  return `${base}${path}`;
 }
 
 function envSite() {
@@ -127,74 +110,49 @@ function envSite() {
   );
 }
 
-function mediaFor(
-  pattern: AdPattern,
-  project: AdProject,
-  rng: () => number,
-): BrandCreative["media"] | undefined {
-  if (pattern !== "gif" && pattern !== "split" && pattern !== "night") {
-    // Occasionally attach media to other patterns
-    if (rng() > 0.18 || !project.media?.length) return undefined;
-  }
-  if (!project.media?.length && pattern === "gif") {
-    // Fall back to shared animated set
-    const shared = [
-      "/ads/arena-board.svg",
-      "/ads/sudoku-pulse.svg",
-      "/ads/locate-pin.svg",
-      "/ads/hire-pulse.svg",
-    ];
-    return {
-      type: "gif",
-      src: pick(rng, shared),
-      alt: `${project.name} animated ad`,
-    };
-  }
-  if (!project.media?.length) return undefined;
-  return {
-    type: "gif",
-    src: pick(rng, project.media),
-    alt: `${project.name} animated ad`,
-  };
+function buildHref(project: AdProject, path: string, self: AdProjectId | null): string {
+  if (project.id === "api") return `${envSite()}/contact?package=api-starter`;
+  const base = projectBaseUrl(project);
+  const url = path === "/" ? `${base}/` : `${base}${path}`;
+  if (!project.utm) return url;
+  const params = new URLSearchParams({
+    utm_source: "wpseemol",
+    utm_medium: "ad",
+    utm_campaign: self || "ecosystem",
+  });
+  return `${url}?${params.toString()}`;
 }
 
-/** Materialize one creative from combinatorial space. */
-export function materializeCreative(
+/** Materialize one creative for a specific advertiser. */
+function materializeCreative(
+  project: AdProject,
   seed: number,
-  opts: AdPickOptions = {},
+  self: AdProjectId | null,
 ): BrandCreative {
   const rng = mulberry32(seed);
-  const projects = adProjects();
-  const project = pick(rng, projects);
   const path = pick(rng, project.paths);
   const hook = pick(rng, project.hooks);
   const body = pick(rng, project.bodies);
   const cta = pick(rng, project.ctas);
-  let pattern = pick(rng, AD_PATTERNS);
+  const isPartner = project.kind === "partner";
+  let pattern = pick(rng, isPartner ? PARTNER_PATTERNS : AD_PATTERNS);
   const tone = pick(rng, AD_TONES);
 
-  if (opts.preferMedia && rng() < 0.55) pattern = "gif";
-  if (opts.userPhoto && rng() < 0.22) pattern = "portrait";
+  const ownMedia = project.media?.length ? pick(rng, project.media) : null;
+  // Media only ever comes from the advertiser itself; without it, a "gif" slot is a text ad.
+  const wantsMedia = pattern === "gif" || pattern === "split" || pattern === "night" || rng() < 0.15;
+  const media =
+    ownMedia && wantsMedia
+      ? { type: ownMedia.endsWith(".svg") ? ("gif" as const) : ("image" as const), src: ownMedia, alt: `${project.name} ad` }
+      : undefined;
+  if (pattern === "gif" && !media) pattern = "classic";
 
-  const kind = patternKind(pattern, project);
   let headline = toneHeadline(tone, hook, project.name);
   let adBody = body;
-
-  if (pattern === "question") {
-    headline = headline.endsWith("?") ? headline : `${headline}?`;
-  }
-  if (pattern === "urgency") {
-    adBody = `Limited slots · ${body}`;
-  }
-  if (pattern === "metric") {
-    adBody = `Live in production · ${body}`;
-  }
-  if (pattern === "portrait" && opts.userName) {
-    headline = `${opts.userName} builds with ${project.name}`;
-    adBody = `Your photo on a ${project.name} creative — ${body}`;
-  } else if (pattern === "portrait") {
-    headline = `Built by Seemol · ${project.name}`;
-  }
+  if (pattern === "question" && !headline.endsWith("?")) headline = `${headline}?`;
+  if (pattern === "urgency") adBody = `Limited slots · ${body}`;
+  if (pattern === "metric") adBody = `Live in production · ${body}`;
+  if (pattern === "portrait") headline = `Built by Seemol · ${project.name}`;
   if (pattern === "price" && project.id === "api") {
     headline = pick(rng, [
       "API Starter — from $899",
@@ -203,69 +161,141 @@ export function materializeCreative(
     ]);
   }
 
-  const id = [
-    "g",
-    project.id,
-    pattern,
-    tone,
-    path.path.replace(/\W+/g, "") || "root",
-    (seed >>> 0).toString(36),
-  ].join("-");
-
-  const media = mediaFor(pattern, project, rng);
-
   return {
-    id,
-    kind,
-    label: patternLabel(pattern, project),
+    id: ["g", project.id, pattern, tone, (seed >>> 0).toString(36)].join("-"),
+    kind: patternKind(pattern, project),
+    label: patternLabel(pattern, project, Boolean(media)),
     headline,
     body: adBody,
     cta,
-    href: buildHref(project, path.path),
+    href: buildHref(project, path.path, self),
     pattern,
     projectId: project.id,
     media,
-    portraitSrc:
-      pattern === "portrait" || pattern === "invite"
-        ? opts.userPhoto || null
-        : null,
+    portraitSrc: null,
   };
 }
 
-/** Sample a random creative from the huge inventory. */
-export function pickRandomCreative(opts: AdPickOptions = {}): BrandCreative {
-  const seed =
-    (Math.floor(Math.random() * 0xffffffff) ^
-      hashStr(opts.avoidId || "") ^
-      Date.now()) >>>
-    0;
-  let creative = materializeCreative(seed, opts);
-  // Avoid immediate repeat when possible
-  if (opts.avoidId && creative.id === opts.avoidId) {
-    creative = materializeCreative((seed + 7919) >>> 0, opts);
+const pools = new Map<string, BrandCreative[]>();
+
+/** Deterministic, de-duplicated creative pool for one app (excludes `self`). */
+function poolFor(self: AdProjectId | null): BrandCreative[] {
+  const key = self || "none";
+  const cached = pools.get(key);
+  if (cached) return cached;
+
+  const projects = adProjects().filter((p) => p.id !== self);
+  const perProject = Math.ceil(POOL_TARGET / projects.length);
+  const pool: BrandCreative[] = [];
+
+  for (const project of projects) {
+    const seen = new Set<string>();
+    const base = hashStr(project.id);
+    for (let i = 0; seen.size < perProject && i < perProject * 40; i++) {
+      const c = materializeCreative(project, (base ^ Math.imul(i + 1, 2654435761)) >>> 0, self);
+      const text = [c.headline, c.body, c.cta, c.pattern, c.media?.src ?? ""].join("|");
+      if (seen.has(text)) continue;
+      seen.add(text);
+      pool.push(c);
+    }
   }
-  return creative;
+
+  pools.set(key, pool);
+  return pool;
 }
 
-/** Prefer a different project than last. */
+/** Number of distinct creatives this app rotates through. */
+export function adInventorySize(self: AdProjectId | null = null): number {
+  return poolFor(self).length;
+}
+
+type Deck = { size: number; order: number[]; pos: number };
+
+function shuffled(n: number): number[] {
+  const a = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j]!, a[i]!];
+  }
+  return a;
+}
+
+const decks = new Map<string, Deck>();
+
+/**
+ * Shuffled deck per app, persisted per browser: every slot and every visit
+ * deals the next unseen creative until the whole pool has been shown.
+ */
+function deckFor(self: AdProjectId | null, size: number): Deck {
+  const key = `wpseemol-ad-deck:${self || "none"}`;
+  const mem = decks.get(key);
+  if (mem && mem.size === size) return mem;
+
+  let deck: Deck | null = null;
+  try {
+    const raw = typeof localStorage !== "undefined" ? localStorage.getItem(key) : null;
+    const parsed = raw ? (JSON.parse(raw) as Deck) : null;
+    if (parsed && parsed.size === size && parsed.order?.length === size) deck = parsed;
+  } catch {
+    /* storage blocked — in-memory deck only */
+  }
+  deck ||= { size, order: shuffled(size), pos: 0 };
+  decks.set(key, deck);
+  return deck;
+}
+
+function saveDeck(self: AdProjectId | null, deck: Deck) {
+  try {
+    localStorage.setItem(`wpseemol-ad-deck:${self || "none"}`, JSON.stringify(deck));
+  } catch {
+    /* ignore */
+  }
+}
+
+function personalize(c: BrandCreative, opts: AdPickOptions): BrandCreative {
+  if (!opts.userPhoto || (c.pattern !== "portrait" && c.pattern !== "invite")) return c;
+  const name = adProjects().find((p) => p.id === c.projectId)?.name ?? "wpseemol";
+  return {
+    ...c,
+    portraitSrc: opts.userPhoto,
+    ...(c.pattern === "portrait" && opts.userName
+      ? { headline: `${opts.userName}, try ${name}` }
+      : {}),
+  };
+}
+
+/** Next creative from the deck — avoids repeating the last advertiser when possible. */
 export function pickNextCreative(
   last: BrandCreative | null,
   opts: AdPickOptions = {},
 ): BrandCreative {
-  for (let i = 0; i < 8; i++) {
-    const next = pickRandomCreative({
-      ...opts,
-      avoidId: last?.id,
-      preferMedia: opts.preferMedia ?? Math.random() < 0.4,
-    });
-    if (!last || next.projectId !== last.projectId || next.pattern !== last.pattern) {
-      return next;
-    }
-  }
-  return pickRandomCreative({ ...opts, avoidId: last?.id });
-}
+  const self = opts.self ?? null;
+  const pool = poolFor(self);
+  const deck = deckFor(self, pool.length);
 
-/** Static fallbacks for SSR / empty. */
-export function fallbackCreative(): BrandCreative {
-  return materializeCreative(42, {});
+  if (deck.pos >= deck.order.length) {
+    deck.order = shuffled(pool.length);
+    deck.pos = 0;
+  }
+
+  const lookahead = Math.min(8, deck.order.length - deck.pos);
+  let chosen = 0;
+  for (let k = 0; k < lookahead; k++) {
+    const c = pool[deck.order[deck.pos + k]!]!;
+    const freshAdvertiser = !last || c.projectId !== last.projectId;
+    const mediaOk = !opts.preferMedia || Boolean(c.media);
+    if (freshAdvertiser && mediaOk) {
+      chosen = k;
+      break;
+    }
+    if (freshAdvertiser && chosen === 0 && k > 0) chosen = k;
+  }
+
+  const i = deck.pos + chosen;
+  [deck.order[deck.pos], deck.order[i]] = [deck.order[i]!, deck.order[deck.pos]!];
+  const creative = pool[deck.order[deck.pos]!]!;
+  deck.pos += 1;
+  saveDeck(self, deck);
+
+  return personalize(creative, opts);
 }
