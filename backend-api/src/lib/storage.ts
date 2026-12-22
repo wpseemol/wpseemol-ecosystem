@@ -151,33 +151,33 @@ function extForMime(mime: string): string {
 }
 
 /**
- * Build object key: `<folder>/<ownerId>/<timestamp>-<rand>.<ext>`
- * e.g. user-images/cmx…/1734…-a1b2c3d4.jpg
+ * Build object key: `<folder>/<slug>-<timestamp>-<rand>.<ext>`
+ * e.g. user-images/seemol-1734567890123-a1b2c3d4e5f60708.jpg
+ *
+ * Only the named folder (user-images, blog-images, ...) — no random per-user
+ * sub-folders. The full URL is stored in the database, so ownership is tracked there.
  */
 export function buildObjectKey(opts: {
   kind: UploadKind;
-  ownerId: string;
   mime: string;
-  /** Optional filename slug (sanitized) */
+  /** Readable filename prefix (sanitized), e.g. username or post slug */
   slug?: string;
 }): string {
   const { folder } = uploadKindMeta(opts.kind);
   const ext = extForMime(opts.mime);
   const id = randomBytes(8).toString("hex");
-  const slug = (opts.slug || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 40);
-  const name = slug
-    ? `${Date.now()}-${slug}-${id}.${ext}`
-    : `${Date.now()}-${id}.${ext}`;
-  return `${folder}/${opts.ownerId}/${name}`;
+  const slug =
+    (opts.slug || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 40) || folder.replace(/s$/, "");
+  return `${folder}/${slug}-${Date.now()}-${id}.${ext}`;
 }
 
 /** @deprecated use buildObjectKey({ kind: "user-images", ... }) */
-export function avatarObjectKey(userId: string, mime: string): string {
-  return buildObjectKey({ kind: "user-images", ownerId: userId, mime });
+export function avatarObjectKey(mime: string, slug?: string): string {
+  return buildObjectKey({ kind: "user-images", mime, slug });
 }
 
 export async function uploadObject(opts: {

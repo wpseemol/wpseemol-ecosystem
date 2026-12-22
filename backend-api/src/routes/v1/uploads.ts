@@ -114,9 +114,11 @@ async function handleTypedUpload(
 
   const key = buildObjectKey({
     kind,
-    ownerId: req.auth!.user.id,
     mime: checked.mime,
-    slug: slugParsed.data,
+    // Profile photos are named after the username; other kinds use the optional `slug` field
+    slug:
+      slugParsed.data ||
+      (kind === "user-images" ? req.auth!.user.username || undefined : undefined),
   });
 
   const stored = await uploadObject({
