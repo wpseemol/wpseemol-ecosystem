@@ -101,25 +101,32 @@ router.patch("/ads/:id", async (req, res) => {
     return;
   }
   try {
-    const ad = await prisma.ad.update({
-      where: { id: paramId(req.params.id) },
-      data: { active: parsed.data.active },
-    });
+    const id = paramId(req.params.id);
+    const { count } = await prisma.ad.updateMany({ where: { id }, data: { active: parsed.data.active } });
+    if (!count) {
+      res.status(404).json({ ok: false, error: "Ad not found." });
+      return;
+    }
+    const ad = await prisma.ad.findUnique({ where: { id } });
     res.json({ ok: true, ad });
   } catch (err) {
     console.error("[admin/ads PATCH]", err);
-    res.status(404).json({ ok: false, error: "Ad not found." });
+    res.status(500).json({ ok: false, error: "Could not update ad." });
   }
 });
 
 /** DELETE /v1/admin-dashboard/ads/:id */
 router.delete("/ads/:id", async (req, res) => {
   try {
-    await prisma.ad.delete({ where: { id: paramId(req.params.id) } });
+    const { count } = await prisma.ad.deleteMany({ where: { id: paramId(req.params.id) } });
+    if (!count) {
+      res.status(404).json({ ok: false, error: "Ad not found." });
+      return;
+    }
     res.json({ ok: true });
   } catch (err) {
     console.error("[admin/ads DELETE]", err);
-    res.status(404).json({ ok: false, error: "Ad not found." });
+    res.status(500).json({ ok: false, error: "Could not delete ad." });
   }
 });
 

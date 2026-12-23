@@ -1,4 +1,4 @@
-/** Response shapes of backend-api `/v1/admin/*`. */
+/** Response shapes of backend-api `/v1/admin-dashboard/*`. */
 
 export type StatsResponse = {
   stats: {

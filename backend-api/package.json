@@ -23,6 +23,7 @@
     "print-api-keys:pro": "APP_ENV=production node --env-file=.env.pro --import tsx scripts/print-api-keys.ts",
     "check-r2": "node --env-file=.env.pro scripts/check-r2.mjs",
     "check-r2:dev": "node --env-file=.env.dev scripts/check-r2.mjs",
+    "test:api": "APP_ENV=development node --env-file=.env.dev --import tsx --test --test-concurrency=1 test/api.test.ts",
     "test:ttt-engine": "node --import tsx --test src/lib/ttt-engine.test.ts",
     "test:ttt-smoke": "APP_ENV=development node --env-file=.env.dev scripts/smoke-ttt-ai.mjs"
   },

@@ -47,19 +47,19 @@ export const adminApi = createApi({
     /** Passes only when the API's admin gate (ADMIN_EMAILS + admin session) accepts us. */
     adminCheck: b.query<boolean, void>({
       queryFn: async (_arg, _api, _extra, fetchWithBQ) => {
-        const r = await fetchWithBQ("/v1/admin/me");
+        const r = await fetchWithBQ("/v1/admin-dashboard/me");
         return { data: !r.error };
       },
       providesTags: ["Session"],
     }),
 
-    stats: b.query<StatsResponse, void>({ query: () => "/v1/admin/stats", providesTags: ["Stats"] }),
+    stats: b.query<StatsResponse, void>({ query: () => "/v1/admin-dashboard/stats", providesTags: ["Stats"] }),
     visits: b.query<VisitsResponse, number>({
-      query: (days) => `/v1/admin/visits?days=${days}`,
+      query: (days) => `/v1/admin-dashboard/visits?days=${days}`,
       providesTags: ["Visits"],
     }),
     usage: b.query<UsageResponse, { fresh?: number } | void>({
-      query: (arg) => (arg?.fresh ? `/v1/admin/usage?fresh=1&n=${arg.fresh}` : "/v1/admin/usage"),
+      query: (arg) => (arg?.fresh ? `/v1/admin-dashboard/usage?fresh=1&n=${arg.fresh}` : "/v1/admin-dashboard/usage"),
       providesTags: ["Usage"],
     }),
 
@@ -69,38 +69,38 @@ export const adminApi = createApi({
         if (q.trim()) p.set("q", q.trim());
         if (role) p.set("role", role);
         const qs = p.toString();
-        return `/v1/admin/users${qs ? `?${qs}` : ""}`;
+        return `/v1/admin-dashboard/users${qs ? `?${qs}` : ""}`;
       },
       transformResponse: (r: { users: AdminUser[] }) => r.users,
       providesTags: ["Users"],
     }),
     setUserDisabled: b.mutation<unknown, { id: string; disabled: boolean }>({
-      query: ({ id, disabled }) => ({ url: `/v1/admin/users/${encodeURIComponent(id)}`, method: "PATCH", body: { disabled } }),
+      query: ({ id, disabled }) => ({ url: `/v1/admin-dashboard/users/${encodeURIComponent(id)}`, method: "PATCH", body: { disabled } }),
       invalidatesTags: ["Users", "Stats"],
     }),
 
     contacts: b.query<Contact[], void>({
-      query: () => "/v1/admin/contacts",
+      query: () => "/v1/admin-dashboard/contacts",
       transformResponse: (r: { contacts: Contact[] }) => r.contacts,
       providesTags: ["Contacts"],
     }),
 
     posts: b.query<AdminPost[], void>({
-      query: () => "/v1/admin/posts",
+      query: () => "/v1/admin-dashboard/posts",
       transformResponse: (r: { posts: AdminPost[] }) => r.posts,
       providesTags: ["Posts"],
     }),
     comments: b.query<AdminComment[], void>({
-      query: () => "/v1/admin/comments",
+      query: () => "/v1/admin-dashboard/comments",
       transformResponse: (r: { comments: AdminComment[] }) => r.comments,
       providesTags: ["Comments"],
     }),
     deletePost: b.mutation<unknown, string>({
-      query: (id) => ({ url: `/v1/admin/posts/${encodeURIComponent(id)}`, method: "DELETE" }),
+      query: (id) => ({ url: `/v1/admin-dashboard/posts/${encodeURIComponent(id)}`, method: "DELETE" }),
       invalidatesTags: ["Posts", "Comments", "Stats"],
     }),
     deleteComment: b.mutation<unknown, string>({
-      query: (id) => ({ url: `/v1/admin/comments/${encodeURIComponent(id)}`, method: "DELETE" }),
+      query: (id) => ({ url: `/v1/admin-dashboard/comments/${encodeURIComponent(id)}`, method: "DELETE" }),
       invalidatesTags: ["Posts", "Comments", "Stats"],
     }),
 
@@ -109,20 +109,20 @@ export const adminApi = createApi({
         const p = new URLSearchParams({ page: String(page) });
         if (q.trim()) p.set("q", q.trim());
         if (advertiser) p.set("advertiser", advertiser);
-        return `/v1/admin/ads?${p}`;
+        return `/v1/admin-dashboard/ads?${p}`;
       },
       providesTags: ["Ads"],
     }),
     createAd: b.mutation<unknown, Record<string, unknown>>({
-      query: (body) => ({ url: "/v1/admin/ads", method: "POST", body }),
+      query: (body) => ({ url: "/v1/admin-dashboard/ads", method: "POST", body }),
       invalidatesTags: ["Ads", "Stats"],
     }),
     setAdActive: b.mutation<unknown, { id: string; active: boolean }>({
-      query: ({ id, active }) => ({ url: `/v1/admin/ads/${encodeURIComponent(id)}`, method: "PATCH", body: { active } }),
+      query: ({ id, active }) => ({ url: `/v1/admin-dashboard/ads/${encodeURIComponent(id)}`, method: "PATCH", body: { active } }),
       invalidatesTags: ["Ads", "Stats"],
     }),
     deleteAd: b.mutation<unknown, string>({
-      query: (id) => ({ url: `/v1/admin/ads/${encodeURIComponent(id)}`, method: "DELETE" }),
+      query: (id) => ({ url: `/v1/admin-dashboard/ads/${encodeURIComponent(id)}`, method: "DELETE" }),
       invalidatesTags: ["Ads", "Stats"],
     }),
   }),

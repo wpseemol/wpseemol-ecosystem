@@ -1,5 +1,5 @@
 import cors from "cors";
-import express, { type Express } from "express";
+import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import { z } from "zod";
 import { prisma } from "@/db";
 import { publicRedirects } from "@/lib/public-links";
@@ -233,6 +233,34 @@ export function createApp(): Express {
 
   app.use((_req, res) => {
     res.status(404).json({ ok: false, error: "Not found" });
+  });
+
+  // Body-parser / CORS / thrown route errors: JSON only, never Express's HTML page with a stack trace.
+  app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+    const e = err as { status?: number; statusCode?: number; type?: string; message?: string };
+    const status = e.status ?? e.statusCode ?? 500;
+    if (e.type === "entity.too.large") {
+      res.status(413).json({ ok: false, error: "Request body is too large." });
+      return;
+    }
+    if (e.type === "entity.parse.failed" || e.type === "encoding.unsupported") {
+      res.status(400).json({ ok: false, error: "Request body must be valid JSON." });
+      return;
+    }
+    if (e.message?.startsWith("CORS blocked")) {
+      res.status(403).json({ ok: false, error: "Origin not allowed." });
+      return;
+    }
+    if (status >= 400 && status < 500) {
+      res.status(status).json({ ok: false, error: "Bad request." });
+      return;
+    }
+    console.error("[unhandled]", err);
+    res.status(500).json({ ok: false, error: "Something went wrong." });
   });
 
   return app;

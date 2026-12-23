@@ -155,12 +155,19 @@ describe("app gate (public key + app level)", () => {
   test("JSON body over 32kb is rejected", async () => {
     const r = await call("/v1/track", { level: "wpseemol", rawBody: JSON.stringify({ app: "sudoku", path: "x".repeat(40_000) }) });
     assert.equal(r.status, 413);
-    assert.ok(!/at |node_modules|\.ts:/.test(r.text), "no stack trace in the error body");
+    assert.equal(r.json.ok, false, "JSON error, not Express's HTML page");
+    assert.ok(!/node_modules|\.ts:\d/.test(r.text), "no stack trace in the error body");
   });
   test("malformed JSON → 400 without stack trace", async () => {
     const r = await call("/v1/track", { level: "wpseemol", rawBody: "{bad json" });
     assert.equal(r.status, 400);
-    assert.ok(!/at |node_modules|\.ts:/.test(r.text));
+    assert.equal(r.json.ok, false);
+    assert.ok(!/node_modules|\.ts:\d/.test(r.text));
+  });
+  test("unknown browser origin → 403 JSON", async () => {
+    const r = await call("/v1/health", { key: null, headers: { Origin: "https://evil.example" } });
+    assert.equal(r.status, 403);
+    assert.equal(r.json.ok, false);
   });
 });
 
@@ -321,6 +328,12 @@ describe("admin ads", () => {
     assert.equal((await call(`/v1/admin-dashboard/ads/${id}`, { token: tokens.admin, method: "DELETE" })).status, 200);
     assert.equal((await call(`/v1/admin-dashboard/ads/${id}`, { token: tokens.admin, method: "DELETE" })).status, 404);
   });
+  test("unknown ad / post / comment → 404", async () => {
+    const t = { token: tokens.admin };
+    assert.equal((await call("/v1/admin-dashboard/ads/apitest_none", { ...t, method: "PATCH", body: { active: true } })).status, 404);
+    assert.equal((await call("/v1/admin-dashboard/posts/apitest_none", { ...t, method: "DELETE" })).status, 404);
+    assert.equal((await call("/v1/admin-dashboard/comments/apitest_none", { ...t, method: "DELETE" })).status, 404);
+  });
   test("non-admins can't create ads", async () => {
     assert.equal((await call("/v1/admin-dashboard/ads", { token: tokens.user, body: good })).status, 403);
   });
@@ -357,9 +370,10 @@ describe("visitor tracking (/v1/track)", () => {
   test("hostile input and bots are ignored (204, nothing stored)", async () => {
     const day = today();
     const beforeRow = await prisma.siteVisitDay.findUnique({ where: { app_day: { app: TRACK_APP, day } } });
-    for (const body of [{ app: "sudoku'; DROP TABLE x;--", path: "/" }, { app: ["sudoku"], path: {} }, {}, null]) {
+    for (const body of [{ app: "sudoku'; DROP TABLE x;--", path: "/" }, { app: ["sudoku"], path: {} }, {}, []]) {
       assert.equal((await track(body)).status, 204);
     }
+    assert.equal((await track(null)).status, 400, "bare null is not a JSON object");
     assert.equal((await track({ app: TRACK_APP, path: "/" }, { "User-Agent": "Googlebot/2.1" })).status, 204);
     const afterRow = await prisma.siteVisitDay.findUnique({ where: { app_day: { app: TRACK_APP, day } } });
     assert.equal(afterRow?.views, beforeRow?.views);

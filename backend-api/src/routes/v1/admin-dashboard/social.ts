@@ -41,7 +41,11 @@ router.get("/posts", async (_req, res) => {
 /** DELETE /v1/admin-dashboard/posts/:id */
 router.delete("/posts/:id", async (req, res) => {
   try {
-    await prisma.socialPost.delete({ where: { id: paramId(req.params.id) } });
+    const { count } = await prisma.socialPost.deleteMany({ where: { id: paramId(req.params.id) } });
+    if (!count) {
+      res.status(404).json({ ok: false, error: "Post not found." });
+      return;
+    }
     res.json({ ok: true });
   } catch (err) {
     console.error("[admin/posts DELETE]", err);
@@ -52,9 +56,13 @@ router.delete("/posts/:id", async (req, res) => {
 /** DELETE /v1/admin-dashboard/comments/:id */
 router.delete("/comments/:id", async (req, res) => {
   try {
-    await prisma.socialComment.delete({
+    const { count } = await prisma.socialComment.deleteMany({
       where: { id: paramId(req.params.id) },
     });
+    if (!count) {
+      res.status(404).json({ ok: false, error: "Comment not found." });
+      return;
+    }
     res.json({ ok: true });
   } catch (err) {
     console.error("[admin/comments DELETE]", err);

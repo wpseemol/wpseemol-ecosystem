@@ -5,10 +5,11 @@ alwaysApply: true
 
 # backend-api: one API namespace per project
 
-- Each app's features live under its own path: `/v1/<project>/...` (e.g. `/v1/locate/places`, `/v1/tictactoe/...`, `/v1/social/...`). Shared, cross-app APIs stay at the top: `/v1/auth`, `/v1/uploads`, `/v1/health`, `/v1/admin`.
+- Each app's features live under its own path: `/v1/<project>/...` (e.g. `/v1/locate/places`, `/v1/tictactoe/...`, `/v1/social/...`). Shared, cross-app APIs stay at the top: `/v1/auth`, `/v1/uploads`, `/v1/health`, `/v1/admin-dashboard` (admin gate; `/v1/admin` is a legacy alias).
 - Code mirrors the path: `src/routes/v1/<project>/index.ts` mounts that project's routers; one file per feature (`places.ts`, `place-photos.ts`, `place-friends.ts`), view/serializer helpers next to them.
 - Lock project routers to their app: `requireAppLevel("<level>")` from `src/middleware/app-level.ts` (the public key is already checked by `requireApiPublicKey`).
 - Every write route: `requireAuth` + zod validation + ownership check (`where: { id, userId }`). Return public user cards only (no email / contacts) for other users.
 - Add `rateLimit({ name, windowMs, max })` (`src/middleware/rate-limit.ts`) to create / upload / send / search routes.
 - Public (no-login) GETs that frontends fetch server-side must be listed in `src/middleware/site-lock.ts`.
 - Update the route list in `src/app.ts` when adding endpoints.
+- Tests: `pnpm --filter backend-api test:api` (dev DB only — refuses production; fixtures use `apitest_` ids and are cleaned up). Add cases to `backend-api/test/api.test.ts` for every new route: happy path, 401/403 gate, hostile input, unknown id → 404, and JSON-only errors.
