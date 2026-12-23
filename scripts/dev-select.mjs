@@ -131,7 +131,6 @@ function buildEnv(project, all) {
   const env = { ...process.env, PORT: String(project.port) };
   const api = all.find((p) => p.dir === 'backend-api');
   const portfolio = all.find((p) => p.dir === 'wpseemol');
-  const locate = all.find((p) => p.dir === 'locate');
 
   if (project.dir === 'backend-api') {
     const origins = new Set([
@@ -143,9 +142,10 @@ function buildEnv(project, all) {
       origins.add(`http://127.0.0.1:${portfolio.port}`);
       env.FRONTEND_URL = `http://localhost:${portfolio.port}`;
     }
-    if (locate) {
-      origins.add(`http://localhost:${locate.port}`);
-      origins.add(`http://127.0.0.1:${locate.port}`);
+    for (const p of all) {
+      if (p.dir === 'backend-api') continue;
+      origins.add(`http://localhost:${p.port}`);
+      origins.add(`http://127.0.0.1:${p.port}`);
     }
     env.CORS_ORIGINS = [...origins].join(',');
   }

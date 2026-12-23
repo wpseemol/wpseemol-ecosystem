@@ -27,7 +27,14 @@ function allowedOrigins(): string[] {
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  if (list.length) return list;
+  // Local dev: every ecosystem app (localhost:3000–3009) may call the API,
+  // even when CORS_ORIGINS only lists some of them.
+  if (!isProduction()) {
+    for (let port = 3000; port <= 3009; port++) {
+      list.push(`http://localhost:${port}`, `http://127.0.0.1:${port}`);
+    }
+  }
+  if (list.length) return [...new Set(list)];
   return [
     "http://localhost:3000",
     "http://127.0.0.1:3000",

@@ -41,6 +41,11 @@ const ADMIN_DASHBOARD_URL =
     ? 'https://admin.wpseemol.site'
     : 'http://localhost:3003');
 
+/** The dashboard is its own site (own login), so go through Google admin sign-in — one click, no password. */
+const ADMIN_SIGN_IN_URL = process.env.NEXT_PUBLIC_API_URL
+  ? `${process.env.NEXT_PUBLIC_API_URL.replace(/\/+$/, '')}/v1/auth/google?level=admin`
+  : ADMIN_DASHBOARD_URL;
+
 type Tab = 'overview' | 'profile' | 'photo' | 'security';
 
 const TABS: { id: Tab; label: string }[] = [
@@ -403,7 +408,7 @@ export default function AccountPage() {
 
               {isAdmin ? (
                 <a
-                  href={ADMIN_DASHBOARD_URL}
+                  href={ADMIN_SIGN_IN_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="group flex items-center justify-between gap-4 rounded-2xl border border-brand-500/40 bg-brand-500/5 p-5 transition-colors hover:border-brand-500"
