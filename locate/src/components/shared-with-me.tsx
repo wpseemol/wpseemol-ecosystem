@@ -139,7 +139,7 @@ function InboxCard({
 }
 
 /** Places other wpseemol users sent me. Marks them seen once shown. */
-export function SharedWithMe({ onUnseenChange }: { onUnseenChange?: (n: number) => void }) {
+export function SharedWithMe() {
     const [shares, setShares] = useState<InboxShare[] | null>(null);
     const [error, setError] = useState<string | null>(null);
 
@@ -148,14 +148,11 @@ export function SharedWithMe({ onUnseenChange }: { onUnseenChange?: (n: number) 
             const data = await listInbox();
             setShares(data.shares);
             setError(null);
-            if (data.unseen > 0) {
-                await markInboxSeen();
-                onUnseenChange?.(0);
-            }
+            if (data.unseen > 0) await markInboxSeen();
         } catch (err) {
             setError(err instanceof Error ? err.message : "Could not load.");
         }
-    }, [onUnseenChange]);
+    }, []);
 
     useEffect(() => {
         const t = window.setTimeout(() => void load(), 0);

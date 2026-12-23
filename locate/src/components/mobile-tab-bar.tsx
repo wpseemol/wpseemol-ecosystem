@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import { useInboxUnseen } from "@/components/use-inbox-unseen";
 import UserAvatar from "@/components/UserAvatar";
 import { headerFirstName } from "@/lib/auth";
 import { requestLocate, useLocateBusy } from "@/lib/locate-bus";
@@ -61,6 +62,7 @@ export function MobileTabBar() {
     const router = useRouter();
     const { user } = useAuth();
     const busy = useLocateBusy();
+    const unseen = useInboxUnseen();
     const barRef = useRef<HTMLElement>(null);
     const [hidden, setHidden] = useState(false);
     const lastY = useRef(0);
@@ -170,7 +172,14 @@ export function MobileTabBar() {
                     className={`${TAB} ${onPlaces ? "text-brand-ink" : "text-muted"}`}
                     aria-current={onPlaces ? "page" : undefined}
                 >
-                    <BookmarkIcon />
+                    <span className="relative">
+                        <BookmarkIcon />
+                        {unseen > 0 ? (
+                            <span className="absolute -top-1.5 -right-2.5 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] leading-4 font-bold text-white ring-2 ring-elev">
+                                {unseen > 9 ? "9+" : unseen}
+                            </span>
+                        ) : null}
+                    </span>
                     Saved
                 </Link>
 

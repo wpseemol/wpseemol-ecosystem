@@ -1,36 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { cache } from "react";
 import { SharedPinView } from "@/components/shared-pin-view";
-import { apiBase } from "@/lib/auth";
-import type { SharedPlace } from "@/lib/places";
+import { loadSharedPlace as loadPlace } from "@/lib/shared-place";
 
 // Link previews (WhatsApp, Messenger) need the whole page in one response.
 export const instant = false;
 
 type Params = Promise<{ slug: string }>;
-
-const loadPlace = cache(async (slug: string): Promise<SharedPlace | null> => {
-    const base = apiBase();
-    if (!base || !/^[A-Za-z0-9_-]{8,24}$/.test(slug)) return null;
-    const headers: Record<string, string> = {
-        Accept: "application/json",
-        "X-App-Level": "locate",
-    };
-    const key = process.env.NEXT_PUBLIC_API_PUBLIC_KEY?.trim();
-    if (key) headers["X-Api-Public-Key"] = key;
-    try {
-        const res = await fetch(`${base}/v1/places/shared/${slug}`, {
-            headers,
-            cache: "no-store",
-        });
-        if (!res.ok) return null;
-        const data = (await res.json()) as { place?: SharedPlace };
-        return data.place ?? null;
-    } catch {
-        return null;
-    }
-});
 
 export async function generateMetadata({
     params,
@@ -88,6 +64,7 @@ export default async function SharedPlacePage({ params }: { params: Params }) {
             address={place.address}
             accuracyM={place.accuracyM}
             sharedBy={place.sharedBy}
+            photos={place.photos}
         />
     );
 }

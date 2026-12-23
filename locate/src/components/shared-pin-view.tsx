@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatCoord } from "@/lib/geocode";
 import { directionsUrl, googleMapsUrl } from "@/lib/share";
 import { CopyButton } from "./copy-button";
+import { PhotoGallery } from "./photo-gallery";
 import { SiteFooter } from "./site-footer";
 import UserAvatar from "./UserAvatar";
 
@@ -13,6 +14,8 @@ type Props = {
     address?: string | null;
     accuracyM?: number | null;
     sharedBy?: { name: string | null; image: string | null } | null;
+    /** Only photos the owner made public. */
+    photos?: { id: string; url: string }[];
 };
 
 function osmEmbedUrl(lat: number, lng: number) {
@@ -35,6 +38,7 @@ export function SharedPinView({
     address,
     accuracyM,
     sharedBy,
+    photos = [],
 }: Props) {
     const coordsText = `${formatCoord(lat)}, ${formatCoord(lng)}`;
 
@@ -76,6 +80,12 @@ export function SharedPinView({
                     <h1 className="mt-2 font-display text-2xl leading-tight text-body sm:text-3xl">
                         {title}
                     </h1>
+
+                    {photos.length ? (
+                        <div className="mt-3">
+                            <PhotoGallery photos={photos} title={title} variant="hero" />
+                        </div>
+                    ) : null}
 
                     <dl className="mt-3 text-[14px]">
                         {landmark ? (

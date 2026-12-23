@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import { useInboxUnseen } from "@/components/use-inbox-unseen";
 import { FlairButton } from "@/components/flair-button";
 import NotificationBell from "@/components/NotificationBell";
 import UserAvatar from "@/components/UserAvatar";
@@ -44,6 +45,7 @@ function AuthSlotSkeleton({ expectUser }: { expectUser: boolean }) {
 
 export function SiteHeader() {
     const { user, loading: authLoading } = useAuth();
+    const unseen = useInboxUnseen();
     const [hidden, setHidden] = useState(false);
     // Client token for skeleton shape; server snapshot stays false (no hydration mismatch)
     const expectUser = useSyncExternalStore(
@@ -125,9 +127,14 @@ export function SiteHeader() {
                         </Link>
                         <Link
                             href="/places"
-                            className="hidden h-10 items-center rounded-xl border border-line bg-elev px-3 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:text-brand-ink lg:inline-flex"
+                            className="hidden h-10 items-center gap-1.5 rounded-xl border border-line bg-elev px-3 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:text-brand-ink lg:inline-flex"
                         >
                             Saved
+                            {unseen > 0 ? (
+                                <span className="rounded-full bg-danger px-1.5 font-sans text-[10px] leading-4 font-bold text-white normal-case tracking-normal">
+                                    {unseen > 9 ? "9+" : unseen}
+                                </span>
+                            ) : null}
                         </Link>
                         <a
                             href={siteHref}

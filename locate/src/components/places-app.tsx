@@ -11,7 +11,7 @@ import { ShareLocation } from "./share-location";
 import { SharedWithMe } from "./shared-with-me";
 import { Sheet } from "./sheet";
 import { SiteFooter } from "./site-footer";
-import { inboxUnseenCount, INBOX_CHANGED_EVENT } from "@/lib/place-friends";
+import { useInboxUnseen } from "./use-inbox-unseen";
 import {
     deletePlace,
     listPlaces,
@@ -214,10 +214,37 @@ function PlaceCard({
                 </div>
                 <button
                     type="button"
-                    onClick={() => onEdit(place)}
+                    onClick={() => onOpen("edit")}
                     className="shrink-0 rounded-lg border border-line px-2.5 py-1.5 text-xs text-muted hover:text-body"
                 >
                     Edit
+                </button>
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-2">
+                <button
+                    type="button"
+                    onClick={() => onOpen("photos")}
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-sm text-body"
+                >
+                    <svg viewBox="0 0 24 24" width={17} height={17} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                        <rect x="3.5" y="5" width="17" height="14" rx="2" />
+                        <circle cx="9" cy="10" r="1.6" />
+                        <path d="m20.5 16-5-5-8 8" />
+                    </svg>
+                    {place.photos.length ? `Photos (${place.photos.length})` : "Add photos"}
+                </button>
+                <button
+                    type="button"
+                    onClick={() => onOpen("send")}
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-sm text-body"
+                >
+                    <svg viewBox="0 0 24 24" width={17} height={17} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                        <circle cx="9" cy="8" r="3.2" />
+                        <path d="M3.5 19a5.5 5.5 0 0 1 11 0" />
+                        <path d="M17 8v6M14 11h6" />
+                    </svg>
+                    {place.sharedWith.length ? `Friends (${place.sharedWith.length})` : "Send to friend"}
                 </button>
             </div>
 
@@ -234,7 +261,12 @@ function PlaceCard({
                 {link ? (
                     <>
                         <p className="text-[13px] text-muted">
-                            Public link — anyone with it can open this pin.
+                            Public link — anyone with it can open this pin
+                            {place.photos.length
+                                ? place.photosPublic
+                                    ? " and see the photos."
+                                    : ". Photos stay hidden."
+                                : "."}
                         </p>
                         <div className="mt-2 flex items-center gap-2">
                             <p className="min-w-0 flex-1 truncate font-mono text-[12px] text-body">{link}</p>
@@ -298,7 +330,10 @@ export function PlacesApp() {
     const { user, loading } = useAuth();
     const [places, setPlaces] = useState<SavedPlace[] | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const [editing, setEditing] = useState<SavedPlace | null>(null);
+    const [sheet, setSheet] = useState<PlaceSheet | null>(null);
+    const [tab, setTab] = useState<"mine" | "shared">("mine");
+    const unseen = useInboxUnseen();
+    const sheetPlace = sheet ? places?.find((p) => p.id === sheet.id) ?? null : null;
 
     const load = useCallback(async () => {
         try {
@@ -360,6 +395,36 @@ export function PlacesApp() {
                             Log in with Google
                         </Link>
                     </section>
+                ) : (
+                <>
+                <div role="tablist" aria-label="Saved places" className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface p-1">
+                    {(
+                        [
+                            ["mine", "My places"],
+                            ["shared", "Shared with me"],
+                        ] as const
+                    ).map(([id, label]) => (
+                        <button
+                            key={id}
+                            type="button"
+                            role="tab"
+                            aria-selected={tab === id}
+                            onClick={() => setTab(id)}
+                            className={`inline-flex h-10 items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors ${
+                                tab === id ? "bg-elev text-body shadow-sm" : "text-muted"
+                            }`}
+                        >
+                            {label}
+                            {id === "shared" && unseen > 0 ? (
+                                <span className="min-w-5 rounded-full bg-brand-600 px-1.5 text-[11px] leading-5 font-semibold text-white">
+                                    {unseen}
+                                </span>
+                            ) : null}
+                        </button>
+                    ))}
+                </div>
+                {tab === "shared" ? (
+                    <SharedWithMe />
                 ) : error ? (
                     <section className="rounded-card border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
                         {error}{" "}
@@ -389,7 +454,7 @@ export function PlacesApp() {
                                 key={p.id}
                                 place={p}
                                 onChange={replace}
-                                onEdit={setEditing}
+                                onOpen={(kind) => setSheet({ kind, id: p.id })}
                                 onDelete={(id) =>
                                     setPlaces((list) => (list ? list.filter((x) => x.id !== id) : list))
                                 }
@@ -397,18 +462,26 @@ export function PlacesApp() {
                         ))}
                     </ul>
                 )}
+                </>
+                )}
             </main>
             <SiteFooter />
 
-            {editing ? (
+            {sheet?.kind === "edit" && sheetPlace ? (
                 <EditPlaceSheet
-                    place={editing}
-                    onClose={() => setEditing(null)}
+                    place={sheetPlace}
+                    onClose={() => setSheet(null)}
                     onSaved={(p) => {
                         replace(p);
-                        setEditing(null);
+                        setSheet(null);
                     }}
                 />
+            ) : null}
+            {sheet?.kind === "photos" && sheetPlace ? (
+                <PlacePhotosSheet place={sheetPlace} onChange={replace} onClose={() => setSheet(null)} />
+            ) : null}
+            {sheet?.kind === "send" && sheetPlace ? (
+                <SendPlaceSheet place={sheetPlace} onChange={replace} onClose={() => setSheet(null)} />
             ) : null}
         </div>
     );
