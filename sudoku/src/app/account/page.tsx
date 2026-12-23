@@ -119,7 +119,14 @@ export default function AccountPage() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>(() => {
+    if (typeof window === "undefined") return "overview";
+    return (
+      parseTabParam(new URLSearchParams(window.location.search).get("tab")) ??
+      "overview"
+    );
+  });
+  const [syncedUserKey, setSyncedUserKey] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [arena, setArena] = useState<ArenaPayload | null>(null);
@@ -134,6 +141,29 @@ export default function AccountPage() {
   const [adErrors, setAdErrors] = useState<Record<string, string | null>>({});
   const [savingAd, setSavingAd] = useState(false);
 
+  if (user) {
+    const key = `${user.id}:${user.username ?? ""}:${user.firstName ?? ""}:${user.middleName ?? ""}:${user.lastName ?? ""}:${user.name ?? ""}`;
+    if (syncedUserKey !== key) {
+      setSyncedUserKey(key);
+      setUsername(user.username || "");
+      if (user.firstName || user.lastName) {
+        setFirstName(user.firstName || "");
+        setMiddleName(user.middleName || "");
+        setLastName(user.lastName || "");
+        setSkipMiddleName(!user.middleName);
+      } else {
+        const split = splitFullName(user.name);
+        setFirstName(split.firstName);
+        setMiddleName(split.middleName);
+        setLastName(split.lastName);
+        setSkipMiddleName(!split.middleName);
+      }
+      setFirstNameError(null);
+      setMiddleNameError(null);
+      setLastNameError(null);
+    }
+  }
+
   useEffect(() => {
     if (loading) return;
     if (!user) {
@@ -144,27 +174,12 @@ export default function AccountPage() {
 
   useEffect(() => {
     if (!user) return;
-    setUsername(user.username || "");
-    if (user.firstName || user.lastName) {
-      setFirstName(user.firstName || "");
-      setMiddleName(user.middleName || "");
-      setLastName(user.lastName || "");
-      setSkipMiddleName(!user.middleName);
-    } else {
-      const split = splitFullName(user.name);
-      setFirstName(split.firstName);
-      setMiddleName(split.middleName);
-      setLastName(split.lastName);
-      setSkipMiddleName(!split.middleName);
-    }
-    setFirstNameError(null);
-    setMiddleNameError(null);
-    setLastNameError(null);
-
+    let cancelled = false;
     void Promise.all([
       fetchArena().catch(() => null),
       fetchSudokuProfile(user.id).catch(() => null),
     ]).then(([a, p]) => {
+      if (cancelled) return;
       if (a) {
         setArena(a);
         const existingAd = a.eligibleWinnerAward?.winnerAd;
@@ -178,14 +193,10 @@ export default function AccountPage() {
       }
       if (p) setSudokuProfile(p);
     });
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
-
-  useEffect(() => {
-    const fromUrl = parseTabParam(
-      new URLSearchParams(window.location.search).get("tab"),
-    );
-    if (fromUrl) setTab(fromUrl);
-  }, []);
 
   if (loading || !user) {
     return (

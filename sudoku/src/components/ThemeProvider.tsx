@@ -5,7 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 
@@ -17,6 +17,25 @@ const ThemeContext = createContext<{
 } | null>(null);
 
 const KEY = "sudoku-theme";
+const listeners = new Set<() => void>();
+
+function subscribe(cb: () => void) {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
+}
+
+function getClientTheme(): Theme {
+  try {
+    const stored = localStorage.getItem(KEY);
+    return stored === "light" || stored === "dark" ? stored : "dark";
+  } catch {
+    return "dark";
+  }
+}
+
+function getServerTheme(): Theme {
+  return "dark";
+}
 
 function apply(theme: Theme) {
   document.documentElement.classList.toggle("dark", theme === "dark");
@@ -24,25 +43,21 @@ function apply(theme: Theme) {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("dark");
+  const theme = useSyncExternalStore(subscribe, getClientTheme, getServerTheme);
 
   useEffect(() => {
-    const stored = localStorage.getItem(KEY) as Theme | null;
-    const next =
-      stored === "light" || stored === "dark"
-        ? stored
-        : "dark"; // theme default: dark board atmosphere
-    setTheme(next);
-    apply(next);
-  }, []);
+    apply(theme);
+  }, [theme]);
 
   const toggleTheme = useCallback(() => {
-    setTheme((t) => {
-      const next = t === "dark" ? "light" : "dark";
+    const next: Theme = getClientTheme() === "dark" ? "light" : "dark";
+    try {
       localStorage.setItem(KEY, next);
-      apply(next);
-      return next;
-    });
+    } catch {
+      /* ignore */
+    }
+    apply(next);
+    for (const cb of listeners) cb();
   }, []);
 
   return (

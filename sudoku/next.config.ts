@@ -16,9 +16,6 @@ const { loadEnvFile } = require(
 ) as { loadEnvFile: (cwd?: string) => unknown };
 loadEnvFile(rootDir);
 
-// Always point Prisma at the package prisma/dev.db (never a stray ./dev.db).
-process.env.DATABASE_URL = `file://${resolve(rootDir, "prisma/dev.db")}`;
-
 const nextConfig: NextConfig = {
   turbopack: {
     rules: {
@@ -28,7 +25,6 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  serverExternalPackages: ["@prisma/client", "prisma"],
 };
 
 export default nextConfig;

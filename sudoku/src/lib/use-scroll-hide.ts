@@ -10,10 +10,7 @@ export function useScrollHide({ offset = 72, threshold = 8, disabled = false } =
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
-    if (disabled) {
-      setHidden(false);
-      return;
-    }
+    if (disabled) return;
     let lastY = window.scrollY;
     let frame = 0;
     const update = () => {
@@ -38,5 +35,5 @@ export function useScrollHide({ offset = 72, threshold = 8, disabled = false } =
     };
   }, [offset, threshold, disabled]);
 
-  return hidden;
+  return disabled ? false : hidden;
 }

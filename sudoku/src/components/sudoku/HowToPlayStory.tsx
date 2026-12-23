@@ -317,86 +317,86 @@ export function HowToPlayStory() {
         </div>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-start lg:gap-8">
-        {/* Left: Compact zero-dead-space interactive story chapters */}
-        <ol className="grid gap-2.5">
-          {STEPS.map((s, i) => {
-            const active = i === step;
-            return (
-              <li key={s.title}>
-                <button
-                  type="button"
-                  onClick={() => goTo(i)}
-                  aria-current={active ? "step" : undefined}
-                  className={`group w-full rounded-2xl border p-4 text-left transition-all duration-300 sm:p-5 ${
-                    active
-                      ? "border-brand/50 bg-surface shadow-[0_16px_38px_-24px_rgb(27_99_255/0.55)]"
-                      : "border-line bg-ink/40 hover:border-brand/30 hover:bg-surface/60"
-                  }`}
-                >
-                  <div className="flex items-start gap-3.5">
-                    <span
-                      className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl font-mono text-xs font-bold transition-colors ${
-                        active
-                          ? "bg-brand text-white shadow-md shadow-brand/30"
-                          : i < step
-                            ? "border border-brand/40 bg-brand/10 text-brand-ink"
-                            : "border border-line bg-elev text-muted group-hover:text-body"
-                      }`}
-                    >
-                      {i + 1}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-mono text-2xs tracking-widest text-brand-ink uppercase">
-                          {s.tag}
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:items-stretch lg:gap-8">
+        {/* Left: Compact 2x3 interactive story grid + CTA strip — matches right board height with zero dead space */}
+        <div className="flex flex-col justify-between gap-3">
+          <ol className="grid gap-3 sm:grid-cols-2">
+            {STEPS.map((s, i) => {
+              const active = i === step;
+              return (
+                <li key={s.title} className="flex">
+                  <button
+                    type="button"
+                    onClick={() => goTo(i)}
+                    aria-current={active ? "step" : undefined}
+                    className={`group flex w-full flex-col justify-between rounded-2xl border p-4 text-left transition-all duration-300 ${
+                      active
+                        ? "border-brand/55 bg-surface shadow-[0_16px_38px_-24px_rgb(27_99_255/0.55)]"
+                        : "border-line bg-ink/40 hover:border-brand/30 hover:bg-surface/60"
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-2">
+                          <span
+                            className={`grid size-7 shrink-0 place-items-center rounded-lg font-mono text-xs font-bold transition-colors ${
+                              active
+                                ? "bg-brand text-white shadow-md shadow-brand/30"
+                                : i < step
+                                  ? "border border-brand/40 bg-brand/10 text-brand-ink"
+                                  : "border border-line bg-elev text-muted group-hover:text-body"
+                            }`}
+                          >
+                            {i + 1}
+                          </span>
+                          <span className="font-mono text-2xs tracking-wider text-brand-ink uppercase">
+                            {s.tag.split("·")[1]?.trim() ?? s.tag}
+                          </span>
                         </span>
                         {active ? (
-                          <span className="rounded-full bg-brand/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-brand-ink">
-                            Active scene
+                          <span className="rounded-full bg-brand/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-brand-ink">
+                            Live
                           </span>
                         ) : null}
                       </div>
-                      <h3 className="mt-1 font-display text-base font-bold text-body sm:text-lg">
+                      <h3 className="mt-2.5 font-display text-base leading-snug font-bold text-body">
                         {s.title}
                       </h3>
                       <p
-                        className={`mt-1 text-sm leading-relaxed transition-colors ${
+                        className={`mt-1.5 text-xs leading-relaxed transition-colors sm:text-[13px] ${
                           active ? "text-body/90" : "text-muted"
                         }`}
                       >
                         {s.body}
                       </p>
                     </div>
-                  </div>
-                </button>
-              </li>
-            );
-          })}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
 
-          <li className="pt-2">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5 sm:px-5">
-              <div>
-                <p className="font-display text-sm font-bold text-body">
-                  Ready to try a verified server puzzle?
-                </p>
-                <p className="text-xs text-muted">
-                  Every run is saved on the server and counts toward Monthly &amp; Yearly titles.
-                </p>
-              </div>
-              <FlairButton
-                href="/play"
-                variant="primary"
-                className="px-5! py-2.5! text-sm!"
-              >
-                Open Playground
-              </FlairButton>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5 sm:px-5">
+            <div>
+              <p className="font-display text-sm font-bold text-body">
+                Ready to try a verified server puzzle?
+              </p>
+              <p className="text-xs text-muted">
+                Every run is saved on the server and counts toward Monthly &amp; Yearly titles.
+              </p>
             </div>
-          </li>
-        </ol>
+            <FlairButton
+              href="/play"
+              variant="primary"
+              className="px-5! py-2.5! text-sm!"
+            >
+              Open Playground
+            </FlairButton>
+          </div>
+        </div>
 
         {/* Right: Live interactive 9x9 Sudoku anatomy stage */}
-        <div className="rounded-2xl border border-line bg-surface p-4 sm:p-6">
+        <div className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-4 sm:p-6">
           <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <span className="rounded-full bg-brand/15 px-3 py-1 font-mono text-2xs font-semibold tracking-wider text-brand-ink uppercase">

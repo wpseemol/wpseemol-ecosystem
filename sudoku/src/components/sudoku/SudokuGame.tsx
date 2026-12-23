@@ -56,25 +56,29 @@ export function SudokuGame() {
     "monthly",
   );
 
-  const loadArenaAndGame = useCallback(
-    async (preferredDifficulty?: SudokuDifficulty) => {
-      setBusy(true);
+  useEffect(() => {
+    if (authLoading) return;
+    let cancelled = false;
+    (async () => {
       try {
         const data = await fetchArena();
+        if (cancelled) return;
         setArena(data);
-        const chosen = preferredDifficulty ?? data.activeDifficulty;
-        setDifficulty(chosen);
+        setDifficulty(data.activeDifficulty);
 
         if (data.myStanding && !data.myStanding.rulesSeenAt) {
           setRulesOpen(true);
         }
 
         if (user) {
-          if (data.activeGame && !preferredDifficulty) {
+          if (data.activeGame) {
             setGame(data.activeGame);
             setDifficulty(data.activeGame.difficulty);
           } else {
-            const started = await startSudokuGame({ difficulty: chosen });
+            const started = await startSudokuGame({
+              difficulty: data.activeDifficulty,
+            });
+            if (cancelled) return;
             setGame(started.game);
             setDifficulty(started.game.difficulty);
           }
@@ -82,6 +86,7 @@ export function SudokuGame() {
           setGame(null);
         }
       } catch (e) {
+        if (cancelled) return;
         setBanner({
           tone: "err",
           text:
@@ -89,17 +94,12 @@ export function SudokuGame() {
               ? e.message
               : "Could not load Sudoku Playground.",
         });
-      } finally {
-        setBusy(false);
       }
-    },
-    [user],
-  );
-
-  useEffect(() => {
-    if (authLoading) return;
-    void loadArenaAndGame();
-  }, [authLoading, loadArenaAndGame]);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, user]);
 
   // Pure interval clock so we never call setState synchronously inside an effect body
   useEffect(() => {

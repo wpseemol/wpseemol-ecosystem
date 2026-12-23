@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 type Props = {
   src: string | null | undefined;
@@ -68,11 +68,8 @@ export function UserAvatar({
   size = 32,
   className = "",
 }: Props) {
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    setFailed(false);
-  }, [src]);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const failed = Boolean(src && failedSrc === src);
 
   if (!src || failed) {
     return <LetterAvatar name={name} size={size} className={className} />;
@@ -89,7 +86,7 @@ export function UserAvatar({
       referrerPolicy="no-referrer"
       className={`shrink-0 rounded-full object-cover ${className}`}
       style={{ width: size, height: size }}
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(src)}
     />
   );
 }

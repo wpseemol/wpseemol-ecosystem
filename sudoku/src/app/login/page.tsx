@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
 import { detectInAppBrowser, googleLoginUrl } from "@/lib/auth";
@@ -33,12 +33,12 @@ function LoginInner() {
   const error = errKey ? (ERROR_MESSAGES[errKey] ?? errKey) : null;
   const next = safeNextPath(params.get("next"));
   const href = googleLoginUrl("sudoku");
-  const [inApp, setInApp] = useState<"android" | "other" | null>(null);
+  const inApp = useSyncExternalStore(
+    () => () => {},
+    () => detectInAppBrowser(),
+    () => null,
+  );
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    setInApp(detectInAppBrowser());
-  }, []);
 
   useEffect(() => {
     if (!loading && user) {
