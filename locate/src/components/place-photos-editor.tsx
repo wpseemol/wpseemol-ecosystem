@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import ImageSaveForWebModal, { type SavedImageMeta } from "./ImageSaveForWebModal";
+import type { UploadProgressHandler } from "@/lib/upload-with-progress";
 import { MAX_PLACE_PHOTOS, PLACE_PHOTO_PRESET } from "@/lib/place-photos";
 import { PROFILE_SOURCE } from "@/lib/validate-profile";
 
@@ -10,11 +11,17 @@ export type EditorPhoto = {
     url: string;
     /** Shows a spinner overlay (uploading / deleting). */
     busy?: boolean;
+    /** Real upload progress 0–100; shows a % bar instead of the spinner. */
+    progress?: number;
 };
 
 type Props = {
     photos: EditorPhoto[];
-    onCropped: (file: File, meta: SavedImageMeta) => void | Promise<void>;
+    onCropped: (
+        file: File,
+        meta: SavedImageMeta,
+        onProgress: UploadProgressHandler,
+    ) => void | Promise<void>;
     onRemove: (key: string) => void;
     onMakeCover?: (key: string) => void;
     disabled?: boolean;
@@ -79,7 +86,19 @@ export function PlacePhotosEditor({ photos, onCropped, onRemove, onMakeCover, di
                                 <path d="M6 6l12 12M18 6 6 18" />
                             </svg>
                         </button>
-                        {p.busy ? (
+                        {p.progress != null ? (
+                            <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/55 px-3 text-white">
+                                <span className="font-mono text-[12px] font-semibold">
+                                    {p.progress >= 100 ? "Saving…" : `${p.progress}%`}
+                                </span>
+                                <span className="h-1.5 w-full overflow-hidden rounded-full bg-white/25">
+                                    <span
+                                        className="block h-full rounded-full bg-white transition-[width] duration-200"
+                                        style={{ width: `${p.progress}%` }}
+                                    />
+                                </span>
+                            </span>
+                        ) : p.busy ? (
                             <span className="absolute inset-0 grid place-items-center bg-black/45">
                                 <span className="h-6 w-6 animate-spin rounded-full border-2 border-white/40 border-t-white" />
                             </span>
@@ -126,8 +145,8 @@ export function PlacePhotosEditor({ photos, onCropped, onRemove, onMakeCover, di
                             : undefined
                     }
                     onCancel={next}
-                    onConfirm={async (file, meta) => {
-                        await onCropped(file, meta);
+                    onConfirm={async (file, meta, { onProgress }) => {
+                        await onCropped(file, meta, onProgress);
                         next();
                     }}
                 />

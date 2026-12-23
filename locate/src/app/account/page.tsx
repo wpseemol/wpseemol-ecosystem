@@ -13,7 +13,10 @@ import { useAuth } from "@/components/AuthProvider";
 import { ContactLinksForm } from "@/components/contact-links-form";
 import { FlairButton } from "@/components/flair-button";
 import { InlineAd } from "@/components/InlineAd";
-import ImageSaveForWebModal from "@/components/ImageSaveForWebModal";
+import ImageSaveForWebModal, {
+  type ImageUploadContext,
+  type SavedImageMeta,
+} from "@/components/ImageSaveForWebModal";
 import NotificationBell, {
   buildAccountNotices,
 } from "@/components/NotificationBell";
@@ -195,7 +198,11 @@ export default function AccountPage() {
     setPendingFile(file);
   };
 
-  const onConfirmOptimized = async (file: File) => {
+  const onConfirmOptimized = async (
+    file: File,
+    _meta: SavedImageMeta,
+    { onProgress }: ImageUploadContext,
+  ) => {
     const err = validateProfileUploadFile(file);
     if (err) {
       setStatus(err);
@@ -204,7 +211,7 @@ export default function AccountPage() {
     setUploading(true);
     setStatus(null);
     try {
-      const { user: next } = await uploadAvatar(file);
+      const { user: next } = await uploadAvatar(file, onProgress);
       setUser(next);
       setPendingFile(null);
       setStatus("Photo updated.");

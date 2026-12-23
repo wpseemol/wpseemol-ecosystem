@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { SavedImageMeta } from "./ImageSaveForWebModal";
+import type { UploadProgressHandler } from "@/lib/upload-with-progress";
 import { PhotoPrivacySwitch } from "./photo-privacy-switch";
 import { PlacePhotosEditor, type EditorPhoto } from "./place-photos-editor";
 import { Sheet } from "./sheet";
@@ -35,10 +36,21 @@ export function PlacePhotosSheet({ place, onChange, onClose }: Props) {
         }
     }
 
-    async function add(file: File, meta: SavedImageMeta) {
-        const temp = { key: `up-${Date.now()}`, url: URL.createObjectURL(file), busy: true };
+    async function add(file: File, meta: SavedImageMeta, onProgress: UploadProgressHandler) {
+        const temp: EditorPhoto = {
+            key: `up-${Date.now()}`,
+            url: URL.createObjectURL(file),
+            busy: true,
+            progress: 0,
+        };
         setUploading((u) => [...u, temp]);
-        const next = await attempt(() => uploadPlacePhoto(place.id, file, meta));
+        const next = await attempt(() =>
+            uploadPlacePhoto(place.id, file, meta, (p) => {
+                onProgress(p);
+                const pct = p.total > 0 ? Math.round((p.loaded / p.total) * 100) : 0;
+                setUploading((u) => u.map((x) => (x.key === temp.key ? { ...x, progress: pct } : x)));
+            }),
+        );
         setUploading((u) => u.filter((x) => x.key !== temp.key));
         URL.revokeObjectURL(temp.url);
         if (next) onChange(next);

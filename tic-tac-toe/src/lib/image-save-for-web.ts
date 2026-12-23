@@ -128,8 +128,14 @@ export function encodeCroppedJpeg(
   const sw = crop.w * img.naturalWidth;
   const sh = crop.h * img.naturalHeight;
 
-  const outW = Math.max(32, Math.min(opts.outputWidth, Math.round(sw)));
-  const outH = Math.max(32, Math.min(opts.outputHeight, Math.round(sh)));
+  const outW = Math.max(
+    32,
+    Math.min(opts.outputWidth, Math.round(sw)),
+  );
+  const outH = Math.max(
+    32,
+    Math.min(opts.outputHeight, Math.round(sh)),
+  );
 
   const canvas = document.createElement("canvas");
   canvas.width = outW;
@@ -158,20 +164,16 @@ export function encodeCroppedJpeg(
 
 /**
  * Encode under a byte budget by stepping quality, then size.
- * Profile avatars target ~100 KB to keep storage cheap.
+ * Profile avatars target ~100 KB, place photos ~500 KB. Keeps the aspect ratio.
  */
 export async function encodeWithinBudget(
   img: HTMLImageElement,
   opts: EncodeOptions & { maxBytes: number },
-): Promise<{
-  blob: Blob;
-  quality: number;
-  outputWidth: number;
-  outputHeight: number;
-}> {
+): Promise<{ blob: Blob; quality: number; outputWidth: number; outputHeight: number }> {
   let width = opts.outputWidth;
   let height = opts.outputHeight;
   let quality = opts.quality;
+  const ratio = opts.outputHeight / opts.outputWidth;
 
   for (let round = 0; round < 8; round++) {
     const blob = await encodeCroppedJpeg(img, {
@@ -189,7 +191,7 @@ export async function encodeWithinBudget(
     }
     if (width > 256) {
       width = Math.max(256, Math.round(width * 0.85));
-      height = width;
+      height = Math.round(width * ratio);
       quality = Math.min(quality + 0.08, 0.72);
       continue;
     }

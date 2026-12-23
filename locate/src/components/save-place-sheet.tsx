@@ -48,6 +48,7 @@ export function SavePlaceSheet({ coords, address, onClose, onSaved }: Props) {
     const [error, setError] = useState<string | null>(null);
     const [saved, setSaved] = useState<SavedPlace | null>(null);
     const [photos, setPhotos] = useState<PendingPhoto[]>([]);
+    const [photoPct, setPhotoPct] = useState<Record<string, number>>({});
     const [photosPublic, setPhotosPublic] = useState(false);
     const [progress, setProgress] = useState<string | null>(null);
     const [photoError, setPhotoError] = useState<string | null>(null);
@@ -115,12 +116,23 @@ export function SavePlaceSheet({ coords, address, onClose, onSaved }: Props) {
 
         let failed = 0;
         for (const [i, p] of photos.entries()) {
-            setProgress(`Uploading photo ${i + 1} of ${photos.length}…`);
+            const label = `Uploading photo ${i + 1} of ${photos.length}`;
+            setProgress(`${label}…`);
+            setPhotoPct((m) => ({ ...m, [p.key]: 0 }));
             try {
-                place = await uploadPlacePhoto(place.id, p.file, p.meta);
+                place = await uploadPlacePhoto(place.id, p.file, p.meta, ({ loaded, total }) => {
+                    const pct = total > 0 ? Math.round((loaded / total) * 100) : 0;
+                    setProgress(pct >= 100 ? `${label} · saving…` : `${label} · ${pct}%`);
+                    setPhotoPct((m) => ({ ...m, [p.key]: pct }));
+                });
             } catch {
                 failed += 1;
             }
+            setPhotoPct((m) => {
+                const rest = { ...m };
+                delete rest[p.key];
+                return rest;
+            });
         }
         if (failed) {
             setPhotoError(
@@ -273,7 +285,7 @@ export function SavePlaceSheet({ coords, address, onClose, onSaved }: Props) {
                         <span className="font-normal text-muted">(gate, building, street sign)</span>
                     </span>
                     <PlacePhotosEditor
-                        photos={photos.map((p) => ({ key: p.key, url: p.url }))}
+                        photos={photos.map((p) => ({ key: p.key, url: p.url, progress: photoPct[p.key] }))}
                         onCropped={addPhoto}
                         onRemove={removePhoto}
                         onMakeCover={makeCover}
