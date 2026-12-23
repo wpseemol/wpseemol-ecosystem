@@ -93,25 +93,53 @@ export default function FriendsPage() {
     setError("");
     setMsg("");
     try {
-      const data = await apiFetch<{ already?: boolean }>(
+      const data = await apiFetch<{
+        already?: boolean;
+        accepted?: boolean;
+        cooldown?: boolean;
+        friendship?: { id: string; status: string };
+      }>(
         "/v1/tictactoe/friends",
         { method: "POST", body: JSON.stringify({ userId }) },
       );
-      setMsg(data.already ? "Already connected." : "Friend request sent.");
+      if (data.accepted) {
+        setMsg("Friend request accepted.");
+        setPymkKey((k) => k + 1);
+      } else if (data.cooldown) {
+        setMsg("Please wait a few days before sending another request.");
+      } else if (data.already) {
+        setMsg(
+          data.friendship?.status === "accepted"
+            ? "Already friends."
+            : "Friend request already pending.",
+        );
+      } else {
+        setMsg("Friend request sent.");
+      }
       await refresh();
       setHits((prev) =>
-        prev.map((h) =>
-          h.user.id === userId
-            ? {
-                ...h,
-                friendship: h.friendship || {
-                  id: "pending",
-                  status: "pending",
-                  direction: "outgoing",
-                },
-              }
-            : h,
-        ),
+        prev.map((h) => {
+          if (h.user.id !== userId) return h;
+          if (data.accepted) {
+            return {
+              ...h,
+              friendship: {
+                id: data.friendship?.id || h.friendship?.id || "accepted",
+                status: "accepted",
+                direction: "incoming",
+              },
+            };
+          }
+          if (data.cooldown) return h;
+          return {
+            ...h,
+            friendship: {
+              id: data.friendship?.id || h.friendship?.id || "pending",
+              status: data.friendship?.status || "pending",
+              direction: "outgoing",
+            },
+          };
+        }),
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed");
@@ -307,7 +335,7 @@ export default function FriendsPage() {
                 const link = h.friendship;
                 const badge = friendshipBadge(link);
                 const actions = [];
-                if (!link) {
+                if (!link || (link.status === "declined" && link.direction === "incoming")) {
                   actions.push({
                     label: busyId === h.user.id ? "…" : "Add friend",
                     variant: "primary" as const,

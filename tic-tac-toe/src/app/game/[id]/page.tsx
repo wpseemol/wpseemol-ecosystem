@@ -10,7 +10,7 @@ import { InlineAd } from "@/components/InlineAd";
 import { ShareGameButton } from "@/components/record/ShareGameButton";
 import { UserAvatar } from "@/components/UserAvatar";
 import { WinMoment } from "@/components/WinMoment";
-import { apiFetch } from "@/lib/auth";
+import { ApiError, apiFetch } from "@/lib/auth";
 import { winnerOf } from "@/lib/local-game";
 import { getMatchNote, saveMatchNote } from "@/lib/match-notes";
 import {
@@ -66,6 +66,7 @@ function TimeAgo({ iso }: { iso: string }) {
 
 function resultLabel(g: GameDto) {
   if (g.status === "waiting") return "Waiting";
+  if (g.status === "abandoned") return "Ended";
   if (g.status === "active") return `Turn ${g.turn}`;
   if (g.winner === "draw") return "Draw";
   if (g.winner) return `${g.winner} wins`;
@@ -208,6 +209,7 @@ export default function GamePage() {
   const [displayBoard, setDisplayBoard] = useState<Cell[] | null>(null);
   const [recent, setRecent] = useState<GameDto[]>([]);
   const [error, setError] = useState("");
+  const [rematchMsg, setRematchMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [aiThinking, setAiThinking] = useState(false);
   const [redoStack, setRedoStack] = useState<number[]>([]);
@@ -220,7 +222,7 @@ export default function GamePage() {
   const celebratedKey = useRef<string | null>(null);
 
   const load = useCallback(async () => {
-    const data = await apiFetch<{ game: GameDto }>(`/v1/tictactoe/games/${id}`);
+    const data = await apiFetch<{ game: GameDto }>(`/v1/tictactoe/games/${encodeURIComponent(id)}`);
     setGame(data.game);
     if (!moveLock.current) {
       setDisplayBoard(null);
@@ -235,18 +237,39 @@ export default function GamePage() {
 
   useEffect(() => {
     if (!user || !id) return;
+    setGame(null);
+    setError("");
+    setRematchMsg("");
     void load().catch((e) =>
       setError(
         friendlyError(e instanceof Error ? e.message : "Failed to load game"),
       ),
     );
     void loadRecent().catch(() => undefined);
-    const t = setInterval(() => {
-      if (moveLock.current) return;
-      void load().catch(() => undefined);
-    }, 1500);
-    return () => clearInterval(t);
   }, [user, id, load, loadRecent]);
+
+  // Only poll live multiplayer/channel games while the tab is visible; solo vs AI & finished games never change externally.
+  const needsLivePoll = Boolean(
+    user &&
+      id &&
+      game &&
+      game.mode !== "ai" &&
+      (game.status === "waiting" || game.status === "active"),
+  );
+
+  useEffect(() => {
+    if (!needsLivePoll) return;
+    const tick = () => {
+      if (moveLock.current || document.visibilityState !== "visible") return;
+      void load().catch(() => undefined);
+    };
+    const t = window.setInterval(tick, 1500);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(t);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [needsLivePoll, load]);
 
   useEffect(() => {
     if (!user || !id) return;
@@ -308,8 +331,8 @@ export default function GamePage() {
     setDisplayBoard(optimistic);
 
     const expectsAi =
-      game.mode === "ai" &&
-      game.aiPlaysAs &&
+      (game.mode === "ai" || game.mode === "ai_channel") &&
+      Boolean(game.aiPlaysAs) &&
       game.status === "active";
 
     if (expectsAi) setAiThinking(true);
@@ -317,7 +340,7 @@ export default function GamePage() {
     const started = Date.now();
     try {
       const data = await apiFetch<{ game: GameDto }>(
-        `/v1/tictactoe/games/${id}/move`,
+        `/v1/tictactoe/games/${encodeURIComponent(id)}/move`,
         { method: "POST", body: JSON.stringify({ index }) },
       );
 
@@ -331,10 +354,14 @@ export default function GamePage() {
       setDisplayBoard(null);
       void loadRecent();
     } catch (e) {
-      setError(
-        friendlyError(e instanceof Error ? e.message : "Move failed"),
-      );
       setDisplayBoard(null);
+      if (e instanceof ApiError && e.status === 409) {
+        void load().catch(() => undefined);
+      } else {
+        setError(
+          friendlyError(e instanceof Error ? e.message : "Move failed"),
+        );
+      }
     } finally {
       setAiThinking(false);
       moveLock.current = false;
@@ -413,6 +440,57 @@ export default function GamePage() {
     }
   }
 
+  async function resignGame() {
+    if (!game || busy || moveLock.current) return;
+    setBusy(true);
+    setError("");
+    try {
+      const data = await apiFetch<{ game: GameDto }>(
+        `/v1/tictactoe/games/${encodeURIComponent(id)}/resign`,
+        { method: "POST" },
+      );
+      setGame(data.game);
+      void loadRecent();
+    } catch (e) {
+      setError(
+        friendlyError(e instanceof Error ? e.message : "Could not end game"),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function challengeRematch(opponentId: string) {
+    setBusy(true);
+    setError("");
+    setRematchMsg("");
+    try {
+      const data = await apiFetch<{
+        matched?: boolean;
+        already?: boolean;
+        game?: GameDto;
+      }>("/v1/tictactoe/play-requests", {
+        method: "POST",
+        body: JSON.stringify({ userId: opponentId }),
+      });
+      if (data.matched && data.game) {
+        router.push(`/game/${data.game.id}`);
+        return;
+      }
+      setRematchMsg(
+        data.already
+          ? "Rematch challenge already waiting for them."
+          : "Rematch challenge sent!",
+      );
+    } catch (e) {
+      setError(
+        friendlyError(e instanceof Error ? e.message : "Could not send rematch"),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (loading) {
     return (
       <p className="shell py-12 font-mono text-sm text-muted sm:py-16">
@@ -480,6 +558,7 @@ export default function GamePage() {
   let statusLine = `Turn: ${game.turn}`;
   if (aiThinking) statusLine = "AI is thinking…";
   else if (game.status === "waiting") statusLine = "Waiting for opponent…";
+  else if (game.status === "abandoned") statusLine = "Match ended";
   else if (game.status === "finished") {
     statusLine =
       game.winner === "draw"
@@ -508,9 +587,13 @@ export default function GamePage() {
 
   const canRematch = game.mode === "ai" || game.mode === "ai_channel";
   const isPlayer = Boolean(user && (game.playerX?.id === user.id || game.playerO?.id === user.id));
+  const opponentPlayer =
+    myMark === "X" ? game.playerO : myMark === "O" ? game.playerX : null;
   const rematchLabel =
     game.mode === "ai_channel" ? "Start new channel game" : "Start new game";
   const finished = game.status === "finished";
+  const over = game.status === "finished" || game.status === "abandoned";
+  const hasMoves = (game.moveHistory?.length ?? game.board.filter(Boolean).length) > 0;
 
   return (
     <div className="shell py-6 sm:py-10">
@@ -657,23 +740,42 @@ export default function GamePage() {
                     Change difficulty
                   </FlairButton>
                 )}
-                {isPlayer ? <ShareGameButton gameId={game.id} /> : null}
+                {isPlayer ? <ShareGameButton key={game.id} gameId={game.id} /> : null}
               </div>
             </div>
           ) : null}
 
           {finished && !canRematch && isPlayer ? (
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-elev px-4 py-4 sm:mt-6">
-              <div>
-                <p className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">Saved to your record</p>
-                <p className="mt-1 font-display text-lg font-semibold tracking-tight">Show off this one?</p>
+            <div className="mt-5 rounded-card border border-line bg-elev px-4 py-4 sm:mt-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">Saved to your record</p>
+                  <p className="mt-1 font-display text-lg font-semibold tracking-tight">Play another round or share?</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {opponentPlayer ? (
+                    <FlairButton
+                      variant="primary"
+                      className="min-h-11 px-4! py-2.5! text-sm!"
+                      disabled={busy}
+                      onClick={() => void challengeRematch(opponentPlayer.id)}
+                    >
+                      {busy ? "Sending…" : "Challenge rematch"}
+                    </FlairButton>
+                  ) : null}
+                  <ShareGameButton key={game.id} gameId={game.id} />
+                </div>
               </div>
-              <ShareGameButton gameId={game.id} />
+              {rematchMsg ? (
+                <p role="status" className="mt-3 text-sm text-signal">
+                  {rematchMsg}
+                </p>
+              ) : null}
             </div>
           ) : null}
 
           <div className="mt-5 flex flex-wrap items-center gap-2 sm:mt-6">
-            {game.mode === "ai" && !finished ? (
+            {game.mode === "ai" && !over ? (
               <>
                 <button
                   type="button"
@@ -699,7 +801,7 @@ export default function GamePage() {
                 </button>
               </>
             ) : null}
-            {!finished ? (
+            {!over && canRematch ? (
               <FlairButton
                 variant="primary"
                 className="min-h-11 flex-1 px-4! py-2.5! text-sm! sm:flex-none"
@@ -707,6 +809,16 @@ export default function GamePage() {
                 onClick={() => void startNewGame()}
               >
                 {game.mode === "ai_channel" ? "New channel" : "New vs AI"}
+              </FlairButton>
+            ) : null}
+            {!over && isPlayer && game.mode !== "ai" ? (
+              <FlairButton
+                variant="ghost"
+                className="min-h-11 px-4! py-2.5! text-sm!"
+                disabled={busy || aiThinking}
+                onClick={() => void resignGame()}
+              >
+                {game.status === "waiting" || !hasMoves ? "Leave table" : "Resign"}
               </FlairButton>
             ) : null}
             <FlairButton

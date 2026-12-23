@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
-import { googleLoginUrl } from "@/lib/auth";
+import { detectInAppBrowser, googleLoginUrl } from "@/lib/auth";
 
 const ERRORS: Record<string, string> = {
   google_not_configured: "Google login is not configured on the API yet.",
@@ -32,6 +32,12 @@ function LoginInner() {
   const error = errorKey ? ERRORS[errorKey] || errorKey : null;
   const next = safeNextPath(params.get("next")) || "/account";
   const href = googleLoginUrl("tictactoe");
+  const [webView, setWebView] = useState<"android" | "other" | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    setWebView(detectInAppBrowser());
+  }, []);
 
   useEffect(() => {
     try {
@@ -80,11 +86,42 @@ function LoginInner() {
         </p>
       ) : null}
 
-      <div className="mt-10 flex flex-col items-center gap-4">
-        <FlairButton href={href} variant="ghost" className="px-6! py-3!">
-          <GoogleMark />
-          Continue with Google
-        </FlairButton>
+      <div className="mt-10 flex w-full max-w-md flex-col items-center gap-4">
+        {webView ? (
+          <div className="grid w-full gap-2 rounded-2xl border border-line bg-elev p-4 text-left">
+            <p className="text-sm font-semibold text-body">Open in your browser to sign in</p>
+            <p className="text-xs text-muted">
+              Google blocks sign-in inside Messenger, Instagram, and Facebook web views. Tap <b>⋯</b> →{" "}
+              <b>Open in browser</b>, or copy this link into Chrome or Safari.
+            </p>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {webView === "android" ? (
+                <a
+                  href={`intent://${typeof window !== "undefined" ? window.location.href.replace(/^https?:\/\//, "") : ""}#Intent;scheme=https;package=com.android.chrome;end`}
+                  className="inline-flex h-10 flex-1 items-center justify-center rounded-xl bg-brand-500 px-4 text-sm font-semibold text-white"
+                >
+                  Open in Chrome
+                </a>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof window !== "undefined") {
+                    void navigator.clipboard?.writeText(window.location.href).then(() => setCopied(true));
+                  }
+                }}
+                className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-body"
+              >
+                {copied ? "Link copied" : "Copy link"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <FlairButton href={href} variant="ghost" className="px-6! py-3!">
+            <GoogleMark />
+            Continue with Google
+          </FlairButton>
+        )}
       </div>
 
       <Link href="/" className="mt-12 text-sm text-muted hover:text-body">

@@ -14,18 +14,24 @@ export default function InvitePage() {
   const router = useRouter();
   const [from, setFrom] = useState<AuthUser | null>(null);
   const [email, setEmail] = useState("");
+  const [acceptedAt, setAcceptedAt] = useState<string | null>(null);
+  const [inviteLoaded, setInviteLoaded] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    setInviteLoaded(false);
+    setError("");
     void apiFetch<{
       invite: { email: string; from: AuthUser; acceptedAt: string | null };
-    }>(`/v1/tictactoe/invites/${token}`)
+    }>(`/v1/tictactoe/invites/${encodeURIComponent(token)}`)
       .then((d) => {
         setFrom(d.invite.from);
         setEmail(d.invite.email);
+        setAcceptedAt(d.invite.acceptedAt);
       })
-      .catch((e) => setError(e instanceof Error ? e.message : "Invalid invite"));
+      .catch((e) => setError(e instanceof Error ? e.message : "Invalid invite"))
+      .finally(() => setInviteLoaded(true));
   }, [token]);
 
   async function accept() {
@@ -33,11 +39,13 @@ export default function InvitePage() {
     setError("");
     try {
       await refresh();
-      const data = await apiFetch<{ game: GameDto }>(
-        `/v1/tictactoe/invites/${token}/accept`,
+      const data = await apiFetch<{ game?: GameDto; gameId?: string }>(
+        `/v1/tictactoe/invites/${encodeURIComponent(token)}/accept`,
         { method: "POST" },
       );
-      router.push(`/game/${data.game.id}`);
+      const targetId = data.game?.id || data.gameId;
+      if (!targetId) throw new Error("Invited game could not be opened.");
+      router.push(`/game/${targetId}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not accept");
     } finally {
@@ -45,16 +53,20 @@ export default function InvitePage() {
     }
   }
 
-  if (loading) {
+  if (loading || !inviteLoaded) {
     return <p className="p-8 font-mono text-sm text-muted">Loading…</p>;
   }
+
+  const validInvite = Boolean(from);
 
   return (
     <div className="shell py-16 text-center">
       <p className="font-mono text-2xs uppercase tracking-[0.18em] text-muted">
         invite
       </p>
-      <h1 className="mt-2 font-display text-4xl font-bold">You&apos;re invited</h1>
+      <h1 className="mt-2 font-display text-4xl font-bold">
+        {validInvite ? "You're invited" : "Invite unavailable"}
+      </h1>
       {from ? (
         <p className="mt-3 text-muted">
           <span className="text-body">{displayName(from)}</span> wants to play
@@ -68,9 +80,17 @@ export default function InvitePage() {
           .
         </p>
       ) : null}
-      {error ? <p className="mt-4 text-sm text-danger">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="mt-4 text-sm text-danger">
+          {error}
+        </p>
+      ) : null}
 
-      {!user ? (
+      {!validInvite ? (
+        <FlairButton href="/play/online" variant="ghost" className="mt-8">
+          Back to Online PvP
+        </FlairButton>
+      ) : !user ? (
         <FlairButton
           href={`/login?next=${encodeURIComponent(`/invite/${token}`)}`}
           variant="primary"
@@ -92,7 +112,7 @@ export default function InvitePage() {
           disabled={busy}
           onClick={() => void accept()}
         >
-          {busy ? "Joining…" : "Accept & play"}
+          {busy ? "Joining…" : acceptedAt ? "Open match" : "Accept & play"}
         </FlairButton>
       )}
 

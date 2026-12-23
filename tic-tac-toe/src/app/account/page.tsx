@@ -64,6 +64,7 @@ export default function AccountPage() {
   const [skipMiddleName, setSkipMiddleName] = useState(true);
   const [lastName, setLastName] = useState("");
   const [firstNameError, setFirstNameError] = useState<string | null>(null);
+  const [middleNameError, setMiddleNameError] = useState<string | null>(null);
   const [lastNameError, setLastNameError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [statusTone, setStatusTone] = useState<"ok" | "err">("ok");
@@ -97,6 +98,7 @@ export default function AccountPage() {
       setSkipMiddleName(!split.middleName);
     }
     setFirstNameError(null);
+    setMiddleNameError(null);
     setLastNameError(null);
   }, [user]);
 
@@ -118,8 +120,14 @@ export default function AccountPage() {
   const isAdmin = user.role === "admin";
   const photo = avatarSrc(user);
 
+  const showStatus = (msg: string | null, tone: "ok" | "err" = "ok") => {
+    setStatus(msg);
+    setStatusTone(tone);
+  };
+
   const goTab = (next: Tab) => {
     setTab(next);
+    setStatus(null);
     const url = new URL(window.location.href);
     if (next === "overview") url.searchParams.delete("tab");
     else url.searchParams.set("tab", next);
@@ -132,11 +140,12 @@ export default function AccountPage() {
     const checked = validateUsername(username);
     const first = validateNamePart(firstName, "First name", { required: true });
     const middle = skipMiddleName
-      ? { ok: true as const, value: null as string | null }
+      ? { ok: true as const, value: null as string | null, error: undefined }
       : validateNamePart(middleName, "Middle name", { required: false });
     const last = validateNamePart(lastName, "Last name", { required: true });
     setUsernameError(checked.ok ? null : checked.error || null);
     setFirstNameError(first.ok ? null : first.error || null);
+    setMiddleNameError(middle.ok ? null : middle.error || null);
     setLastNameError(last.ok ? null : last.error || null);
     if (!checked.ok || !first.ok || !middle.ok || !last.ok) return;
     setSaving(true);
@@ -148,10 +157,10 @@ export default function AccountPage() {
         lastName: last.value!,
       });
       setUser(next);
-      setStatus("Profile saved.");
+      showStatus("Profile saved.", "ok");
       await refresh();
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : "Could not save.");
+      showStatus(err instanceof Error ? err.message : "Could not save.", "err");
     } finally {
       setSaving(false);
     }
@@ -162,7 +171,7 @@ export default function AccountPage() {
     setStatus(null);
     const err = validateProfileSourceFile(file);
     if (err) {
-      setStatus(err);
+      showStatus(err, "err");
       return;
     }
     setPendingFile(file);
@@ -175,7 +184,7 @@ export default function AccountPage() {
   ) => {
     const err = validateProfileUploadFile(file);
     if (err) {
-      setStatus(err);
+      showStatus(err, "err");
       throw new Error(err);
     }
     setUploading(true);
@@ -184,12 +193,27 @@ export default function AccountPage() {
       const { user: next } = await uploadAvatar(file, onProgress);
       setUser(next);
       setPendingFile(null);
-      setStatus("Photo updated.");
+      showStatus("Photo updated.", "ok");
       await refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Upload failed.";
-      setStatus(message);
+      showStatus(message, "err");
       throw err instanceof Error ? err : new Error(message);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const onResetToGmailPhoto = async () => {
+    setUploading(true);
+    setStatus(null);
+    try {
+      const next = await updateProfile({ imageUrl: null });
+      setUser(next);
+      showStatus("Switched back to your Gmail photo.", "ok");
+      await refresh();
+    } catch (err) {
+      showStatus(err instanceof Error ? err.message : "Could not reset photo.", "err");
     } finally {
       setUploading(false);
     }
@@ -252,8 +276,12 @@ export default function AccountPage() {
         <div className="min-w-0 space-y-6">
           {status ? (
             <p
-              className="rounded-xl border border-brand-500/30 bg-brand-500/5 px-4 py-3 text-sm"
-              role="status"
+              className={
+                statusTone === "err"
+                  ? "rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger"
+                  : "rounded-xl border border-brand-500/30 bg-brand-500/5 px-4 py-3 text-sm"
+              }
+              role={statusTone === "err" ? "alert" : "status"}
             >
               {status}
             </p>
@@ -382,7 +410,10 @@ export default function AccountPage() {
                         onChange={(e) => {
                           const skip = e.target.checked;
                           setSkipMiddleName(skip);
-                          if (skip) setMiddleName("");
+                          if (skip) {
+                            setMiddleName("");
+                            setMiddleNameError(null);
+                          }
                         }}
                         className="size-4 rounded border accent-brand-500"
                       />
@@ -391,13 +422,27 @@ export default function AccountPage() {
                   </div>
                   <input
                     value={middleName}
-                    onChange={(e) => setMiddleName(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setMiddleName(next);
+                      const checked = validateNamePart(next, "Middle name", {
+                        required: false,
+                      });
+                      setMiddleNameError(checked.ok ? null : checked.error || null);
+                    }}
                     placeholder={skipMiddleName ? "Skipped" : "e.g. Kumar"}
                     maxLength={60}
                     disabled={skipMiddleName}
-                    className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm outline-none focus:border-brand-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    className={`mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm outline-none focus:border-brand-500 disabled:cursor-not-allowed disabled:opacity-50 ${
+                      middleNameError ? "border-danger" : ""
+                    }`}
                     autoComplete="additional-name"
                   />
+                  {middleNameError ? (
+                    <span className="mt-1.5 block text-xs text-danger" role="alert">
+                      {middleNameError}
+                    </span>
+                  ) : null}
                 </div>
                 <label className="block">
                   <span className="text-sm font-medium">Last name</span>
@@ -472,6 +517,7 @@ export default function AccountPage() {
                   saving ||
                   Boolean(usernameError) ||
                   Boolean(firstNameError) ||
+                  Boolean(middleNameError) ||
                   Boolean(lastNameError)
                 }
               >
@@ -525,6 +571,17 @@ export default function AccountPage() {
                   >
                     {uploading ? "Uploading…" : "Upload image"}
                   </FlairButton>
+                  {user.imageUrl ? (
+                    <FlairButton
+                      type="button"
+                      variant="stroke"
+                      className="px-4! py-2! text-sm!"
+                      disabled={uploading}
+                      onClick={() => void onResetToGmailPhoto()}
+                    >
+                      Use Gmail photo
+                    </FlairButton>
+                  ) : null}
                 </div>
               </div>
               <p className="text-xs text-muted">

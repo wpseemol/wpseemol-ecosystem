@@ -9,13 +9,17 @@ import { ShareDialog } from "@/components/record/ShareDialog";
 import type { AuthUser } from "@/lib/auth";
 import {
   OUTCOME_LABEL,
+  deleteShare,
   fetchHistory,
+  fetchMyShares,
   fetchRecord,
   opponentPhrase,
   shareGame,
   shareRecord,
+  shareUrl,
   type HistoryFilters,
   type HistoryGame,
+  type MyShareItem,
   type PlayerRecord,
 } from "@/lib/record";
 import { cn } from "@/lib/utils";
@@ -61,12 +65,24 @@ export function RecordHistory({ user }: { user: AuthUser }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [share, setShare] = useState<ShareState>(null);
+  const [myShares, setMyShares] = useState<MyShareItem[]>([]);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
 
   const owner = { id: user.id, name: user.name, username: user.username, firstName: user.firstName, image: user.image };
 
+  const loadShares = useCallback(async () => {
+    try {
+      setMyShares(await fetchMyShares());
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
   useEffect(() => {
     fetchRecord().then(setRecord).catch(() => setRecord(null));
-  }, []);
+    void loadShares();
+  }, [loadShares]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -88,10 +104,23 @@ export function RecordHistory({ user }: { user: AuthUser }) {
   async function openShare(next: NonNullable<ShareState>) {
     setShare(next);
     try {
-      const id = next.kind === "record" ? await shareRecord() : await shareGame(next.game.id);
+      const id = next.kind === "record" ? await shareRecord() : (await shareGame(next.game.id)).id;
       setShare((s) => (s ? { ...s, id } : s));
+      void loadShares();
     } catch (err) {
       setShare((s) => (s ? { ...s, error: err instanceof Error ? err.message : "Couldn't create the link." } : s));
+    }
+  }
+
+  async function removeShare(id: string) {
+    setRemovingId(id);
+    try {
+      await deleteShare(id);
+      setMyShares((prev) => prev.filter((s) => s.id !== id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't remove the shared card.");
+    } finally {
+      setRemovingId(null);
     }
   }
 
@@ -245,6 +274,63 @@ export function RecordHistory({ user }: { user: AuthUser }) {
           </div>
         ) : null}
       </section>
+
+      {myShares.length > 0 ? (
+        <section className="rounded-3xl border border-line bg-elev p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-xl font-bold">Shared cards</h2>
+              <p className="mt-0.5 text-xs text-muted">
+                Public links you created. Removing a card disables its share URL right away.
+              </p>
+            </div>
+            <span className="font-mono text-xs text-body">{myShares.length} active</span>
+          </div>
+          <ul className="mt-4 grid gap-2">
+            {myShares.map((s) => (
+              <li
+                key={s.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-3.5 py-2.5"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-body">{s.summary}</p>
+                  <p className="mt-0.5 font-mono text-2xs text-muted">
+                    {s.views} {s.views === 1 ? "view" : "views"} · {when(s.createdAt)}
+                  </p>
+                </div>
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                  <Link
+                    href={`/s/${encodeURIComponent(s.id)}`}
+                    className="inline-flex h-8 items-center rounded-lg border border-line bg-elev px-2.5 text-xs font-semibold text-body transition-colors hover:border-brand-500/60"
+                  >
+                    View
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(shareUrl(s.id)).then(() => {
+                        setCopiedId(s.id);
+                        window.setTimeout(() => setCopiedId((c) => (c === s.id ? null : c)), 2000);
+                      });
+                    }}
+                    className="h-8 rounded-lg border border-line bg-elev px-2.5 text-xs font-semibold text-body transition-colors hover:border-brand-500/60"
+                  >
+                    {copiedId === s.id ? "Copied" : "Copy"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={removingId === s.id}
+                    onClick={() => void removeShare(s.id)}
+                    className="h-8 rounded-lg border border-line bg-elev px-2.5 text-xs font-semibold text-danger transition-colors hover:border-danger/50 disabled:opacity-50"
+                  >
+                    {removingId === s.id ? "…" : "Remove"}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <ShareDialog
         open={Boolean(share)}

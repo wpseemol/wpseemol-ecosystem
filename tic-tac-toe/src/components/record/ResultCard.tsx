@@ -18,12 +18,16 @@ export function ResultCard({ data, className }: { data: GameShareData; className
   const outcome = game.outcome ?? "draw";
   const name = ownerName(owner);
   const vs = opponentPhrase(game);
+  const vsClean = game.opponent.kind === "ai" ? `the ${vs.replace(/^the\s+/i, "")}` : vs;
   const line =
     outcome === "win"
-      ? `Beat ${game.opponent.kind === "ai" ? "the " : ""}${vs} in ${game.moves} moves`
+      ? `Beat ${vsClean} in ${game.moves} moves`
       : outcome === "draw"
-        ? `Held ${game.opponent.kind === "ai" ? "the " : ""}${vs} to a draw`
-        : `Lost to ${game.opponent.kind === "ai" ? "the " : ""}${vs} after ${game.moves} moves`;
+        ? `Held ${vsClean} to a draw`
+        : `Lost to ${vsClean} after ${game.moves} moves`;
+  const levelLabel =
+    game.aiDifficulty ??
+    (game.opponent.kind === "player" ? (game.mode === "ai_channel" ? "Channel" : "Human") : "AI");
 
   return (
     <article data-outcome={outcome} className={cn("share-card relative overflow-hidden rounded-3xl border border-line bg-elev p-5 sm:p-7", className)}>
@@ -55,7 +59,7 @@ export function ResultCard({ data, className }: { data: GameShareData; className
             </div>
             <div className="rounded-xl border border-line bg-surface px-3 py-2">
               <dt className="font-mono text-2xs uppercase tracking-widest text-muted">Level</dt>
-              <dd className="mt-0.5 font-semibold capitalize">{game.aiDifficulty ?? (game.mode === "pvp" ? "Human" : "AI")}</dd>
+              <dd className="mt-0.5 font-semibold capitalize">{levelLabel}</dd>
             </div>
             <div className="rounded-xl border border-line bg-surface px-3 py-2">
               <dt className="font-mono text-2xs uppercase tracking-widest text-muted">Date</dt>

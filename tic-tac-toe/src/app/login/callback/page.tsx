@@ -19,6 +19,7 @@ function CallbackInner() {
   useEffect(() => {
     const token = params.get("token");
     const error = params.get("error");
+    const nextFromQuery = safeNextPath(params.get("next"));
     if (error) {
       router.replace(`/login?error=${encodeURIComponent(error)}`);
       return;
@@ -27,6 +28,13 @@ function CallbackInner() {
       setMessage("Missing token from Google callback.");
       router.replace("/login?error=missing_code");
       return;
+    }
+
+    // Remove the session token from the browser URL bar immediately.
+    try {
+      window.history.replaceState({}, "", window.location.pathname);
+    } catch {
+      // ignore
     }
 
     void (async () => {
@@ -41,7 +49,7 @@ function CallbackInner() {
           const stored = sessionStorage.getItem("tictactoe_login_next");
           if (stored) sessionStorage.removeItem("tictactoe_login_next");
           next =
-            safeNextPath(params.get("next")) ||
+            nextFromQuery ||
             safeNextPath(invite) ||
             safeNextPath(stored) ||
             "/account";

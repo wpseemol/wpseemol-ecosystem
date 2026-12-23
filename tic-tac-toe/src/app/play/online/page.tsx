@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { InlineAd } from "@/components/InlineAd";
 import { FlairButton } from "@/components/FlairButton";
 import { GuestModePage } from "@/components/GuestModePage";
+import { NOTIFICATIONS_EVENT } from "@/components/NotificationBell";
 import { apiFetch, displayName, type AuthUser } from "@/lib/auth";
 import type { GameDto } from "@/lib/ttt";
 
@@ -25,6 +27,7 @@ type PlayRow = {
 };
 
 export default function OnlinePlayPage() {
+  const router = useRouter();
   const { user, loading } = useAuth();
   const [friends, setFriends] = useState<FriendRow[]>([]);
   const [requests, setRequests] = useState<PlayRow[]>([]);
@@ -43,7 +46,11 @@ export default function OnlinePlayPage() {
     setFriends(f.friends.filter((x) => x.status === "accepted"));
     setRequests(p.requests);
     setGames(
-      g.games.filter((x) => x.status === "active" || x.status === "waiting"),
+      g.games.filter(
+        (x) =>
+          x.mode !== "ai" &&
+          (x.status === "active" || x.status === "waiting"),
+      ),
     );
   }, []);
 
@@ -52,6 +59,24 @@ export default function OnlinePlayPage() {
     void refresh().catch((e) =>
       setError(e instanceof Error ? e.message : "Failed to load"),
     );
+    const tick = () => {
+      if (document.visibilityState === "visible") {
+        void refresh().catch(() => {});
+      }
+    };
+    const onSwMessage = (e: MessageEvent) => {
+      if (e.data && typeof e.data === "object" && (e.data as { type?: string }).type === "ttt:push") {
+        void refresh().catch(() => {});
+      }
+    };
+    const id = window.setInterval(tick, 6000);
+    document.addEventListener("visibilitychange", tick);
+    navigator.serviceWorker?.addEventListener("message", onSwMessage);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+      navigator.serviceWorker?.removeEventListener("message", onSwMessage);
+    };
   }, [user, refresh]);
 
   async function challenge(userId: string) {
@@ -59,11 +84,24 @@ export default function OnlinePlayPage() {
     setError("");
     setMsg("");
     try {
-      await apiFetch("/v1/tictactoe/play-requests", {
+      const data = await apiFetch<{
+        matched?: boolean;
+        already?: boolean;
+        game?: GameDto;
+      }>("/v1/tictactoe/play-requests", {
         method: "POST",
         body: JSON.stringify({ userId }),
       });
-      setMsg("Play request sent.");
+      if (data.matched && data.game) {
+        window.dispatchEvent(new Event(NOTIFICATIONS_EVENT));
+        router.push(`/game/${data.game.id}`);
+        return;
+      }
+      setMsg(
+        data.already
+          ? "Challenge already waiting for them."
+          : "Play request sent.",
+      );
       await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed");
@@ -77,12 +115,46 @@ export default function OnlinePlayPage() {
     setError("");
     try {
       const data = await apiFetch<{ game: GameDto }>(
-        `/v1/tictactoe/play-requests/${id}/accept`,
+        `/v1/tictactoe/play-requests/${encodeURIComponent(id)}/accept`,
         { method: "POST" },
       );
-      window.location.href = `/game/${data.game.id}`;
+      window.dispatchEvent(new Event(NOTIFICATIONS_EVENT));
+      router.push(`/game/${data.game.id}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Accept failed");
+      setBusyId(null);
+    }
+  }
+
+  async function declinePlay(id: string) {
+    setBusyId(id);
+    setError("");
+    try {
+      await apiFetch(`/v1/tictactoe/play-requests/${encodeURIComponent(id)}/decline`, {
+        method: "POST",
+      });
+      setMsg("Challenge declined.");
+      window.dispatchEvent(new Event(NOTIFICATIONS_EVENT));
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Decline failed");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function cancelPlay(id: string) {
+    setBusyId(id);
+    setError("");
+    try {
+      await apiFetch(`/v1/tictactoe/play-requests/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      setMsg("Challenge cancelled.");
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Cancel failed");
+    } finally {
       setBusyId(null);
     }
   }
@@ -120,6 +192,8 @@ export default function OnlinePlayPage() {
   }
 
   const incoming = requests.filter((r) => r.direction === "incoming");
+  const outgoing = requests.filter((r) => r.direction === "outgoing");
+  const outgoingTargets = new Set(outgoing.map((r) => r.to.id));
 
   return (
     <div className="shell py-8 sm:py-12">
@@ -210,18 +284,55 @@ export default function OnlinePlayPage() {
                     className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3"
                   >
                     <span className="font-medium">{displayName(r.from)}</span>
-                    <FlairButton
-                      variant="primary"
-                      className="px-3! py-1! text-xs!"
-                      disabled={busyId === r.id}
-                      onClick={() => void acceptPlay(r.id)}
-                    >
-                      {busyId === r.id ? "…" : "Accept"}
-                    </FlairButton>
+                    <div className="flex items-center gap-2">
+                      <FlairButton
+                        variant="primary"
+                        className="px-3! py-1! text-xs!"
+                        disabled={busyId === r.id}
+                        onClick={() => void acceptPlay(r.id)}
+                      >
+                        {busyId === r.id ? "…" : "Accept"}
+                      </FlairButton>
+                      <FlairButton
+                        variant="ghost"
+                        className="px-3! py-1! text-xs!"
+                        disabled={busyId === r.id}
+                        onClick={() => void declinePlay(r.id)}
+                      >
+                        Decline
+                      </FlairButton>
+                    </div>
                   </li>
                 ))
               )}
             </ul>
+            {outgoing.length > 0 ? (
+              <div className="mt-5 border-t border-line pt-4">
+                <p className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
+                  Sent challenges
+                </p>
+                <ul className="mt-2 space-y-2">
+                  {outgoing.map((r) => (
+                    <li
+                      key={r.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm"
+                    >
+                      <span>
+                        Waiting for <strong>{displayName(r.to)}</strong>
+                      </span>
+                      <FlairButton
+                        variant="ghost"
+                        className="px-3! py-1! text-xs!"
+                        disabled={busyId === r.id}
+                        onClick={() => void cancelPlay(r.id)}
+                      >
+                        {busyId === r.id ? "…" : "Cancel"}
+                      </FlairButton>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </section>
 
           <section aria-labelledby="online-friends">
@@ -243,22 +354,25 @@ export default function OnlinePlayPage() {
                   No friends yet — search on the friends page first.
                 </li>
               ) : (
-                friends.map((f) => (
-                  <li
-                    key={f.id}
-                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-                  >
-                    <span>{displayName(f.user)}</span>
-                    <FlairButton
-                      variant="ghost"
-                      className="px-3! py-1! text-xs!"
-                      disabled={busyId === f.user.id}
-                      onClick={() => void challenge(f.user.id)}
+                friends.map((f) => {
+                  const waiting = outgoingTargets.has(f.user.id);
+                  return (
+                    <li
+                      key={f.id}
+                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                     >
-                      {busyId === f.user.id ? "…" : "Challenge"}
-                    </FlairButton>
-                  </li>
-                ))
+                      <span>{displayName(f.user)}</span>
+                      <FlairButton
+                        variant="ghost"
+                        className="px-3! py-1! text-xs!"
+                        disabled={busyId === f.user.id || waiting}
+                        onClick={() => void challenge(f.user.id)}
+                      >
+                        {busyId === f.user.id ? "…" : waiting ? "Sent" : "Challenge"}
+                      </FlairButton>
+                    </li>
+                  );
+                })
               )}
             </ul>
           </section>
@@ -309,19 +423,37 @@ export default function OnlinePlayPage() {
               {games.length === 0 ? (
                 <li className="px-4 py-4 text-sm text-muted">No active games.</li>
               ) : (
-                games.map((g) => (
-                  <li key={g.id}>
-                    <Link
-                      href={`/game/${g.id}`}
-                      className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm transition-colors hover:bg-surface"
-                    >
-                      <span className="font-mono text-xs uppercase tracking-widest text-brand-ink">
-                        {g.mode} · {g.status}
-                      </span>
-                      <span className="text-muted">Turn {g.turn}</span>
-                    </Link>
-                  </li>
-                ))
+                games.map((g) => {
+                  const myMark = g.playerX?.id === user.id ? "X" : g.playerO?.id === user.id ? "O" : null;
+                  const other = myMark === "X" ? g.playerO : g.playerX;
+                  const oppLabel = other
+                    ? `vs ${other.username || other.firstName || other.name || "Player"}`
+                    : g.status === "waiting"
+                      ? "Waiting for invitee"
+                      : "AI channel";
+                  const turnLabel =
+                    g.status === "waiting"
+                      ? "Pending"
+                      : myMark && g.turn === myMark && g.aiPlaysAs !== myMark
+                        ? "Your move"
+                        : `Turn ${g.turn}`;
+                  return (
+                    <li key={g.id}>
+                      <Link
+                        href={`/game/${g.id}`}
+                        className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm transition-colors hover:bg-surface"
+                      >
+                        <span className="font-medium text-body">
+                          {oppLabel}{" "}
+                          <span className="ml-1.5 font-mono text-2xs uppercase tracking-widest text-muted">
+                            {g.mode === "ai_channel" ? "channel" : "pvp"}
+                          </span>
+                        </span>
+                        <span className="font-mono text-xs text-brand-ink">{turnLabel}</span>
+                      </Link>
+                    </li>
+                  );
+                })
               )}
             </ul>
           </section>

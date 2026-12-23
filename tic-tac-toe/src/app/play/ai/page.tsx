@@ -31,6 +31,8 @@ function formatWhen(iso: string) {
 
 function resultLabel(g: GameDto) {
   if (g.status === "active") return "In progress";
+  if (g.status === "waiting") return "Waiting";
+  if (g.status === "abandoned") return "Ended";
   if (g.winner === "X") return "You won";
   if (g.winner === "O") return "AI won";
   return "Draw";

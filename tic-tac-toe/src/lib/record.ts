@@ -85,16 +85,35 @@ export async function fetchHistory(f: HistoryFilters = {}) {
   );
 }
 
-export async function shareGame(gameId: string): Promise<string> {
-  const r = await apiFetch<{ share: { id: string } }>(`/v1/tictactoe/games/${encodeURIComponent(gameId)}/share`, {
-    method: "POST",
-  });
-  return r.share.id;
+export type MyShareItem = {
+  id: string;
+  kind: "game" | "record" | string;
+  gameId: string | null;
+  summary: string;
+  views: number;
+  createdAt: string;
+};
+
+export async function shareGame(gameId: string): Promise<{ id: string; data?: GameShareData }> {
+  const r = await apiFetch<{ share: { id: string; data?: GameShareData } }>(
+    `/v1/tictactoe/games/${encodeURIComponent(gameId)}/share`,
+    { method: "POST" },
+  );
+  return r.share;
 }
 
 export async function shareRecord(): Promise<string> {
   const r = await apiFetch<{ share: { id: string } }>("/v1/tictactoe/stats/share", { method: "POST" });
   return r.share.id;
+}
+
+export async function fetchMyShares(): Promise<MyShareItem[]> {
+  const r = await apiFetch<{ shares: MyShareItem[] }>("/v1/tictactoe/shares");
+  return r.shares;
+}
+
+export async function deleteShare(shareId: string): Promise<void> {
+  await apiFetch(`/v1/tictactoe/shares/${encodeURIComponent(shareId)}`, { method: "DELETE" });
 }
 
 export function shareUrl(id: string): string {

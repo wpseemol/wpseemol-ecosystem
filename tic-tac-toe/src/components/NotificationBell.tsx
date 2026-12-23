@@ -48,13 +48,20 @@ export function NotificationBell() {
     const tick = () => {
       if (document.visibilityState === "visible") void load();
     };
+    const onSwMessage = (e: MessageEvent) => {
+      if (e.data && typeof e.data === "object" && (e.data as { type?: string }).type === "ttt:push") {
+        void load();
+      }
+    };
     const id = window.setInterval(tick, POLL_MS);
     window.addEventListener("focus", tick);
     window.addEventListener(NOTIFICATIONS_EVENT, tick);
+    navigator.serviceWorker?.addEventListener("message", onSwMessage);
     return () => {
       window.clearInterval(id);
       window.removeEventListener("focus", tick);
       window.removeEventListener(NOTIFICATIONS_EVENT, tick);
+      navigator.serviceWorker?.removeEventListener("message", onSwMessage);
     };
   }, [load]);
 
@@ -136,12 +143,13 @@ export function NotificationBell() {
           <ul className="max-h-[min(28rem,70vh)] overflow-y-auto scrollbar-none">
             {loaded.current && items.length === 0 ? (
               <li className="px-4 py-10 text-center text-sm text-body/70">
-                No notifications yet. Friend requests show up here.
+                No notifications yet. Friend requests and challenges show up here.
               </li>
             ) : null}
             {items.map((n) => {
               const who = n.actor ? displayName(n.actor) : "Someone";
               const pendingIncoming = n.type === "friend_request" && n.friendship?.status === "pending" && n.friendship.direction === "incoming";
+              const isChallenge = n.type === "play_request" || n.type === "play_accepted";
               return (
                 <li
                   key={n.id}
@@ -157,7 +165,11 @@ export function NotificationBell() {
                           : "sent you a friend request."
                         : n.type === "friend_accepted"
                           ? "accepted your friend request."
-                          : "sent you a notification."}
+                          : n.type === "play_request"
+                            ? "challenged you to a game."
+                            : n.type === "play_accepted"
+                              ? "accepted your challenge — your game is live."
+                              : "sent you a notification."}
                     </p>
                     <p className="mt-0.5 font-mono text-2xs text-body/60">{timeAgo(n.createdAt)}</p>
                     {pendingIncoming ? (
@@ -178,6 +190,16 @@ export function NotificationBell() {
                         >
                           Decline
                         </button>
+                      </div>
+                    ) : isChallenge ? (
+                      <div className="mt-2">
+                        <Link
+                          href="/play/online"
+                          onClick={() => setOpen(false)}
+                          className="inline-flex h-8 items-center rounded-lg bg-brand-500 px-3 text-xs font-semibold text-white transition-colors hover:bg-brand-600"
+                        >
+                          {n.type === "play_accepted" ? "Open match" : "View challenge"}
+                        </Link>
                       </div>
                     ) : null}
                   </div>

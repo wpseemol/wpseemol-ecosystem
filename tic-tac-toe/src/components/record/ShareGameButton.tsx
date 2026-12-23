@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ResultCard } from "@/components/record/ResultCard";
 import { ShareDialog } from "@/components/record/ShareDialog";
 import {
@@ -19,15 +19,26 @@ export function ShareGameButton({ gameId, className }: { gameId: string; classNa
   const [data, setData] = useState<GameShareData | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    setOpen(false);
+    setId(null);
+    setData(null);
+    setError(null);
+  }, [gameId]);
+
   async function start() {
     setOpen(true);
     setError(null);
-    if (id) return;
+    if (id && data) return;
     try {
-      const shareId = await shareGame(gameId);
-      setId(shareId);
-      const share = await loadShare(shareId, { preview: true });
-      if (share?.kind === "game") setData(share.data);
+      const created = await shareGame(gameId);
+      setId(created.id);
+      if (created.data) {
+        setData(created.data);
+      } else {
+        const share = await loadShare(created.id, { preview: true });
+        if (share?.kind === "game") setData(share.data);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't create the link.");
     }
