@@ -6,6 +6,7 @@ import { useAppDispatch } from "@/store";
 import { adminApi, useAdminCheckQuery, useMeQuery } from "@/store/api";
 import { PageTransition } from "@/components/PageTransition";
 import { AppShell } from "@/components/layout/AppShell";
+import { BrandLogo } from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/misc";
@@ -77,10 +78,8 @@ function LoginGate({
     return (
       <CenterCard>
         <CardHeader className="text-center">
-          <span className="mx-auto mb-2 grid size-11 place-items-center rounded-xl bg-brand-600 font-display text-lg font-bold text-white">
-            W
-          </span>
-          <CardTitle className="text-xl">wpseemol admin</CardTitle>
+          <BrandLogo size="lg" className="mx-auto mb-1" />
+          <CardTitle className="font-mono text-xs font-medium tracking-[0.16em] text-muted uppercase">Admin dashboard</CardTitle>
           <CardDescription>Sign in with the Google account listed in ADMIN_EMAILS.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">

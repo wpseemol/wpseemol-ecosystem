@@ -19,6 +19,7 @@ import type { AuthUser } from "@/lib/api";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { Avatar, Separator } from "@/components/ui/misc";
+import { BrandLogo, LogoTile } from "@/components/BrandLogo";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -93,13 +94,12 @@ function Brand() {
   const iconOnly = useIconOnly();
   return (
     <div className={cn("flex min-w-0 items-center gap-2.5", iconOnly && "w-full justify-center")}>
-      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-600 font-display text-sm font-bold text-white">
-        W
-      </span>
-      {iconOnly ? null : (
-        <span className="min-w-0 leading-tight">
-          <span className="block truncate font-display text-sm font-semibold">wpseemol</span>
-          <span className="block truncate font-mono text-2xs tracking-wider text-muted uppercase">Admin</span>
+      {iconOnly ? (
+        <LogoTile />
+      ) : (
+        <span className="flex min-w-0 flex-col gap-1.5 leading-none">
+          <BrandLogo />
+          <span className="font-mono text-[9px] tracking-[0.16em] text-muted uppercase">Admin · Seemol Chakroborti</span>
         </span>
       )}
     </div>
@@ -263,9 +263,7 @@ export function AppShell({ user, onSignOut, children }: { user: AuthUser; onSign
         <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-ink/85 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-md sm:px-5">
           <SidebarTrigger className="hidden md:grid" />
           <Separator orientation="vertical" className="mx-1 hidden h-5! md:block" />
-          <span className="grid size-8 place-items-center rounded-lg bg-brand-600 font-display text-sm font-bold text-white md:hidden">
-            W
-          </span>
+          <LogoTile className="md:hidden" />
           <p className="truncate text-sm">
             <span className="hidden text-muted md:inline">Admin</span>
             <span className="mx-1.5 hidden text-muted md:inline">/</span>
