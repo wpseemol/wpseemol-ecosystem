@@ -407,3 +407,16 @@ model SiteVisitPath {
   @@id([app, day, path])
   @@index([day])
 }
+
+/// Daily views + unique visitors per country (ISO 3166 alpha-2 from the edge's
+/// IP-country header; "ZZ" = unknown). No IP is stored. Pruned after 400 days.
+model SiteVisitCountry {
+  app      String   @db.VarChar(24)
+  day      DateTime @db.Date
+  country  String   @db.Char(2)
+  views    Int      @default(0)
+  visitors Int      @default(0)
+
+  @@id([app, day, country])
+  @@index([day])
+}

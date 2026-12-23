@@ -100,6 +100,7 @@ const MARKERS = {
     enumValue('AppLevel', 'social'),
   ],
   '20261224010000_site_visits': [table('SiteVisitDay'), table('SiteVisitor'), table('SiteVisitPath')],
+  '20261224020000_site_visit_country': [table('SiteVisitCountry')],
 };
 
 async function adoptExistingDatabase() {

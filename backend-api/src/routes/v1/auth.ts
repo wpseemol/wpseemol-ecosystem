@@ -276,10 +276,8 @@ authRouter.get("/google/callback", async (req, res) => {
             user.name,
           googleImageUrl: profile.picture ?? user.googleImageUrl,
           ...fillNames,
-          // Promote if listed in ADMIN_EMAILS (never demote here)
-          ...(desiredRole === "admin" && user.role !== "admin"
-            ? { role: "admin" }
-            : {}),
+          // Role mirrors ADMIN_EMAILS (promote and demote)
+          role: desiredRole,
         },
       });
     } else {

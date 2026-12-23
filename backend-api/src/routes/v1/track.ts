@@ -43,6 +43,16 @@ function clientIp(req: Request): string {
   return (forwarded ? forwarded.split(",")[0]?.trim() : "") || req.socket.remoteAddress || "";
 }
 
+/**
+ * Visitor country from the edge in front of the API (Vercel / Cloudflare set
+ * these from the client IP). Only the 2-letter code is kept; "ZZ" = unknown
+ * (local dev, Tor, anonymous proxies).
+ */
+function visitorCountry(req: Request): string {
+  const raw = (req.header("x-vercel-ip-country") || req.header("cf-ipcountry") || "").trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(raw) && raw !== "XX" && raw !== "T1" ? raw : "ZZ";
+}
+
 /** Salted one-way hash — the raw IP / browser string is never stored. */
 function visitorHash(req: Request, day: string): string {
   const salt = process.env.AUTH_SECRET || "wpseemol-visits";
@@ -60,6 +70,7 @@ async function pruneOldRows() {
   const day = 24 * 3600 * 1000;
   await prisma.siteVisitor.deleteMany({ where: { day: { lt: new Date(now - 35 * day) } } });
   await prisma.siteVisitPath.deleteMany({ where: { day: { lt: new Date(now - 120 * day) } } });
+  await prisma.siteVisitCountry.deleteMany({ where: { day: { lt: new Date(now - 400 * day) } } });
 }
 
 const trackRouter: Router = Router();
@@ -78,6 +89,7 @@ trackRouter.post(
       return;
     }
     const { app, path } = parsed.data;
+    const country = visitorCountry(req);
     const dayStr = new Date().toISOString().slice(0, 10);
     const day = new Date(`${dayStr}T00:00:00.000Z`);
 
@@ -96,6 +108,11 @@ trackRouter.post(
           where: { app_day_path: { app, day, path } },
           create: { app, day, path, views: 1 },
           update: { views: { increment: 1 } },
+        }),
+        prisma.siteVisitCountry.upsert({
+          where: { app_day_country: { app, day, country } },
+          create: { app, day, country, views: 1, visitors: added.count },
+          update: { views: { increment: 1 }, visitors: { increment: added.count } },
         }),
       ]);
       void pruneOldRows().catch(() => {});
