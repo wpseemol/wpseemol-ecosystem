@@ -52,6 +52,8 @@ AUTH_SECRET=
 FRONTEND_WPSEEMOL_URL=
 ```
 
+Admin access = **only** `ADMIN_EMAILS`. `requireAdmin` (`backend-api/src/middleware/admin.ts`) re-checks on every `/v1/admin/*` request: `X-App-Level: admin`, a session created by the admin sign-in, a Google-linked account, and the email in `ADMIN_EMAILS` right now. The DB `role` column only mirrors the list (synced on Google sign-in + seed); there is no "make admin" API. The dashboard asks `GET /v1/admin/me` instead of trusting `role`.
+
 API routes:
 
 - `GET /v1/auth/google?level=wpseemol`

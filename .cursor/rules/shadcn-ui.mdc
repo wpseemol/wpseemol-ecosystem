@@ -11,6 +11,8 @@ Every frontend uses shadcn/ui (Radix via the `radix-ui` package, `clsx`, `tailwi
 
 `admin-dashboard` is a full shadcn dashboard: full Tailwind (with preflight) in `src/index.css`, the same `--c-*` / `brand-*` tokens and fonts as tic-tac-toe, class dark mode (`admin-theme` in localStorage). Layout = `src/components/layout/AppShell.tsx` (`ui/sidebar.tsx`: icon-collapsible rail on desktop, sheet on phones; header; `PageHeader`). Its own `ui/` set (button, card, input, badge, table, tabs, dropdown-menu, misc, sidebar) and `charts.tsx` (plain SVG, no chart library). New admin pages use these — no plain CSS classes.
 
+Admin state = Redux Toolkit (`src/store/`): every API call is an RTK Query endpoint in `store/api.ts` (tags invalidate after mutations — no hand-rolled fetch/useEffect loading state), shared UI state in slices (`ui-slice.ts`: visitor range). Phones get an app-style bottom tab bar (`BottomTabs` in `AppShell`) + `More` sheet; pages use `grid-cols-2` stat cards and safe-area padding.
+
 ## Identical files (`tic-tac-toe` is the source of truth)
 
 | File | Purpose |
