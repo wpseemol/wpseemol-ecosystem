@@ -650,13 +650,6 @@
 /* Home content width — follows the page transition (--pt-t 1 → 0) from full width to 62rem / 68rem. */
 .home-wrap {
   width: 100%;
-  margin-inline: auto;
-  max-width: calc(62rem + (100% - 62rem) * var(--pt-t, 0));
-}
-@media (min-width: 80rem) {
-  .home-wrap {
-    max-width: calc(68rem + (100% - 68rem) * var(--pt-t, 0));
-  }
 }
 
 .home-marquee {

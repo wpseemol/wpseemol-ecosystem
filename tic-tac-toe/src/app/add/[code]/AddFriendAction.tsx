@@ -23,7 +23,7 @@ export function AddFriendAction({ code, fromId, fromName }: { code: string; from
   }
 
   const btn =
-    "inline-flex h-12 w-full items-center justify-center rounded-2xl px-5 text-base font-semibold transition-all active:scale-95";
+    "inline-flex min-h-12 w-full items-center justify-center rounded-2xl px-5 py-2.5 text-base leading-tight font-semibold text-balance transition-all active:scale-95";
 
   if (loading) return <div className="mt-6 h-12 animate-pulse rounded-2xl bg-surface" aria-hidden />;
 
@@ -31,9 +31,9 @@ export function AddFriendAction({ code, fromId, fromName }: { code: string; from
     return (
       <div className="mt-6 grid gap-2">
         <Link href={`/login?next=${encodeURIComponent(`/add/${code}`)}`} className={`${btn} bg-brand-500 text-white hover:bg-brand-600`}>
-          Sign in with Google to add {fromName}
+          Sign in with Google to accept
         </Link>
-        <p className="text-xs text-body">One tap sign-in. You come right back here.</p>
+        <p className="text-xs text-body">One tap sign-in. You come right back here to add {fromName}.</p>
       </div>
     );
   }
