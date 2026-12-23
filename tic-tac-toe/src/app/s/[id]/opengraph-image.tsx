@@ -84,7 +84,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", maxWidth: 600 }}>
-          <div style={{ fontSize: 26, color: MUTED, letterSpacing: 4 }}>{name.toUpperCase()} · TIC-TAC-TOE</div>
+          <div style={{ fontSize: 26, color: MUTED, letterSpacing: 4 }}>{`${name.toUpperCase()} · TIC-TAC-TOE`}</div>
           <div style={{ fontSize: 112, fontWeight: 800, lineHeight: 1, marginTop: 20, color: tone }}>{headline}</div>
           <div style={{ fontSize: 40, marginTop: 20, color: TEXT }}>{sub}</div>
           {stats.length ? (
