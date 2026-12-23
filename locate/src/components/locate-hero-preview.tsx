@@ -269,7 +269,7 @@ export function LocateHeroPreview() {
 
     return (
         <div
-            className="rounded-2xl border border-line bg-surface p-3 shadow-sm sm:p-4"
+            className="-mx-1.5 min-w-0 rounded-2xl border border-line bg-surface p-2.5 shadow-sm sm:mx-0 sm:p-4"
             aria-label="Interactive design preview of how Locate works"
         >
             {/* Preview header: status + quick spot chips */}
@@ -506,7 +506,15 @@ export function LocateHeroPreview() {
                     <span className="absolute left-1/2 top-1/2 h-14 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full border border-brand-400/45 bg-brand-500/15" />
 
                     {/* Pin floating tag */}
-                    <span className="absolute bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg border border-line bg-elev/95 px-2 py-0.5 font-mono text-[10px] font-medium text-body shadow-sm backdrop-blur-sm">
+                    <span
+                        className={`absolute bottom-5 whitespace-nowrap rounded-lg border border-line bg-elev/95 px-2 py-0.5 font-mono text-[10px] font-medium text-body shadow-sm backdrop-blur-sm ${
+                            pos.x < 30
+                                ? "-left-2"
+                                : pos.x > 70
+                                  ? "-right-2"
+                                  : "left-1/2 -translate-x-1/2"
+                        }`}
+                    >
                         {details.area} · ±{details.accuracyM}m
                     </span>
 
@@ -529,10 +537,13 @@ export function LocateHeroPreview() {
 
                 {/* Floating bottom hint inside map */}
                 <div className="pointer-events-none absolute inset-x-2 bottom-2 z-20 flex items-center justify-between gap-2">
-                    <span className="rounded-md border border-line bg-elev/90 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted backdrop-blur-sm">
-                        Drag pin or tap anywhere
+                    <span className="truncate whitespace-nowrap rounded-md border border-line bg-elev/90 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted backdrop-blur-sm">
+                        <span className="sm:hidden">Tap or drag pin</span>
+                        <span className="max-sm:hidden">
+                            Drag pin or tap anywhere
+                        </span>
                     </span>
-                    <span className="rounded-md border border-line bg-elev/90 px-2 py-0.5 font-mono text-[10px] text-brand-ink backdrop-blur-sm">
+                    <span className="shrink-0 rounded-md border border-line bg-elev/90 px-2 py-0.5 font-mono text-[10px] text-brand-ink backdrop-blur-sm">
                         {details.plusCode}
                     </span>
                 </div>
@@ -568,8 +579,10 @@ export function LocateHeroPreview() {
                 {/* 1. GPS Lat / Long row */}
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-elev px-3 py-2">
                     <div className="min-w-0">
-                        <p className="font-mono text-[10px] uppercase tracking-[0.13em] text-muted">
-                            GPS coordinates · ±{details.accuracyM}m
+                        <p className="truncate font-mono text-[10px] uppercase tracking-[0.13em] text-muted">
+                            <span className="max-sm:hidden">GPS coordinates</span>
+                            <span className="sm:hidden">Lat / long</span> · ±
+                            {details.accuracyM}m
                         </p>
                         <p className="truncate font-mono text-[13px] font-medium text-body">
                             {coordsText}
@@ -591,15 +604,16 @@ export function LocateHeroPreview() {
                 {/* 2. Parsed checkout address fields */}
                 <div className="rounded-xl border border-line bg-elev p-3">
                     <div className="flex items-center justify-between gap-2">
-                        <p className="font-mono text-[10px] uppercase tracking-[0.13em] text-muted">
-                            Checkout address preview
+                        <p className="truncate font-mono text-[10px] uppercase tracking-[0.13em] text-muted">
+                            <span className="max-sm:hidden">Checkout address preview</span>
+                            <span className="sm:hidden">Checkout address</span>
                         </p>
                         <button
                             type="button"
                             onClick={() =>
                                 void copyValue("address", fullAddressText)
                             }
-                            className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-ink hover:underline"
+                            className="shrink-0 whitespace-nowrap font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-ink hover:underline"
                         >
                             {copiedTarget === "address"
                                 ? "Copied all ✓"
@@ -626,7 +640,8 @@ export function LocateHeroPreview() {
                         </div>
                         <div className="min-w-0 pt-0.5 text-right">
                             <dt className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
-                                Postcode · Country
+                                Postcode
+                                <span className="max-sm:hidden"> · Country</span>
                             </dt>
                             <dd className="truncate font-mono text-[12px] font-medium text-body">
                                 {details.postcode} · BD

@@ -41,8 +41,8 @@ export function LocateHome() {
     return (
         <div className="flex min-h-full flex-1 flex-col">
             <main className="shell flex flex-1 flex-col gap-4 px-3 py-4 sm:gap-6 sm:px-6 sm:py-8 xl:px-10">
-                <section className="rounded-card border border-line bg-elev p-5 sm:p-8 lg:p-10">
-                    <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(22rem,0.92fr)] lg:gap-8 xl:gap-12">
+                <section className="rounded-card border border-line bg-elev p-4 sm:p-8 lg:p-10">
+                    <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(22rem,0.92fr)] lg:gap-8 xl:gap-12">
                         <div className="min-w-0">
                             <p className="font-mono text-2xs uppercase tracking-[0.16em] text-muted">
                                 Free location finder
