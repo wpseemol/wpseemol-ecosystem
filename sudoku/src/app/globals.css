@@ -23,8 +23,18 @@
   --brand-900: #0e2a6b;
   --brand-950: #071640;
 
+  --accent-300: #7aa2ff;
+  --accent-400: #4f80ff;
+  --accent-500: #1b63ff;
+  --accent-600: #0b4ae6;
+
   --signal: #2f9e6b;
   --danger: #d6455d;
+
+  --solid-black: #000000;
+  --button-flair: var(--solid-black);
+  --button-flair-ink: #ffffff;
+  --button-flair-on-brand: #ffffff;
 
   --c-bg: #eef2fa;
   --c-elev: #ffffff;
@@ -35,6 +45,10 @@
   --c-brand-ink: var(--brand-700);
 
   --container-shell: 100rem;
+  --radius-card: 1.125rem;
+  --ease-fluid: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snap: cubic-bezier(0.36, 0, 0.06, 1);
+  --text-2xs: 0.6875rem;
 }
 
 .dark {
@@ -47,6 +61,9 @@
   --c-muted: #8b93a7;
   --c-line: rgb(255 255 255 / 0.1);
   --c-brand-ink: var(--brand-300);
+
+  --button-flair: #ffffff;
+  --button-flair-ink: var(--solid-black);
 }
 
 @theme inline {
@@ -71,16 +88,26 @@
   --color-brand-ink: var(--c-brand-ink);
   --color-signal: var(--signal);
   --color-danger: var(--danger);
+  --color-accent-300: var(--accent-300);
+  --color-accent-400: var(--accent-400);
+  --color-accent-500: var(--accent-500);
+  --color-accent-600: var(--accent-600);
 
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono-face), ui-monospace, monospace;
+
+  --radius-card: 1.125rem;
   --text-2xs: 0.6875rem;
   --breakpoint-shell: 100rem;
   --max-width-shell: var(--container-shell);
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     background: var(--c-bg);
     color: var(--c-text);
@@ -90,11 +117,10 @@
   ::selection {
     background: color-mix(in srgb, var(--brand-500) 35%, transparent);
   }
-}
 
-@layer utilities {
-  .font-display {
-    font-family: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
+  :focus-visible {
+    outline: 2px solid var(--brand-500);
+    outline-offset: 2px;
   }
 }
 
@@ -103,6 +129,197 @@
   .shell {
     @apply mx-auto w-full max-w-shell px-5 sm:px-8 md:px-10 lg:px-12 xl:px-14;
   }
+}
+
+@layer utilities {
+  .grad-text {
+    color: var(--c-brand-ink);
+  }
+
+  .font-display {
+    font-family: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
+  }
+}
+
+/* GSAP-style button__flair — same as wpseemol */
+.button {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 6.25rem;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.925rem;
+  font-weight: 600;
+  gap: 0.35em;
+  justify-content: center;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  overflow: hidden;
+  padding: 0.85rem 1.35rem;
+  position: relative;
+  text-decoration: none;
+  transform: none;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.button--stroke {
+  background: transparent;
+  color: inherit;
+}
+.button--stroke::after,
+.button--ghost::after {
+  border: 0.125rem solid currentColor;
+  border-radius: 6.25rem;
+  bottom: 0;
+  content: "";
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+
+.button--solid {
+  background: #fff;
+  color: var(--solid-black);
+}
+
+.button--primary {
+  background: var(--brand-600);
+  color: #fff;
+}
+
+.button--ghost {
+  background: transparent;
+  color: inherit;
+}
+
+.button__label {
+  position: relative;
+  text-align: center;
+  transition: color 50ms cubic-bezier(0.645, 0.045, 0.355, 1);
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .button--stroke:hover,
+  .button--ghost:hover {
+    color: var(--button-flair-ink);
+  }
+  .button--solid:hover {
+    color: #fff;
+  }
+  .button--primary:hover {
+    color: var(--brand-900, var(--solid-black));
+  }
+  .button--stroke:hover .button__label,
+  .button--solid:hover .button__label,
+  .button--primary:hover .button__label,
+  .button--ghost:hover .button__label {
+    transition: color 0.15s cubic-bezier(0.645, 0.045, 0.355, 1);
+  }
+}
+
+.button__flair {
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: 0;
+  transform: scale(0);
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.button__flair::before {
+  aspect-ratio: 1 / 1;
+  background-color: var(--flair-fill, var(--button-flair));
+  border-radius: 50%;
+  content: "";
+  display: block;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  transform: translate(-50%, -50%);
+  width: 170%;
+}
+
+.button--primary .button__flair::before {
+  background-color: var(--flair-fill, var(--button-flair-on-brand));
+}
+
+.button--solid .button__flair::before {
+  background-color: var(--flair-fill, var(--solid-black));
+}
+
+/* Header scroll-hide + mobile burger + notification bell */
+.site-header {
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s ease;
+  will-change: transform;
+}
+.site-header[data-hidden] {
+  transform: translateY(calc(-100% - 1px));
+  box-shadow: none;
+}
+@media (max-width: 1023.98px) {
+  .site-header {
+    padding-top: env(safe-area-inset-top);
+  }
+}
+
+.burger {
+  position: relative;
+  width: 1rem;
+  height: 0.75rem;
+}
+.burger > span {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 1.75px;
+  border-radius: 999px;
+  background: currentColor;
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease,
+    top 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.burger > span:nth-child(1) { top: 0; }
+.burger > span:nth-child(2) { top: calc(50% - 0.875px); }
+.burger > span:nth-child(3) { top: calc(100% - 1.75px); }
+.burger[data-open] > span:nth-child(1) {
+  top: calc(50% - 0.875px);
+  transform: rotate(45deg);
+}
+.burger[data-open] > span:nth-child(2) {
+  opacity: 0;
+  transform: scaleX(0.2);
+}
+.burger[data-open] > span:nth-child(3) {
+  top: calc(50% - 0.875px);
+  transform: rotate(-45deg);
+}
+
+.bell-ring {
+  transform-origin: 50% 10%;
+  animation: bell-ring 2.6s ease-in-out infinite;
+}
+@keyframes bell-ring {
+  0%, 70%, 100% { rotate: 0deg; }
+  74% { rotate: 14deg; }
+  80% { rotate: -12deg; }
+  86% { rotate: 8deg; }
+  92% { rotate: -4deg; }
 }
 
 /* How-to-play story board */
@@ -178,6 +395,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .burger > span {
+    transition: none;
+  }
+  .bell-ring,
   .sd-pop,
   .sd-shake,
   .sd-rise,
