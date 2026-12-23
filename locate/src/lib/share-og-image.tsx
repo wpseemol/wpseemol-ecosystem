@@ -44,7 +44,7 @@ function photoCard(title: string, photoSrc: string) {
             >
                 <div
                     style={{
-                        width: 620,
+                        width: 600,
                         display: "flex",
                         flexDirection: "column",
                         justifyContent: "space-between",
@@ -72,13 +72,13 @@ function photoCard(title: string, photoSrc: string) {
                     </div>
                     <div style={{ fontSize: 24, color: "#5b8cff" }}>locate.wpseemol.site</div>
                 </div>
-                <div style={{ flex: 1, display: "flex", padding: "40px 40px 40px 0" }}>
+                <div style={{ flex: 1, display: "flex", alignItems: "center", paddingRight: 40 }}>
                     {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
                     <img
                         src={photoSrc}
-                        width={540}
-                        height={550}
-                        style={{ width: 540, height: 550, objectFit: "cover", borderRadius: 28 }}
+                        width={560}
+                        height={420}
+                        style={{ width: 560, height: 420, objectFit: "cover", borderRadius: 28 }}
                     />
                 </div>
             </div>

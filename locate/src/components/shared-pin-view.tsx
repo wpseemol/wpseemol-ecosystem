@@ -61,17 +61,19 @@ export function SharedPinView({
                         className="mx-auto -mt-1 mb-3 h-1 w-10 rounded-full bg-line sm:hidden"
                     />
                     {sharedBy?.name ? (
-                        <p className="flex items-center gap-2 text-[13px] text-muted">
+                        <div className="flex items-center gap-2 text-[13px] text-muted">
                             <UserAvatar
                                 src={sharedBy.image}
                                 name={sharedBy.name}
                                 size={22}
                             />
-                            Shared by{" "}
-                            <span className="font-medium text-body">
-                                {sharedBy.name}
+                            <span>
+                                Shared by{" "}
+                                <span className="font-medium text-body">
+                                    {sharedBy.name}
+                                </span>
                             </span>
-                        </p>
+                        </div>
                     ) : (
                         <p className="font-mono text-2xs uppercase tracking-[0.16em] text-muted">
                             Shared location
