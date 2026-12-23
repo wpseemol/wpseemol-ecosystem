@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
+import { NotificationBell } from "@/components/NotificationBell";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { UserAvatar } from "@/components/UserAvatar";
 import { avatarSrc, headerFirstName } from "@/lib/auth";
@@ -162,6 +163,8 @@ export function SiteHeader() {
               aria-hidden
             />
           ) : user ? (
+            <>
+            <NotificationBell />
             <div className="relative">
               <button
                 type="button"
@@ -246,6 +249,7 @@ export function SiteHeader() {
                 </div>
               ) : null}
             </div>
+            </>
           ) : (
             <FlairButton
               href="/login"

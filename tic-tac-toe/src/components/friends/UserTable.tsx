@@ -19,6 +19,8 @@ type Row = {
   meta?: string;
   badge?: string;
   actions?: UserTableAction[];
+  /** Opens the player's profile when the name / photo is clicked */
+  onOpen?: () => void;
 };
 
 type Props = {
@@ -40,6 +42,21 @@ function Badge({ children }: { children: string }) {
     >
       {children}
     </span>
+  );
+}
+
+function NameButton({ row, className = "" }: { row: Row; className?: string }) {
+  if (!row.onOpen) {
+    return <p className={`truncate font-semibold text-body ${className}`}>{displayName(row.user)}</p>;
+  }
+  return (
+    <button
+      type="button"
+      onClick={row.onOpen}
+      className={`block max-w-full truncate text-left font-semibold text-body transition-colors hover:text-brand-ink ${className}`}
+    >
+      {displayName(row.user)}
+    </button>
   );
 }
 
@@ -71,9 +88,7 @@ export function UserTable({ caption, empty, rows }: Props) {
               className="border border-line"
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-body">
-                {displayName(row.user)}
-              </p>
+              <NameButton row={row} className="text-sm" />
               {row.user.username ? (
                 <p className="truncate font-mono text-2xs text-muted">
                   @{row.user.username}
@@ -137,9 +152,7 @@ export function UserTable({ caption, empty, rows }: Props) {
                       className="border border-line"
                     />
                     <div className="min-w-0">
-                      <p className="truncate font-semibold text-body">
-                        {displayName(row.user)}
-                      </p>
+                      <NameButton row={row} />
                       {row.user.username ? (
                         <p className="truncate font-mono text-2xs text-muted">
                           @{row.user.username}

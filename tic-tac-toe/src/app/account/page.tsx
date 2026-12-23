@@ -10,6 +10,7 @@ import {
   type FormEvent,
 } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import { PrivacyForm } from "@/components/account/PrivacyForm";
 import { FlairButton } from "@/components/FlairButton";
 import { InlineAd } from "@/components/InlineAd";
 import ImageSaveForWebModal, {
@@ -33,11 +34,12 @@ import {
   validateUsername,
 } from "@/lib/validate-profile";
 
-type Tab = "overview" | "profile" | "photo" | "security";
+type Tab = "overview" | "profile" | "privacy" | "photo" | "security";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "overview", label: "Overview" },
   { id: "profile", label: "Profile" },
+  { id: "privacy", label: "Privacy & contact" },
   { id: "photo", label: "Photo" },
   { id: "security", label: "Security" },
 ];
@@ -473,6 +475,8 @@ export default function AccountPage() {
               </FlairButton>
             </form>
           ) : null}
+
+          {tab === "privacy" ? <PrivacyForm user={user} onSaved={setUser} /> : null}
 
           {tab === "photo" ? (
             <div className="space-y-5 rounded-2xl border border-line bg-elev p-5 sm:p-6">

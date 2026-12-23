@@ -627,6 +627,24 @@
   color: var(--brand-400);
 }
 
+/* ——— Friends ——— */
+.player-photo-fallback {
+  background:
+    radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--brand-300) 45%, transparent), transparent 55%),
+    linear-gradient(145deg, var(--brand-600), var(--brand-900));
+}
+.bell-ring {
+  transform-origin: 50% 10%;
+  animation: bell-ring 2.6s ease-in-out infinite;
+}
+@keyframes bell-ring {
+  0%, 70%, 100% { rotate: 0deg; }
+  74% { rotate: 14deg; }
+  80% { rotate: -12deg; }
+  86% { rotate: 8deg; }
+  92% { rotate: -4deg; }
+}
+
 /* ——— Home page sections ——— */
 
 /* Home content width — follows the page transition (--pt-t 1 → 0) from full width to 62rem / 68rem. */

@@ -99,9 +99,7 @@ function SuggestionCard({
           </button>
           <p className="mt-1 flex min-h-5 items-center gap-1.5 text-xs text-muted">
             <MutualAvatars users={s.mutualPreview} size={18} />
-            <span className="truncate">
-              {s.user.username && s.mutualCount === 0 ? `@${s.user.username}` : mutualLabel(s.mutualCount)}
-            </span>
+            <span className="truncate">{mutualLabel(s.mutualCount)}</span>
           </p>
         </div>
         <div className="mt-auto grid gap-2">

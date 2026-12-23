@@ -9,6 +9,9 @@ import {
   friendshipBadge,
   UserTable,
 } from "@/components/friends/UserTable";
+import { NOTIFICATIONS_EVENT } from "@/components/NotificationBell";
+import { PeopleYouMayKnow } from "@/components/friends/PeopleYouMayKnow";
+import { PlayerProfileDialog } from "@/components/friends/PlayerProfileDialog";
 import { apiFetch } from "@/lib/auth";
 import type { FriendRow, SearchHit } from "@/lib/friends";
 
@@ -22,13 +25,22 @@ export default function FriendsPage() {
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [profileId, setProfileId] = useState<string | null>(null);
+  const [pymkKey, setPymkKey] = useState(0);
 
   const refresh = useCallback(async () => {
     const data = await apiFetch<{ friends: FriendRow[] }>(
       "/v1/tictactoe/friends",
     );
     setRows(data.friends);
+    window.dispatchEvent(new Event(NOTIFICATIONS_EVENT));
   }, []);
+
+  useEffect(() => {
+    const onFriends = () => void refresh().catch(() => {});
+    window.addEventListener("ttt:friends", onFriends);
+    return () => window.removeEventListener("ttt:friends", onFriends);
+  }, [refresh]);
 
   useEffect(() => {
     if (!user) return;
@@ -114,6 +126,7 @@ export default function FriendsPage() {
       await apiFetch(`/v1/tictactoe/friends/${id}/accept`, { method: "POST" });
       setMsg("Friend request accepted.");
       await refresh();
+      setPymkKey((k) => k + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed");
     } finally {
@@ -128,6 +141,21 @@ export default function FriendsPage() {
       await apiFetch(`/v1/tictactoe/friends/${id}/decline`, { method: "POST" });
       setMsg("Request declined.");
       await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function removeLink(id: string, done: string) {
+    setBusyId(id);
+    setError("");
+    try {
+      await apiFetch(`/v1/tictactoe/friends/${encodeURIComponent(id)}`, { method: "DELETE" });
+      setMsg(done);
+      await refresh();
+      setPymkKey((k) => k + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed");
     } finally {
@@ -311,6 +339,7 @@ export default function FriendsPage() {
                   user: h.user,
                   badge,
                   actions,
+                  onOpen: () => setProfileId(h.user.id),
                 };
               })}
             />
@@ -334,6 +363,7 @@ export default function FriendsPage() {
               key: r.id,
               user: r.user,
               badge: "Incoming",
+              onOpen: () => setProfileId(r.user.id),
               actions: [
                 {
                   label: busyId === r.id ? "…" : "Accept",
@@ -353,6 +383,12 @@ export default function FriendsPage() {
         </div>
       </section>
 
+      <PeopleYouMayKnow
+        refreshKey={pymkKey}
+        onOpenProfile={setProfileId}
+        onChanged={() => void refresh().catch(() => {})}
+      />
+
       <section>
         <h2 className="font-display text-xl font-semibold tracking-tight">
           Your friends
@@ -367,11 +403,18 @@ export default function FriendsPage() {
               key: r.id,
               user: r.user,
               badge: "Friends",
+              onOpen: () => setProfileId(r.user.id),
               actions: [
                 {
                   label: "Challenge",
                   variant: "primary" as const,
                   href: "/play/online",
+                },
+                {
+                  label: busyId === r.id ? "…" : "Unfriend",
+                  variant: "ghost" as const,
+                  disabled: busyId === r.id,
+                  onClick: () => void removeLink(r.id, "Removed from friends."),
                 },
               ],
             }))}
@@ -392,6 +435,15 @@ export default function FriendsPage() {
                 key: r.id,
                 user: r.user,
                 badge: "Pending",
+                onOpen: () => setProfileId(r.user.id),
+                actions: [
+                  {
+                    label: busyId === r.id ? "…" : "Cancel",
+                    variant: "ghost" as const,
+                    disabled: busyId === r.id,
+                    onClick: () => void removeLink(r.id, "Request cancelled."),
+                  },
+                ],
               }))}
             />
           </div>
@@ -399,6 +451,14 @@ export default function FriendsPage() {
       ) : null}
       </div>
       </div>
+      <PlayerProfileDialog
+        userId={profileId}
+        onClose={() => setProfileId(null)}
+        onChanged={() => {
+          void refresh().catch(() => {});
+          setPymkKey((k) => k + 1);
+        }}
+      />
     </div>
   );
 }
