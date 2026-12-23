@@ -15,6 +15,7 @@ type AdRow = {
   advertiser: string;
   kind: string;
   design: string;
+  format: string;
   label: string | null;
   headline: string;
   body: string;
@@ -61,7 +62,7 @@ adsRouter.get(
         : DEFAULT_LIMIT;
 
       const ads = await prisma.$queryRaw<AdRow[]>`
-        SELECT "id", "advertiser", "kind", "design", "label", "headline", "body", "cta", "url", "mediaUrl"
+        SELECT "id", "advertiser", "kind", "design", "format", "label", "headline", "body", "cta", "url", "mediaUrl"
         FROM "Ad"
         WHERE "active" = true
         ${exclude ? Prisma.sql`AND "advertiser" <> ${exclude}` : Prisma.empty}

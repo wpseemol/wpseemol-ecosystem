@@ -148,14 +148,16 @@ router.get("/games/players", async (req, res) => {
   const search = q
     ? Prisma.sql`WHERE u."email" ILIKE ${like} OR u."name" ILIKE ${like} OR u."username" ILIKE ${like}`
     : Prisma.empty;
+  const played = Prisma.sql`COUNT(*)`;
+  const wins = Prisma.sql`COUNT(*) FILTER (WHERE s.won)`;
   const order =
     sort === "played"
-      ? Prisma.sql`"played" DESC, "wins" DESC`
+      ? Prisma.sql`${played} DESC, ${wins} DESC`
       : sort === "winRate"
-        ? Prisma.sql`("wins"::float / GREATEST("played", 1)) DESC, "played" DESC`
+        ? Prisma.sql`(${wins}::float / ${played}) DESC, ${played} DESC`
         : sort === "recent"
-          ? Prisma.sql`"lastPlayedAt" DESC NULLS LAST`
-          : Prisma.sql`"wins" DESC, "played" ASC`;
+          ? Prisma.sql`MAX(s.at) DESC`
+          : Prisma.sql`${wins} DESC, ${played} ASC`;
 
   const seats = Prisma.sql`
     SELECT g."playerXId" AS uid, g."mode", (g."winner" = 'X') AS won, (g."winner" = 'O') AS lost,

@@ -183,10 +183,10 @@ export function createApp(): Express {
         ads: "GET /v1/ads?exclude=<advertiser>&limit= (random active ads for the shared ad kit)",
         track: "POST /v1/track { app, path } (anonymous page view, 204)",
         adminDashboard:
-          "/v1/admin-dashboard/* (admin gate: admin app key + admin session + ADMIN_EMAILS) — GET me · GET stats · GET visits?days=7|30|90 · GET usage?fresh=1 · GET users?q=&role= · PATCH users/:id { disabled } · GET contacts · GET posts · DELETE posts/:id · GET comments · DELETE comments/:id · GET ads?q=&advertiser=&page=&pageSize=12|24|48|96 · POST ads · PATCH ads/:id { active } · DELETE ads/:id · GET games?page&pageSize&mode&status&difficulty&q · DELETE games/:id · POST games/bulk-delete { ids } · POST games/cleanup { olderThanDays, statuses, dryRun? }",
+          "/v1/admin-dashboard/* (admin gate: admin app key + admin session + ADMIN_EMAILS) — GET me · GET stats · GET visits?days=7|30|90 · GET usage?fresh=1 · GET users?q=&role= · PATCH users/:id { disabled } · GET contacts · GET posts · DELETE posts/:id · GET comments · DELETE comments/:id · GET ads?q=&advertiser=&format=&page=&pageSize=12|24|48|96 · POST ads { format: card|poster|banner|text } · POST ads/image (multipart → ad-images) · PATCH ads/:id { active } · DELETE ads/:id · GET games?page&pageSize&mode&status&difficulty&q · GET games/players?page&pageSize&sort=wins|played|winRate|recent&q · GET games/players/:userId · DELETE games/:id · POST games/bulk-delete { ids } · POST games/cleanup { olderThanDays, statuses, dryRun? }",
         uploadKinds: "GET /v1/uploads/kinds",
         uploadByKind:
-          "POST /v1/uploads/:kind (user-images|blog-images|blog-category-images|project-images)",
+          "POST /v1/uploads/:kind (user-images|blog-images|blog-category-images|project-images; ad-images is admin only)",
         uploadAvatar: "POST /v1/uploads/avatar → user-images",
         contact: "POST /api/contact",
       },

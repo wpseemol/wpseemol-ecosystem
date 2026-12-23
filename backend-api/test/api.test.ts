@@ -347,6 +347,51 @@ describe("admin ads", () => {
   test("non-admins can't create ads", async () => {
     assert.equal((await call("/v1/admin-dashboard/ads", { token: tokens.user, body: good })).status, 403);
   });
+  test("ad formats: poster / banner need an image, text drops it, feed shows format", async () => {
+    const make = (body: Record<string, unknown>) => call("/v1/admin-dashboard/ads", { token: tokens.admin, body });
+    const poster = { advertiser: "locate", format: "poster", headline: "Poster ad", url: "/places", active: false };
+    const noImage = await make(poster);
+    assert.equal(noImage.status, 400);
+    assert.match(String(noImage.json.error), /needs an image/);
+    assert.equal((await make({ ...good, format: "banner" })).status, 400);
+    assert.equal((await make({ ...good, format: "huge" })).status, 400);
+    assert.equal((await make({ ...good, format: "text", body: "" })).status, 400, "text ads need body");
+
+    const p = await make({ ...poster, mediaUrl: "https://cdn.example.test/poster.jpg" });
+    assert.equal(p.status, 201);
+    const pAd = p.json.ad as { id: string; format: string; cta: string; body: string };
+    createdAdIds.push(pAd.id);
+    assert.deepEqual([pAd.format, pAd.cta, pAd.body], ["poster", "Learn more", ""]);
+
+    const t = await make({ ...good, format: "text", mediaUrl: "https://cdn.example.test/x.jpg", active: true });
+    assert.equal(t.status, 201);
+    const tAd = t.json.ad as { id: string; mediaUrl: string | null };
+    createdAdIds.push(tAd.id);
+    assert.equal(tAd.mediaUrl, null, "text ads never carry an image");
+
+    const list = await call("/v1/admin-dashboard/ads?format=poster&pageSize=96", { token: tokens.admin });
+    assert.ok((list.json.ads as { format: string }[]).every((a) => a.format === "poster"));
+    assert.ok((list.json.options as { formats: string[] }).formats.includes("banner"));
+
+    const feed = await call("/v1/ads?limit=150", { level: "tictactoe" });
+    assert.ok((feed.json.ads as { format?: string }[]).every((a) => typeof a.format === "string"));
+  });
+  test("ad images: admin-only upload kind", async () => {
+    const form = new FormData();
+    form.append("file", new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: "image/png" }), "x.png");
+    const r = await fetch(`${base}/v1/uploads/ad-images`, {
+      method: "POST",
+      headers: {
+        Origin: ORIGIN,
+        "X-App-Level": "tictactoe",
+        "X-Api-Public-Key": expectedPublicKey("tictactoe") ?? "",
+        Authorization: `Bearer ${tokens[P1.id]}`,
+      },
+      body: form,
+    });
+    assert.equal(r.status, 403);
+    assert.equal((await call("/v1/admin-dashboard/ads/image", { token: tokens.user, method: "POST" })).status, 403);
+  });
 });
 
 describe("visitor tracking (/v1/track)", () => {
@@ -732,6 +777,36 @@ describe("tic-tac-toe record, history, shares + admin games", () => {
     assert.ok((mine.json.shares as { id: string }[]).some((s) => s.id === id));
     const pub = await call(`/v1/tictactoe/shares/${id}`, { level: "tictactoe" });
     assert.equal((pub.json.share as { data: { record: { overall: { played: number } } } }).data.record.overall.played, 3);
+  });
+
+  test("admin players: leaderboard wins + click-through record", async () => {
+    const admin = (path: string) => call(`/v1/admin-dashboard${path}`, { token: tokens.admin });
+    assert.equal((await call("/v1/admin-dashboard/games/players", { token: tokens.user })).status, 403);
+
+    const board = await admin(`/games/players?q=${encodeURIComponent(P1.email)}`);
+    assert.equal(board.status, 200);
+    const rows = board.json.players as { player: { id: string; email: string }; played: number; wins: number; losses: number; draws: number; aiWins: number; winRate: number }[];
+    const p1 = rows.find((r) => r.player.id === P1.id)!;
+    assert.deepEqual([p1.played, p1.wins, p1.losses, p1.draws, p1.aiWins, p1.winRate], [3, 1, 1, 1, 1, 33]);
+    assert.equal(p1.player.email, P1.email, "admin sees the email");
+
+    for (const sort of ["wins", "played", "winRate", "recent"]) {
+      assert.equal((await admin(`/games/players?sort=${sort}`)).status, 200, sort);
+    }
+    for (const bad of ["sort=evil", "pageSize=1000", "page=0"]) {
+      assert.equal((await admin(`/games/players?${bad}`)).status, 400, bad);
+    }
+    const hostile = await admin(`/games/players?q=${encodeURIComponent("%' OR 1=1 --")}`);
+    assert.equal(hostile.status, 200);
+    assert.equal(hostile.json.total, 0, "search is a literal match");
+
+    const detail = await admin(`/games/players/${P1.id}`);
+    assert.equal(detail.status, 200);
+    assert.equal((detail.json.record as { overall: { wins: number } }).overall.wins, 1);
+    assert.equal((detail.json.recent as unknown[]).length, 3);
+    assert.equal(detail.json.unfinished, 1);
+    assert.equal((await admin("/games/players/apitest_nobody")).status, 404);
+    assert.equal((await admin(`/games/players/${encodeURIComponent("<script>")}`)).status, 404);
   });
 
   test("admin games: gate, list + filters, delete, bulk, cleanup", async () => {
