@@ -51,10 +51,10 @@ export function AreaChart({
         viewBox={`0 0 ${W} ${H}`}
         width={W}
         height={H}
-        className="block w-full overflow-visible"
+        className="block w-full touch-pan-y overflow-visible"
         role="img"
         aria-label={keys.map((k) => k.label).join(" and ") + " per day"}
-        onMouseLeave={() => setHover(null)}
+        onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}
       >
         <defs>
           {keys.map((k) => (
@@ -112,7 +112,8 @@ export function AreaChart({
             width={(W - pad.l - pad.r) / Math.max(1, data.length - 1)}
             height={H}
             fill="transparent"
-            onMouseEnter={() => setHover(i)}
+            onPointerEnter={() => setHover(i)}
+            onPointerDown={() => setHover(i)}
           />
         ))}
       </svg>
