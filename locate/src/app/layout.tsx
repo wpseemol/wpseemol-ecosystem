@@ -202,7 +202,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <AuthProvider>
             <SiteHeader />
             {children}
-            <PageAds />
+            <PageAds hideOn={["/"]} />
           </AuthProvider>
         </ThemeProvider>
       </body>

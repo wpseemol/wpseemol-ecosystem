@@ -85,12 +85,13 @@ function formatFor(pos: SlotPos): "box" | "banner" {
  * Random multi-slot ads in the free space around the page: top/bottom/left/right
  * + centers when there is room, a bottom banner otherwise. Reshuffles over time.
  */
-export function PageAds() {
+export function PageAds({ hideOn = [] }: { hideOn?: string[] }) {
     const [mounted, setMounted] = useState(false);
     const [slots, setSlots] = useState<SlotPos[]>([]);
     const [wave, setWave] = useState(0);
     const bannerRef = useRef<HTMLDivElement>(null);
     const pathname = usePathname();
+    const hidden = hideOn.includes(pathname);
 
     useEffect(() => {
         // Let the new page lay out before measuring the free space.
@@ -144,7 +145,7 @@ export function PageAds() {
 
     useEffect(() => {
         const el = bannerRef.current;
-        if (!hasBanner || !el) return;
+        if (hidden || !hasBanner || !el) return;
         const body = document.body;
         const prevPadding = body.style.paddingBottom;
         // Keep the tallest height seen so the page doesn't jump as creatives rotate.
@@ -160,7 +161,7 @@ export function PageAds() {
             ro.disconnect();
             body.style.paddingBottom = prevPadding;
         };
-    }, [hasBanner, mounted, wave]);
+    }, [hidden, hasBanner, mounted, wave]);
 
     const units = useMemo(() => {
         if (!mounted) return [];
@@ -173,7 +174,7 @@ export function PageAds() {
         }));
     }, [mounted, slots, wave]);
 
-    if (!mounted) return null;
+    if (!mounted || hidden) return null;
 
     return (
         <>

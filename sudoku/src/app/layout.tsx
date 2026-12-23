@@ -61,7 +61,7 @@ export default function RootLayout({
       <body className="min-h-full bg-ink font-sans text-body">
         <ThemeProvider>
           {children}
-          <PageAds />
+          <PageAds hideOn={["/"]} />
         </ThemeProvider>
       </body>
     </html>

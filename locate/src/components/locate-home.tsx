@@ -1,6 +1,6 @@
-import { BrandPanel } from "./brand-panel";
 import { FlairButton } from "./flair-button";
 import { LocateFaq } from "./locate-faq";
+import { LocateHeroPreview } from "./locate-hero-preview";
 import { SiteFooter } from "./site-footer";
 
 const FEATURES = [
@@ -42,32 +42,56 @@ export function LocateHome() {
         <div className="flex min-h-full flex-1 flex-col">
             <main className="shell flex flex-1 flex-col gap-4 px-3 py-4 sm:gap-6 sm:px-6 sm:py-8 xl:px-10">
                 <section className="rounded-card border border-line bg-elev p-5 sm:p-8 lg:p-10">
-                    <p className="font-mono text-2xs uppercase tracking-[0.16em] text-muted">
-                        Free location finder
-                    </p>
-                    <h1 className="mt-2 max-w-3xl font-display text-[1.9rem] leading-[1.05] text-body sm:text-5xl">
-                        Find your current location, lat / long &amp; address
-                    </h1>
-                    <p className="mt-3 max-w-prose text-[15px] text-muted sm:text-base">
-                        Not sure what to type on a checkout or delivery form?
-                        Locate reads your GPS position, shows it on the map, and
-                        turns it into a ready-to-copy address. No install, no
-                        sign-up.
-                    </p>
-                    <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-                        <FlairButton
-                            href="/get-location"
-                            variant="primary"
-                            className="h-12 px-6! py-0!"
-                        >
-                            Get my location
-                        </FlairButton>
-                        <a
-                            href="#how-it-works"
-                            className="inline-flex h-12 items-center justify-center rounded-xl border border-line bg-surface px-5 text-sm font-medium text-muted transition-colors hover:text-brand-ink"
-                        >
-                            How it works
-                        </a>
+                    <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(22rem,0.92fr)] lg:gap-8 xl:gap-12">
+                        <div className="min-w-0">
+                            <p className="font-mono text-2xs uppercase tracking-[0.16em] text-muted">
+                                Free location finder
+                            </p>
+                            <h1 className="mt-2 max-w-2xl font-display text-[1.9rem] leading-[1.05] text-body sm:text-5xl">
+                                Find your current location, lat / long &amp;
+                                address
+                            </h1>
+                            <p className="mt-3 max-w-prose text-[15px] text-muted sm:text-base">
+                                Not sure what to type on a checkout or delivery
+                                form? Locate reads your GPS position, shows it
+                                on the map, and turns it into a ready-to-copy
+                                address. No install, no sign-up.
+                            </p>
+
+                            <ul className="mt-4 flex flex-wrap gap-2 text-xs text-muted">
+                                {[
+                                    "Live map pin",
+                                    "GPS lat / long",
+                                    "Street · Area · Postcode",
+                                    "1-tap copy",
+                                ].map((pill) => (
+                                    <li
+                                        key={pill}
+                                        className="rounded-full border border-line bg-surface px-3 py-1 font-mono text-[11px]"
+                                    >
+                                        {pill}
+                                    </li>
+                                ))}
+                            </ul>
+
+                            <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                                <FlairButton
+                                    href="/get-location"
+                                    variant="primary"
+                                    className="h-12 px-6! py-0!"
+                                >
+                                    Get my location
+                                </FlairButton>
+                                <a
+                                    href="#how-it-works"
+                                    className="inline-flex h-12 items-center justify-center rounded-xl border border-line bg-surface px-5 text-sm font-medium text-muted transition-colors hover:text-brand-ink"
+                                >
+                                    How it works
+                                </a>
+                            </div>
+                        </div>
+
+                        <LocateHeroPreview />
                     </div>
                 </section>
 
@@ -132,8 +156,6 @@ export function LocateHome() {
                         Get my location
                     </FlairButton>
                 </section>
-
-                <BrandPanel />
             </main>
 
             <LocateFaq />

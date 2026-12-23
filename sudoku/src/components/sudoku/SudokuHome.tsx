@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { BrandAdSlot } from "@/components/BrandAdSlot";
 import { SiteHeader } from "@/components/SiteHeader";
 
 const FEATURES = [
@@ -128,8 +127,6 @@ export function SudokuHome() {
           Get started
         </Link>
       </section>
-
-      <BrandAdSlot format="banner" allowEmpty />
     </div>
   );
 }

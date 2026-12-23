@@ -32,6 +32,7 @@ Only **`src/lib/ad-user.ts`** differs per app:
 - Partner sites (`kind: "partner"`) have no env host and get `utm_source=wpseemol&utm_medium=ad&utm_campaign=<self>` on links. Write their copy from the real site, not guesses.
 - No fixed sidebar ad columns that leave empty space — ads size to their content.
 - Ads never cover page content. `PageAds` measures the empty gutters beside the content and only places side ads where a 260px unit fits; otherwise it docks one bottom banner and pads `<body>` by its height.
+- Landing / home pages stay ad-free: pass `<PageAds hideOn={["/"]} />` and put no inline `BrandAdSlot` there. Ads show only on the service pages (e.g. `locate` `/get-location`, `sudoku` `/play`).
 - Apps with their own fixed bottom bar set `--gads-bottom-offset` on `<html>` (bar height) so the banner sits above it — see `locate` `locate-app.tsx`.
 
 ## Wiring a new app
