@@ -74,9 +74,11 @@ export function UserTable({ caption, empty, rows }: Props) {
               <p className="truncate text-sm font-semibold text-body">
                 {displayName(row.user)}
               </p>
-              <p className="truncate font-mono text-2xs text-muted">
-                {row.user.email}
-              </p>
+              {row.user.username ? (
+                <p className="truncate font-mono text-2xs text-muted">
+                  @{row.user.username}
+                </p>
+              ) : null}
               {row.badge ? (
                 <div className="mt-1.5">
                   <Badge>{row.badge}</Badge>
@@ -118,7 +120,7 @@ export function UserTable({ caption, empty, rows }: Props) {
           <thead className="border-b border-line bg-surface/80 font-mono text-2xs uppercase tracking-[0.12em] text-muted">
             <tr>
               <th className="px-4 py-3 font-medium">Player</th>
-              <th className="px-4 py-3 font-medium">Email</th>
+              <th className="px-4 py-3 font-medium">Username</th>
               <th className="px-4 py-3 font-medium">Status</th>
               <th className="px-4 py-3 font-medium text-right">Actions</th>
             </tr>
@@ -150,7 +152,7 @@ export function UserTable({ caption, empty, rows }: Props) {
                 </td>
                 <td className="px-4 py-3">
                   <span className="font-mono text-xs text-muted">
-                    {row.user.email}
+                    {row.user.username ? `@${row.user.username}` : "—"}
                   </span>
                 </td>
                 <td className="px-4 py-3">

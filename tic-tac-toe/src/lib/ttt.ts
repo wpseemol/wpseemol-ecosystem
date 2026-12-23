@@ -29,7 +29,8 @@ export function saveAiDifficulty(level: AiDifficulty) {
 export type GamePlayer = {
   id: string;
   name: string | null;
-  email: string;
+  /** Only present on your own profile — other players never include it. */
+  email?: string;
   username?: string | null;
   firstName?: string | null;
   image?: string | null;
@@ -60,7 +61,6 @@ export function playerLabel(p: GamePlayer | null | undefined): string {
     p.username ||
     (p.firstName || "").trim() ||
     p.name ||
-    p.email.split("@")[0] ||
     "Player"
   );
 }

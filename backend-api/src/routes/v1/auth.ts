@@ -27,6 +27,7 @@ import {
   type SocialKey,
 } from "@/lib/session";
 import { requireAuth, type AuthedRequest } from "@/middleware/auth";
+import { rateLimit } from "@/middleware/rate-limit";
 
 const appLevelSchema = z.enum([
   "locate",
@@ -39,7 +40,7 @@ const appLevelSchema = z.enum([
 const registerSchema = z.object({
   email: z.string().trim().email().max(200),
   password: z.string().min(8).max(128),
-  name: z.string().trim().min(1).max(120).optional(),
+  name: optionalSafeText("Name", 120),
   level: appLevelSchema.default("locate"),
 });
 
@@ -262,6 +263,8 @@ authRouter.get("/google/callback", async (req, res) => {
         data: {
           googleId: profile.id,
           email: profile.email,
+          // First Google link proves the address; drop any password set before that.
+          ...(!user.googleId ? { passwordHash: null } : {}),
           // Keep custom username / name parts; refresh Google display + photo
           name:
             composeFullName(
@@ -331,9 +334,31 @@ authRouter.get("/google/callback", async (req, res) => {
 });
 
 /**
- * POST /v1/auth/register — password accounts (e.g. locate)
+ * Password login is off unless ALLOW_PASSWORD_LOGIN=true — every app signs in
+ * with Google. Registering an address doesn't prove you own it, so while it's
+ * off nobody can pre-claim someone's account.
  */
-authRouter.post("/register", async (req, res) => {
+function passwordLoginEnabled() {
+  return process.env.ALLOW_PASSWORD_LOGIN?.trim().toLowerCase() === "true";
+}
+
+function requirePasswordLogin(
+  _req: unknown,
+  res: { status: (n: number) => { json: (b: unknown) => void } },
+  next: () => void,
+) {
+  if (passwordLoginEnabled()) next();
+  else res.status(404).json({ ok: false, error: "Password login is turned off — sign in with Google." });
+}
+
+/**
+ * POST /v1/auth/register — password accounts (only with ALLOW_PASSWORD_LOGIN)
+ */
+authRouter.post(
+  "/register",
+  requirePasswordLogin,
+  rateLimit({ name: "auth-register", windowMs: 60 * 60_000, max: 5 }),
+  async (req, res) => {
   const parsed = registerSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({
@@ -357,12 +382,12 @@ authRouter.post("/register", async (req, res) => {
       return;
     }
 
+    // Admin only ever comes from a verified Google sign-in, never from registering.
     const user = await prisma.user.create({
       data: {
         email: normalized,
         name: name || null,
         passwordHash: hashPassword(password),
-        role: roleForEmail(normalized),
       },
     });
 
@@ -386,12 +411,17 @@ authRouter.post("/register", async (req, res) => {
     console.error("[auth/register]", err);
     res.status(500).json({ ok: false, error: "Could not register." });
   }
-});
+  },
+);
 
 /**
  * POST /v1/auth/login — password login (locate). wpseemol uses Google.
  */
-authRouter.post("/login", async (req, res) => {
+authRouter.post(
+  "/login",
+  requirePasswordLogin,
+  rateLimit({ name: "auth-login", windowMs: 10 * 60_000, max: 10 }),
+  async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({
@@ -415,6 +445,10 @@ authRouter.post("/login", async (req, res) => {
       res.status(401).json({ ok: false, error: "Invalid email or password." });
       return;
     }
+    if (user.disabledAt) {
+      res.status(403).json({ ok: false, error: "This account is disabled." });
+      return;
+    }
 
     const meta = clientMeta(req);
     const { primary, tokens } = await createDualLoginSessions({
@@ -436,7 +470,8 @@ authRouter.post("/login", async (req, res) => {
     console.error("[auth/login]", err);
     res.status(500).json({ ok: false, error: "Could not log in." });
   }
-});
+  },
+);
 
 authRouter.get("/me", requireAuth, async (req: AuthedRequest, res) => {
   // Refresh only this app's cookie — never revive the other app after logout

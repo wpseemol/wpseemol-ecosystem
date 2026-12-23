@@ -13,9 +13,10 @@ export type AuthUser = {
   createdAt: string;
 };
 
+/** Public card — the API never sends other users' email. */
 export type SocialAuthor = {
   id: string;
-  email: string;
+  email?: string;
   name: string | null;
   username: string | null;
   image: string | null;
@@ -67,13 +68,15 @@ export function clearToken() {
 }
 
 export function displayName(
-  user: Pick<AuthUser, "username" | "name" | "email" | "firstName" | "lastName">,
+  user: Pick<AuthUser, "username" | "name"> &
+    Partial<Pick<AuthUser, "email" | "firstName" | "lastName">>,
 ): string {
   return (
     user.username ||
     user.name ||
     [user.firstName, user.lastName].filter(Boolean).join(" ") ||
-    user.email
+    user.email ||
+    "wpseemol user"
   );
 }
 

@@ -46,7 +46,7 @@ export default function ProfilePage() {
         </p>
         <h1 style={{ margin: "0.2rem 0" }}>{displayName(user)}</h1>
         <p className="muted" style={{ margin: 0 }}>
-          {user.username ? `@${user.username}` : user.email}
+          {user.username ? `@${user.username}` : "wpseemol member"}
         </p>
       </header>
       <div className="stack">

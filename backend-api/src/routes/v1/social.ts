@@ -1,17 +1,26 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "@/db";
+import { httpUrl, ID_RE, optionalSafeText, rejectBadId, safeText } from "@/lib/validation";
+import { requireAppLevel } from "@/middleware/app-level";
 import { requireAuth, type AuthedRequest } from "@/middleware/auth";
+import { rateLimit } from "@/middleware/rate-limit";
 
 const socialRouter: Router = Router();
+socialRouter.use(requireAppLevel("social"));
+socialRouter.param("id", rejectBadId);
+
+const postLimit = rateLimit({ name: "social-post", windowMs: 10 * 60_000, max: 20 });
+const commentLimit = rateLimit({ name: "social-comment", windowMs: 10 * 60_000, max: 60 });
+const likeLimit = rateLimit({ name: "social-like", windowMs: 10 * 60_000, max: 300 });
 
 function paramId(value: string | string[]): string {
   return Array.isArray(value) ? value[0] : value;
 }
 
+/** Public author card — never email. */
 const authorSelect = {
   id: true,
-  email: true,
   name: true,
   username: true,
   imageUrl: true,
@@ -20,7 +29,6 @@ const authorSelect = {
 
 function mapAuthor(u: {
   id: string;
-  email: string;
   name: string | null;
   username: string | null;
   imageUrl: string | null;
@@ -28,7 +36,6 @@ function mapAuthor(u: {
 }) {
   return {
     id: u.id,
-    email: u.email,
     name: u.name,
     username: u.username,
     image: u.imageUrl || u.googleImageUrl || null,
@@ -65,22 +72,24 @@ async function serializePost(
 }
 
 const createPostSchema = z.object({
-  body: z.string().trim().min(1).max(8000),
-  title: z.string().trim().max(200).optional().nullable(),
-  imageUrl: z.string().trim().url().max(2000).optional().nullable(),
+  body: safeText("Post", 8000, { multiline: true }),
+  title: optionalSafeText("Title", 200),
+  imageUrl: z.union([httpUrl(2000), z.literal(""), z.null()]).optional(),
 });
 
 const commentSchema = z.object({
-  body: z.string().trim().min(1).max(2000),
+  body: safeText("Comment", 2000, { multiline: true }),
 });
 
 /** GET /v1/social/posts — public feed */
 socialRouter.get("/posts", async (req, res) => {
   try {
     const cursor =
-      typeof req.query.cursor === "string" ? req.query.cursor : undefined;
+      typeof req.query.cursor === "string" && ID_RE.test(req.query.cursor)
+        ? req.query.cursor
+        : undefined;
     const take = Math.min(
-      Number(req.query.limit) || 20,
+      Math.max(1, Math.floor(Number(req.query.limit)) || 20),
       50,
     );
     const viewerId = (req as AuthedRequest).auth?.user.id;
@@ -139,13 +148,13 @@ socialRouter.get("/posts/:id", async (req, res) => {
 });
 
 /** POST /v1/social/posts */
-socialRouter.post("/posts", requireAuth, async (req: AuthedRequest, res) => {
+socialRouter.post("/posts", requireAuth, postLimit, async (req: AuthedRequest, res) => {
   try {
     const parsed = createPostSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({
         ok: false,
-        error: "Invalid post.",
+        error: parsed.error.issues[0]?.message || "Invalid post.",
         issues: parsed.error.flatten().fieldErrors,
       });
       return;
@@ -171,6 +180,7 @@ socialRouter.post("/posts", requireAuth, async (req: AuthedRequest, res) => {
 socialRouter.post(
   "/posts/:id/like",
   requireAuth,
+  likeLimit,
   async (req: AuthedRequest, res) => {
     try {
       const postId = paramId(req.params.id);
@@ -201,6 +211,7 @@ socialRouter.post(
 socialRouter.delete(
   "/posts/:id/like",
   requireAuth,
+  likeLimit,
   async (req: AuthedRequest, res) => {
     try {
       const postId = paramId(req.params.id);
@@ -248,11 +259,15 @@ socialRouter.get("/posts/:id/comments", async (req, res) => {
 socialRouter.post(
   "/posts/:id/comments",
   requireAuth,
+  commentLimit,
   async (req: AuthedRequest, res) => {
     try {
       const parsed = commentSchema.safeParse(req.body);
       if (!parsed.success) {
-        res.status(400).json({ ok: false, error: "Invalid comment." });
+        res.status(400).json({
+          ok: false,
+          error: parsed.error.issues[0]?.message || "Invalid comment.",
+        });
         return;
       }
       const postId = paramId(req.params.id);

@@ -4,6 +4,7 @@ import { prisma } from "@/db";
 import { AD_ADVERTISERS, AD_DESIGNS, AD_KINDS, adInputSchema } from "@/lib/ads";
 import { requireAuth, requireRole, type AuthedRequest } from "@/middleware/auth";
 import { rateLimit } from "@/middleware/rate-limit";
+import { cleanText, ID_RE, rejectBadId } from "@/lib/validation";
 
 const adminRouter: Router = Router();
 
@@ -12,6 +13,7 @@ function paramId(value: string | string[]): string {
 }
 
 adminRouter.use(requireAuth, requireRole("admin"));
+adminRouter.param("id", rejectBadId);
 
 const patchUserSchema = z.object({
   role: z.enum(["user", "admin"]).optional(),
@@ -21,7 +23,7 @@ const patchUserSchema = z.object({
 /** GET /v1/admin/users?q=&role= */
 adminRouter.get("/users", async (req, res) => {
   try {
-    const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+    const q = cleanText(typeof req.query.q === "string" ? req.query.q : "").slice(0, 100);
     const roleRaw =
       typeof req.query.role === "string" ? req.query.role.trim() : "";
     const role =
@@ -203,7 +205,9 @@ adminRouter.delete("/comments/:id", async (req, res) => {
 adminRouter.get("/comments", async (req, res) => {
   try {
     const postId =
-      typeof req.query.postId === "string" ? req.query.postId : undefined;
+      typeof req.query.postId === "string" && ID_RE.test(req.query.postId)
+        ? req.query.postId
+        : undefined;
     const comments = await prisma.socialComment.findMany({
       where: postId ? { postId } : undefined,
       orderBy: { createdAt: "desc" },
@@ -227,7 +231,7 @@ const ADS_PAGE_SIZE = 50;
 /** GET /v1/admin/ads?q=&advertiser=&page= */
 adminRouter.get("/ads", async (req, res) => {
   try {
-    const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+    const q = cleanText(typeof req.query.q === "string" ? req.query.q : "").slice(0, 100);
     const rawAdvertiser =
       typeof req.query.advertiser === "string" ? req.query.advertiser : "";
     const advertiser = (AD_ADVERTISERS as readonly string[]).includes(rawAdvertiser)

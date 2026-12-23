@@ -136,7 +136,7 @@ function PlayerChip({
     ? "computer"
     : player?.username
       ? `@${player.username}`
-      : player?.email?.split("@")[0] || "player";
+      : "player";
 
   return (
     <div

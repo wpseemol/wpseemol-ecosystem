@@ -50,7 +50,7 @@ export function displayName(user: AuthUser): string {
     .map((p) => (p || "").trim())
     .filter(Boolean)
     .join(" ");
-  return user.username || full || user.name || user.email;
+  return user.username || full || user.name || user.email || "Player";
 }
 
 /** Short label for header chip — prefer first name. */

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { optionalSafeText, safeText } from "@/lib/validation";
 
 /** Advertisers the shared ad kit knows (ecosystem apps + partners). */
 export const AD_ADVERTISERS = [
@@ -45,7 +46,7 @@ const urlOrPath = z
   .trim()
   .min(1)
   .max(500)
-  .refine((v) => v.startsWith("/") || /^https:\/\/[^\s]+$/i.test(v), {
+  .refine((v) => /^\/(?![/\\])\S*$/.test(v) || /^https:\/\/[^\s]+$/i.test(v), {
     message: "Use an https:// URL or a path starting with /",
   });
 
@@ -53,10 +54,10 @@ export const adInputSchema = z.object({
   advertiser: z.enum(AD_ADVERTISERS),
   kind: z.enum(AD_KINDS).default("tool"),
   design: z.enum(AD_DESIGNS).default("classic"),
-  label: z.string().trim().max(60).optional().nullable(),
-  headline: z.string().trim().min(2).max(120),
-  body: z.string().trim().min(2).max(240),
-  cta: z.string().trim().min(1).max(40),
+  label: optionalSafeText("Label", 60),
+  headline: safeText("Headline", 120, { min: 2 }),
+  body: safeText("Body", 240, { min: 2 }),
+  cta: safeText("Button text", 40),
   url: urlOrPath,
   mediaUrl: urlOrPath.optional().nullable(),
   active: z.boolean().default(true),
