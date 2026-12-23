@@ -1,174 +1,103 @@
-/* Tailwind utilities + shadcn/ui (no preflight: this app's own CSS keeps its look). */
-@layer theme, base, components, utilities;
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities);
+@import "tailwindcss";
 @import "tw-animate-css";
 
-/* Map this app's tokens onto the shared names the shadcn components use. */
-@theme inline {
-  --color-elev: var(--elev);
-  --color-surface: var(--bg);
-  --color-body: var(--text);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-danger: var(--danger);
-  --color-brand-500: var(--accent);
-  --color-brand-600: var(--accent);
-  --color-brand-ink: var(--accent);
-  --font-display: var(--font);
-  --font-mono: var(--mono);
-}
+/* Class-based dark mode — same as the other wpseemol apps */
+@custom-variant dark (&:where(.dark, .dark *));
 
+/* ——— Brand & theme tokens (same names as tic-tac-toe / wpseemol) ——— */
 :root {
   color-scheme: light;
-  --bg: #f4f4f2;
-  --elev: #fff;
-  --text: #111;
-  --muted: #666;
-  --line: #ddd;
-  --accent: #111;
-  --danger: #b00020;
-  --font: "IBM Plex Sans", system-ui, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --brand-50: #ecf2ff;
+  --brand-100: #d8e4ff;
+  --brand-200: #b3c9ff;
+  --brand-300: #85a6ff;
+  --brand-400: #4f80ff;
+  --brand-500: #1b63ff;
+  --brand-600: #0b4ae6;
+  --brand-700: #0a39b4;
+  --brand-800: #0c2e8a;
+  --brand-900: #0e2a6b;
+  --brand-950: #071640;
+
+  --signal: #2f9e6b;
+  --warning: #d99a1e;
+  --danger: #d6455d;
+
+  --c-bg: #eef2fa;
+  --c-elev: #ffffff;
+  --c-surface: #f5f8fe;
+  --c-text: #0a1020;
+  --c-muted: #56658a;
+  --c-line: rgb(10 16 32 / 0.13);
+  --c-brand-ink: var(--brand-700);
+
+  --radius-card: 1.125rem;
+  --text-2xs: 0.6875rem;
 }
 
-* {
-  box-sizing: border-box;
+.dark {
+  color-scheme: dark;
+
+  --c-bg: #07090f;
+  --c-elev: #0c1018;
+  --c-surface: #121826;
+  --c-text: #e8ecf4;
+  --c-muted: #8b93a7;
+  --c-line: rgb(255 255 255 / 0.1);
+  --c-brand-ink: var(--brand-300);
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--font);
+@theme inline {
+  --color-ink: var(--c-bg);
+  --color-elev: var(--c-elev);
+  --color-surface: var(--c-surface);
+  --color-body: var(--c-text);
+  --color-muted: var(--c-muted);
+  --color-line: var(--c-line);
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+  --color-brand-950: var(--brand-950);
+  --color-brand-ink: var(--c-brand-ink);
+  --color-signal: var(--signal);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --radius-card: 1.125rem;
+  --text-2xs: 0.6875rem;
 }
 
-a {
-  color: inherit;
-}
+@layer base {
+  * {
+    border-color: var(--c-line);
+  }
 
-.shell {
-  width: min(72rem, calc(100% - 2rem));
-  margin: 0 auto;
-  padding: 1.25rem 0 3rem;
-}
+  body {
+    min-height: 100vh;
+    background: var(--c-bg);
+    color: var(--c-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
 
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 1.25rem;
-}
+  ::selection {
+    background: color-mix(in srgb, var(--brand-500) 35%, transparent);
+  }
 
-.brand {
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.brand small {
-  display: block;
-  font-family: var(--mono);
-  font-size: 0.7rem;
-  color: var(--muted);
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.nav {
-  display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  font-size: 0.9rem;
-}
-
-.nav a.active {
-  font-weight: 600;
-  text-decoration: underline;
-}
-
-.btn {
-  border: 1px solid var(--accent);
-  background: var(--accent);
-  color: #fff;
-  border-radius: 8px;
-  padding: 0.45rem 0.8rem;
-  cursor: pointer;
-  font: inherit;
-}
-
-.btn.ghost {
-  background: transparent;
-  color: var(--text);
-  border-color: var(--line);
-}
-
-.btn.danger {
-  background: var(--danger);
-  border-color: var(--danger);
-}
-
-.card {
-  background: var(--elev);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 1rem;
-}
-
-.toolbar {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  margin-bottom: 0.75rem;
-}
-
-input,
-select {
-  font: inherit;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 0.45rem 0.65rem;
-  background: #fff;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
-}
-
-th,
-td {
-  text-align: left;
-  padding: 0.55rem 0.4rem;
-  border-bottom: 1px solid var(--line);
-  vertical-align: top;
-}
-
-th {
-  font-family: var(--mono);
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-  font-weight: 500;
-}
-
-.muted {
-  color: var(--muted);
-}
-
-.error {
-  color: var(--danger);
-}
-
-.center {
-  min-height: 60vh;
-  display: grid;
-  place-items: center;
-  text-align: center;
+  :focus-visible {
+    outline: 2px solid var(--brand-500);
+    outline-offset: 2px;
+  }
 }
