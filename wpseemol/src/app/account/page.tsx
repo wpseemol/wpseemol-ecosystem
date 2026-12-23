@@ -35,6 +35,12 @@ import {
   validateUsername,
 } from '@/lib/validate-profile';
 
+const ADMIN_DASHBOARD_URL =
+  process.env.NEXT_PUBLIC_ADMIN_URL ||
+  (process.env.NODE_ENV === 'production'
+    ? 'https://admin.wpseemol.site'
+    : 'http://localhost:3003');
+
 type Tab = 'overview' | 'profile' | 'photo' | 'security';
 
 const TABS: { id: Tab; label: string }[] = [
@@ -394,6 +400,31 @@ export default function AccountPage() {
                   </p>
                 </div>
               </div>
+
+              {isAdmin ? (
+                <a
+                  href={ADMIN_DASHBOARD_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center justify-between gap-4 rounded-2xl border border-brand-500/40 bg-brand-500/5 p-5 transition-colors hover:border-brand-500"
+                >
+                  <div className="min-w-0">
+                    <p className="font-mono text-2xs tracking-[0.14em] text-muted uppercase">
+                      Admin only
+                    </p>
+                    <p className="mt-1 font-display text-lg font-semibold">
+                      Admin dashboard
+                    </p>
+                    <p className="mt-0.5 truncate text-sm text-muted">
+                      Users, ads and contact messages ·{' '}
+                      {ADMIN_DASHBOARD_URL.replace(/^https?:\/\//, '')}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors group-hover:bg-brand-500">
+                    Open ↗
+                  </span>
+                </a>
+              ) : null}
 
               <div className="flex flex-wrap items-center gap-4 rounded-2xl border bg-elev p-5">
                 <UserAvatar

@@ -17,7 +17,7 @@ export function DocumentTabs() {
         return (
           <div
             key={doc.id}
-            className={`group flex max-w-[200px] items-center gap-1 rounded-t-md border border-b-0 px-2 py-1 text-xs ${
+            className={`group flex max-w-50 items-center gap-1 rounded-t-md border border-b-0 px-2 py-1 text-xs ${
               active
                 ? "border-line bg-elev text-body"
                 : "border-transparent bg-transparent text-muted hover:bg-surface"

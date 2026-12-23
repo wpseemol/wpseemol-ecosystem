@@ -425,7 +425,7 @@ function PreviewScroller({
     <div
       ref={frameRef}
       data-preview-frame
-      className={`group/preview relative h-full min-h-[14rem] overflow-hidden bg-surface ${
+      className={`group/preview relative h-full min-h-56 overflow-hidden bg-surface ${
         mode === "mock" ? "cursor-ns-resize touch-none" : ""
       }`}
     >
@@ -584,7 +584,7 @@ export default function ToolHoverPreview({
       aria-hidden={!open || !tool}
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
-      className={`z-20 flex w-[min(100%,22rem)] flex-col overflow-hidden rounded-2xl border border-line bg-elev shadow-[0_28px_70px_-28px_rgb(0_0_0_/0.65)] sm:w-[24rem] lg:w-[26rem] ${
+      className={`z-20 flex w-[min(100%,22rem)] flex-col overflow-hidden rounded-2xl border border-line bg-elev shadow-[0_28px_70px_-28px_rgb(0_0_0_/0.65)] sm:w-[24rem] lg:w-104 ${
         !open || !tool ? "pointer-events-none" : ""
       }`}
       style={{

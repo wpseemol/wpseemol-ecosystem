@@ -393,7 +393,7 @@ export function LocationMap({ coords, className = "", onCoordsChange }: Props) {
           }
         >
           <div
-            className={`flex items-center gap-2 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+            className={`flex items-center gap-2 overflow-x-auto pb-0.5 [-ms-overflow-style:none] scrollbar-none [&::-webkit-scrollbar]:hidden ${
               isFull ? "pointer-events-auto" : ""
             }`}
           >
@@ -452,7 +452,7 @@ export function LocationMap({ coords, className = "", onCoordsChange }: Props) {
 
           <div className="absolute left-2 top-2 z-10 max-w-[calc(100%-4.5rem)] sm:left-3 sm:top-3 sm:max-w-[calc(100%-5.5rem)]">
             <div
-              className={`flex gap-1 overflow-x-auto rounded-xl border border-line bg-elev/95 p-1 shadow-sm backdrop-blur-sm [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+              className={`flex gap-1 overflow-x-auto rounded-xl border border-line bg-elev/95 p-1 shadow-sm backdrop-blur-sm [-ms-overflow-style:none] scrollbar-none [&::-webkit-scrollbar]:hidden ${
                 isFull ? "mt-14" : ""
               }`}
             >
@@ -461,7 +461,7 @@ export function LocationMap({ coords, className = "", onCoordsChange }: Props) {
                   key={v.id}
                   type="button"
                   onClick={() => setView(v.id)}
-                  className={`inline-flex h-8 shrink-0 items-center rounded-lg px-2.5 font-mono text-2xs uppercase tracking-[0.1em] transition-colors ${
+                  className={`inline-flex h-8 shrink-0 items-center rounded-lg px-2.5 font-mono text-2xs uppercase tracking-widest transition-colors ${
                     view === v.id
                       ? "bg-brand-500 text-white"
                       : "text-muted active:bg-surface"

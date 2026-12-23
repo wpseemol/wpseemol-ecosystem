@@ -21,7 +21,7 @@ export default function ToolScreenshot({ tool, active, onEdgeRelease }: Props) {
 
   return (
     <div
-      className={`tool-shot absolute inset-0 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+      className={`tool-shot absolute inset-0 transition-all duration-500 ease-fluid ${
         active
           ? "z-10 translate-y-0 scale-100 opacity-100"
           : "pointer-events-none z-0 translate-y-3 scale-[0.98] opacity-0"
@@ -240,7 +240,7 @@ function LivePreviewScrub({
     <div
       ref={frameRef}
       data-preview-frame
-      className={`group/preview relative h-full min-h-[12rem] overflow-hidden bg-ink ${
+      className={`group/preview relative h-full min-h-48 overflow-hidden bg-ink ${
         mode === "mock" ? "cursor-ns-resize touch-none" : "cursor-pointer"
       }`}
       style={{ scrollbarWidth: "none" }}

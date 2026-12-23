@@ -442,7 +442,7 @@ export default function WorkingProjectStage({
                   key={p.slug}
                   type="button"
                   onClick={() => selectProject(i)}
-                  className={`group flex max-w-[9rem] items-baseline gap-2 rounded-lg px-2 py-1.5 text-left transition-colors ${
+                  className={`group flex max-w-36 items-baseline gap-2 rounded-lg px-2 py-1.5 text-left transition-colors ${
                     i === active
                       ? "bg-brand/10 text-brand-ink"
                       : "text-muted hover:bg-surface hover:text-body"

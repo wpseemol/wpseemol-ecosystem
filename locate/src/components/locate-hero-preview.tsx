@@ -294,7 +294,7 @@ export function LocateHeroPreview() {
                             key={mode}
                             type="button"
                             onClick={() => setMapStyle(mode)}
-                            className={`rounded-md px-2 py-1 font-mono text-[10px] uppercase tracking-[0.1em] transition-colors ${
+                            className={`rounded-md px-2 py-1 font-mono text-[10px] uppercase tracking-widest transition-colors ${
                                 mapStyle === mode
                                     ? "bg-brand-500 text-white"
                                     : "text-muted hover:text-body"
@@ -562,7 +562,7 @@ export function LocateHeroPreview() {
                             key={p.id}
                             type="button"
                             onClick={() => selectPreset(p, idx)}
-                            className={`shrink-0 rounded-lg border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+                            className={`shrink-0 rounded-lg border px-2.5 py-1 font-mono text-2xs transition-colors ${
                                 active
                                     ? "border-brand-500 bg-brand-500/12 font-semibold text-brand-ink"
                                     : "border-line bg-elev text-muted hover:border-brand-400/50 hover:text-body"

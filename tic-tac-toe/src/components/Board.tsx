@@ -41,7 +41,7 @@ export function Board({
               type="button"
               disabled={disabled || thinking || Boolean(cell)}
               onClick={() => onMove?.(i)}
-              className={`flex aspect-square min-h-[2.75rem] items-center justify-center rounded-xl border text-3xl font-bold text-brand-ink transition enabled:active:scale-[0.98] enabled:hover:border-brand-400 enabled:hover:bg-ink disabled:cursor-default sm:text-5xl ${
+              className={`flex aspect-square min-h-11 items-center justify-center rounded-xl border text-3xl font-bold text-brand-ink transition enabled:active:scale-[0.98] enabled:hover:border-brand-400 enabled:hover:bg-ink disabled:cursor-default sm:text-5xl ${
                 isWin
                   ? "win-cell border-brand-400 bg-brand-500/15"
                   : "border-line bg-surface"

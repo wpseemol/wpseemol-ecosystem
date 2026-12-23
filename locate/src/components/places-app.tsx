@@ -362,7 +362,7 @@ function VisibilityBadge({ place }: { place: SavedPlace }) {
   const shared = Boolean(place.shareSlug);
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-2xs font-medium ${
         shared
           ? "border-brand-500/40 bg-brand-500/10 text-brand-ink"
           : "border-line text-muted"

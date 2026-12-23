@@ -45,7 +45,7 @@ export function MonthlyWinnerHero({
             {priorityOrder.map((d) => (
               <span
                 key={d}
-                className={`rounded-full px-3 py-1 font-mono text-[10px] font-semibold tracking-[0.1em] uppercase ${
+                className={`rounded-full px-3 py-1 font-mono text-[10px] font-semibold tracking-widest uppercase ${
                   d === activeDifficulty
                     ? "bg-brand text-white"
                     : "border border-line bg-surface text-muted"
