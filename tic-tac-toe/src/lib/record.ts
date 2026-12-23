@@ -79,7 +79,7 @@ export async function fetchRecord(): Promise<PlayerRecord> {
 
 export async function fetchHistory(f: HistoryFilters = {}) {
   const qs = new URLSearchParams();
-  for (const [k, v] of Object.entries(f)) if (v !== undefined && v !== "") qs.set(k, String(v));
+  for (const [k, v] of Object.entries(f)) if (v !== undefined) qs.set(k, String(v));
   return apiFetch<{ games: HistoryGame[]; total: number; page: number; pages: number }>(
     `/v1/tictactoe/history${qs.size ? `?${qs}` : ""}`,
   );

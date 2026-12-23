@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { PushSettings } from "@/components/account/PushSettings";
+import { RecordHistory } from "@/components/record/RecordHistory";
 import { PrivacyForm } from "@/components/account/PrivacyForm";
 import { FlairButton } from "@/components/FlairButton";
 import { InlineAd } from "@/components/InlineAd";
@@ -35,10 +36,11 @@ import {
   validateUsername,
 } from "@/lib/validate-profile";
 
-type Tab = "overview" | "profile" | "privacy" | "photo" | "security";
+type Tab = "overview" | "record" | "profile" | "privacy" | "photo" | "security";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "overview", label: "Overview" },
+  { id: "record", label: "Record" },
   { id: "profile", label: "Profile" },
   { id: "privacy", label: "Privacy & contact" },
   { id: "photo", label: "Photo" },
@@ -476,6 +478,8 @@ export default function AccountPage() {
               </FlairButton>
             </form>
           ) : null}
+
+          {tab === "record" ? <RecordHistory user={user} /> : null}
 
           {tab === "privacy" ? (
             <div className="grid gap-6">
