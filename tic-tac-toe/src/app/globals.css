@@ -627,6 +627,183 @@
   color: var(--brand-400);
 }
 
+/* ——— Home page sections ——— */
+
+/* Home content width — follows the page transition (--pt-t 1 → 0) from full width to 62rem / 68rem. */
+.home-wrap {
+  width: 100%;
+  margin-inline: auto;
+  max-width: calc(62rem + (100% - 62rem) * var(--pt-t, 0));
+}
+@media (min-width: 80rem) {
+  .home-wrap {
+    max-width: calc(68rem + (100% - 68rem) * var(--pt-t, 0));
+  }
+}
+
+.home-marquee {
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.home-marquee-row {
+  display: flex;
+  width: max-content;
+  gap: 0.75rem;
+}
+.home-marquee-track {
+  display: flex;
+  gap: 0.75rem;
+  animation: home-marquee 48s linear infinite;
+}
+.home-marquee-row[data-reverse] .home-marquee-track {
+  animation-direction: reverse;
+  animation-duration: 56s;
+}
+.home-marquee:hover .home-marquee-track {
+  animation-play-state: paused;
+}
+@keyframes home-marquee {
+  to {
+    transform: translateX(calc(-100% - 0.75rem));
+  }
+}
+
+.strategy-board {
+  box-shadow:
+    0 30px 80px -40px color-mix(in srgb, var(--brand-500) 55%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+.strategy-board::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from var(--spin, 0deg), transparent 0 70%, var(--brand-400), var(--signal), transparent);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: spin-border 6s linear infinite;
+  pointer-events: none;
+}
+.strategy-mark {
+  animation: win-mark-pop 0.45s var(--ease-fluid) both;
+}
+.strategy-win {
+  animation: strategy-win 1.2s ease-in-out infinite;
+}
+.strategy-progress {
+  transform-origin: left;
+  transition: transform 0.7s linear;
+}
+@keyframes strategy-win {
+  50% {
+    background: color-mix(in srgb, var(--brand-500) 22%, var(--c-surface));
+    box-shadow: 0 0 28px -6px var(--brand-400);
+  }
+}
+
+@property --spin {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes spin-border {
+  to {
+    --spin: 360deg;
+  }
+}
+
+.faq-item[open] .faq-answer {
+  animation: faq-open 0.4s var(--ease-fluid) both;
+}
+@keyframes faq-open {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.faq-orbit {
+  position: relative;
+  width: 11rem;
+  height: 11rem;
+}
+.faq-orbit-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 1px dashed var(--c-line);
+  animation: faq-spin 24s linear infinite;
+}
+.faq-orbit-x,
+.faq-orbit-o {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: start center;
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1;
+  translate: 0 -1.1rem;
+  animation: faq-spin 9s linear infinite;
+}
+.faq-orbit-x {
+  color: var(--c-brand-ink);
+}
+.faq-orbit-o {
+  color: var(--brand-400);
+  animation-delay: -4.5s;
+}
+@keyframes faq-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.creator-card {
+  background: conic-gradient(from var(--spin, 0deg), var(--c-line), var(--brand-400), var(--signal), var(--c-line) 40%, var(--c-line));
+  animation: spin-border 8s linear infinite;
+}
+.creator-glow {
+  position: absolute;
+  inset: -40% -20% auto auto;
+  width: 22rem;
+  height: 22rem;
+  border-radius: 9999px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--brand-500) 28%, transparent), transparent 65%);
+  animation: creator-float 9s ease-in-out infinite alternate;
+}
+.creator-caret {
+  animation: creator-caret 1.05s step-end infinite;
+}
+.creator-app {
+  animation: creator-breathe 4.8s ease-in-out infinite;
+}
+@keyframes creator-float {
+  to {
+    transform: translate(-3rem, 4rem) scale(1.15);
+  }
+}
+@keyframes creator-caret {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes creator-breathe {
+  50% {
+    border-color: color-mix(in srgb, var(--brand-400) 28%, var(--c-line));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-marquee-track,
+  .strategy-board::before,
+  .creator-card,
+  .creator-glow,
+  .faq-orbit-ring,
+  .faq-orbit-x,
+  .faq-orbit-o {
+    animation: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { FlairButton } from "@/components/FlairButton";
 import { HeroDemo } from "@/components/HeroDemo";
+import { CreatorCard, FaqAccordion, NamesMarquee } from "@/components/home/HomeSections";
+import { StrategyBoards } from "@/components/home/StrategyBoards";
 import { FAQ, PORTFOLIO_URL } from "@/lib/seo";
 
 const modes = [
@@ -39,7 +41,7 @@ export default function HomePage() {
                 aria-labelledby="hero-heading"
             >
                 <div className="shell">
-                    <div className="mx-auto grid w-full max-w-248 items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,30rem)] lg:gap-10 xl:max-w-272 xl:grid-cols-[minmax(0,1fr)_minmax(24rem,32rem)] xl:gap-12">
+                    <div className="home-wrap grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,30rem)] lg:gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(24rem,32rem)] xl:gap-12">
                         <div className="hero-copy min-w-0">
                             <div className="inline-flex items-center gap-2.5 rounded-full border border-line bg-elev px-3.5 py-1.5">
                                 <span
@@ -129,30 +131,35 @@ export default function HomePage() {
                 </div>
             </section>
 
-            <section className="py-14 sm:py-16" aria-labelledby="faq-heading">
+            <NamesMarquee />
+
+            <section className="relative py-14 sm:py-20" aria-labelledby="strategy-heading">
                 <div className="shell">
-                    <div className="mx-auto w-full max-w-248 xl:max-w-272">
+                    <div className="home-wrap">
+                        <p className="font-mono text-2xs uppercase tracking-widest text-brand-ink">
+                            Strategy · watch it play
+                        </p>
                         <h2
-                            id="faq-heading"
-                            className="font-display text-2xl font-bold tracking-[-0.02em] text-body sm:text-3xl"
+                            id="strategy-heading"
+                            className="mt-2 max-w-3xl font-display text-3xl font-bold tracking-tight text-body sm:text-4xl"
                         >
-                            About this tic-tac-toe game
+                            How to win at tic-tac-toe (and never lose at noughts and crosses)
                         </h2>
-                        <dl className="mt-6 max-w-3xl border-t border-line">
-                            {FAQ.map((f) => (
-                                <div
-                                    key={f.q}
-                                    className="border-b border-line py-4"
-                                >
-                                    <dt className="font-semibold text-body">
-                                        {f.q}
-                                    </dt>
-                                    <dd className="mt-1.5 text-sm leading-relaxed text-muted">
-                                        {f.a}
-                                    </dd>
-                                </div>
-                            ))}
-                        </dl>
+                        <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-muted">
+                            Three patterns decide almost every game. Pick one and watch
+                            the board replay it — then try it against the AI.
+                        </p>
+                        <div className="mt-10">
+                            <StrategyBoards />
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section className="relative py-14 sm:py-20" aria-labelledby="faq-heading">
+                <div className="shell">
+                    <div className="home-wrap">
+                        <FaqAccordion />
                     </div>
                 </div>
                 <script
@@ -161,6 +168,14 @@ export default function HomePage() {
                         __html: JSON.stringify(faqJsonLd),
                     }}
                 />
+            </section>
+
+            <section className="relative pb-20 pt-6 sm:pb-28" aria-labelledby="creator-heading">
+                <div className="shell">
+                    <div className="home-wrap">
+                        <CreatorCard />
+                    </div>
+                </div>
             </section>
         </>
     );

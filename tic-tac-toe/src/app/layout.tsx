@@ -14,6 +14,7 @@ import {
   SITE_NAME,
   SITE_URL,
 } from "@/lib/seo";
+import { creatorPersonLd } from "@/lib/brand-seo";
 import "./globals.css";
 import "./ads.css";
 import "./page-transition.css";
@@ -112,6 +113,7 @@ const jsonLd = {
         "Seemol Tic-Tac-Toe",
         "wpseemol Tic Tac Toe",
         "TicTacToe wpseemol",
+        "Noughts and crosses by wpseemol",
       ],
       description: DEFAULT_DESCRIPTION,
       inLanguage: "en",
@@ -134,34 +136,7 @@ const jsonLd = {
       author: { "@id": PERSON_ID },
       creator: { "@id": PERSON_ID },
     },
-    {
-      "@type": "Person",
-      "@id": PERSON_ID,
-      name: "Seemol Chakroborti",
-      alternateName: [
-        "Seemol",
-        "wpseemol",
-        "wpSeemol",
-        "Seemol Chakraborty",
-        "Seemol Chakrobortty",
-        "Seemol Chakrabortty",
-        "Seemol Chakrobrtty",
-        "Seemol Chakrborti",
-        "Shimul Chakroborti",
-      ],
-      jobTitle: "Full-Stack Web Developer",
-      address: {
-        "@type": "PostalAddress",
-        addressLocality: "Khulna",
-        addressCountry: "BD",
-      },
-      url: PORTFOLIO_URL,
-      sameAs: [
-        "https://github.com/wpseemol",
-        "https://linkedin.com/in/wpseemolme",
-        "https://facebook.com/wpseemol",
-      ],
-    },
+    creatorPersonLd(),
   ],
 };
 
