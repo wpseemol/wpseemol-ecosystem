@@ -7,7 +7,7 @@ type Props = {
   /** Analytics id shown in the admin dashboard. */
   app: "wpseemol" | "locate" | "tictactoe" | "social" | "photoshop" | "sudoku";
   /** `X-App-Level` that matches this app's public API key. */
-  level: "wpseemol" | "locate" | "tictactoe" | "social";
+  level: "wpseemol" | "locate" | "tictactoe" | "social" | "sudoku";
 };
 
 /**
