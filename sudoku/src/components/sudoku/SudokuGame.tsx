@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
 import { InlineAd } from "@/components/InlineAd";
@@ -9,6 +9,19 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { FirstTimeRulesDialog } from "@/components/sudoku/FirstTimeRulesDialog";
 import { MonthlyWinnerHero } from "@/components/sudoku/MonthlyWinnerHero";
 import { SudokuBoard } from "@/components/sudoku/SudokuBoard";
+import {
+  IconBolt,
+  IconBulb,
+  IconClock,
+  IconEraser,
+  IconFlag,
+  IconHeart,
+  IconPencil,
+  IconRefresh,
+  IconShield,
+  IconTrophy,
+  IconWarning,
+} from "@/components/sudoku/icons";
 import {
   ackSudokuRules,
   fetchArena,
@@ -55,6 +68,20 @@ export function SudokuGame() {
   const [boardTab, setBoardTab] = useState<"monthly" | "yearly" | "champions">(
     "monthly",
   );
+  const playRef = useRef<HTMLElement>(null);
+  const [dockVisible, setDockVisible] = useState(true);
+
+  // Phone control dock only shows while the board is on screen.
+  useEffect(() => {
+    const el = playRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => setDockVisible(entry!.isIntersecting),
+      { rootMargin: "0px 0px -35% 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [user]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -266,6 +293,11 @@ export function SudokuGame() {
       : game.durationSec
     : 0;
 
+  const digitCounts = Array.from({ length: 10 }, () => 0);
+  if (game) {
+    for (const ch of game.currentGrid) digitCounts[Number(ch)]!++;
+  }
+
   const isFirstTimePlayer = Boolean(
     user && arena?.myStanding && !arena.myStanding.rulesSeenAt,
   );
@@ -277,7 +309,7 @@ export function SudokuGame() {
       : "winner_ad";
 
   return (
-    <main className="shell flex flex-col gap-8 py-6 sm:py-10">
+    <main className="shell flex flex-col gap-5 py-4 sm:gap-8 sm:py-10">
       {arena ? (
         <MonthlyWinnerHero
           arena={arena}
@@ -314,7 +346,7 @@ export function SudokuGame() {
       {banner ? (
         <div
           role={banner.tone === "err" ? "alert" : "status"}
-          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-sm font-medium ${
+          className={`flex flex-wrap max-lg:order-first items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-sm font-medium ${
             banner.tone === "err"
               ? "border-danger/45 bg-danger/10 text-danger"
               : banner.tone === "ok"
@@ -348,31 +380,48 @@ export function SudokuGame() {
       ) : null}
 
       {user ? (
-        <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+        <section
+          ref={playRef}
+          className="grid gap-5 max-lg:order-first lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6"
+        >
           <div>
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {DIFFICULTIES.map((d) => (
-                  <button
-                    key={d.id}
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void startFresh(d.id, false)}
-                    className={`rounded-full px-3.5 py-1.5 font-mono text-2xs font-semibold tracking-wider uppercase transition ${
-                      difficulty === d.id
-                        ? "bg-brand text-white shadow-sm"
-                        : "border border-line bg-elev text-muted hover:text-body"
-                    }`}
-                  >
-                    {d.label} · {d.pts}
-                  </button>
-                ))}
+            <div className="mb-3 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+              <div
+                role="tablist"
+                aria-label="Difficulty"
+                className="grid grid-cols-3 gap-1 rounded-2xl border border-line bg-elev p-1 sm:inline-grid"
+              >
+                {DIFFICULTIES.map((d) => {
+                  const on = difficulty === d.id;
+                  return (
+                    <button
+                      key={d.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={on}
+                      disabled={busy}
+                      onClick={() => void startFresh(d.id, false)}
+                      className={`flex flex-col items-center rounded-xl px-3 py-1.5 transition active:scale-95 sm:px-4 ${
+                        on
+                          ? "bg-brand text-white shadow-md shadow-brand/30"
+                          : "text-muted hover:text-body"
+                      }`}
+                    >
+                      <span className="font-display text-sm font-bold">{d.label}</span>
+                      <span
+                        className={`font-mono text-[10px] ${on ? "text-white/80" : "text-muted"}`}
+                      >
+                        {d.pts}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
+              <div className="flex items-center justify-between gap-2 font-mono text-xs sm:justify-end sm:gap-3">
                 {game ? (
                   <span
-                    className={`rounded-full px-2.5 py-1 text-2xs font-semibold uppercase ${
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-2xs font-semibold uppercase ${
                       game.status === "disqualified"
                         ? "bg-danger/15 text-danger"
                         : game.ranked
@@ -380,34 +429,48 @@ export function SudokuGame() {
                           : "border border-line bg-surface text-muted"
                     }`}
                   >
+                    {game.status === "disqualified" ? (
+                      <IconWarning className="size-3.5" />
+                    ) : game.ranked ? (
+                      <IconBolt className="size-3.5" />
+                    ) : (
+                      <IconFlag className="size-3.5" />
+                    )}
                     {game.status === "disqualified"
                       ? "Disqualified"
                       : game.ranked
-                        ? "Ranked Run"
-                        : "Practice (0 pts)"}
+                        ? "Ranked"
+                        : "Practice"}
                   </span>
-                ) : null}
-                <span
-                  className={
-                    game && game.mistakes >= 2
-                      ? "font-semibold text-danger"
-                      : "text-muted"
-                  }
-                >
-                  Mistakes{" "}
-                  <strong className="text-body">{game?.mistakes ?? 0}</strong>/3
-                </span>
-                <span className="text-muted">
-                  Time{" "}
-                  <strong className="text-body">
+                ) : (
+                  <span />
+                )}
+                <span className="flex items-center gap-3">
+                  <span
+                    className="flex items-center gap-0.5"
+                    aria-label={`Mistakes ${game?.mistakes ?? 0} of 3`}
+                    title="Lives left — 3 mistakes disqualify the board"
+                  >
+                    {[0, 1, 2].map((m) => (
+                      <IconHeart
+                        key={m}
+                        filled={m >= (game?.mistakes ?? 0)}
+                        className={`size-4.5 transition-colors ${
+                          m >= (game?.mistakes ?? 0) ? "text-danger" : "text-line"
+                        }`}
+                      />
+                    ))}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-elev px-2.5 py-1 text-body tabular-nums">
+                    <IconClock className="size-3.5 text-muted" />
                     {formatClock(elapsedSeconds)}
-                  </strong>
+                  </span>
                 </span>
               </div>
             </div>
 
             {game ? (
-              <div className="relative">
+              <div className="relative -mx-2 sm:mx-0">
                 <SudokuBoard
                   initialGrid={game.initialGrid}
                   currentGrid={game.currentGrid}
@@ -443,23 +506,98 @@ export function SudokuGame() {
             ) : (
               <div className="mx-auto aspect-square w-full max-w-130 animate-pulse rounded-xl border border-line bg-surface" />
             )}
+
+            {game ? (
+              <>
+                <div aria-hidden className="h-34 lg:hidden" />
+                <div
+                  className={`play-dock fixed inset-x-0 z-30 border-t border-line px-3 pt-2.5 pb-2 shadow-[0_-12px_30px_-18px_rgb(0_0_0/0.45)] transition-transform duration-300 lg:hidden ${
+                    dockVisible ? "translate-y-0" : "pointer-events-none translate-y-[200%]"
+                  }`}
+                >
+                  <div className="mx-auto max-w-lg">
+                    <div className="grid grid-cols-9 gap-1">
+                      {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => {
+                        const done = digitCounts[d]! >= 9;
+                        return (
+                          <button
+                            key={d}
+                            type="button"
+                            disabled={locked || selected == null || busy || (done && !noteMode)}
+                            onClick={() =>
+                              selected != null && toggleNoteOrPlace(selected, d)
+                            }
+                            className={`relative flex h-13 touch-manipulation flex-col items-center justify-center rounded-xl font-display text-2xl leading-none font-bold transition active:scale-90 disabled:opacity-35 ${
+                              noteMode
+                                ? "border border-brand/40 bg-brand/10 text-brand-ink"
+                                : "bg-surface text-body"
+                            }`}
+                          >
+                            {d}
+                            <span className="mt-0.5 font-mono text-[9px] font-medium text-muted">
+                              {done ? "✓" : 9 - digitCounts[d]!}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="mt-2 grid grid-cols-4 gap-1.5">
+                      <DockAction
+                        label={noteMode ? "Notes on" : "Notes"}
+                        active={noteMode}
+                        onClick={() => setNoteMode((v) => !v)}
+                      >
+                        <IconPencil className="size-5" />
+                      </DockAction>
+                      <DockAction
+                        label="Erase"
+                        disabled={locked || selected == null || busy}
+                        onClick={() =>
+                          selected != null && void act({ cellIndex: selected, value: 0 })
+                        }
+                      >
+                        <IconEraser className="size-5" />
+                      </DockAction>
+                      <DockAction
+                        label="Hint · 0pt"
+                        disabled={locked || selected == null || busy}
+                        onClick={() =>
+                          selected != null && void act({ cellIndex: selected, hint: true })
+                        }
+                      >
+                        <IconBulb className="size-5" />
+                      </DockAction>
+                      <DockAction
+                        label="New"
+                        disabled={busy}
+                        onClick={() => void startFresh(difficulty, true)}
+                      >
+                        <IconRefresh className="size-5" />
+                      </DockAction>
+                    </div>
+                  </div>
+                </div>
+              </>
+            ) : null}
           </div>
 
-          <aside className="flex flex-col gap-4 rounded-2xl border border-line bg-elev p-5">
+          <aside className="flex flex-col gap-4 rounded-2xl border border-line bg-elev p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <p className="font-mono text-2xs tracking-[0.14em] text-muted uppercase">
-                Controls
+                <span className="hidden lg:inline">Controls</span>
+                <span className="lg:hidden">Your run</span>
               </p>
               <button
                 type="button"
                 onClick={() => setRulesOpen(true)}
-                className="font-mono text-2xs font-semibold text-brand-ink hover:opacity-80"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 font-mono text-2xs font-semibold text-brand-ink hover:border-brand/50"
               >
+                <IconShield className="size-3.5" />
                 Rules &amp; Scoring
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="hidden grid-cols-3 gap-2 lg:grid">
               {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
                 <button
                   key={d}
@@ -468,23 +606,27 @@ export function SudokuGame() {
                   onClick={() =>
                     selected != null && toggleNoteOrPlace(selected, d)
                   }
-                  className="h-12 rounded-xl border border-line bg-surface font-display text-xl font-bold text-body transition hover:border-brand hover:text-brand-ink disabled:opacity-40"
+                  className="relative h-12 rounded-xl border border-line bg-surface font-display text-xl font-bold text-body transition hover:border-brand hover:text-brand-ink disabled:opacity-40"
                 >
                   {d}
+                  <span className="absolute top-1 right-1.5 font-mono text-[9px] font-medium text-muted">
+                    {digitCounts[d]! >= 9 ? "✓" : 9 - digitCounts[d]!}
+                  </span>
                 </button>
               ))}
             </div>
 
-            <div className="grid grid-cols-3 gap-2 text-xs font-semibold">
+            <div className="hidden grid-cols-3 gap-2 text-xs font-semibold lg:grid">
               <button
                 type="button"
                 onClick={() => setNoteMode((v) => !v)}
-                className={`h-10 rounded-xl border transition ${
+                className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border transition ${
                   noteMode
                     ? "border-brand bg-brand text-white"
                     : "border-line bg-surface text-body hover:border-brand/50"
                 }`}
               >
+                <IconPencil className="size-4" />
                 Notes {noteMode ? "ON" : "OFF"}
               </button>
               <button
@@ -494,8 +636,9 @@ export function SudokuGame() {
                   selected != null &&
                   void act({ cellIndex: selected, value: 0 })
                 }
-                className="h-10 rounded-xl border border-line bg-surface text-body transition hover:border-brand/50 disabled:opacity-40"
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-body transition hover:border-brand/50 disabled:opacity-40"
               >
+                <IconEraser className="size-4" />
                 Erase
               </button>
               <button
@@ -506,9 +649,10 @@ export function SudokuGame() {
                   selected != null &&
                   void act({ cellIndex: selected, hint: true })
                 }
-                className="h-10 rounded-xl border border-line bg-surface text-body transition hover:border-brand/50 disabled:opacity-40"
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-body transition hover:border-brand/50 disabled:opacity-40"
               >
-                Hint (0pt)
+                <IconBulb className="size-4" />
+                Hint
               </button>
             </div>
 
@@ -517,7 +661,7 @@ export function SudokuGame() {
               variant="stroke"
               disabled={busy}
               onClick={() => void startFresh(difficulty, true)}
-              className="w-full py-2.5! text-xs!"
+              className="w-full py-2.5! text-xs! max-lg:hidden!"
             >
               {game && game.status === "active"
                 ? `Resign & deal new ${difficulty} board`
@@ -562,7 +706,7 @@ export function SudokuGame() {
               </div>
             ) : null}
 
-            <p className="text-xs leading-relaxed text-muted">
+            <p className="hidden text-xs leading-relaxed text-muted lg:block">
               Keyboard: 1–9 place · N notes · Backspace erase · Arrows move. 3
               mistakes disqualify the board.
             </p>
@@ -621,18 +765,23 @@ export function SudokuGame() {
 
       <InlineAd pool={["banner", "responsive"]} />
 
-      <section className="rounded-2xl border border-line bg-elev p-5 sm:p-7">
+      <section className="rounded-2xl border border-line bg-elev p-4 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
-          <div>
-            <p className="font-mono text-2xs tracking-widest text-brand-ink uppercase">
-              Playground Standings
-            </p>
-            <h2 className="mt-1 font-display text-2xl font-bold text-body">
-              Monthly &amp; Yearly Championship Table
-            </h2>
+          <div className="flex items-center gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-brand-400 to-brand-700 text-white shadow-lg shadow-brand/30">
+              <IconTrophy className="size-5.5" />
+            </span>
+            <div>
+              <p className="font-mono text-2xs tracking-widest text-brand-ink uppercase">
+                Playground Standings
+              </p>
+              <h2 className="mt-0.5 font-display text-lg font-bold text-body sm:text-2xl">
+                Monthly &amp; Yearly Championship
+              </h2>
+            </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none sm:mx-0 sm:flex-wrap sm:px-0">
             {(
               [
                 ["monthly", `Month (${arena?.monthKey ?? "Current"})`],
@@ -644,7 +793,7 @@ export function SudokuGame() {
                 key={id}
                 type="button"
                 onClick={() => setBoardTab(id)}
-                className={`rounded-full px-3.5 py-1.5 font-mono text-2xs font-semibold tracking-wider uppercase transition ${
+                className={`shrink-0 rounded-full px-3.5 py-1.5 font-mono text-2xs font-semibold tracking-wider uppercase transition ${
                   boardTab === id
                     ? "bg-brand text-white"
                     : "border border-line bg-surface text-muted hover:text-body"
@@ -725,6 +874,35 @@ export function SudokuGame() {
   );
 }
 
+function DockAction({
+  label,
+  active,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  active?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      aria-pressed={active}
+      className={`flex h-12 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-semibold transition active:scale-95 disabled:opacity-35 ${
+        active ? "bg-brand text-white shadow-md shadow-brand/30" : "text-body"
+      }`}
+    >
+      {children}
+      {label}
+    </button>
+  );
+}
+
 function LeaderboardList({
   rows,
   emptyText,
@@ -741,7 +919,42 @@ function LeaderboardList({
   }
 
   return (
-    <div className="mt-4 overflow-x-auto">
+    <>
+    <ul className="mt-4 grid gap-2 sm:hidden">
+      {rows.map((r) => (
+        <li key={r.player.id}>
+          <Link
+            href={`/profile/${r.player.id}`}
+            className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 active:scale-[0.99]"
+          >
+            <span
+              className={`grid size-8 shrink-0 place-items-center rounded-full font-mono text-xs font-bold ${
+                r.rank === 1
+                  ? "bg-linear-to-br from-brand-400 to-brand-700 text-white"
+                  : "bg-elev text-brand-ink"
+              }`}
+            >
+              {r.rank}
+            </span>
+            <UserAvatar src={avatarSrc(r.player)} name={displayName(r.player)} size={36} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold text-body">
+                {displayName(r.player)}
+              </span>
+              <span className="block font-mono text-2xs text-muted">
+                {r.solvesCount} solved · {r.hardSolvesCount} hard ·{" "}
+                {formatClock(r.totalDurationSec)}
+              </span>
+            </span>
+            <span className="text-right font-mono text-sm font-bold text-brand-ink">
+              {r.totalPoints.toLocaleString()}
+              <span className="block text-[10px] font-normal text-muted">pts</span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+    <div className="mt-4 hidden overflow-x-auto sm:block">
       <table className="w-full min-w-140 text-left text-sm">
         <thead>
           <tr className="border-b border-line font-mono text-2xs tracking-wider text-muted uppercase">
@@ -793,5 +1006,6 @@ function LeaderboardList({
         </tbody>
       </table>
     </div>
+    </>
   );
 }

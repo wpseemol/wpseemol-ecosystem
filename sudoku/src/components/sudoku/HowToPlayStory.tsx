@@ -25,7 +25,9 @@ function StoryBackdrop() {
       <span className="sd-float absolute top-6 right-[38%] hidden font-display text-8xl font-black text-brand/5 lg:block">
         5
       </span>
-      <span className="sd-float absolute bottom-10 left-[44%] hidden font-display text-7xl font-black text-brand/5 [animation-delay:-3s] lg:block">
+      <span className="sd-float absolute bottom-10 left-[44%] hidden font-display text-7xl font-black text-brand/5 lg:block"
+        style={{ animationDelay: "-3s" }}
+      >
         9
       </span>
     </div>

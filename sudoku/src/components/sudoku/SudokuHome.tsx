@@ -1,5 +1,8 @@
 import { FlairButton } from "@/components/FlairButton";
 import { HowToPlayStory } from "@/components/sudoku/HowToPlayStory";
+import { IconShield, IconTrophy, IconWarning, IconBolt } from "@/components/sudoku/icons";
+
+const FEATURE_ICONS = [IconShield, IconWarning, IconTrophy, IconBolt];
 
 const FEATURES = [
   {
@@ -32,8 +35,9 @@ const PREVIEW_GLOW = new Set([40, 59, 62, 70]);
 
 export function SudokuHome() {
   return (
-    <div className="shell flex flex-col gap-12 py-8 sm:gap-16 sm:py-12">
+    <div className="shell flex flex-col gap-8 py-4 sm:gap-16 sm:py-12">
       <section className="relative overflow-hidden rounded-3xl border border-line bg-elev">
+        <div aria-hidden className="sd-grid-bg pointer-events-none absolute inset-0" />
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 opacity-70"
@@ -42,13 +46,13 @@ export function SudokuHome() {
               "radial-gradient(ellipse 70% 80% at 15% 20%, color-mix(in srgb, var(--brand-500) 22%, transparent), transparent 60%), radial-gradient(ellipse 50% 60% at 90% 80%, color-mix(in srgb, var(--brand-700) 18%, transparent), transparent 55%)",
           }}
         />
-        <div className="relative grid gap-10 p-6 sm:p-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-14 lg:p-14">
+        <div className="relative grid gap-8 p-5 sm:gap-10 sm:p-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-14 lg:p-14">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 py-1 font-mono text-2xs tracking-widest text-brand-ink uppercase">
-              <span className="size-1.5 rounded-full bg-brand" />
+              <IconShield className="size-3.5" />
               Server-Verified Sudoku Championship
             </p>
-            <h1 className="mt-4 font-display text-4xl font-extrabold tracking-tight text-body sm:text-5xl lg:text-6xl">
+            <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-body sm:text-5xl lg:text-6xl">
               Play. Qualify.
               <br />
               <span className="text-brand-ink">Win the Month &amp; Year.</span>
@@ -137,21 +141,30 @@ export function SudokuHome() {
           </FlairButton>
         </div>
 
-        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map((f, i) => (
-            <li
-              key={f.title}
-              className="rounded-2xl border border-line bg-elev p-6 transition-colors hover:border-brand/40"
-            >
-              <span className="grid size-9 place-items-center rounded-xl bg-brand/15 font-mono text-sm font-bold text-brand-ink">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <h3 className="mt-4 font-display text-lg font-bold text-body">
-                {f.title}
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted">{f.body}</p>
-            </li>
-          ))}
+        <ul className="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+          {FEATURES.map((f, i) => {
+            const Icon = FEATURE_ICONS[i]!;
+            return (
+              <li
+                key={f.title}
+                className="group relative flex gap-4 overflow-hidden rounded-2xl border border-line bg-elev p-4 transition-colors hover:border-brand/40 sm:block sm:p-6"
+              >
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute -top-12 -right-12 size-32 rounded-full bg-brand/10 opacity-0 blur-2xl transition-opacity group-hover:opacity-100"
+                />
+                <span className="relative grid size-11 shrink-0 place-items-center rounded-xl border border-brand/25 bg-brand/10 text-brand-ink transition-colors group-hover:bg-brand group-hover:text-white">
+                  <Icon className="size-5.5" />
+                </span>
+                <div className="relative min-w-0">
+                  <h3 className="font-display text-base font-bold text-body sm:mt-4 sm:text-lg">
+                    {f.title}
+                  </h3>
+                  <p className="mt-1 text-sm leading-relaxed text-muted sm:mt-1.5">{f.body}</p>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </section>
 

@@ -75,7 +75,7 @@ export function SudokuBoard({
             disabled={locked}
             aria-selected={isSelected}
             onClick={() => onSelect(i)}
-            className={`relative flex items-center justify-center border-line text-lg font-semibold transition-colors sm:text-xl md:text-2xl ${
+            className={`relative flex touch-manipulation items-center justify-center border-line text-lg select-none font-semibold transition-colors sm:text-xl md:text-2xl ${
               thickR ? "border-r-2 border-r-brand-500/50" : "border-r"
             } ${thickB ? "border-b-2 border-b-brand-500/50" : "border-b"} ${
               isSelected
