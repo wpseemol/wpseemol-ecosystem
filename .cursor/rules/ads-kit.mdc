@@ -1,5 +1,5 @@
 ---
-description: Shared ad kit — every ecosystem app (except wpseemol and admin-dashboard) shows the same ads
+description: Shared ad kit — every ecosystem app (except wpseemol and admin-dashboard) shows the same ads, designed into each page
 alwaysApply: true
 ---
 
@@ -14,10 +14,11 @@ Every frontend in this ecosystem shows the **same** sponsored ads as `tic-tac-to
 | File | Purpose |
 |------|---------|
 | `src/components/BrandAdSlot.tsx` | One ad unit (`format`: `box` / `banner` / `sky` / `responsive`) |
-| `src/components/PageAds.tsx` | Docked bottom banner everywhere + left/right `sky` rails on screens ≥1280px |
+| `src/components/InlineAd.tsx` | `InlineAd` (in-flow card, random format from `pool`) + `WithFeedAds` (sponsored row every N list items) |
+| `src/components/PageAds.tsx` | Legacy floating rails / docked banner — **not mounted anywhere**; don't re-add it |
 | `src/lib/ad-catalog.ts` | Advertisers: ecosystem apps + partner sites (KhulnaWash, Devjoo, Sellylo) |
 | `src/lib/ad-factory.ts` | Builds ~600 unique creatives per app, dealt from a shuffled per-browser deck |
-| `src/app/ads.css` | All ad styling — plain CSS, works with or without Tailwind |
+| `src/app/ads.css` | All ad styling — plain CSS, works with or without Tailwind (`.gads-inline` for in-flow) |
 | `public/ads/*.svg` | Animated media creatives |
 
 Only **`src/lib/ad-user.ts`** differs per app:
@@ -25,25 +26,30 @@ Only **`src/lib/ad-user.ts`** differs per app:
 - `AD_SELF_PROJECT` — the app's own `AdProjectId`. An app **never** shows ads for itself (no locate ads on locate).
 - `useAdUser()` returns `{ photo, name }` from that app's auth (or nulls when the app has no login, like `sudoku`).
 
+## Placement: designed into each page, never reserved space
+
+- **No space kept only for ads.** No side rails, no docked bottom banner, no ad-only columns / `<aside>`s, no dashed placeholder boxes, no `<body>` padding for ads.
+- Every service page places `InlineAd` / `WithFeedAds` **inside its own layout**, at a spot that fits that page's design — between cards, after a list section, under a side card that has real content. Positions differ per page and per project.
+- Ads collapse when closed (`closeMode="hide"`, `.gads-inline:empty` hides the wrapper) so they never leave a gap. `InlineAd` picks its format at random per visit; phones skip the wide `banner`.
+- **Ad-free:** home / landing pages (`/` of every app — includes `online-photoshop`, whose only page is the editor), login + login callback pages, and all of `wpseemol` / `admin-dashboard`.
+- Current spots (keep this list updated):
+  - `locate`: `/get-location` between map and checkout fields · `/places` top banner + row every 4 cards (`places-ads.tsx`) · `/account` after the tab content · `/p/[slug]` + `/at` (`shared-pin-view.tsx`) between details and the CTA card.
+  - `tic-tac-toe`: `/play/ai` after the setup card · `/play/online` after friends-online · `/play/ai-channel` before related links · `/friends` after search · `/game/[id]` under Recent games · `/account` before the back link · `/invite/[token]` under the accept button · `GuestModePage` (logged-out) inside each mode's content.
+  - `social`: `/post/[id]` between post and comments · `/u/[id]` a sponsored card every 3 posts.
+  - `sudoku`: `/play` banner under board + panel · `/profile/[id]` after the stats card.
+
 ## Inventory rules
 
 - Pool is split evenly across advertisers; the deck shows every creative once before repeating and never the same advertiser twice in a row.
 - Media (images / SVG) belongs to its own advertiser only — never show one product's image under another product's copy.
 - Partner sites (`kind: "partner"`) have no env host and get `utm_source=wpseemol&utm_medium=ad&utm_campaign=<self>` on links. Write their copy from the real site, not guesses.
-- No fixed sidebar ad columns that leave empty space — ads size to their content.
-- Ads never cover page content. Each `PageAds` placement (bottom banner, left rail, right rail) pads `<body>` by its own size, so content shifts inward instead of sitting under an ad. Rails and banner are always filled (creatives rotate, no empty blinks).
-- Landing / home pages stay ad-free: pass `<PageAds hideOn={["/"]} />` and put no inline `BrandAdSlot` there. Ads show only on the service pages (e.g. `locate` `/get-location`, `sudoku` `/play`).
-- Apps with their own fixed bottom bar set `--gads-bottom-offset` on `<html>` (bar height) so the banner sits above it.
-- Service pages may design ads into the layout instead (W3Schools-style): `locate` `/get-location` uses `src/components/ad-column.tsx` — a sticky right column showing a random 0–5 mixed-format ads (re-rolled every 15–35s, column width stays reserved) plus a top `banner` slot on desktop, one inline banner on phones — and lists that path in `PageAds` `hideOn`.
-- Ads in reserved space use `allowEmpty={false}` + `closeMode="next"` so closing one swaps in another instead of leaving a gap.
-- List pages may put ads in the content flow instead of rails: `locate` `/places` uses `src/components/places-ads.tsx` — a slim top banner under the tabs plus a full-width sponsored row after every 4 cards (random banner / responsive / box per visit, phones skip the wide banner). These collapse when closed (`closeMode="hide"`), so no empty boxes; the path is in `PageAds` `hideOn`.
 
 ## Wiring a new app
 
 1. Copy the files above from `tic-tac-toe` unchanged.
 2. Write `src/lib/ad-user.ts` for the app's auth and set `AD_SELF_PROJECT` (add the app to `AdProjectId` / `ad-catalog.ts` first if it's new).
-3. In `src/app/layout.tsx`: `import "./ads.css";` after `globals.css`, and render `<PageAds />` inside the providers, after the page content.
-4. Inline ad spots use `<BrandAdSlot format="box" allowEmpty />` — never hand-built ad cards or "Your ad can run here" placeholders.
+3. In `src/app/layout.tsx`: `import "./ads.css";` after `globals.css`. Do **not** render `<PageAds />`.
+4. Add `InlineAd` / `WithFeedAds` into each service page's layout (not home / login). Never hand-built ad cards or "Your ad can run here" placeholders.
 5. `ads.css` maps colors through `--gads-*` fallbacks (`--c-line` → `--line`, etc.). If the app uses other token names, add the fallback there and copy the updated `ads.css` to **all** apps.
 
 When changing ad design or behavior, edit `tic-tac-toe` and copy the same file to every app so they stay identical. A new project in `ad-catalog.ts` also goes into every copy.
