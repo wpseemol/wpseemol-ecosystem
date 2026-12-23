@@ -1,4 +1,5 @@
 import type { User } from "@prisma/client";
+import { isoDate } from "@/lib/session";
 
 type CardFields = Pick<
   User,
@@ -41,3 +42,20 @@ export const personCardSelect = {
   imageUrl: true,
   googleImageUrl: true,
 } as const;
+
+type ProfileFields = CardFields &
+  Pick<User, "email" | "emailPublic" | "phone" | "phonePublic" | "birthDate" | "birthDatePublic" | "createdAt">;
+
+/**
+ * Another user's profile page: the card plus only the contact details the
+ * owner made public. Email, phone and birthday are hidden unless switched on.
+ */
+export function publicProfile(u: ProfileFields) {
+  return {
+    ...personCard(u),
+    email: u.emailPublic ? u.email : null,
+    phone: u.phonePublic ? u.phone : null,
+    birthDate: u.birthDatePublic ? isoDate(u.birthDate) : null,
+    joinedAt: u.createdAt,
+  };
+}

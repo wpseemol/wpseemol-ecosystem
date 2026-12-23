@@ -64,49 +64,61 @@ enum AiDifficulty {
 
 /// Shared account — Google (wpseemol) and/or password (locate)
 model User {
-  id             String       @id @default(cuid())
-  email          String       @unique @db.VarChar(200)
+  id              String       @id @default(cuid())
+  email           String       @unique @db.VarChar(200)
   /// Google display name (from Gmail profile) — also refreshed from name parts
-  name           String?      @db.VarChar(120)
-  firstName      String?      @db.VarChar(60)
+  name            String?      @db.VarChar(120)
+  firstName       String?      @db.VarChar(60)
   /// Optional — user may skip
-  middleName     String?      @db.VarChar(60)
-  lastName       String?      @db.VarChar(60)
+  middleName      String?      @db.VarChar(60)
+  lastName        String?      @db.VarChar(60)
   /// Optional custom username (user can set later)
-  username       String?      @unique @db.VarChar(32)
+  username        String?      @unique @db.VarChar(32)
   /// Access role (default: regular user)
-  role           UserRole     @default(user)
+  role            UserRole     @default(user)
   /// When set, account cannot authenticate (admin disable)
-  disabledAt     DateTime?
+  disabledAt      DateTime?
   /// Google avatar URL (from Gmail profile) — used until user sets imageUrl
-  googleImageUrl String?      @db.VarChar(2000)
+  googleImageUrl  String?      @db.VarChar(2000)
   /// Optional custom avatar URL
-  imageUrl       String?      @db.VarChar(2000)
-  googleId       String?      @unique @db.VarChar(128)
+  imageUrl        String?      @db.VarChar(2000)
+  googleId        String?      @unique @db.VarChar(128)
   /// Null for Google-only accounts
-  passwordHash   String?
+  passwordHash    String?
   /// WhatsApp number in international format (+8801…), digits only after "+"
-  whatsapp       String?      @db.VarChar(20)
+  whatsapp        String?      @db.VarChar(20)
   /// { facebook, instagram, x, linkedin, github, youtube, tiktok, website } → URL
-  socialLinks    Json?
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-  sessions       Session[]
-  logins         LoginEvent[]
+  socialLinks     Json?
+  /// Email is private unless the user turns this on
+  emailPublic     Boolean      @default(false)
+  /// Public phone number in international format (+8801…)
+  phone           String?      @db.VarChar(20)
+  phonePublic     Boolean      @default(false)
+  /// Date of birth — filled from Google when shared, editable by the user
+  birthDate       DateTime?    @db.Date
+  birthDatePublic Boolean      @default(false)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  sessions        Session[]
+  logins          LoginEvent[]
 
-  friendshipsSent      Friendship[]    @relation("FriendshipFrom")
-  friendshipsReceived  Friendship[]    @relation("FriendshipTo")
-  playRequestsSent     PlayRequest[]   @relation("PlayFrom")
-  playRequestsReceived PlayRequest[]   @relation("PlayTo")
-  gameInvitesSent      GameInvite[]    @relation("InviteFrom")
-  gamesAsX             Game[]          @relation("GamePlayerX")
-  gamesAsO             Game[]          @relation("GamePlayerO")
+  friendshipsSent      Friendship[]                @relation("FriendshipFrom")
+  friendshipsReceived  Friendship[]                @relation("FriendshipTo")
+  playRequestsSent     PlayRequest[]               @relation("PlayFrom")
+  playRequestsReceived PlayRequest[]               @relation("PlayTo")
+  gameInvitesSent      GameInvite[]                @relation("InviteFrom")
+  gamesAsX             Game[]                      @relation("GamePlayerX")
+  gamesAsO             Game[]                      @relation("GamePlayerO")
   socialPosts          SocialPost[]
   socialLikes          SocialLike[]
   socialComments       SocialComment[]
   savedPlaces          SavedPlace[]
-  placeSharesSent      PlaceShare[]    @relation("PlaceShareFrom")
-  placeSharesReceived  PlaceShare[]    @relation("PlaceShareTo")
+  placeSharesSent      PlaceShare[]                @relation("PlaceShareFrom")
+  placeSharesReceived  PlaceShare[]                @relation("PlaceShareTo")
+  notifications        Notification[]              @relation("NotificationUser")
+  notificationsActed   Notification[]              @relation("NotificationActor")
+  suggestionsHidden    FriendSuggestionDismissal[] @relation("DismissedBy")
+  hiddenFromSuggest    FriendSuggestionDismissal[] @relation("DismissedUser")
 
   @@index([createdAt])
   @@index([role])
@@ -419,4 +431,35 @@ model SiteVisitCountry {
 
   @@id([app, day, country])
   @@index([day])
+}
+
+/// In-app notification (friend requests, accepted requests, …) — one row per recipient
+model Notification {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation("NotificationUser", fields: [userId], references: [id], onDelete: Cascade)
+  actorId      String?
+  actor        User?     @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Cascade)
+  /// friend_request | friend_accepted
+  type         String    @db.VarChar(32)
+  /// App that shows it (tictactoe, social, …)
+  app          String    @default("tictactoe") @db.VarChar(24)
+  friendshipId String?
+  readAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([userId, readAt, createdAt])
+  @@index([friendshipId])
+}
+
+/// "Remove" on a People-you-may-know card — hides that person from the user's suggestions
+model FriendSuggestionDismissal {
+  userId          String
+  user            User     @relation("DismissedBy", fields: [userId], references: [id], onDelete: Cascade)
+  dismissedUserId String
+  dismissedUser   User     @relation("DismissedUser", fields: [dismissedUserId], references: [id], onDelete: Cascade)
+  createdAt       DateTime @default(now())
+
+  @@id([userId, dismissedUserId])
+  @@index([dismissedUserId])
 }

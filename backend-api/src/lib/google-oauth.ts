@@ -4,7 +4,45 @@ export type GoogleProfile = {
   name: string | null;
   picture: string | null;
   emailVerified: boolean;
+  /** YYYY-MM-DD — only when the birthday scope is on and Google shares a full date */
+  birthDate: string | null;
 };
+
+const BIRTHDAY_SCOPE = "https://www.googleapis.com/auth/user.birthday.read";
+
+/**
+ * Birthday is a sensitive Google scope: enable the People API and add the scope
+ * on the OAuth consent screen (Google verifies it for production) before
+ * setting GOOGLE_BIRTHDAY_SCOPE=true.
+ */
+export function googleBirthdayEnabled(): boolean {
+  return process.env.GOOGLE_BIRTHDAY_SCOPE?.trim().toLowerCase() === "true";
+}
+
+/** Best effort: a missing / partial (no year) birthday or an API error just yields null. */
+async function fetchGoogleBirthday(accessToken: string): Promise<string | null> {
+  try {
+    const res = await fetch(
+      "https://people.googleapis.com/v1/people/me?personFields=birthdays",
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      birthdays?: { metadata?: { primary?: boolean }; date?: { year?: number; month?: number; day?: number } }[];
+    };
+    const list = data.birthdays ?? [];
+    const pick = list.find((b) => b.metadata?.primary && b.date?.year) ?? list.find((b) => b.date?.year);
+    const d = pick?.date;
+    if (!d?.year || !d.month || !d.day) return null;
+    const iso = `${String(d.year).padStart(4, "0")}-${String(d.month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}`;
+    const date = new Date(`${iso}T00:00:00.000Z`);
+    if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== iso) return null;
+    const age = (Date.now() - date.getTime()) / (365.25 * 24 * 3600 * 1000);
+    return age >= 5 && age <= 120 ? iso : null;
+  } catch {
+    return null;
+  }
+}
 
 function requireEnv(name: string): string {
   const v = process.env[name]?.trim();
@@ -27,7 +65,7 @@ export function googleAuthUrl(state: string): string {
     client_id: clientId,
     redirect_uri: redirectUri,
     response_type: "code",
-    scope: "openid email profile",
+    scope: googleBirthdayEnabled() ? `openid email profile ${BIRTHDAY_SCOPE}` : "openid email profile",
     access_type: "online",
     prompt: "select_account",
     state,
@@ -86,6 +124,7 @@ export async function exchangeGoogleCode(code: string): Promise<GoogleProfile> {
   }
 
   return {
+    birthDate: googleBirthdayEnabled() ? await fetchGoogleBirthday(tokenJson.access_token) : null,
     id: profile.id,
     email: profile.email.toLowerCase(),
     name: profile.name?.trim() || null,

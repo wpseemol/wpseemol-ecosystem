@@ -101,6 +101,11 @@ const MARKERS = {
   ],
   '20261224010000_site_visits': [table('SiteVisitDay'), table('SiteVisitor'), table('SiteVisitPath')],
   '20261224020000_site_visit_country': [table('SiteVisitCountry')],
+  '20261224030000_friends_notifications_profile_privacy': [
+    table('Notification'),
+    table('FriendSuggestionDismissal'),
+    column('User', 'birthDate'),
+  ],
 };
 
 async function adoptExistingDatabase() {

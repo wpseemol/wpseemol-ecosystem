@@ -30,8 +30,19 @@ export type AuthUser = {
   imageUrl: string | null;
   whatsapp: string | null;
   socialLinks: SocialLinks;
+  emailPublic: boolean;
+  phone: string | null;
+  phonePublic: boolean;
+  /** YYYY-MM-DD */
+  birthDate: string | null;
+  birthDatePublic: boolean;
   createdAt: Date;
 };
+
+/** DATE column → "YYYY-MM-DD" (stored at UTC midnight, so no timezone shift). */
+export function isoDate(d: Date | null | undefined): string | null {
+  return d ? d.toISOString().slice(0, 10) : null;
+}
 
 export const SOCIAL_KEYS = [
   "facebook",
@@ -73,6 +84,11 @@ export function publicUser(user: User): AuthUser {
     imageUrl: user.imageUrl,
     whatsapp: user.whatsapp,
     socialLinks: readSocialLinks(user.socialLinks),
+    emailPublic: user.emailPublic,
+    phone: user.phone,
+    phonePublic: user.phonePublic,
+    birthDate: isoDate(user.birthDate),
+    birthDatePublic: user.birthDatePublic,
     createdAt: user.createdAt,
   };
 }

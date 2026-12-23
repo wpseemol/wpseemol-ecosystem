@@ -72,6 +72,35 @@ const socialUrlSchema = z
   ])
   .optional();
 
+const phoneSchema = z.preprocess(
+  (v) => (typeof v === "string" ? v.replace(/[\s\-().]/g, "") || null : v),
+  z
+    .string()
+    .regex(/^\+[1-9]\d{6,14}$/, "Use international format, e.g. +8801712345678.")
+    .nullable()
+    .optional(),
+);
+
+/** "YYYY-MM-DD", a real calendar date, age 5–120. "" / null clears it. */
+const birthDateSchema = z.preprocess(
+  (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+  z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 1998-04-21.")
+    .refine((v) => {
+      const d = new Date(`${v}T00:00:00.000Z`);
+      return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+    }, "That date doesn't exist.")
+    .refine((v) => {
+      const d = new Date(`${v}T00:00:00.000Z`);
+      const now = new Date();
+      const age = (now.getTime() - d.getTime()) / (365.25 * 24 * 3600 * 1000);
+      return age >= 5 && age <= 120;
+    }, "Enter a real date of birth (age 5–120).")
+    .nullable()
+    .optional(),
+);
+
 const profileSchema = z.object({
   username: z.preprocess(
     (v) => (typeof v === "string" && v.trim() === "" ? null : v),
@@ -115,7 +144,14 @@ const profileSchema = z.object({
     .strict()
     .nullable()
     .optional(),
+  emailPublic: z.boolean().optional(),
+  phone: phoneSchema,
+  phonePublic: z.boolean().optional(),
+  birthDate: birthDateSchema,
+  birthDatePublic: z.boolean().optional(),
 });
+
+const PRIVACY_KEYS = ["emailPublic", "phone", "phonePublic", "birthDate", "birthDatePublic"] as const;
 
 const authRouter: Router = Router();
 
@@ -276,6 +312,10 @@ authRouter.get("/google/callback", async (req, res) => {
             user.name,
           googleImageUrl: profile.picture ?? user.googleImageUrl,
           ...fillNames,
+          // Google birthday only fills an empty field — the user's own edit wins
+          ...(!user.birthDate && profile.birthDate
+            ? { birthDate: new Date(`${profile.birthDate}T00:00:00.000Z`) }
+            : {}),
           // Role mirrors ADMIN_EMAILS (promote and demote)
           role: desiredRole,
         },
@@ -290,6 +330,7 @@ authRouter.get("/google/callback", async (req, res) => {
           middleName: fromGoogle.middleName,
           lastName: fromGoogle.lastName,
           googleImageUrl: profile.picture,
+          birthDate: profile.birthDate ? new Date(`${profile.birthDate}T00:00:00.000Z`) : null,
           passwordHash: null,
           role: desiredRole,
         },
@@ -507,6 +548,7 @@ authRouter.patch("/profile", requireAuth, async (req: AuthedRequest, res) => {
     data.imageUrl === undefined &&
     data.whatsapp === undefined &&
     data.socialLinks === undefined &&
+    PRIVACY_KEYS.every((k) => data[k] === undefined) &&
     !touchingNames
   ) {
     res.status(400).json({ ok: false, error: "Nothing to update." });
@@ -566,6 +608,13 @@ authRouter.patch("/profile", requireAuth, async (req: AuthedRequest, res) => {
         ...(data.socialLinks !== undefined
           ? { socialLinks: cleanSocialLinks(data.socialLinks) ?? Prisma.DbNull }
           : {}),
+        ...(data.emailPublic !== undefined ? { emailPublic: data.emailPublic } : {}),
+        ...(data.phone !== undefined ? { phone: data.phone || null } : {}),
+        ...(data.phonePublic !== undefined ? { phonePublic: data.phonePublic } : {}),
+        ...(data.birthDate !== undefined
+          ? { birthDate: data.birthDate ? new Date(`${data.birthDate}T00:00:00.000Z`) : null }
+          : {}),
+        ...(data.birthDatePublic !== undefined ? { birthDatePublic: data.birthDatePublic } : {}),
         ...(touchingNames
           ? {
               firstName: nextFirst,
