@@ -909,3 +909,211 @@ describe("tic-tac-toe friend invite links", () => {
     }
   });
 });
+
+describe("tic-tac-toe games, ai_channel, play-requests, invites + search gates", () => {
+  const INVITEE = { id: "apitest_inv", email: "apitest-inv@example.test", googleId: "apitest_gid_inv" };
+  const ttt = (p: { id: string }, path: string, opts: Opts = {}) =>
+    call(`/v1/tictactoe${path}`, { level: "tictactoe", token: tokens[p.id], ...opts });
+
+  before(async () => {
+    await prisma.user.deleteMany({ where: { id: INVITEE.id } });
+    // Ensure P1–P2 and P1–P3 are accepted friends for challenge tests.
+    for (const other of [P2, P3]) {
+      const existing = await prisma.friendship.findFirst({
+        where: { OR: [{ fromUserId: P1.id, toUserId: other.id }, { fromUserId: other.id, toUserId: P1.id }] },
+      });
+      if (existing) {
+        await prisma.friendship.update({ where: { id: existing.id }, data: { status: "accepted" } });
+      } else {
+        await prisma.friendship.create({ data: { fromUserId: P1.id, toUserId: other.id, status: "accepted" } });
+      }
+    }
+    tokens[USER.id] = (await createLoginSession({ userId: USER.id, level: "tictactoe" })).token;
+  });
+
+  after(async () => {
+    await prisma.user.updateMany({ where: { id: P3.id }, data: { disabledAt: null } });
+    await prisma.game.deleteMany({
+      where: { OR: [{ playerXId: INVITEE.id }, { playerOId: INVITEE.id }] },
+    });
+    await prisma.session.deleteMany({ where: { userId: INVITEE.id } });
+    await prisma.user.deleteMany({ where: { id: INVITEE.id } });
+  });
+
+  test("vs AI: create, hostile move validation, outsider gate, undo, resign", async () => {
+    assert.equal((await call("/v1/tictactoe/games", { level: "tictactoe", method: "POST", body: { mode: "ai" } })).status, 401);
+    assert.equal((await ttt(P1, "/games", { method: "POST", body: { mode: "ai", difficulty: "impossible" } })).status, 400);
+    assert.equal((await ttt(P1, "/games", { method: "POST", body: { mode: "ai", extra: 1 } })).status, 400);
+
+    // Resigning a 0-move AI table marks it abandoned without counting a loss.
+    const untouched = ((await ttt(P1, "/games", { method: "POST", body: { mode: "ai", difficulty: "easy" } })).json.game as { id: string }).id;
+    const left = await ttt(P1, `/games/${untouched}/resign`, { method: "POST" });
+    assert.equal(left.status, 200);
+    assert.equal((left.json.game as { status: string; winner: string | null }).status, "abandoned");
+    assert.equal((left.json.game as { winner: string | null }).winner, null);
+
+    const created = await ttt(P1, "/games", { method: "POST", body: { mode: "ai", difficulty: "hard" } });
+    assert.equal(created.status, 201);
+    const gid = (created.json.game as { id: string }).id;
+
+    // Outsider cannot read, move, undo, or resign P1's private AI game.
+    assert.equal((await ttt(P2, `/games/${gid}`)).status, 403);
+    assert.equal((await ttt(P2, `/games/${gid}/move`, { method: "POST", body: { index: 0 } })).status, 403);
+    assert.equal((await ttt(P2, `/games/${gid}/undo`, { method: "POST" })).status, 403);
+    assert.equal((await ttt(P2, `/games/${gid}/resign`, { method: "POST" })).status, 403);
+
+    // Hostile move inputs rejected with 400; unknown/SQLi game ids rejected with 404.
+    for (const bad of [{ index: -1 }, { index: 9 }, { index: 1.5 }, { index: "0" }, { index: 0, cheat: true }, {}]) {
+      assert.equal((await ttt(P1, `/games/${gid}/move`, { method: "POST", body: bad })).status, 400);
+    }
+    assert.equal((await ttt(P1, "/games/apitest_missing/move", { method: "POST", body: { index: 0 } })).status, 404);
+    assert.equal((await ttt(P1, `/games/${encodeURIComponent("' OR 1=1 --")}/move`, { method: "POST", body: { index: 0 } })).status, 404);
+
+    // Valid move triggers AI reply; undo restores empty board; resign after a move forfeits to O.
+    const moved = await ttt(P1, `/games/${gid}/move`, { method: "POST", body: { index: 4 } });
+    assert.equal(moved.status, 200);
+    const afterMove = moved.json.game as { moveHistory: number[]; canUndo: boolean };
+    assert.equal(afterMove.moveHistory.length, 2);
+    assert.equal(afterMove.canUndo, true);
+
+    const undone = await ttt(P1, `/games/${gid}/undo`, { method: "POST" });
+    assert.equal(undone.status, 200);
+    assert.equal((undone.json.game as { moveHistory: number[] }).moveHistory.length, 0);
+
+    await ttt(P1, `/games/${gid}/move`, { method: "POST", body: { index: 0 } });
+    const forfeited = await ttt(P1, `/games/${gid}/resign`, { method: "POST" });
+    assert.equal(forfeited.status, 200);
+    assert.equal((forfeited.json.game as { status: string; winner: string }).status, "finished");
+    assert.equal((forfeited.json.game as { winner: string }).winner, "O");
+    assert.equal((await ttt(P1, `/games/${gid}/resign`, { method: "POST" })).status, 400, "already over");
+  });
+
+  test("ai_channel: 2nd player claims O seat cleanly (aiPlaysAs cleared) and both play live", async () => {
+    const opened = await ttt(P1, "/games", { method: "POST", body: { mode: "ai_channel" } });
+    assert.equal(opened.status, 201);
+    const openGame = opened.json.game as { id: string; aiPlaysAs: string | null; playerX: { id: string }; playerO: { id: string } | null };
+    assert.equal(openGame.playerX.id, P1.id);
+    assert.equal(openGame.playerO, null);
+    assert.equal(openGame.aiPlaysAs, "O");
+
+    const joined = await ttt(P2, "/games", { method: "POST", body: { mode: "ai_channel" } });
+    assert.equal(joined.status, 200);
+    const g = joined.json.game as { id: string; aiPlaysAs: string | null; playerX: { id: string }; playerO: { id: string } | null; turn: string };
+    assert.equal(g.id, openGame.id, "P2 joins P1's open channel table");
+    assert.equal(g.playerO?.id, P2.id);
+    assert.equal(g.aiPlaysAs, null, "human seat clears aiPlaysAs so P2 can play O");
+
+    // Undo is forbidden in ai_channel.
+    assert.equal((await ttt(P1, `/games/${g.id}/undo`, { method: "POST" })).status, 400);
+
+    // P2 cannot move out of turn; P1 plays X -> P2 plays O -> X wins 0,1,2.
+    assert.equal((await ttt(P2, `/games/${g.id}/move`, { method: "POST", body: { index: 3 } })).status, 400, "X's turn");
+    assert.equal((await ttt(P1, `/games/${g.id}/move`, { method: "POST", body: { index: 0 } })).status, 200);
+    assert.equal((await ttt(P2, `/games/${g.id}/move`, { method: "POST", body: { index: 3 } })).status, 200, "P2 moves O without AI blocking");
+    assert.equal((await ttt(P1, `/games/${g.id}/move`, { method: "POST", body: { index: 1 } })).status, 200);
+    assert.equal((await ttt(P2, `/games/${g.id}/move`, { method: "POST", body: { index: 4 } })).status, 200);
+    const win = await ttt(P1, `/games/${g.id}/move`, { method: "POST", body: { index: 2 } });
+    assert.equal((win.json.game as { status: string; winner: string }).status, "finished");
+    assert.equal((win.json.game as { winner: string }).winner, "X");
+
+    // History records human opponent (not AI) for this channel match.
+    const hist = await ttt(P1, "/history?mode=ai_channel");
+    const row = (hist.json.games as { id: string; opponent: { kind: string; player: { id: string } | null } }[]).find((x) => x.id === g.id);
+    assert.equal(row?.opponent.kind, "player");
+    assert.equal(row?.opponent.player?.id, P2.id);
+  });
+
+  test("play-requests: gates, dedup, cancel, decline, mutual auto-match + notifications", async () => {
+    assert.equal((await ttt(P1, "/play-requests", { method: "POST", body: { userId: P1.id } })).status, 400, "self");
+    assert.equal((await ttt(P1, "/play-requests", { method: "POST", body: { userId: "apitest_missing" } })).status, 404);
+    assert.equal((await ttt(USER, "/play-requests", { method: "POST", body: { userId: P1.id } })).status, 403, "not friends");
+
+    // Send challenge P1 -> P2, check dedup + notification + cancel.
+    const sent = await ttt(P1, "/play-requests", { method: "POST", body: { userId: P2.id } });
+    assert.equal(sent.status, 201);
+    const reqId = (sent.json.request as { id: string }).id;
+
+    const dup = await ttt(P1, "/play-requests", { method: "POST", body: { userId: P2.id } });
+    assert.equal(dup.status, 200);
+    assert.equal(dup.json.already, true);
+    assert.equal((dup.json.request as { id: string }).id, reqId, "no duplicate spam row");
+
+    const p2Notifs = await ttt(P2, "/notifications");
+    assert.ok((p2Notifs.json.notifications as { type: string }[]).some((n) => n.type === "play_request"));
+
+    assert.equal((await ttt(P2, `/play-requests/${reqId}`, { method: "DELETE" })).status, 404, "recipient can't DELETE");
+    assert.equal((await ttt(P1, `/play-requests/${reqId}`, { method: "DELETE" })).status, 200, "sender cancels");
+
+    // Decline flow: P1 -> P2, P2 declines.
+    const sent2 = await ttt(P1, "/play-requests", { method: "POST", body: { userId: P2.id } });
+    const reqId2 = (sent2.json.request as { id: string }).id;
+    assert.equal((await ttt(P2, `/play-requests/${reqId2}/decline`, { method: "POST" })).status, 200);
+
+    // Mutual challenge: P1 challenges P2, then P2 challenges P1 -> starts PvP game right away!
+    await ttt(P1, "/play-requests", { method: "POST", body: { userId: P2.id } });
+    const mutual = await ttt(P2, "/play-requests", { method: "POST", body: { userId: P1.id } });
+    assert.equal(mutual.status, 200);
+    assert.equal(mutual.json.matched, true);
+    assert.equal((mutual.json.game as { mode: string; status: string }).mode, "pvp");
+
+    // Idempotent accept: P1 -> P3, P3 accepts twice -> same game returned both times.
+    const sent3 = await ttt(P1, "/play-requests", { method: "POST", body: { userId: P3.id } });
+    const reqId3 = (sent3.json.request as { id: string }).id;
+    const acc1 = await ttt(P3, `/play-requests/${reqId3}/accept`, { method: "POST" });
+    const acc2 = await ttt(P3, `/play-requests/${reqId3}/accept`, { method: "POST" });
+    assert.equal(acc1.status, 200);
+    assert.equal(acc2.status, 200);
+    assert.equal(acc2.json.already, true);
+    assert.equal((acc1.json.game as { id: string }).id, (acc2.json.game as { id: string }).id);
+  });
+
+  test("email invites: existing friendship upgrade (no P2002), repeat accept returns game, wrong email 403", async () => {
+    assert.equal((await ttt(P1, "/invites", { method: "POST", body: { email: P1.email } })).status, 400, "self");
+    assert.equal((await ttt(P1, "/invites", { method: "POST", body: { email: P2.email } })).status, 409, "existing user");
+    assert.equal((await ttt(P1, "/invites", { method: "POST", body: { email: "not-an-email" } })).status, 400);
+
+    const created = await ttt(P1, "/invites", { method: "POST", body: { email: INVITEE.email } });
+    assert.equal(created.status, 201);
+    const inviteRow = await prisma.gameInvite.findFirstOrThrow({ where: { email: INVITEE.email } });
+    const token = inviteRow.token;
+
+    // Public peek works without login and hides inviter's email.
+    const peek = await call(`/v1/tictactoe/invites/${token}`, { level: "tictactoe" });
+    assert.equal(peek.status, 200);
+    assert.equal(((peek.json.invite as { from: Record<string, unknown> }).from).email, undefined);
+
+    // Invitee registers via Google AND sends a pending friend request BEFORE clicking the email invite link.
+    await prisma.user.create({
+      data: { id: INVITEE.id, email: INVITEE.email, googleId: INVITEE.googleId, name: "Invitee Test" },
+    });
+    tokens[INVITEE.id] = (await createLoginSession({ userId: INVITEE.id, level: "tictactoe" })).token;
+    await ttt(INVITEE, "/friends", { method: "POST", body: { userId: P1.id } });
+
+    // Wrong Gmail account cannot accept.
+    assert.equal((await ttt(P2, `/invites/${token}/accept`, { method: "POST" })).status, 403);
+
+    // Invitee accepts: pending friendship upgrades cleanly (no P2002) and game activates.
+    const acc1 = await ttt(INVITEE, `/invites/${token}/accept`, { method: "POST" });
+    assert.equal(acc1.status, 200);
+    const g1 = acc1.json.game as { id: string; status: string; playerO: { id: string } };
+    assert.equal(g1.status, "active");
+    assert.equal(g1.playerO.id, INVITEE.id);
+
+    // Repeat accept returns the same `game` object (so frontend router.push(data.game.id) never crashes) and wrong user still gets 403.
+    const acc2 = await ttt(INVITEE, `/invites/${token}/accept`, { method: "POST" });
+    assert.equal(acc2.status, 200);
+    assert.equal(acc2.json.already, true);
+    assert.equal((acc2.json.game as { id: string }).id, g1.id);
+    assert.equal((await ttt(P2, `/invites/${token}/accept`, { method: "POST" })).status, 403);
+  });
+
+  test("disabled accounts are hidden from search and blocked from challenges", async () => {
+    await prisma.user.update({ where: { id: P3.id }, data: { disabledAt: new Date() } });
+    const search = await ttt(P1, "/users/search?q=apitest");
+    assert.equal(search.status, 200);
+    const ids = (search.json.users as { user: { id: string } }[]).map((u) => u.user.id);
+    assert.ok(!ids.includes(P3.id), "disabled account excluded from player search");
+    assert.equal((await ttt(P1, "/play-requests", { method: "POST", body: { userId: P3.id } })).status, 404);
+    await prisma.user.update({ where: { id: P3.id }, data: { disabledAt: null } });
+  });
+});

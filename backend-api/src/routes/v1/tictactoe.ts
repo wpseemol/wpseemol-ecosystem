@@ -879,10 +879,12 @@ tttRouter.post("/games", requireAuth, gameLimit, async (req: AuthedRequest, res)
     mode === "ai" ? (body.data.difficulty ?? "medium") : null;
 
   if (mode === "ai_channel") {
+    const freshSince = new Date(Date.now() - 10 * 60_000);
     const candidates = await prisma.game.findMany({
       where: {
         mode: "ai_channel",
         status: { in: ["waiting", "active"] },
+        updatedAt: { gte: freshSince },
         OR: [{ playerXId: null }, { playerOId: null }],
         AND: [
           { OR: [{ playerXId: null }, { playerXId: { not: me } }] },
