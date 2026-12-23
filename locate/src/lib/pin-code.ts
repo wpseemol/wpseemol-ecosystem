@@ -3,7 +3,8 @@
  * one base62 number — 10 chars, no database. Saved + shared places use `/p/<slug>`.
  */
 
-const ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+const ALPHABET =
+  "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 const BASE = BigInt(ALPHABET.length);
 const SCALE = 1_000_000;
 const LNG_SPAN = BigInt(360 * SCALE + 1);
@@ -13,8 +14,12 @@ const MAX = LAT_SPAN * LNG_SPAN;
 export const PIN_CODE_RE = /^[0-9A-Za-z]{1,11}$/;
 
 export function encodePin(lat: number, lng: number): string {
-  const latI = BigInt(Math.round((Math.min(90, Math.max(-90, lat)) + 90) * SCALE));
-  const lngI = BigInt(Math.round((Math.min(180, Math.max(-180, lng)) + 180) * SCALE));
+  const latI = BigInt(
+    Math.round((Math.min(90, Math.max(-90, lat)) + 90) * SCALE),
+  );
+  const lngI = BigInt(
+    Math.round((Math.min(180, Math.max(-180, lng)) + 180) * SCALE),
+  );
   let n = latI * LNG_SPAN + lngI;
   let out = "";
   do {

@@ -1,7 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from "react";
 import { useAuth } from "./AuthProvider";
 import { CopyButton } from "./copy-button";
 import { FieldError } from "./field-error";
@@ -242,28 +248,274 @@ function EditPlaceSheet({
   );
 }
 
-type PlaceSheet = { kind: "edit" | "photos" | "send"; id: string };
+type PlaceSheet = {
+  kind: "edit" | "photos" | "send" | "share" | "delete";
+  id: string;
+};
+type PlacesView = "grid" | "list";
 
-function PlaceCard({
+const ICONS = {
+  share: (
+    <>
+      <circle cx="6" cy="12" r="2.2" />
+      <circle cx="18" cy="6" r="2.2" />
+      <circle cx="18" cy="18" r="2.2" />
+      <path d="m8 11 8-4M8 13l8 4" />
+    </>
+  ),
+  photos: (
+    <>
+      <rect x="3.5" y="5" width="17" height="14" rx="2" />
+      <circle cx="9" cy="10" r="1.6" />
+      <path d="m20.5 16-5-5-8 8" />
+    </>
+  ),
+  send: (
+    <>
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3.5 19a5.5 5.5 0 0 1 11 0" />
+      <path d="M17 8v6M14 11h6" />
+    </>
+  ),
+  edit: <path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16Z" />,
+  delete: (
+    <>
+      <path d="M4.5 7h15M9.5 7V4.5h5V7" />
+      <path d="m6.5 7 1 13h9l1-13" />
+    </>
+  ),
+  grid: (
+    <>
+      <rect x="4" y="4" width="6.5" height="6.5" rx="1.2" />
+      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2" />
+      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2" />
+      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2" />
+    </>
+  ),
+  list: (
+    <>
+      <rect x="4" y="4.5" width="5" height="5" rx="1" />
+      <rect x="4" y="14.5" width="5" height="5" rx="1" />
+      <path d="M12 6h8M12 9h5M12 16h8M12 19h5" />
+    </>
+  ),
+};
+
+function Icon({
+  name,
+  size = 17,
+}: {
+  name: keyof typeof ICONS;
+  size?: number;
+}) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      {ICONS[name]}
+    </svg>
+  );
+}
+
+function IconAction({
+  icon,
+  label,
+  onClick,
+  danger,
+  count,
+}: {
+  icon: keyof typeof ICONS;
+  label: string;
+  onClick: () => void;
+  danger?: boolean;
+  count?: number;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={`relative grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line bg-surface transition-colors hover:border-brand-500 ${
+        danger ? "text-danger hover:border-danger" : "text-body"
+      }`}
+    >
+      <Icon name={icon} />
+      {count ? (
+        <span className="absolute -top-1.5 -right-1.5 min-w-4 rounded-full bg-brand-600 px-1 text-[10px] leading-4 font-semibold text-white">
+          {count}
+        </span>
+      ) : null}
+    </button>
+  );
+}
+
+function VisibilityBadge({ place }: { place: SavedPlace }) {
+  const shared = Boolean(place.shareSlug);
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+        shared
+          ? "border-brand-500/40 bg-brand-500/10 text-brand-ink"
+          : "border-line text-muted"
+      }`}
+    >
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${shared ? "bg-brand-500" : "bg-muted"}`}
+      />
+      {shared ? "Public link" : "Private"}
+    </span>
+  );
+}
+
+/** Compact saved-place card — `grid` (3 per row on desktop) or `list` row. */
+export function PlaceCard({
   place,
-  onChange,
-  onDelete,
+  view,
   onOpen,
 }: {
   place: SavedPlace;
-  onChange: (p: SavedPlace) => void;
-  onDelete: (id: string) => void;
+  view: PlacesView;
   onOpen: (kind: PlaceSheet["kind"]) => void;
+}) {
+  const list = view === "list";
+  const coverSize = list
+    ? "h-16 w-20 shrink-0 sm:h-[4.5rem] sm:w-24"
+    : "aspect-[2/1] w-full";
+  const cover = place.photos.length ? (
+    <PhotoGallery
+      photos={place.photos}
+      title={place.name}
+      variant="cover"
+      className={coverSize}
+    />
+  ) : (
+    <button
+      type="button"
+      onClick={() => onOpen("photos")}
+      aria-label="Add a photo"
+      className={`flex flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line bg-brand-500/5 text-brand-ink transition-colors hover:border-brand-500 ${coverSize}`}
+    >
+      <CategoryIcon category={place.category} />
+      {list ? null : (
+        <span className="text-[12px] font-medium text-body">Add a photo</span>
+      )}
+    </button>
+  );
+
+  const actions = (
+    <div className="flex items-center gap-1.5">
+      <a
+        href={directionsUrl(place.lat, place.lng)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`inline-flex h-9 items-center justify-center rounded-lg bg-brand-600 px-3 text-[13px] font-semibold text-white hover:bg-brand-500 ${
+          list ? "" : "flex-1"
+        }`}
+      >
+        Directions
+      </a>
+      <IconAction icon="share" label="Share" onClick={() => onOpen("share")} />
+      <IconAction
+        icon="photos"
+        label={
+          place.photos.length ? `Photos (${place.photos.length})` : "Add photos"
+        }
+        count={place.photos.length}
+        onClick={() => onOpen("photos")}
+      />
+      <IconAction
+        icon="send"
+        label={
+          place.sharedWith.length
+            ? `Friends (${place.sharedWith.length})`
+            : "Send to friend"
+        }
+        count={place.sharedWith.length}
+        onClick={() => onOpen("send")}
+      />
+      <IconAction icon="edit" label="Edit" onClick={() => onOpen("edit")} />
+      <IconAction
+        icon="delete"
+        label="Delete"
+        danger
+        onClick={() => onOpen("delete")}
+      />
+    </div>
+  );
+
+  const details = (
+    <div className="min-w-0 flex-1">
+      <div className="flex items-center gap-2">
+        <span className="shrink-0 text-brand-ink">
+          <CategoryIcon category={place.category} />
+        </span>
+        <h2 className="truncate font-display text-[16px] leading-tight text-body">
+          {place.name}
+        </h2>
+      </div>
+      {place.landmark ? (
+        <p className="mt-1 line-clamp-1 text-[13px] text-body">
+          {place.landmark}
+        </p>
+      ) : null}
+      <p className="mt-0.5 line-clamp-1 text-[12px] text-muted">
+        {place.address || `${place.lat.toFixed(6)}, ${place.lng.toFixed(6)}`}
+      </p>
+      <div className="mt-1.5">
+        <VisibilityBadge place={place} />
+      </div>
+    </div>
+  );
+
+  if (list) {
+    return (
+      <li className="flex flex-col gap-3 rounded-card border border-line bg-elev p-3 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          {cover}
+          {details}
+        </div>
+        {actions}
+      </li>
+    );
+  }
+
+  return (
+    <li className="flex flex-col gap-3 rounded-card border border-line bg-elev p-3">
+      {cover}
+      {details}
+      <div className="mt-auto">{actions}</div>
+    </li>
+  );
+}
+
+/** Share apps + public link controls for one place. */
+function PlaceShareSheet({
+  place,
+  onChange,
+  onClose,
+}: {
+  place: SavedPlace;
+  onChange: (p: SavedPlace) => void;
+  onClose: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const link = place.shareSlug ? publicLink(place.shareSlug) : null;
 
-  async function run(fn: () => Promise<void>) {
+  async function run(fn: () => Promise<SavedPlace>) {
     setBusy(true);
     setError(null);
     try {
-      await fn();
+      onChange(await fn());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
@@ -272,185 +524,194 @@ function PlaceCard({
   }
 
   return (
-    <li className="rounded-card border border-line bg-elev p-4 sm:p-5">
-      {place.photos.length ? (
-        <div className="mb-3">
-          <PhotoGallery photos={place.photos} title={place.name} />
+    <Sheet
+      title={`Share “${place.name}”`}
+      description="Send it in a chat app, or turn on a public link."
+      onClose={onClose}
+    >
+      <div className="flex flex-col gap-4">
+        <div>
+          <p className="mb-2 text-[13px] font-medium text-body">Send with</p>
+          <ShareLocation
+            coords={{
+              lat: place.lat,
+              lng: place.lng,
+              accuracy: place.accuracyM ?? undefined,
+            }}
+            address={place.address}
+            place={{
+              name: place.name,
+              landmark: place.landmark,
+              shareUrl: link,
+              shareImage: place.photosPublic && place.photos.length > 0,
+            }}
+          />
         </div>
-      ) : null}
-      <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-500/12 text-brand-ink">
-          <CategoryIcon category={place.category} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate font-display text-lg leading-tight text-body">
-            {place.name}
-          </h2>
-          {place.landmark ? (
-            <p className="mt-0.5 text-[14px] text-body">{place.landmark}</p>
-          ) : null}
-          {place.address ? (
-            <p className="mt-0.5 line-clamp-2 text-[13px] text-muted">
-              {place.address}
-            </p>
-          ) : null}
-          <p className="mt-1 font-mono text-[12px] text-muted">
-            {place.lat.toFixed(6)}, {place.lng.toFixed(6)}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => onOpen("edit")}
-          className="shrink-0 rounded-lg border border-line px-2.5 py-1.5 text-xs text-muted hover:text-body"
-        >
-          Edit
-        </button>
-      </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => onOpen("photos")}
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-sm text-body"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width={17}
-            height={17}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.8}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden
-          >
-            <rect x="3.5" y="5" width="17" height="14" rx="2" />
-            <circle cx="9" cy="10" r="1.6" />
-            <path d="m20.5 16-5-5-8 8" />
-          </svg>
-          {place.photos.length
-            ? `Photos (${place.photos.length})`
-            : "Add photos"}
-        </button>
-        <button
-          type="button"
-          onClick={() => onOpen("send")}
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-sm text-body"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width={17}
-            height={17}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.8}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden
-          >
-            <circle cx="9" cy="8" r="3.2" />
-            <path d="M3.5 19a5.5 5.5 0 0 1 11 0" />
-            <path d="M17 8v6M14 11h6" />
-          </svg>
-          {place.sharedWith.length
-            ? `Friends (${place.sharedWith.length})`
-            : "Send to friend"}
-        </button>
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-line pt-3">
-        <span className="font-mono text-2xs uppercase tracking-[0.12em] text-muted">
-          Send to
-        </span>
-        <ShareLocation
-          coords={{
-            lat: place.lat,
-            lng: place.lng,
-            accuracy: place.accuracyM ?? undefined,
-          }}
-          address={place.address}
-          place={{ name: place.name, landmark: place.landmark, shareUrl: link }}
-        />
-      </div>
-
-      <div className="mt-3 rounded-xl border border-line bg-surface p-3">
-        {link ? (
-          <>
-            <p className="text-[13px] text-muted">
-              Public link — anyone with it can open this pin
-              {place.photos.length
-                ? place.photosPublic
-                  ? " and see the photos."
-                  : ". Photos stay hidden."
-                : "."}
-            </p>
-            <div className="mt-2 flex items-center gap-2">
-              <p className="min-w-0 flex-1 truncate font-mono text-[12px] text-body">
-                {link}
+        <div className="rounded-xl border border-line bg-surface p-3">
+          {link ? (
+            <>
+              <p className="text-[13px] text-body">
+                Public link — anyone with it can open this pin
+                {place.photos.length
+                  ? place.photosPublic
+                    ? " and see the photos."
+                    : ". Photos stay hidden."
+                  : "."}
               </p>
-              <CopyButton value={link} />
+              <div className="mt-2 flex items-center gap-2">
+                <p className="min-w-0 flex-1 truncate font-mono text-[12px] text-body">
+                  {link}
+                </p>
+                <CopyButton value={link} />
+              </div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void run(() => unsharePlace(place.id))}
+                className="mt-3 rounded-lg border border-danger/50 px-3 py-1.5 text-[13px] text-danger disabled:opacity-60"
+              >
+                Stop sharing link
+              </button>
+            </>
+          ) : (
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[13px] text-body">
+                Private — only you can see it.
+              </p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void run(() => sharePlace(place.id))}
+                className="shrink-0 rounded-lg border border-brand-500/60 px-3 py-1.5 text-[13px] font-semibold text-brand-ink disabled:opacity-60"
+              >
+                Create share link
+              </button>
             </div>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() =>
-                void run(async () => onChange(await unsharePlace(place.id)))
-              }
-              className="mt-2 text-[13px] text-danger disabled:opacity-60"
-            >
-              Stop sharing link
-            </button>
-          </>
-        ) : (
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-[13px] text-muted">
-              Private — only you can see it.
-            </p>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() =>
-                void run(async () => onChange(await sharePlace(place.id)))
-              }
-              className="shrink-0 rounded-lg border border-brand-500/60 px-3 py-1.5 text-[13px] font-semibold text-brand-ink disabled:opacity-60"
-            >
-              Create share link
-            </button>
-          </div>
-        )}
+          )}
+        </div>
+        {error ? (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        ) : null}
       </div>
+    </Sheet>
+  );
+}
 
-      <div className="mt-3 flex items-center gap-2">
-        <a
-          href={directionsUrl(place.lat, place.lng)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex h-10 flex-1 items-center justify-center rounded-xl bg-brand-600 text-sm font-semibold text-white"
-        >
-          Directions
-        </a>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            if (!window.confirm(`Delete “${place.name}”?`)) return;
-            void run(async () => {
-              await deletePlace(place.id);
-              onDelete(place.id);
-            });
-          }}
-          className="inline-flex h-10 items-center justify-center rounded-xl border border-line px-4 text-sm text-danger disabled:opacity-60"
-        >
-          Delete
-        </button>
-      </div>
+function DeletePlaceSheet({
+  place,
+  onDeleted,
+  onClose,
+}: {
+  place: SavedPlace;
+  onDeleted: (id: string) => void;
+  onClose: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
+  async function confirmDelete() {
+    setBusy(true);
+    setError(null);
+    try {
+      await deletePlace(place.id);
+      onDeleted(place.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet
+      title={`Delete “${place.name}”?`}
+      description="The pin and its photos are removed and its links stop working. This can't be undone."
+      onClose={onClose}
+      footer={
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-11 flex-1 rounded-xl border border-line bg-surface text-[14px] text-body"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void confirmDelete()}
+            className="h-11 flex-1 rounded-xl bg-danger text-[14px] font-semibold text-white disabled:opacity-70"
+          >
+            {busy ? "Deleting…" : "Delete place"}
+          </button>
+        </div>
+      }
+    >
       {error ? (
-        <p role="alert" className="mt-2 text-sm text-danger">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
-      ) : null}
-    </li>
+      ) : (
+        <p className="text-[14px] text-body">
+          {place.address || `${place.lat.toFixed(6)}, ${place.lng.toFixed(6)}`}
+        </p>
+      )}
+    </Sheet>
+  );
+}
+
+const VIEW_KEY = "locate-places-view";
+const viewListeners = new Set<() => void>();
+
+function usePlacesView(): [PlacesView, (v: PlacesView) => void] {
+  const view = useSyncExternalStore<PlacesView>(
+    (cb) => {
+      viewListeners.add(cb);
+      return () => viewListeners.delete(cb);
+    },
+    () => (localStorage.getItem(VIEW_KEY) === "list" ? "list" : "grid"),
+    () => "grid",
+  );
+  const setView = (v: PlacesView) => {
+    localStorage.setItem(VIEW_KEY, v);
+    viewListeners.forEach((cb) => cb());
+  };
+  return [view, setView];
+}
+
+export function ViewToggle({
+  view,
+  onChange,
+}: {
+  view: PlacesView;
+  onChange: (v: PlacesView) => void;
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label="View"
+      className="flex gap-1 rounded-xl border border-line bg-surface p-1"
+    >
+      {(["grid", "list"] as const).map((v) => (
+        <button
+          key={v}
+          type="button"
+          role="radio"
+          aria-checked={view === v}
+          onClick={() => onChange(v)}
+          className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium transition-colors ${
+            view === v
+              ? "bg-elev text-body shadow-sm"
+              : "text-muted hover:text-body"
+          }`}
+        >
+          <Icon name={v} size={16} />
+          {v === "grid" ? "Grid" : "List"}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -460,6 +721,7 @@ export function PlacesApp() {
   const [error, setError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<PlaceSheet | null>(null);
   const [tab, setTab] = useState<"mine" | "shared">("mine");
+  const [view, setView] = usePlacesView();
   const unseen = useInboxUnseen();
   const sheetPlace = sheet
     ? (places?.find((p) => p.id === sheet.id) ?? null)
@@ -610,24 +872,34 @@ export function PlacesApp() {
                 </Link>
               </section>
             ) : (
-              <ul className="grid gap-3 sm:gap-4 lg:grid-cols-2">
-                <WithFeedAds
-                  items={places}
-                  getKey={(p) => p.id}
-                  render={(p) => (
-                    <PlaceCard
-                      place={p}
-                      onChange={replace}
-                      onOpen={(kind) => setSheet({ kind, id: p.id })}
-                      onDelete={(id) =>
-                        setPlaces((list) =>
-                          list ? list.filter((x) => x.id !== id) : list,
-                        )
-                      }
-                    />
-                  )}
-                />
-              </ul>
+              <>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[13px] text-muted">
+                    {places.length} saved place{places.length === 1 ? "" : "s"}
+                  </p>
+                  <ViewToggle view={view} onChange={setView} />
+                </div>
+                <ul
+                  className={
+                    view === "list"
+                      ? "flex flex-col gap-2.5"
+                      : "grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+                  }
+                >
+                  <WithFeedAds
+                    items={places}
+                    every={6}
+                    getKey={(p) => p.id}
+                    render={(p) => (
+                      <PlaceCard
+                        place={p}
+                        view={view}
+                        onOpen={(kind) => setSheet({ kind, id: p.id })}
+                      />
+                    )}
+                  />
+                </ul>
+              </>
             )}
           </>
         )}
@@ -641,6 +913,25 @@ export function PlacesApp() {
           onSaved={(p) => {
             replace(p);
             setSheet(null);
+          }}
+        />
+      ) : null}
+      {sheet?.kind === "share" && sheetPlace ? (
+        <PlaceShareSheet
+          place={sheetPlace}
+          onChange={replace}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+      {sheet?.kind === "delete" && sheetPlace ? (
+        <DeletePlaceSheet
+          place={sheetPlace}
+          onClose={() => setSheet(null)}
+          onDeleted={(id) => {
+            setSheet(null);
+            setPlaces((list) =>
+              list ? list.filter((x) => x.id !== id) : list,
+            );
           }}
         />
       ) : null}

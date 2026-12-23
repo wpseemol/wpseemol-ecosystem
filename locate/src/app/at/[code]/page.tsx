@@ -9,7 +9,11 @@ export const instant = false;
 
 type Params = Promise<{ code: string }>;
 
-export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Params;
+}): Promise<Metadata> {
   const pin = decodePin((await params).code);
   if (!pin) return { title: "Shared location", robots: { index: false } };
   const address = await pinAddress(pin.lat, pin.lng);
@@ -32,7 +36,9 @@ export default async function ShortPinPage({ params }: { params: Params }) {
   if (!pin) {
     return (
       <main className="shell flex flex-1 flex-col items-center justify-center gap-3 px-3 py-24 text-center">
-        <h1 className="font-display text-2xl text-body">This location link is broken</h1>
+        <h1 className="font-display text-2xl text-body">
+          This location link is broken
+        </h1>
         <p className="text-muted">Ask the sender to share it again.</p>
         <Link href="/get-location" className="text-brand-ink underline">
           Find your own location

@@ -1,4 +1,8 @@
-import { renderShareOgImage, shareOgAlt, shareOgSize } from "@/lib/share-og-image";
+import {
+  renderShareOgImage,
+  shareOgAlt,
+  shareOgSize,
+} from "@/lib/share-og-image";
 
 export const alt = shareOgAlt;
 export const size = shareOgSize;
