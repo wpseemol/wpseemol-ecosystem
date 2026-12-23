@@ -22,6 +22,22 @@ export type AdRow = {
   mediaUrl: string | null;
 };
 
+/** Display rules from backend-api (`display` in `GET /v1/ads`). */
+export type AdDisplay = {
+  rotateMinMs: number;
+  rotateMaxMs: number;
+  perPageMin: number;
+  perPageMax: number;
+};
+
+/** Used until / unless the API answers: swap every 30s–10min, 1–7 ads a page. */
+const DEFAULT_DISPLAY: AdDisplay = {
+  rotateMinMs: 30_000,
+  rotateMaxMs: 600_000,
+  perPageMin: 1,
+  perPageMax: 7,
+};
+
 const FEED_SIZE = 150;
 const CACHE_MS = 20 * 60_000;
 const LOAD_TIMEOUT_MS = 2500;
@@ -37,9 +53,10 @@ const KINDS: BrandCreative["kind"][] = [
 let remote: BrandCreative[] | null = null;
 let loading: Promise<void> | null = null;
 let failedAt = 0;
+let display: AdDisplay = DEFAULT_DISPLAY;
 
 function cacheKey() {
-  return `wpseemol-ad-feed:v1:${AD_SELF_PROJECT}`;
+  return `wpseemol-ad-feed:v2:${AD_SELF_PROJECT}`;
 }
 
 function withUtm(url: string): string {
@@ -106,25 +123,55 @@ function toCreative(row: AdRow): BrandCreative | null {
   };
 }
 
-function readCache(): AdRow[] | null {
+type FeedCache = { at: number; ads: AdRow[]; display?: Partial<AdDisplay> };
+
+function readCache(): FeedCache | null {
   try {
     const raw = sessionStorage.getItem(cacheKey());
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as { at: number; ads: AdRow[] };
+    const parsed = JSON.parse(raw) as FeedCache;
     if (Date.now() - parsed.at > CACHE_MS || !Array.isArray(parsed.ads))
       return null;
-    return parsed.ads;
+    return parsed;
   } catch {
     return null;
   }
 }
 
-function writeCache(ads: AdRow[]) {
+function writeCache(ads: AdRow[], shown?: Partial<AdDisplay>) {
   try {
-    sessionStorage.setItem(cacheKey(), JSON.stringify({ at: Date.now(), ads }));
+    sessionStorage.setItem(
+      cacheKey(),
+      JSON.stringify({ at: Date.now(), ads, display: shown }),
+    );
   } catch {
     /* storage blocked — memory only */
   }
+}
+
+function applyDisplay(next: Partial<AdDisplay> | undefined) {
+  if (!next) return;
+  const num = (v: unknown, fallback: number) =>
+    typeof v === "number" && Number.isFinite(v) ? v : fallback;
+  const rotateMinMs = Math.max(10_000, num(next.rotateMinMs, DEFAULT_DISPLAY.rotateMinMs));
+  const perPageMin = Math.max(0, num(next.perPageMin, DEFAULT_DISPLAY.perPageMin));
+  display = {
+    rotateMinMs,
+    rotateMaxMs: Math.max(rotateMinMs, num(next.rotateMaxMs, DEFAULT_DISPLAY.rotateMaxMs)),
+    perPageMin,
+    perPageMax: Math.max(perPageMin, 1, num(next.perPageMax, DEFAULT_DISPLAY.perPageMax)),
+  };
+}
+
+/** Current display rules (backend values once the feed has loaded). */
+export function adDisplay(): AdDisplay {
+  return display;
+}
+
+/** Random time until an ad unit swaps to its next ad. */
+export function nextAdRotationMs(): number {
+  const { rotateMinMs, rotateMaxMs } = display;
+  return rotateMinMs + Math.floor(Math.random() * (rotateMaxMs - rotateMinMs + 1));
 }
 
 function applyRows(rows: AdRow[]) {
@@ -150,7 +197,8 @@ export function ensureAdFeed(): Promise<void> {
 
   const cached = readCache();
   if (cached) {
-    applyRows(cached);
+    applyDisplay(cached.display);
+    applyRows(cached.ads);
     if (remote) return Promise.resolve();
   }
 
@@ -159,7 +207,9 @@ export function ensureAdFeed(): Promise<void> {
   )
     .then((data) => {
       const rows = Array.isArray(data?.ads) ? (data.ads as AdRow[]) : [];
-      writeCache(rows);
+      const shown = (data as { display?: Partial<AdDisplay> } | null)?.display;
+      writeCache(rows, shown);
+      applyDisplay(shown);
       applyRows(rows);
       if (!remote) failedAt = Date.now();
     })

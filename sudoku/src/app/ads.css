@@ -65,7 +65,13 @@
 .gads-row {
   display: flex;
   gap: 0.75rem;
-  align-items: stretch;
+  align-items: flex-start;
+}
+
+/* In-flow ads stay compact: media never grows with the card width */
+.gads-inline .gads__media-img,
+.gads-row .gads__media-img {
+  max-height: 132px;
 }
 
 .gads-row[data-count]:empty {

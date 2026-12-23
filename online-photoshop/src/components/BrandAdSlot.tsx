@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AD_SELF_PROJECT, useAdUser } from "@/lib/ad-user";
-import { ensureAdFeed } from "@/lib/ad-feed";
+import { ensureAdFeed, nextAdRotationMs } from "@/lib/ad-feed";
 import {
   adInventorySize,
   pickNextCreative,
@@ -28,9 +28,10 @@ function displayHost(href: string) {
   }
 }
 
+/** Shown: backend-api's rotation range (30s–10min by default). Gap: 4–12s. */
 function nextCycleMs(filled: boolean) {
-  if (filled) return 11000 + Math.floor(Math.random() * 15000);
-  return 3000 + Math.floor(Math.random() * 4500);
+  if (filled) return nextAdRotationMs();
+  return 4000 + Math.floor(Math.random() * 8000);
 }
 
 /**

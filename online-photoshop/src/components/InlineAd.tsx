@@ -46,14 +46,17 @@ export function InlineAd({
 const ROW_CARD_MIN = 220;
 
 /**
- * A sponsored spot that is 1 ad (banner or card) or a row of 2–`max` different
- * cards side by side — count picked at random per visit, capped by how many
- * cards fit the width. A closed card collapses and its neighbours widen.
+ * A sponsored spot that is 1 ad (usually a wide banner) or a row of 2–`max`
+ * different cards side by side. `count` comes from the page's ad budget;
+ * without it the count is random. Always capped by how many cards fit the
+ * width. A closed card collapses and its neighbours widen.
  */
 export function InlineAdRow({
+  count: wanted,
   max = 4,
   className = "",
 }: {
+  count?: number;
   max?: number;
   className?: string;
 }) {
@@ -64,13 +67,20 @@ export function InlineAdRow({
     const t = window.setTimeout(() => {
       const width = ref.current?.getBoundingClientRect().width ?? 0;
       const fit = Math.max(1, Math.min(max, Math.floor(width / ROW_CARD_MIN)));
-      setCount(1 + Math.floor(Math.random() * fit));
+      setCount(
+        wanted
+          ? Math.max(1, Math.min(wanted, fit))
+          : 1 + Math.floor(Math.random() * fit),
+      );
     }, 0);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (count === 1) return <InlineAd className={className} />;
+  if (count === 1)
+    return (
+      <InlineAd pool={["banner", "banner", "responsive"]} className={className} />
+    );
   return (
     <div
       ref={ref}

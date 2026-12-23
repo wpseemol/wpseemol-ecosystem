@@ -46,7 +46,7 @@ function geoErrorMessage(code: number): string {
   }
 }
 
-/** Left-column ad spots; 2–3 are filled per visit (the right column has its own). */
+/** Left-column ad spots; the page ad budget decides which get ads. */
 const CONTENT_AD_SLOTS = [
   "after-hero",
   "after-map",
@@ -337,9 +337,9 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
 
             <ContentAd slot="end" />
           </div>
-        </ContentAdSlots>
 
-        <AdColumn />
+          <AdColumn />
+        </ContentAdSlots>
       </main>
 
       {faq}

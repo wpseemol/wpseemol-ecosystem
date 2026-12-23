@@ -1,67 +1,36 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { BrandAdSlot } from "@/components/BrandAdSlot";
-
-type ColumnFormat = "box" | "responsive" | "banner";
-type ColumnSlot = { id: string; format: ColumnFormat };
-
-const FORMATS: ColumnFormat[] = ["box", "responsive", "box", "banner", "responsive"];
-const MAX_ADS = 5;
-
-function AdLabel() {
-    return (
-        <p className="font-mono text-2xs uppercase tracking-[0.16em] text-muted">
-            Sponsored
-        </p>
-    );
-}
-
-
-/** A random 1–5 mixed-format lineup. Each slot gets a fresh id so it picks a new ad. */
-function rollSlots(wave: number): ColumnSlot[] {
-    const count = 1 + Math.floor(Math.random() * MAX_ADS); // 1, 2, 3, 4 or 5
-    return Array.from({ length: count }, (_, i) => ({
-        id: `${wave}-${i}`,
-        format: FORMATS[Math.floor(Math.random() * FORMATS.length)]!,
-    }));
-}
+import { useColumnAds } from "./content-ads";
 
 /**
- * Right-hand ad column, sticky under the header. The number of ads changes at
- * random (1–5) every 15–35s; the column's width stays reserved so the page
- * never shifts sideways.
+ * Right-hand ad column, sticky under the header. How many ads it shows comes
+ * from the page's ad budget (`ContentAdSlots`); each ad swaps on its own
+ * backend-set timer. The column's width stays reserved so the page never
+ * shifts sideways.
  */
 export function AdColumn() {
-    const [slots, setSlots] = useState<ColumnSlot[]>([]);
+  const formats = useColumnAds();
 
-    useEffect(() => {
-        let wave = 0;
-        let timer = 0;
-        const next = () => {
-            wave += 1;
-            setSlots(rollSlots(wave));
-            timer = window.setTimeout(next, 15000 + Math.floor(Math.random() * 20000));
-        };
-        timer = window.setTimeout(next, 0);
-        return () => window.clearTimeout(timer);
-    }, []);
-
-    return (
-        <aside
-            aria-label="Sponsored"
-            className="sticky top-20 hidden flex-col gap-3 lg:flex"
-        >
-            {slots.length > 0 ? <AdLabel /> : null}
-            {slots.map((s) => (
-                <BrandAdSlot
-                    key={s.id}
-                    format={s.format}
-                    allowEmpty={false}
-                    closeMode="next"
-                    className="!max-w-none"
-                />
-            ))}
-        </aside>
-    );
+  return (
+    <aside
+      aria-label="Sponsored"
+      className="sticky top-20 hidden flex-col gap-3 lg:flex"
+    >
+      {formats.length > 0 ? (
+        <p className="font-mono text-2xs uppercase tracking-[0.16em] text-muted">
+          Sponsored
+        </p>
+      ) : null}
+      {formats.map((format, i) => (
+        <BrandAdSlot
+          key={i}
+          format={format}
+          allowEmpty={false}
+          closeMode="next"
+          className="!max-w-none"
+        />
+      ))}
+    </aside>
+  );
 }
