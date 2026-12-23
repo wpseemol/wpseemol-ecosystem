@@ -425,7 +425,7 @@ tttRouter.post(
   requireAuth,
   requestLimit,
   async (req: AuthedRequest, res) => {
-    const body = z.object({ userId: idSchema }).safeParse(req.body);
+    const body = z.object({ userId: idSchema }).strict().safeParse(req.body);
     if (!body.success) {
       res.status(400).json({ ok: false, error: "userId required." });
       return;
@@ -434,6 +434,14 @@ tttRouter.post(
     const toUserId = body.data.userId;
     if (toUserId === me) {
       res.status(400).json({ ok: false, error: "Cannot challenge yourself." });
+      return;
+    }
+    const target = await prisma.user.findFirst({
+      where: { id: toUserId, disabledAt: null },
+      select: { id: true },
+    });
+    if (!target) {
+      res.status(404).json({ ok: false, error: "User not found." });
       return;
     }
     const friend = await areFriends(me, toUserId);
@@ -445,10 +453,71 @@ tttRouter.post(
       return;
     }
 
+    const existing = await prisma.playRequest.findFirst({
+      where: {
+        status: "pending",
+        OR: [
+          { fromUserId: me, toUserId },
+          { fromUserId: toUserId, toUserId: me },
+        ],
+      },
+      include: { fromUser: true, toUser: true },
+      orderBy: { createdAt: "desc" },
+    });
+
+    if (existing) {
+      // Mutual challenge: they already challenged me — accept & start the game immediately.
+      if (existing.fromUserId === toUserId) {
+        const claimed = await prisma.playRequest.updateMany({
+          where: { id: existing.id, status: "pending" },
+          data: { status: "accepted" },
+        });
+        if (claimed.count === 1) {
+          const game = await prisma.game.create({
+            data: {
+              mode: "pvp",
+              status: "active",
+              playerX: { connect: { id: toUserId } },
+              playerO: { connect: { id: me } },
+              turn: "X",
+              board: ",,,,,,,,",
+            },
+            include: { playerX: true, playerO: true },
+          });
+          await Promise.all([
+            prisma.playRequest.update({ where: { id: existing.id }, data: { gameId: game.id } }),
+            prisma.notification.updateMany({
+              where: { userId: me, actorId: toUserId, type: "play_request", readAt: null },
+              data: { readAt: new Date() },
+            }),
+          ]);
+          await notify({ userId: toUserId, actorId: me, type: "play_accepted", gameId: game.id });
+          res.json({ ok: true, matched: true, game: publicGame(game) });
+          return;
+        }
+      } else {
+        res.json({
+          ok: true,
+          already: true,
+          request: {
+            id: existing.id,
+            status: existing.status,
+            direction: "outgoing",
+            from: personCard(existing.fromUser),
+            to: personCard(existing.toUser),
+            gameId: existing.gameId,
+            createdAt: existing.createdAt,
+          },
+        });
+        return;
+      }
+    }
+
     const play = await prisma.playRequest.create({
       data: { fromUserId: me, toUserId, status: "pending" },
       include: { fromUser: true, toUser: true },
     });
+    await notify({ userId: toUserId, actorId: me, type: "play_request", requestId: play.id });
     res.status(201).json({
       ok: true,
       request: {
@@ -472,8 +541,36 @@ tttRouter.post(
     const row = await prisma.playRequest.findUnique({
       where: { id: String(req.params.id) },
     });
-    if (!row || row.toUserId !== me || row.status !== "pending") {
+    if (!row || row.toUserId !== me) {
       res.status(404).json({ ok: false, error: "Play request not found." });
+      return;
+    }
+    if (row.status === "accepted" && row.gameId) {
+      const existingGame = await loadGame(row.gameId);
+      if (existingGame) {
+        res.json({ ok: true, game: publicGame(existingGame), already: true });
+        return;
+      }
+    }
+    if (row.status !== "pending") {
+      res.status(404).json({ ok: false, error: "Play request not found." });
+      return;
+    }
+
+    const claimed = await prisma.playRequest.updateMany({
+      where: { id: row.id, toUserId: me, status: "pending" },
+      data: { status: "accepted" },
+    });
+    if (claimed.count === 0) {
+      const again = await prisma.playRequest.findUnique({ where: { id: row.id } });
+      if (again?.gameId) {
+        const existingGame = await loadGame(again.gameId);
+        if (existingGame) {
+          res.json({ ok: true, game: publicGame(existingGame), already: true });
+          return;
+        }
+      }
+      res.status(409).json({ ok: false, error: "Play request is no longer pending." });
       return;
     }
 
@@ -489,10 +586,17 @@ tttRouter.post(
       include: { playerX: true, playerO: true },
     });
 
-    await prisma.playRequest.update({
-      where: { id: row.id },
-      data: { status: "accepted", gameId: game.id },
-    });
+    await Promise.all([
+      prisma.playRequest.update({
+        where: { id: row.id },
+        data: { gameId: game.id },
+      }),
+      prisma.notification.updateMany({
+        where: { userId: me, actorId: row.fromUserId, type: "play_request", readAt: null },
+        data: { readAt: new Date() },
+      }),
+    ]);
+    await notify({ userId: row.fromUserId, actorId: me, type: "play_accepted", gameId: game.id });
 
     res.json({ ok: true, game: publicGame(game) });
   },
@@ -510,10 +614,42 @@ tttRouter.post(
       res.status(404).json({ ok: false, error: "Play request not found." });
       return;
     }
-    await prisma.playRequest.update({
-      where: { id: row.id },
-      data: { status: "declined" },
+    await Promise.all([
+      prisma.playRequest.update({
+        where: { id: row.id },
+        data: { status: "declined" },
+      }),
+      prisma.notification.updateMany({
+        where: { userId: me, actorId: row.fromUserId, type: "play_request", readAt: null },
+        data: { readAt: new Date() },
+      }),
+    ]);
+    res.json({ ok: true });
+  },
+);
+
+/** DELETE /v1/tictactoe/play-requests/:id — cancel your outgoing pending challenge. */
+tttRouter.delete(
+  "/play-requests/:id",
+  requireAuth,
+  async (req: AuthedRequest, res) => {
+    const me = req.auth!.user.id;
+    const row = await prisma.playRequest.findUnique({
+      where: { id: String(req.params.id) },
     });
+    if (!row || row.fromUserId !== me || row.status !== "pending") {
+      res.status(404).json({ ok: false, error: "Play request not found." });
+      return;
+    }
+    await Promise.all([
+      prisma.playRequest.update({
+        where: { id: row.id },
+        data: { status: "cancelled" },
+      }),
+      prisma.notification.deleteMany({
+        where: { userId: row.toUserId, actorId: me, type: "play_request", readAt: null },
+      }),
+    ]);
     res.json({ ok: true });
   },
 );
@@ -621,15 +757,20 @@ tttRouter.post(
       res.status(404).json({ ok: false, error: "Invite expired or missing." });
       return;
     }
-    if (invite.acceptedAt) {
-      res.json({ ok: true, gameId: invite.gameId, already: true });
-      return;
-    }
     if (me.email.toLowerCase() !== invite.email.toLowerCase()) {
       res.status(403).json({
         ok: false,
         error: "Sign in with the invited Gmail address.",
       });
+      return;
+    }
+    if (invite.acceptedAt) {
+      const existingGame = invite.gameId ? await loadGame(invite.gameId) : null;
+      if (!existingGame) {
+        res.status(410).json({ ok: false, error: "Invited game is no longer available." });
+        return;
+      }
+      res.json({ ok: true, gameId: existingGame.id, game: publicGame(existingGame), already: true });
       return;
     }
 
@@ -639,33 +780,79 @@ tttRouter.post(
       return;
     }
 
+    const claimed = await prisma.gameInvite.updateMany({
+      where: { id: invite.id, acceptedAt: null },
+      data: { acceptedAt: new Date() },
+    });
+    if (claimed.count === 0) {
+      const existingGame = await loadGame(gameId);
+      if (!existingGame) {
+        res.status(410).json({ ok: false, error: "Invited game is no longer available." });
+        return;
+      }
+      res.json({ ok: true, gameId: existingGame.id, game: publicGame(existingGame), already: true });
+      return;
+    }
+
+    const targetGame = await loadGame(gameId);
+    if (!targetGame) {
+      res.status(410).json({ ok: false, error: "Invited game is no longer available." });
+      return;
+    }
+
     const game = await prisma.game.update({
       where: { id: gameId },
       data: {
         playerOId: me.id,
-        status: "active",
+        status: targetGame.status === "waiting" ? "active" : targetGame.status,
       },
       include: { playerX: true, playerO: true },
     });
 
-    await prisma.gameInvite.update({
-      where: { id: invite.id },
-      data: { acceptedAt: new Date() },
-    });
-
-    // Auto-friend both sides
-    const existing = await areFriends(invite.fromUserId, me.id);
-    if (!existing) {
-      await prisma.friendship.create({
-        data: {
-          fromUserId: invite.fromUserId,
-          toUserId: me.id,
-          status: "accepted",
+    // Auto-friend both sides safely (handles any existing pending/declined link without P2002)
+    if (invite.fromUserId !== me.id) {
+      const existingLink = await prisma.friendship.findFirst({
+        where: {
+          OR: [
+            { fromUserId: invite.fromUserId, toUserId: me.id },
+            { fromUserId: me.id, toUserId: invite.fromUserId },
+          ],
         },
       });
+      if (!existingLink) {
+        const created = await prisma.friendship.create({
+          data: {
+            fromUserId: invite.fromUserId,
+            toUserId: me.id,
+            status: "accepted",
+          },
+        });
+        await notify({
+          userId: invite.fromUserId,
+          actorId: me.id,
+          type: "friend_accepted",
+          friendshipId: created.id,
+        });
+      } else if (existingLink.status !== "accepted") {
+        await prisma.friendship.update({
+          where: { id: existingLink.id },
+          data: { status: "accepted" },
+        });
+        await prisma.notification.updateMany({
+          where: { userId: me.id, friendshipId: existingLink.id, readAt: null },
+          data: { readAt: new Date() },
+        });
+        await notify({
+          userId: invite.fromUserId,
+          actorId: me.id,
+          type: "friend_accepted",
+          friendshipId: existingLink.id,
+        });
+      }
+      await notify({ userId: invite.fromUserId, actorId: me.id, type: "play_accepted", gameId: game.id });
     }
 
-    res.json({ ok: true, game: publicGame(game) });
+    res.json({ ok: true, gameId: game.id, game: publicGame(game) });
   },
 );
 
@@ -676,6 +863,7 @@ tttRouter.post("/games", requireAuth, gameLimit, async (req: AuthedRequest, res)
       mode: z.enum(["ai", "ai_channel"]),
       difficulty: z.enum(["easy", "medium", "hard"]).optional(),
     })
+    .strict()
     .safeParse(req.body);
   if (!body.success) {
     res.status(400).json({
@@ -691,27 +879,42 @@ tttRouter.post("/games", requireAuth, gameLimit, async (req: AuthedRequest, res)
     mode === "ai" ? (body.data.difficulty ?? "medium") : null;
 
   if (mode === "ai_channel") {
-    const open = await prisma.game.findFirst({
+    const candidates = await prisma.game.findMany({
       where: {
         mode: "ai_channel",
         status: { in: ["waiting", "active"] },
         OR: [{ playerXId: null }, { playerOId: null }],
+        AND: [
+          { OR: [{ playerXId: null }, { playerXId: { not: me } }] },
+          { OR: [{ playerOId: null }, { playerOId: { not: me } }] },
+        ],
       },
-      include: { playerX: true, playerO: true },
       orderBy: { createdAt: "asc" },
+      take: 10,
     });
-    if (open && open.playerXId !== me && open.playerOId !== me) {
+    const open = candidates.find((c) => parseMoveHistory(c.moveHistory).length <= 4);
+    if (open) {
       const asO = !open.playerOId;
-      const joined = await prisma.game.update({
-        where: { id: open.id },
-        data: asO
-          ? { playerO: { connect: { id: me } }, status: "active" }
-          : { playerX: { connect: { id: me } }, status: "active" },
-        include: { playerX: true, playerO: true },
+      const claimed = await prisma.game.updateMany({
+        where: {
+          id: open.id,
+          status: { in: ["waiting", "active"] },
+          ...(asO ? { playerOId: null } : { playerXId: null }),
+        },
+        data: {
+          ...(asO ? { playerOId: me } : { playerXId: me }),
+          // Clear aiPlaysAs so the human who just joined plays their own seat.
+          aiPlaysAs: null,
+          status: "active",
+        },
       });
-      const afterAi = await maybeAiMove(joined.id);
-      res.json({ ok: true, game: publicGame(afterAi || joined) });
-      return;
+      if (claimed.count === 1) {
+        const joined = await loadGame(open.id);
+        if (joined) {
+          res.json({ ok: true, joined: true, game: publicGame(joined) });
+          return;
+        }
+      }
     }
   }
 
@@ -764,9 +967,11 @@ tttRouter.get("/games/:id", requireAuth, async (req: AuthedRequest, res) => {
 tttRouter.post(
   "/games/:id/move",
   requireAuth,
+  moveLimit,
   async (req: AuthedRequest, res) => {
     const body = z
       .object({ index: z.number().int().min(0).max(8) })
+      .strict()
       .safeParse(req.body);
     if (!body.success) {
       res.status(400).json({ ok: false, error: "index 0–8 required." });
@@ -775,7 +980,11 @@ tttRouter.post(
 
     const me = req.auth!.user.id;
     let game = await loadGame(String(req.params.id));
-    if (!game || game.status !== "active") {
+    if (!game) {
+      res.status(404).json({ ok: false, error: "Game not found." });
+      return;
+    }
+    if (game.status !== "active") {
       res.status(400).json({ ok: false, error: "Game not active." });
       return;
     }
@@ -806,8 +1015,13 @@ tttRouter.post(
     const history = parseMoveHistory(game.moveHistory);
     history.push(body.data.index);
 
-    game = await prisma.game.update({
-      where: { id: game.id },
+    const claimed = await prisma.game.updateMany({
+      where: {
+        id: game.id,
+        status: "active",
+        turn: mark,
+        board: game.board,
+      },
       data: {
         board: serializeBoard(result.cells),
         turn: winner ? mark : mark === "X" ? "O" : "X",
@@ -816,8 +1030,17 @@ tttRouter.post(
         ...(winner ? { finishedAt: new Date() } : {}),
         moveHistory: serializeMoveHistory(history),
       },
-      include: { playerX: true, playerO: true },
     });
+    if (claimed.count === 0) {
+      res.status(409).json({ ok: false, error: "Board changed — refresh and try again." });
+      return;
+    }
+
+    game = await loadGame(game.id);
+    if (!game) {
+      res.status(404).json({ ok: false, error: "Game not found." });
+      return;
+    }
 
     if (!winner) {
       game = (await maybeAiMove(game.id)) || game;
@@ -831,6 +1054,7 @@ tttRouter.post(
 tttRouter.post(
   "/games/:id/undo",
   requireAuth,
+  moveLimit,
   async (req: AuthedRequest, res) => {
     const me = req.auth!.user.id;
     let game = await loadGame(String(req.params.id));
@@ -876,8 +1100,13 @@ tttRouter.post(
       pop(); // lone human move
     }
 
-    game = await prisma.game.update({
-      where: { id: game.id },
+    const claimed = await prisma.game.updateMany({
+      where: {
+        id: game.id,
+        status: "active",
+        board: game.board,
+        moveHistory: game.moveHistory,
+      },
       data: {
         board: serializeBoard(cells),
         turn: "X",
@@ -885,10 +1114,68 @@ tttRouter.post(
         winner: null,
         moveHistory: serializeMoveHistory(history),
       },
+    });
+    if (claimed.count === 0) {
+      res.status(409).json({ ok: false, error: "Board changed — refresh and try again." });
+      return;
+    }
+
+    game = await loadGame(game.id);
+    if (!game) {
+      res.status(404).json({ ok: false, error: "Game not found." });
+      return;
+    }
+
+    res.json({ ok: true, game: publicGame(game) });
+  },
+);
+
+/** POST /v1/tictactoe/games/:id/resign — cancel an untouched/waiting table, or forfeit an active match */
+tttRouter.post(
+  "/games/:id/resign",
+  requireAuth,
+  moveLimit,
+  async (req: AuthedRequest, res) => {
+    const me = req.auth!.user.id;
+    const game = await loadGame(String(req.params.id));
+    if (!game) {
+      res.status(404).json({ ok: false, error: "Game not found." });
+      return;
+    }
+    const myMark: Mark | null =
+      game.playerXId === me ? "X" : game.playerOId === me ? "O" : null;
+    if (!myMark) {
+      res.status(403).json({ ok: false, error: "Not your game." });
+      return;
+    }
+    if (game.status === "finished" || game.status === "abandoned") {
+      res.status(400).json({ ok: false, error: "Game is already over." });
+      return;
+    }
+
+    const history = parseMoveHistory(game.moveHistory);
+    const otherMark: Mark = myMark === "X" ? "O" : "X";
+    const hasOpponent = Boolean(
+      game.aiPlaysAs || (myMark === "X" ? game.playerOId : game.playerXId),
+    );
+    const forfeit = game.status === "active" && history.length > 0 && hasOpponent;
+
+    const updated = await prisma.game.update({
+      where: { id: game.id },
+      data: forfeit
+        ? {
+            status: "finished",
+            winner: otherMark,
+            finishedAt: new Date(),
+          }
+        : {
+            status: "abandoned",
+            winner: null,
+          },
       include: { playerX: true, playerO: true },
     });
 
-    res.json({ ok: true, game: publicGame(game) });
+    res.json({ ok: true, game: publicGame(updated) });
   },
 );
 
