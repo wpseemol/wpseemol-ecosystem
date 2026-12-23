@@ -1,9 +1,20 @@
 import { randomBytes } from "node:crypto";
-import type { SavedPlace, User } from "@prisma/client";
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "@/db";
+import {
+  findOwnedPlace,
+  loadOwnerView,
+  ownerInclude,
+  ownerView,
+  publicInclude,
+  sharedView,
+  validationError,
+} from "@/lib/place-views";
+import { deleteObject } from "@/lib/storage";
 import { requireAuth, type AuthedRequest } from "@/middleware/auth";
+import placeFriendsRouter from "@/routes/v1/places-friends";
+import placePhotosRouter from "@/routes/v1/places-photos";
 
 const MAX_PLACES_PER_USER = 100;
 
@@ -23,6 +34,7 @@ const createSchema = z.object({
   lat: z.number().finite().min(-90).max(90),
   lng: z.number().finite().min(-180).max(180),
   accuracyM: z.number().finite().min(0).max(100000).nullable().optional(),
+  photosPublic: z.boolean().optional(),
 });
 
 const updateSchema = z
@@ -33,62 +45,13 @@ const updateSchema = z
     address: optionalText(500),
     lat: z.number().finite().min(-90).max(90).optional(),
     lng: z.number().finite().min(-180).max(180).optional(),
+    photosPublic: z.boolean().optional(),
   })
   .refine((d) => Object.keys(d).length > 0, "Nothing to update.");
 
 function newShareSlug(): string {
   // 12 url-safe chars ≈ 72 bits — unguessable, short enough for a chat link.
   return randomBytes(9).toString("base64url");
-}
-
-function ownerView(p: SavedPlace) {
-  return {
-    id: p.id,
-    name: p.name,
-    category: p.category,
-    landmark: p.landmark,
-    address: p.address,
-    lat: p.lat,
-    lng: p.lng,
-    accuracyM: p.accuracyM,
-    shareSlug: p.shareSlug,
-    createdAt: p.createdAt,
-    updatedAt: p.updatedAt,
-  };
-}
-
-/** What anyone with the share link sees — no ids, emails or contact details. */
-function sharedView(
-  p: SavedPlace & {
-    user: Pick<User, "name" | "firstName" | "username" | "imageUrl" | "googleImageUrl">;
-  },
-) {
-  return {
-    name: p.name,
-    category: p.category,
-    landmark: p.landmark,
-    address: p.address,
-    lat: p.lat,
-    lng: p.lng,
-    accuracyM: p.accuracyM,
-    updatedAt: p.updatedAt,
-    sharedBy: {
-      name:
-        p.user.firstName?.trim() ||
-        p.user.name?.trim().split(/\s+/)[0] ||
-        p.user.username ||
-        null,
-      image: p.user.imageUrl || p.user.googleImageUrl || null,
-    },
-  };
-}
-
-function validationError(res: { status: (n: number) => { json: (b: unknown) => void } }, err: z.ZodError) {
-  res.status(400).json({
-    ok: false,
-    error: err.issues[0]?.message || "Validation failed.",
-    issues: err.flatten().fieldErrors,
-  });
 }
 
 const placesRouter: Router = Router();
@@ -103,18 +66,7 @@ placesRouter.get("/shared/:slug", async (req, res) => {
   try {
     const place = await prisma.savedPlace.findUnique({
       where: { shareSlug: slug },
-      include: {
-        user: {
-          select: {
-            name: true,
-            firstName: true,
-            username: true,
-            imageUrl: true,
-            googleImageUrl: true,
-            disabledAt: true,
-          },
-        },
-      },
+      include: publicInclude,
     });
     if (!place || place.user.disabledAt) {
       res.status(404).json({ ok: false, error: "Shared place not found." });
@@ -129,12 +81,16 @@ placesRouter.get("/shared/:slug", async (req, res) => {
 
 placesRouter.use(requireAuth);
 
+placesRouter.use(placePhotosRouter);
+placesRouter.use(placeFriendsRouter);
+
 placesRouter.get("/", async (req: AuthedRequest, res) => {
   try {
     const places = await prisma.savedPlace.findMany({
       where: { userId: req.auth!.user.id },
       orderBy: { createdAt: "desc" },
       take: MAX_PLACES_PER_USER,
+      include: ownerInclude,
     });
     res.json({ ok: true, places: places.map(ownerView) });
   } catch (err) {
@@ -171,7 +127,9 @@ placesRouter.post("/", async (req: AuthedRequest, res) => {
         lat: d.lat,
         lng: d.lng,
         accuracyM: d.accuracyM != null ? Math.round(d.accuracyM) : null,
+        photosPublic: d.photosPublic ?? false,
       },
+      include: ownerInclude,
     });
     res.status(201).json({ ok: true, place: ownerView(place) });
   } catch (err) {
@@ -180,12 +138,6 @@ placesRouter.post("/", async (req: AuthedRequest, res) => {
   }
 });
 
-async function findOwned(req: AuthedRequest) {
-  return prisma.savedPlace.findFirst({
-    where: { id: String(req.params.id), userId: req.auth!.user.id },
-  });
-}
-
 placesRouter.patch("/:id", async (req: AuthedRequest, res) => {
   const parsed = updateSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -193,7 +145,7 @@ placesRouter.patch("/:id", async (req: AuthedRequest, res) => {
     return;
   }
   try {
-    const existing = await findOwned(req);
+    const existing = await findOwnedPlace(req);
     if (!existing) {
       res.status(404).json({ ok: false, error: "Place not found." });
       return;
@@ -201,6 +153,7 @@ placesRouter.patch("/:id", async (req: AuthedRequest, res) => {
     const place = await prisma.savedPlace.update({
       where: { id: existing.id },
       data: parsed.data,
+      include: ownerInclude,
     });
     res.json({ ok: true, place: ownerView(place) });
   } catch (err) {
@@ -211,12 +164,17 @@ placesRouter.patch("/:id", async (req: AuthedRequest, res) => {
 
 placesRouter.delete("/:id", async (req: AuthedRequest, res) => {
   try {
-    const existing = await findOwned(req);
+    const existing = await findOwnedPlace(req);
     if (!existing) {
       res.status(404).json({ ok: false, error: "Place not found." });
       return;
     }
+    const photos = await prisma.savedPlacePhoto.findMany({
+      where: { placeId: existing.id },
+      select: { key: true },
+    });
     await prisma.savedPlace.delete({ where: { id: existing.id } });
+    await Promise.allSettled(photos.map((p) => deleteObject(p.key)));
     res.json({ ok: true });
   } catch (err) {
     console.error("[places/delete]", err);
@@ -227,20 +185,18 @@ placesRouter.delete("/:id", async (req: AuthedRequest, res) => {
 /** POST /v1/places/:id/share — turn on the public link (idempotent). */
 placesRouter.post("/:id/share", async (req: AuthedRequest, res) => {
   try {
-    const existing = await findOwned(req);
+    const existing = await findOwnedPlace(req);
     if (!existing) {
       res.status(404).json({ ok: false, error: "Place not found." });
       return;
     }
-    if (existing.shareSlug) {
-      res.json({ ok: true, place: ownerView(existing) });
-      return;
+    if (!existing.shareSlug) {
+      await prisma.savedPlace.update({
+        where: { id: existing.id },
+        data: { shareSlug: newShareSlug() },
+      });
     }
-    const place = await prisma.savedPlace.update({
-      where: { id: existing.id },
-      data: { shareSlug: newShareSlug() },
-    });
-    res.json({ ok: true, place: ownerView(place) });
+    res.json({ ok: true, place: await loadOwnerView(existing.id) });
   } catch (err) {
     console.error("[places/share]", err);
     res.status(500).json({ ok: false, error: "Could not create share link." });
@@ -250,16 +206,16 @@ placesRouter.post("/:id/share", async (req: AuthedRequest, res) => {
 /** DELETE /v1/places/:id/share — stop sharing; the old link stops working. */
 placesRouter.delete("/:id/share", async (req: AuthedRequest, res) => {
   try {
-    const existing = await findOwned(req);
+    const existing = await findOwnedPlace(req);
     if (!existing) {
       res.status(404).json({ ok: false, error: "Place not found." });
       return;
     }
-    const place = await prisma.savedPlace.update({
+    await prisma.savedPlace.update({
       where: { id: existing.id },
       data: { shareSlug: null },
     });
-    res.json({ ok: true, place: ownerView(place) });
+    res.json({ ok: true, place: await loadOwnerView(existing.id) });
   } catch (err) {
     console.error("[places/unshare]", err);
     res.status(500).json({ ok: false, error: "Could not stop sharing." });

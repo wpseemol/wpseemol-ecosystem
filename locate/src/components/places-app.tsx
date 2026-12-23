@@ -4,9 +4,14 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "./AuthProvider";
 import { CopyButton } from "./copy-button";
+import { PhotoGallery } from "./photo-gallery";
+import { PlacePhotosSheet } from "./place-photos-sheet";
+import { SendPlaceSheet } from "./send-place-sheet";
 import { ShareLocation } from "./share-location";
+import { SharedWithMe } from "./shared-with-me";
 import { Sheet } from "./sheet";
 import { SiteFooter } from "./site-footer";
+import { inboxUnseenCount, INBOX_CHANGED_EVENT } from "@/lib/place-friends";
 import {
     deletePlace,
     listPlaces,
@@ -155,16 +160,18 @@ function EditPlaceSheet({
     );
 }
 
+type PlaceSheet = { kind: "edit" | "photos" | "send"; id: string };
+
 function PlaceCard({
     place,
     onChange,
     onDelete,
-    onEdit,
+    onOpen,
 }: {
     place: SavedPlace;
     onChange: (p: SavedPlace) => void;
     onDelete: (id: string) => void;
-    onEdit: (p: SavedPlace) => void;
+    onOpen: (kind: PlaceSheet["kind"]) => void;
 }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -184,6 +191,11 @@ function PlaceCard({
 
     return (
         <li className="rounded-card border border-line bg-elev p-4 sm:p-5">
+            {place.photos.length ? (
+                <div className="mb-3">
+                    <PhotoGallery photos={place.photos} title={place.name} />
+                </div>
+            ) : null}
             <div className="flex items-start gap-3">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-500/12 text-brand-ink">
                     <CategoryIcon category={place.category} />

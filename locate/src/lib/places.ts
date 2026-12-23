@@ -10,6 +10,30 @@ export const PLACE_CATEGORIES = [
 
 export type PlaceCategory = (typeof PLACE_CATEGORIES)[number]["id"];
 
+export type PlacePhoto = {
+    id: string;
+    url: string;
+    width: number;
+    height: number;
+    bytes: number;
+};
+
+/** Another wpseemol user — public card only. */
+export type PersonCard = {
+    id: string;
+    name: string;
+    username: string | null;
+    image: string | null;
+};
+
+export type PlaceRecipient = {
+    shareId: string;
+    user: PersonCard;
+    showPhotos: boolean;
+    seenAt: string | null;
+    createdAt: string;
+};
+
 export type SavedPlace = {
     id: string;
     name: string;
@@ -20,6 +44,10 @@ export type SavedPlace = {
     lng: number;
     accuracyM: number | null;
     shareSlug: string | null;
+    /** Photos show on the public link. */
+    photosPublic: boolean;
+    photos: PlacePhoto[];
+    sharedWith: PlaceRecipient[];
     createdAt: string;
     updatedAt: string;
 };
@@ -33,6 +61,8 @@ export type SharedPlace = {
     lng: number;
     accuracyM: number | null;
     updatedAt: string;
+    /** Empty unless the owner allowed photos on the link. */
+    photos: PlacePhoto[];
     sharedBy: { name: string | null; image: string | null };
 };
 
@@ -44,6 +74,7 @@ export type NewPlace = {
     lat: number;
     lng: number;
     accuracyM?: number | null;
+    photosPublic?: boolean;
 };
 
 export async function listPlaces(): Promise<SavedPlace[]> {

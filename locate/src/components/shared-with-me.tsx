@@ -1,0 +1,200 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { PhotoGallery } from "./photo-gallery";
+import UserAvatar from "./UserAvatar";
+import {
+    listInbox,
+    markInboxSeen,
+    removeFromInbox,
+    type InboxShare,
+} from "@/lib/place-friends";
+import { createPlace } from "@/lib/places";
+import { directionsUrl, locatePinUrl } from "@/lib/share";
+
+function timeAgo(iso: string) {
+    const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+    if (s < 60) return "just now";
+    if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+    if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+    if (s < 86400 * 7) return `${Math.floor(s / 86400)}d ago`;
+    return new Date(iso).toLocaleDateString();
+}
+
+function InboxCard({
+    share,
+    onRemoved,
+}: {
+    share: InboxShare;
+    onRemoved: (id: string) => void;
+}) {
+    const p = share.place;
+    const [busy, setBusy] = useState(false);
+    const [savedCopy, setSavedCopy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const pinHref = p.shareSlug
+        ? `/p/${p.shareSlug}`
+        : locatePinUrl({ lat: p.lat, lng: p.lng, address: p.address, name: p.name, landmark: p.landmark });
+
+    async function run(fn: () => Promise<void>) {
+        setBusy(true);
+        setError(null);
+        try {
+            await fn();
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Something went wrong.");
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    return (
+        <li className="rounded-card border border-line bg-elev p-4 sm:p-5">
+            <div className="flex items-center gap-2.5">
+                <UserAvatar src={share.from.image} name={share.from.name} size={34} />
+                <p className="min-w-0 flex-1 truncate text-[13px] text-muted">
+                    <span className="font-medium text-body">{share.from.name}</span> sent you a place
+                    · {timeAgo(share.sentAt)}
+                </p>
+                {!share.seenAt ? (
+                    <span className="rounded-full bg-brand-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                        New
+                    </span>
+                ) : null}
+            </div>
+
+            {share.note ? (
+                <p className="mt-3 rounded-2xl rounded-tl-sm bg-surface px-3.5 py-2.5 text-[14px] text-body">
+                    {share.note}
+                </p>
+            ) : null}
+
+            {p.photos.length ? (
+                <div className="mt-3">
+                    <PhotoGallery photos={p.photos} title={p.name} />
+                </div>
+            ) : null}
+
+            <h2 className="mt-3 font-display text-lg leading-tight text-body">{p.name}</h2>
+            {p.landmark ? <p className="mt-0.5 text-[14px] text-body">{p.landmark}</p> : null}
+            {p.address ? <p className="mt-0.5 line-clamp-2 text-[13px] text-muted">{p.address}</p> : null}
+
+            <div className="mt-3 grid grid-cols-2 gap-2">
+                <a
+                    href={directionsUrl(p.lat, p.lng)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-10 items-center justify-center rounded-xl bg-brand-600 text-sm font-semibold text-white"
+                >
+                    Directions
+                </a>
+                <Link
+                    href={pinHref}
+                    className="inline-flex h-10 items-center justify-center rounded-xl border border-line bg-surface text-sm text-body"
+                >
+                    Open pin
+                </Link>
+            </div>
+            <div className="mt-2 flex items-center gap-2">
+                <button
+                    type="button"
+                    disabled={busy || savedCopy}
+                    onClick={() =>
+                        void run(async () => {
+                            await createPlace({
+                                name: p.name,
+                                category: p.category,
+                                landmark: p.landmark,
+                                address: p.address,
+                                lat: p.lat,
+                                lng: p.lng,
+                                accuracyM: p.accuracyM,
+                            });
+                            setSavedCopy(true);
+                        })
+                    }
+                    className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-brand-500/60 text-sm font-semibold text-brand-ink disabled:opacity-70"
+                >
+                    {savedCopy ? "Saved to my places ✓" : "Save to my places"}
+                </button>
+                <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                        if (!window.confirm(`Remove “${p.name}” from your list?`)) return;
+                        void run(async () => {
+                            await removeFromInbox(share.shareId);
+                            onRemoved(share.shareId);
+                        });
+                    }}
+                    className="inline-flex h-10 items-center justify-center rounded-xl border border-line px-3.5 text-sm text-danger disabled:opacity-60"
+                >
+                    Remove
+                </button>
+            </div>
+            {error ? <p role="alert" className="mt-2 text-sm text-danger">{error}</p> : null}
+        </li>
+    );
+}
+
+/** Places other wpseemol users sent me. Marks them seen once shown. */
+export function SharedWithMe({ onUnseenChange }: { onUnseenChange?: (n: number) => void }) {
+    const [shares, setShares] = useState<InboxShare[] | null>(null);
+    const [error, setError] = useState<string | null>(null);
+
+    const load = useCallback(async () => {
+        try {
+            const data = await listInbox();
+            setShares(data.shares);
+            setError(null);
+            if (data.unseen > 0) {
+                await markInboxSeen();
+                onUnseenChange?.(0);
+            }
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Could not load.");
+        }
+    }, [onUnseenChange]);
+
+    useEffect(() => {
+        const t = window.setTimeout(() => void load(), 0);
+        return () => window.clearTimeout(t);
+    }, [load]);
+
+    if (error) {
+        return (
+            <section className="rounded-card border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
+                {error}{" "}
+                <button type="button" onClick={() => void load()} className="underline">
+                    Retry
+                </button>
+            </section>
+        );
+    }
+    if (shares === null) {
+        return <p className="py-10 text-center text-sm text-muted">Loading…</p>;
+    }
+    if (!shares.length) {
+        return (
+            <section className="rounded-card border border-line bg-elev p-5 text-center sm:p-8">
+                <p className="font-display text-xl text-body">Nothing shared with you yet</p>
+                <p className="mx-auto mt-2 max-w-md text-[15px] text-muted">
+                    When a friend sends you a place from Locate, it shows up here with their
+                    landmark — and photos if they allow it.
+                </p>
+            </section>
+        );
+    }
+    return (
+        <ul className="grid gap-3 sm:gap-4 lg:grid-cols-2">
+            {shares.map((s) => (
+                <InboxCard
+                    key={s.shareId}
+                    share={s}
+                    onRemoved={(id) => setShares((list) => (list ? list.filter((x) => x.shareId !== id) : list))}
+                />
+            ))}
+        </ul>
+    );
+}

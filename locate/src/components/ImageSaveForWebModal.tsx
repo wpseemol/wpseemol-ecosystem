@@ -23,20 +23,46 @@ import {
 import {
   PROFILE_UPLOAD,
   validateProfileSourceFile,
-  validateProfileUploadFile,
 } from '@/lib/validate-profile';
 
-/** Matches backend user-images limit — enough for avatars, cheap to store. */
-const MAX_BYTES = PROFILE_UPLOAD.maxBytes;
-const MIN_EDGE = 64;
-const MAX_EDGE = 512;
-/** Profile photo stays square. */
-const ASPECT = 1;
+export type ImageSavePreset = {
+  title: string;
+  /** Fixed crop shape, width / height. */
+  aspect: number;
+  aspectLabel: string;
+  /** Must match the backend upload kind limit. */
+  maxBytes: number;
+  /** Output width bounds; height follows the aspect. */
+  minEdge: number;
+  maxEdge: number;
+  defaultWidth: number;
+  defaultQuality: number;
+  /** Hide size / quality controls behind an "Adjust" button. */
+  simple?: boolean;
+  confirmLabel?: string;
+};
+
+/** Profile photo: square, ~100 KB (backend user-images). */
+export const PROFILE_IMAGE_PRESET: ImageSavePreset = {
+  title: 'Save for web',
+  aspect: 1,
+  aspectLabel: '1:1',
+  maxBytes: PROFILE_UPLOAD.maxBytes,
+  minEdge: 64,
+  maxEdge: 512,
+  defaultWidth: 384,
+  defaultQuality: 75,
+};
+
+export type SavedImageMeta = { width: number; height: number; bytes: number };
 
 type Props = {
   file: File;
+  preset?: ImageSavePreset;
+  /** e.g. "Photo 2 of 4" when cropping several in a row. */
+  subtitle?: string;
   onCancel: () => void;
-  onConfirm: (file: File) => void | Promise<void>;
+  onConfirm: (file: File, meta: SavedImageMeta) => void | Promise<void>;
 };
 
 type Fit = { left: number; top: number; width: number; height: number };
@@ -83,10 +109,20 @@ function clampInt(n: number, min: number, max: number) {
 
 export default function ImageSaveForWebModal({
   file,
+  preset = PROFILE_IMAGE_PRESET,
+  subtitle,
   onCancel,
   onConfirm,
 }: Props) {
+  const {
+    aspect: ASPECT,
+    maxBytes: MAX_BYTES,
+    minEdge: MIN_EDGE,
+    maxEdge: MAX_EDGE,
+  } = preset;
+  const heightFor = (w: number) => Math.round(w / ASPECT);
   const titleId = useId();
+  const [showAdjust, setShowAdjust] = useState(!preset.simple);
   const stageRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragMode | null>(null);
   const previewUrlRef = useRef<string | null>(null);
@@ -95,9 +131,11 @@ export default function ImageSaveForWebModal({
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
   const [crop, setCrop] = useState<CropRect | null>(null);
   const [fit, setFit] = useState<Fit | null>(null);
-  const [outW, setOutW] = useState(512);
-  const [outH, setOutH] = useState(512);
-  const [qualityPct, setQualityPct] = useState(75);
+  const [outW, setOutW] = useState(preset.defaultWidth);
+  const [outH, setOutH] = useState(() =>
+    Math.round(preset.defaultWidth / preset.aspect),
+  );
+  const [qualityPct, setQualityPct] = useState(preset.defaultQuality);
   const [name, setName] = useState(() =>
     file.name.replace(/\.[^.]+$/, '') || 'photo',
   );
@@ -129,11 +167,16 @@ export default function ImageSaveForWebModal({
           return;
         }
         setImg(image);
-        setCrop(centeredAspectCrop(image, ASPECT));
-        const shortest = Math.min(image.naturalWidth, image.naturalHeight);
-        const edge = clampInt(Math.min(384, shortest), MIN_EDGE, MAX_EDGE);
+        const initial = centeredAspectCrop(image, ASPECT);
+        setCrop(initial);
+        const cropPx = initial.w * image.naturalWidth;
+        const edge = clampInt(
+          Math.min(preset.defaultWidth, cropPx),
+          MIN_EDGE,
+          MAX_EDGE,
+        );
         setOutW(edge);
-        setOutH(edge);
+        setOutH(Math.round(edge / ASPECT));
       })
       .catch((err) => {
         if (!cancelled) {
@@ -145,7 +188,7 @@ export default function ImageSaveForWebModal({
       cancelled = true;
       URL.revokeObjectURL(url);
     };
-  }, [file]);
+  }, [file, ASPECT, MIN_EDGE, MAX_EDGE, preset.defaultWidth]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -215,11 +258,14 @@ export default function ImageSaveForWebModal({
   }, []);
 
   useEffect(() => {
+    // Capture + stop so a sheet underneath doesn't close on the same Escape.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !saving) onCancel();
+      if (e.key !== 'Escape') return;
+      e.stopImmediatePropagation();
+      if (!saving) onCancel();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [onCancel, saving]);
 
   useEffect(() => {
@@ -228,10 +274,10 @@ export default function ImageSaveForWebModal({
 
   const overLimit = estimateBytes != null && estimateBytes > MAX_BYTES;
 
-  const setSizeLinked = (raw: number) => {
-    const edge = clampInt(raw, MIN_EDGE, MAX_EDGE);
+  const setSizeLinked = (rawWidth: number) => {
+    const edge = clampInt(rawWidth, MIN_EDGE, MAX_EDGE);
     setOutW(edge);
-    setOutH(edge);
+    setOutH(heightFor(edge));
   };
 
   const onMoveDown = (e: ReactPointerEvent) => {
@@ -298,7 +344,7 @@ export default function ImageSaveForWebModal({
     const side0 = c.w * iw;
     const side = Math.max(16, side0 + delta);
     const w = side / iw;
-    const h = side / ih;
+    const h = side / ASPECT / ih;
 
     let x = c.x;
     let y = c.y;
@@ -328,8 +374,8 @@ export default function ImageSaveForWebModal({
       setError('Name must be at most 80 characters.');
       return;
     }
-    if (outW < MIN_EDGE || outH < MIN_EDGE || outW > MAX_EDGE || outH > MAX_EDGE) {
-      setError(`Size must be between ${MIN_EDGE} and ${MAX_EDGE} px.`);
+    if (outW < MIN_EDGE || outW > MAX_EDGE) {
+      setError(`Width must be between ${MIN_EDGE} and ${MAX_EDGE} px.`);
       return;
     }
     if (qualityPct < 10 || qualityPct > 95) {
@@ -353,12 +399,17 @@ export default function ImageSaveForWebModal({
       setEstimateBytes(fitted.blob.size);
 
       const outFile = blobToFile(fitted.blob, nameTrim);
-      const uploadErr = validateProfileUploadFile(outFile);
-      if (uploadErr) {
-        setError(uploadErr);
+      if (outFile.size > MAX_BYTES) {
+        setError(
+          `Still over ${formatBytes(MAX_BYTES)} — tighten the crop or lower quality.`,
+        );
         return;
       }
-      await onConfirm(outFile);
+      await onConfirm(outFile, {
+        width: fitted.outputWidth,
+        height: fitted.outputHeight,
+        bytes: outFile.size,
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save image.');
     } finally {
@@ -378,7 +429,7 @@ export default function ImageSaveForWebModal({
 
   const modal = (
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center overflow-y-auto overscroll-contain bg-black/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[1300] flex items-center justify-center overflow-y-auto overscroll-contain bg-black/60 p-4 backdrop-blur-sm"
       role="presentation"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !saving) onCancel();
@@ -494,7 +545,8 @@ export default function ImageSaveForWebModal({
 
           <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap gap-2 font-mono text-2xs text-white">
             <span className="rounded bg-black/75 px-2 py-1">
-              {mode === 'preview' ? 'JPG preview' : '1:1 crop'} · {outW}×{outH}
+              {mode === 'preview' ? 'JPG preview' : `${preset.aspectLabel} crop`} ·{' '}
+              {outW}×{outH}
             </span>
             {estimateBytes != null ? (
               <span className="rounded bg-black/75 px-2 py-1">
@@ -510,12 +562,17 @@ export default function ImageSaveForWebModal({
 
         <div className="flex w-full shrink-0 flex-col gap-3.5 overflow-y-auto border-t p-5 lg:w-80 lg:border-t-0 lg:border-l">
           <div className="flex items-start justify-between gap-3">
-            <h2
-              id={titleId}
-              className="font-display text-lg font-bold tracking-tight"
-            >
-              Save for web
-            </h2>
+            <div className="min-w-0">
+              <h2
+                id={titleId}
+                className="font-display text-lg font-bold tracking-tight"
+              >
+                {preset.title}
+              </h2>
+              {subtitle ? (
+                <p className="mt-0.5 text-xs text-muted">{subtitle}</p>
+              ) : null}
+            </div>
             <button
               type="button"
               className="text-muted hover:text-body"
@@ -527,6 +584,26 @@ export default function ImageSaveForWebModal({
             </button>
           </div>
 
+          {preset.simple ? (
+            <div className="rounded-xl border bg-surface px-3 py-2.5 text-xs text-muted">
+              <p>
+                Drag the box to choose what shows. It is saved as a{' '}
+                {preset.aspectLabel} JPG under {formatBytes(MAX_BYTES)} —
+                compressed for you.
+              </p>
+              <button
+                type="button"
+                className="mt-1.5 font-medium text-brand-ink underline-offset-2 hover:underline"
+                onClick={() => setShowAdjust((v) => !v)}
+                aria-expanded={showAdjust}
+              >
+                {showAdjust ? 'Hide size & quality' : 'Adjust size & quality'}
+              </button>
+            </div>
+          ) : null}
+
+          {showAdjust ? (
+          <>
           <label className="block">
             <span className="text-xs font-medium text-muted">Name</span>
             <input
@@ -545,7 +622,7 @@ export default function ImageSaveForWebModal({
 
           <div>
             <span className="text-xs font-medium text-muted">
-              Width &amp; height (1:1)
+              Width &amp; height ({preset.aspectLabel})
             </span>
             <div className="mt-1.5 flex items-center gap-2">
               <label className="min-w-0 flex-1">
@@ -568,11 +645,13 @@ export default function ImageSaveForWebModal({
                 <span className="sr-only">Height</span>
                 <input
                   type="number"
-                  min={MIN_EDGE}
-                  max={MAX_EDGE}
+                  min={heightFor(MIN_EDGE)}
+                  max={heightFor(MAX_EDGE)}
                   value={outH}
                   onChange={(e) =>
-                    setSizeLinked(Number(e.target.value) || MIN_EDGE)
+                    setSizeLinked(
+                      (Number(e.target.value) || heightFor(MIN_EDGE)) * ASPECT,
+                    )
                   }
                   className="w-full rounded-xl border bg-surface px-3 py-2 font-mono text-sm outline-none focus:border-brand-500"
                 />
@@ -628,6 +707,8 @@ export default function ImageSaveForWebModal({
               Quality preview
             </button>
           </div>
+          </>
+          ) : null}
 
           {mode === 'crop' ? (
             <div>
@@ -664,7 +745,9 @@ export default function ImageSaveForWebModal({
 
           {overLimit ? (
             <p className="text-xs text-red-500" role="status">
-              Over 100&nbsp;KB — drop quality or size before upload.
+              {preset.simple
+                ? `Over ${formatBytes(MAX_BYTES)} at this quality — it will be compressed further when you save.`
+                : `Over ${formatBytes(MAX_BYTES)} — drop quality or size before upload.`}
             </p>
           ) : null}
           {error ? (
@@ -681,7 +764,7 @@ export default function ImageSaveForWebModal({
               disabled={saving || !img || !crop}
               onClick={() => void handleSave()}
             >
-              {saving ? 'Uploading…' : 'Save & upload'}
+              {saving ? 'Saving…' : preset.confirmLabel ?? 'Save & upload'}
             </FlairButton>
             <FlairButton
               type="button"
