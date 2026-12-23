@@ -1,0 +1,24 @@
+---
+description: Shared page-enter transition (same design in every app)
+alwaysApply: true
+---
+
+# Shared page transition
+
+Every frontend (including `wpseemol` and `admin-dashboard`) plays the **same** page-enter animation on first load and on every route change: a full-width (100vw) panel closes in from the left and right to the page container width, then fades away to reveal the page.
+
+## Files (identical copies — `tic-tac-toe` is the source of truth)
+
+| File | Purpose |
+|---|---|
+| `src/components/PageTransition.tsx` | Overlay keyed by `routeKey`; removes itself on `animationend` |
+| `src/components/RouteTransition.tsx` | Next.js only: feeds `usePathname()` into `PageTransition` |
+| `src/app/page-transition.css` (Vite: `src/page-transition.css`) | Keyframes + `--pt-*` variables; hidden under `prefers-reduced-motion` |
+
+## Wiring
+
+- Next apps: `import "./page-transition.css";` after `globals.css` / `ads.css` in `src/app/layout.tsx`, and render `<RouteTransition />` as the last child of `<body>`.
+- `admin-dashboard`: import the CSS in `src/main.tsx` after `index.css`; render `<PageTransition routeKey={location.pathname} />` in `App.tsx`.
+- The panel width follows the app's content container: set `--pt-container` on `:root` in the app's globals when it isn't `--container-shell` / `100rem` (social `40rem`, sudoku `72rem`, admin `72rem`). Optional `--pt-bg` overrides the panel colour (defaults to `--c-elev` → `--elev`).
+
+When changing the animation, edit `tic-tac-toe` and copy the same files to every app so they stay identical. New apps get the same files + wiring.

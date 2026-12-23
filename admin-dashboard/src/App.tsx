@@ -8,6 +8,7 @@ import {
   logout,
   setToken,
 } from "@/lib/api";
+import { PageTransition } from "@/components/PageTransition";
 import { ContactsPage } from "@/pages/ContactsPage";
 import { PostsPage } from "@/pages/PostsPage";
 import { UsersPage } from "@/pages/UsersPage";
@@ -147,6 +148,7 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </LoginGate>
+      <PageTransition routeKey={location.pathname} />
     </div>
   );
 }

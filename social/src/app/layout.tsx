@@ -1,9 +1,11 @@
 import { PageAds } from "@/components/PageAds";
+import { RouteTransition } from "@/components/RouteTransition";
 import type { Metadata } from "next";
 import { AuthProvider } from "@/components/AuthProvider";
 import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
 import "./ads.css";
+import "./page-transition.css";
 
 const site = (
   process.env.NEXT_PUBLIC_SITE_URL || "https://social.wpseemol.site"
@@ -43,6 +45,7 @@ export default function RootLayout({
           </div>
           <PageAds />
         </AuthProvider>
+        <RouteTransition />
       </body>
     </html>
   );

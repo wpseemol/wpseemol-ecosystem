@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from 'next';
+import { RouteTransition } from '@/components/RouteTransition';
 import type { ReactNode } from 'react';
 import NextTopLoader from 'nextjs-toploader';
 import './globals.css';
+import './page-transition.css';
 
 import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
@@ -200,6 +202,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <ChatFlairButton />
           </AuthProvider>
         </ThemeProvider>
+        <RouteTransition />
       </body>
     </html>
   );
