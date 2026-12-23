@@ -229,15 +229,9 @@ export function AddressFields({
           </p>
         </div>
         {hasAddress && !loading ? (
-          <CopyButton
-            value={block}
-            label="Copy all"
-            className="hidden sm:inline-flex"
-          />
+          <CopyButton value={block} label="Copy all" />
         ) : null}
       </div>
-
-      {/* Mobile copy lives in the sticky bottom bar — avoid duplicate chrome */}
 
       {loading ? (
         <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-line bg-surface px-4 py-10 text-center">

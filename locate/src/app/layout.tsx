@@ -2,6 +2,7 @@ import { PageAds } from "@/components/PageAds";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
+import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
 import {
@@ -84,6 +85,11 @@ export const metadata: Metadata = {
     shortcut: ["/favicon.ico"],
   },
   manifest: "/site.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "Locate",
+    statusBarStyle: "black-translucent",
+  },
   openGraph: {
     type: "website",
     locale: "en_US",
@@ -202,6 +208,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <AuthProvider>
             <SiteHeader />
             {children}
+            <div
+              aria-hidden
+              className="h-[calc(4.25rem+env(safe-area-inset-bottom))] shrink-0 lg:hidden"
+            />
+            <MobileTabBar />
             <PageAds hideOn={["/", "/get-location"]} />
           </AuthProvider>
         </ThemeProvider>

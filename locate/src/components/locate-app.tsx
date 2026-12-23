@@ -1,8 +1,15 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import {
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+    type ReactNode,
+} from "react";
 import { formatCoord, reverseGeocode } from "@/lib/geocode";
+import { registerLocateHandler, setLocateBusy } from "@/lib/locate-bus";
 import type { AddressParts, Coords, LocateState } from "@/lib/types";
 import { AdColumn, TopAdBanner } from "./ad-column";
 import { AddressFields } from "./address-fields";
@@ -17,7 +24,7 @@ const LocationMap = dynamic(
     {
         ssr: false,
         loading: () => (
-            <div className="flex h-[48vh] min-h-70 items-center justify-center rounded-card border border-line bg-surface text-[15px] text-muted sm:h-80">
+            <div className="flex h-[52vh] min-h-70 items-center justify-center border-y border-line bg-surface text-[15px] text-muted sm:h-80 sm:rounded-card sm:border-x">
                 Loading map…
             </div>
         ),
@@ -44,7 +51,6 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
         address: null,
         error: null,
     });
-    const [copyBlock, setCopyBlock] = useState("");
     const requestId = useRef(0);
     const abortRef = useRef<AbortController | null>(null);
     const resolveAddress = useCallback(async (coords: Coords) => {
@@ -60,8 +66,6 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
             status: "locating",
             error: null,
         }));
-        setCopyBlock("");
-
         try {
             const address: AddressParts = await reverseGeocode(
                 coords,
@@ -137,18 +141,24 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
             ? `${formatCoord(coords.lat)}, ${formatCoord(coords.lng)}`
             : "";
 
-    const onCopyBlockChange = useCallback((block: string) => {
-        setCopyBlock(block);
-    }, []);
+    useEffect(() => registerLocateHandler(locate), [locate]);
+
+    useEffect(() => {
+        setLocateBusy(isBusy);
+    }, [isBusy]);
 
     return (
-        <div className="flex min-h-full flex-1 flex-col pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0">
-            <main className="shell grid flex-1 items-start gap-3 px-3 py-3 sm:gap-5 sm:px-6 sm:py-6 lg:grid-cols-[minmax(0,1fr)_18.75rem] xl:px-10">
+        <div className="flex min-h-full flex-1 flex-col">
+            <main className="shell grid flex-1 items-start gap-3 px-3 pb-3 sm:gap-5 sm:px-6 sm:py-6 lg:grid-cols-[minmax(0,1fr)_18.75rem] xl:px-10">
                 <div className="flex min-w-0 flex-col gap-3 sm:gap-5">
                     <TopAdBanner />
 
-                    {/* Compact hero — phone first */}
-                    <section className="rounded-card border border-line bg-elev p-3.5 sm:p-5">
+                    {/* Phone: bottom-sheet card under the full-bleed map. Desktop: hero card. */}
+                    <section className="relative z-10 -mt-8 rounded-t-3xl rounded-b-card border border-line bg-elev p-4 shadow-[0_-12px_30px_rgba(0,0,0,0.18)] sm:mt-0 sm:rounded-card sm:p-5 sm:shadow-none">
+                        <div
+                            aria-hidden
+                            className="mx-auto -mt-1 mb-3 h-1 w-10 rounded-full bg-line sm:hidden"
+                        />
                         <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
                                 <p className="font-mono text-2xs uppercase tracking-[0.16em] text-muted">
@@ -179,7 +189,7 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
                             </FlairButton>
 
                             {coords ? (
-                                <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2">
+                                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-surface px-3 py-2">
                                     <div className="min-w-0 flex-1">
                                         <p className="font-mono text-2xs uppercase tracking-[0.12em] text-muted">
                                             Lat / long
@@ -199,6 +209,10 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
                                         </p>
                                     </div>
                                     <CopyButton value={latLngText} />
+                                    <span
+                                        aria-hidden
+                                        className="hidden h-6 w-px bg-line sm:block"
+                                    />
                                     <ShareLocation
                                         coords={coords}
                                         address={address?.formatted}
@@ -207,9 +221,23 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
                             ) : null}
                         </div>
 
-                        {/* Mobile lat/long chip under hero */}
+                        {/* Phone: big locate button until we have a fix; then the lat/long chip */}
+                        {!coords ? (
+                            <div className="mt-4 sm:hidden">
+                                <FlairButton
+                                    type="button"
+                                    onClick={locate}
+                                    disabled={isBusy}
+                                    variant="primary"
+                                    className="h-13 w-full px-5! py-0! text-[15px]!"
+                                >
+                                    {isBusy ? "Finding you…" : "Use my location"}
+                                </FlairButton>
+                            </div>
+                        ) : null}
+
                         {coords ? (
-                            <div className="mt-3 flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2.5 sm:hidden">
+                            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2.5 sm:hidden">
                                 <div className="min-w-0 flex-1">
                                     <p className="font-mono text-2xs uppercase tracking-[0.12em] text-muted">
                                         Lat / long
@@ -226,10 +254,15 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
                                     </p>
                                 </div>
                                 <CopyButton value={latLngText} />
-                                <ShareLocation
-                                    coords={coords}
-                                    address={address?.formatted}
-                                />
+                                <div className="flex w-full items-center gap-3 border-t border-line pt-2.5">
+                                    <span className="font-mono text-2xs uppercase tracking-[0.12em] text-muted">
+                                        Send to
+                                    </span>
+                                    <ShareLocation
+                                        coords={coords}
+                                        address={address?.formatted}
+                                    />
+                                </div>
                             </div>
                         ) : null}
 
@@ -243,18 +276,19 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
                         ) : null}
                     </section>
 
-                    {/* Map early — primary on phone */}
-                    <LocationMap
-                        coords={coords}
-                        onCoordsChange={onMapCoordsChange}
-                    />
+                    {/* Phone: map first, edge to edge. Desktop: below the hero. */}
+                    <div className="-mx-3 order-first sm:order-0 sm:mx-0">
+                        <LocationMap
+                            coords={coords}
+                            onCoordsChange={onMapCoordsChange}
+                        />
+                    </div>
 
                     <div id="checkout-fields">
                         <AddressFields
                             coords={coords}
                             address={address}
                             loading={isBusy}
-                            onCopyBlockChange={onCopyBlockChange}
                             onReload={
                                 coords
                                     ? () => {
@@ -276,48 +310,6 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
             {faq}
 
             <SiteFooter />
-
-            {/* Phone sticky action bar */}
-            <div className="fixed inset-x-0 bottom-0 z-1000 border-t border-line bg-ink/95 px-3 pt-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
-                <div className="mx-auto flex max-w-lg gap-2">
-                    <FlairButton
-                        type="button"
-                        onClick={locate}
-                        disabled={isBusy}
-                        variant="primary"
-                        className="h-12 flex-1 px-4! py-0! text-[15px]!"
-                    >
-                        {isBusy
-                            ? "Finding…"
-                            : coords
-                              ? "Relocate"
-                              : "Use my location"}
-                    </FlairButton>
-                    {copyBlock ? (
-                        <CopyButton
-                            value={copyBlock}
-                            label="Copy all"
-                            className="h-12 flex-1"
-                        />
-                    ) : (
-                        <FlairButton
-                            type="button"
-                            onClick={() => {
-                                document
-                                    .getElementById("checkout-fields")
-                                    ?.scrollIntoView({
-                                        behavior: "smooth",
-                                        block: "start",
-                                    });
-                            }}
-                            variant="ghost"
-                            className="h-12 flex-1 px-4! py-0! text-[15px]!"
-                        >
-                            Fields
-                        </FlairButton>
-                    )}
-                </div>
-            </div>
         </div>
     );
 }

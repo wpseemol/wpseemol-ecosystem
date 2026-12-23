@@ -97,18 +97,28 @@ export function SiteHeader() {
                 }`}
             >
                 <div className="shell flex h-14 items-center justify-between gap-3 px-3 sm:h-16 sm:px-6 xl:px-10">
-                    <Link href="/" className="min-w-0">
-                        <p className="font-mono text-2xs uppercase tracking-[0.16em] text-muted">
-                            wpSeemol
-                        </p>
-                        <p className="truncate font-display text-base leading-none text-body sm:text-xl">
-                            Locate
-                        </p>
+                    <Link href="/" className="flex min-w-0 items-center gap-2.5">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                            src="/icons/icon-192.png"
+                            alt=""
+                            width={32}
+                            height={32}
+                            className="h-8 w-8 shrink-0 rounded-[0.6rem] lg:hidden"
+                        />
+                        <span className="min-w-0">
+                            <span className="block font-mono text-2xs uppercase tracking-[0.16em] text-muted">
+                                wpSeemol
+                            </span>
+                            <span className="block truncate font-display text-base leading-none text-body sm:text-xl">
+                                Locate
+                            </span>
+                        </span>
                     </Link>
                     <div className="flex shrink-0 items-center gap-2">
                         <Link
                             href="/get-location"
-                            className="inline-flex h-10 items-center rounded-xl border border-line bg-elev px-2.5 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:text-brand-ink sm:px-3"
+                            className="hidden h-10 items-center rounded-xl border border-line bg-elev px-3 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:text-brand-ink lg:inline-flex"
                         >
                             Locate me
                         </Link>
@@ -116,7 +126,7 @@ export function SiteHeader() {
                             href={siteHref}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex h-10 items-center rounded-xl border border-line bg-elev px-2.5 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:text-brand-ink sm:px-3"
+                            className="hidden h-10 items-center rounded-xl border border-line bg-elev px-2.5 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:text-brand-ink sm:inline-flex sm:px-3"
                         >
                             Site
                         </a>
@@ -162,7 +172,7 @@ export function SiteHeader() {
                                 </Link>
                             </div>
                         ) : (
-                            <>
+                            <span className="hidden lg:contents">
                                 <FlairButton
                                     href="/login"
                                     variant="ghost"
@@ -170,7 +180,7 @@ export function SiteHeader() {
                                 >
                                     Login
                                 </FlairButton>
-                            </>
+                            </span>
                         )}
                     </div>
                 </div>

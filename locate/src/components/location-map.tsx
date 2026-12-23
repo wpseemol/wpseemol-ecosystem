@@ -389,7 +389,7 @@ export function LocationMap({ coords, className = "", onCoordsChange }: Props) {
           className={
             isFull
               ? "pointer-events-none absolute inset-x-0 top-0 z-20 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]"
-              : ""
+              : "px-3 pt-3 sm:px-0 sm:pt-0"
           }
         >
           <div
@@ -442,7 +442,7 @@ export function LocationMap({ coords, className = "", onCoordsChange }: Props) {
           className={
             isFull
               ? `relative min-h-0 flex-1 overflow-hidden shadow-[inset_0_0_100px_rgba(0,0,0,0.35)]`
-              : `relative z-0 isolate overflow-hidden rounded-card border border-line bg-surface shadow-[inset_0_0_70px_rgba(0,0,0,0.2)] transition-[height] duration-300 ease-[var(--ease-fluid)] ${sizeClass}`
+              : `relative z-0 isolate overflow-hidden border-y border-line bg-surface sm:rounded-card sm:border-x shadow-[inset_0_0_70px_rgba(0,0,0,0.2)] transition-[height] duration-300 ease-[var(--ease-fluid)] ${sizeClass}`
           }
         >
           <div
@@ -474,7 +474,7 @@ export function LocationMap({ coords, className = "", onCoordsChange }: Props) {
           </div>
 
           {!isFull ? (
-            <p className="pointer-events-none absolute bottom-2 left-2 right-2 z-10 rounded-lg bg-elev/90 px-2 py-1 text-center font-mono text-2xs uppercase tracking-[0.1em] text-muted backdrop-blur-sm">
+            <p className="pointer-events-none absolute bottom-11 left-2 right-2 z-10 sm:bottom-2 rounded-lg bg-elev/90 px-2 py-1 text-center font-mono text-2xs uppercase tracking-[0.1em] text-muted backdrop-blur-sm">
               <span className="sm:hidden">Tap map or drag pin</span>
               <span className="hidden sm:inline">
                 Drag pin or tap map · right-drag to rotate in 3D
