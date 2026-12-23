@@ -6,6 +6,8 @@ import type {
   AdminUser,
   AdsResponse,
   Contact,
+  GamesFilters,
+  GamesResponse,
   StatsResponse,
   UsageResponse,
   VisitsResponse,
@@ -33,7 +35,7 @@ const baseQuery: BaseQueryFn<Args | string, unknown, ApiError> = async (arg) => 
 export const adminApi = createApi({
   reducerPath: "adminApi",
   baseQuery,
-  tagTypes: ["Session", "Stats", "Visits", "Usage", "Users", "Contacts", "Posts", "Comments", "Ads"],
+  tagTypes: ["Session", "Stats", "Visits", "Usage", "Users", "Contacts", "Posts", "Comments", "Ads", "Games"],
   keepUnusedDataFor: 120,
   endpoints: (b) => ({
     /** Signed-in user (any role) — null when signed out. */
@@ -125,10 +127,41 @@ export const adminApi = createApi({
       query: (id) => ({ url: `/v1/admin-dashboard/ads/${encodeURIComponent(id)}`, method: "DELETE" }),
       invalidatesTags: ["Ads", "Stats"],
     }),
+
+    games: b.query<GamesResponse, GamesFilters>({
+      query: ({ page, pageSize, q, mode, status, difficulty }) => {
+        const p = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+        if (q.trim()) p.set("q", q.trim());
+        if (mode) p.set("mode", mode);
+        if (status) p.set("status", status);
+        if (difficulty) p.set("difficulty", difficulty);
+        return `/v1/admin-dashboard/games?${p}`;
+      },
+      providesTags: ["Games"],
+    }),
+    deleteGame: b.mutation<unknown, string>({
+      query: (id) => ({ url: `/v1/admin-dashboard/games/${encodeURIComponent(id)}`, method: "DELETE" }),
+      invalidatesTags: ["Games", "Usage"],
+    }),
+    bulkDeleteGames: b.mutation<{ deleted: number }, string[]>({
+      query: (ids) => ({ url: "/v1/admin-dashboard/games/bulk-delete", method: "POST", body: { ids } }),
+      invalidatesTags: ["Games", "Usage"],
+    }),
+    cleanupGames: b.mutation<
+      { matched: number; deleted: number },
+      { olderThanDays: number; statuses: string[]; dryRun?: boolean }
+    >({
+      query: (body) => ({ url: "/v1/admin-dashboard/games/cleanup", method: "POST", body }),
+      invalidatesTags: (_r, _e, arg) => (arg.dryRun ? [] : ["Games", "Usage"]),
+    }),
   }),
 });
 
 export const {
+  useGamesQuery,
+  useDeleteGameMutation,
+  useBulkDeleteGamesMutation,
+  useCleanupGamesMutation,
   useMeQuery,
   useAdminCheckQuery,
   useStatsQuery,

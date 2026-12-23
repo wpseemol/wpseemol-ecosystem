@@ -18,6 +18,7 @@ const UsersPage = lazy(() => import("@/pages/UsersPage").then((m) => ({ default:
 const ContactsPage = lazy(() => import("@/pages/ContactsPage").then((m) => ({ default: m.ContactsPage })));
 const PostsPage = lazy(() => import("@/pages/PostsPage").then((m) => ({ default: m.PostsPage })));
 const AdsPage = lazy(() => import("@/pages/AdsPage").then((m) => ({ default: m.AdsPage })));
+const GamesPage = lazy(() => import("@/pages/GamesPage").then((m) => ({ default: m.GamesPage })));
 
 function PageFallback() {
   return (
@@ -164,6 +165,7 @@ export function App() {
                 <Route path="/contacts" element={<ContactsPage />} />
                 <Route path="/posts" element={<PostsPage />} />
                 <Route path="/ads" element={<AdsPage />} />
+                <Route path="/games" element={<GamesPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
               </Suspense>

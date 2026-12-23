@@ -5,6 +5,7 @@ import {
   ChevronsUpDown,
   Database,
   ExternalLink,
+  Gamepad2,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -56,6 +57,7 @@ export const NAV = [
     label: "Manage",
     items: [
       { to: "/users", label: "Users", icon: Users },
+      { to: "/games", label: "Tic-tac-toe games", icon: Gamepad2 },
       { to: "/posts", label: "Social posts", icon: MessageSquare },
       { to: "/contacts", label: "Contact messages", icon: Mail },
       { to: "/ads", label: "Ads", icon: Megaphone },

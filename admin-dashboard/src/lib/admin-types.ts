@@ -111,3 +111,39 @@ export type AdsResponse = {
   byAdvertiser: Record<string, number>;
   options: { advertisers: string[]; kinds: string[]; designs: string[] };
 };
+
+export type GamePlayerRow = {
+  id: string;
+  email: string;
+  name: string | null;
+  username: string | null;
+  image: string | null;
+};
+
+export type AdminGame = {
+  id: string;
+  mode: "ai" | "pvp" | "ai_channel";
+  status: "waiting" | "active" | "finished" | "abandoned";
+  winner: string | null;
+  aiPlaysAs: string | null;
+  aiDifficulty: "easy" | "medium" | "hard" | null;
+  board: ("" | "X" | "O")[];
+  moves: number;
+  playerX: GamePlayerRow | null;
+  playerO: GamePlayerRow | null;
+  shares: number;
+  createdAt: string;
+  updatedAt: string;
+  finishedAt: string | null;
+};
+
+export type GamesResponse = {
+  games: AdminGame[];
+  total: number;
+  page: number;
+  pageSize: number;
+  pages: number;
+  summary: { byStatus: Record<string, number>; byMode: Record<string, number> };
+};
+
+export type GamesFilters = { page: number; pageSize: number; q: string; mode: string; status: string; difficulty: string };
