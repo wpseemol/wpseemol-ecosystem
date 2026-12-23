@@ -1,4 +1,5 @@
 import { RouteTransition } from "@/components/RouteTransition";
+import { SiteHeader } from "@/components/SiteHeader";
 import { SiteTracker } from "@/components/SiteTracker";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
@@ -80,6 +81,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full bg-ink font-sans text-body">
         <ThemeProvider>
+          <SiteHeader />
           <RouteTransition>{children}</RouteTransition>
           <SiteTracker app="sudoku" level="wpseemol" />
         </ThemeProvider>

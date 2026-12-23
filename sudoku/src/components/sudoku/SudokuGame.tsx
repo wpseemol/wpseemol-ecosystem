@@ -11,7 +11,6 @@ import {
 import type { PublicSession } from "@/lib/game-service";
 import type { Difficulty, NotesGrid } from "@/lib/sudoku/types";
 import { emptyNotes } from "@/lib/sudoku/types";
-import { SiteHeader } from "@/components/SiteHeader";
 import { GameControls } from "./GameControls";
 import { InlineAd } from "@/components/InlineAd";
 import { MonthlyWinnerHero } from "./MonthlyWinnerHero";
@@ -242,8 +241,17 @@ export function SudokuGame() {
   }, [session, selected, notesMode, locked, busy, elapsed]);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
-      <SiteHeader me={home?.me} />
+    <div className="shell flex flex-col gap-6 py-6">
+      {home?.me ? (
+        <div className="flex justify-end">
+          <Link
+            href={`/profile/${home.me.id}`}
+            className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-body hover:border-brand"
+          >
+            {home.me.displayName} · profile
+          </Link>
+        </div>
+      ) : null}
 
       {home ? (
         <MonthlyWinnerHero
