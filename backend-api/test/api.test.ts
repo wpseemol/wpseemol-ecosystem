@@ -544,3 +544,63 @@ describe("tic-tac-toe friends, notifications, profiles", () => {
     assert.equal((await as(P1, "/users/search?q=apitest")).status, 200, "search still wins over /users/:userId");
   });
 });
+
+describe("web push (/v1/push)", () => {
+  // Fake FCM endpoints: valid shape, never sent to (subscriptions are removed before any notify()).
+  const endpoint = (n: number) => `https://fcm.googleapis.com/fcm/send/apitest-${n}-${"x".repeat(40)}`;
+  const keys = { p256dh: "B".repeat(87), auth: "A".repeat(22) };
+  const push = (path: string, token?: string, body?: unknown) =>
+    call(`/v1/push${path}`, { level: "tictactoe", token, method: body === undefined ? "GET" : "POST", body });
+
+  after(async () => {
+    await prisma.pushSubscription.deleteMany({ where: { endpoint: { contains: "apitest-" } } });
+  });
+
+  test("public key is served", async () => {
+    const r = await push("/public-key");
+    assert.equal(r.status, 200);
+    assert.equal(r.json.enabled, true);
+    assert.match(String(r.json.publicKey), /^[A-Za-z0-9_-]{80,}$/);
+  });
+
+  test("subscribe needs login and a real push service", async () => {
+    assert.equal((await push("/subscribe", undefined, { endpoint: endpoint(1), keys })).status, 401);
+    const hostile: unknown[] = [
+      { endpoint: "http://fcm.googleapis.com/fcm/send/x", keys },
+      { endpoint: "https://localhost/fcm/send/x", keys },
+      { endpoint: "https://169.254.169.254/latest/meta-data", keys },
+      { endpoint: "https://fcm.googleapis.com.evil.example/x", keys },
+      { endpoint: "https://fcm.googleapis.com:8443/x", keys },
+      { endpoint: "javascript:alert(1)", keys },
+      { endpoint: endpoint(1), keys: { p256dh: "<script>", auth: keys.auth } },
+      { endpoint: endpoint(1), keys, extra: "nope" },
+      { endpoint: `${endpoint(1)}${"y".repeat(1000)}`, keys },
+      "just a string",
+    ];
+    for (const body of hostile) {
+      assert.equal((await push("/subscribe", tokens[P1.id], body)).status, 400, JSON.stringify(body).slice(0, 80));
+    }
+  });
+
+  test("subscribe, status, move to another user, unsubscribe", async () => {
+    assert.equal((await push("/subscribe", tokens[P1.id], { endpoint: endpoint(2), keys })).status, 201);
+    assert.equal((await push("/subscribe", tokens[P1.id], { endpoint: endpoint(2), keys })).status, 201, "idempotent");
+    assert.equal((await push("/status", tokens[P1.id])).json.devices, 1);
+
+    // Same browser, other account signs in → the subscription moves.
+    assert.equal((await push("/subscribe", tokens[P2.id], { endpoint: endpoint(2), keys })).status, 201);
+    assert.equal((await push("/status", tokens[P1.id])).json.devices, 0);
+    assert.equal((await push("/status", tokens[P2.id])).json.devices, 1);
+
+    // P1 can't remove P2's device.
+    assert.equal((await push("/unsubscribe", tokens[P1.id], { endpoint: endpoint(2) })).json.removed, 0);
+    assert.equal((await push("/unsubscribe", tokens[P2.id], { endpoint: endpoint(2) })).json.removed, 1);
+    assert.equal((await push("/status", tokens[P2.id])).json.devices, 0);
+  });
+
+  test("test push with no devices sends nothing", async () => {
+    const r = await push("/test", tokens[P3.id], {});
+    assert.equal(r.status, 200);
+    assert.equal(r.json.sent, 0);
+  });
+});
