@@ -10,6 +10,7 @@ import {
   UserTable,
 } from "@/components/friends/UserTable";
 import { NOTIFICATIONS_EVENT } from "@/components/NotificationBell";
+import { InviteFriends } from "@/components/friends/InviteFriends";
 import { PeopleYouMayKnow } from "@/components/friends/PeopleYouMayKnow";
 import { PlayerProfileDialog } from "@/components/friends/PlayerProfileDialog";
 import { apiFetch } from "@/lib/auth";
@@ -247,6 +248,8 @@ export default function FriendsPage() {
           {error}
         </p>
       ) : null}
+
+      <InviteFriends className="mt-6" />
 
       <div className="mt-8">
       <div className="min-w-0 space-y-10">
