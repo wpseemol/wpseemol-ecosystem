@@ -173,6 +173,8 @@ export function createApp(): Express {
           "GET|POST /v1/tictactoe/friends · POST /v1/tictactoe/friends/:id/accept|decline · DELETE /v1/tictactoe/friends/:id (cancel / unfriend)",
         tttPeople:
           "GET /v1/tictactoe/friends/suggestions?limit= (people you may know + mutual friends) · POST /v1/tictactoe/friends/suggestions/:userId/dismiss · GET /v1/tictactoe/users/:userId (public profile)",
+        push:
+          "GET /v1/push/public-key · POST /v1/push/subscribe { endpoint, keys } · POST /v1/push/unsubscribe { endpoint } · GET /v1/push/status · POST /v1/push/test",
         tttNotifications: "GET /v1/tictactoe/notifications?limit= · POST /v1/tictactoe/notifications/read { ids? }",
         ads: "GET /v1/ads?exclude=<advertiser>&limit= (random active ads for the shared ad kit)",
         track: "POST /v1/track { app, path } (anonymous page view, 204)",

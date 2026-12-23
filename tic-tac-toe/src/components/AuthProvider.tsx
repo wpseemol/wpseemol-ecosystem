@@ -15,6 +15,7 @@ import {
   logout as apiLogout,
   type AuthUser,
 } from "@/lib/auth";
+import { disablePush } from "@/lib/push";
 
 type AuthCtx = {
   user: AuthUser | null;
@@ -52,6 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    await disablePush().catch(() => {});
     await apiLogout();
     clearToken();
     setUser(null);

@@ -10,6 +10,7 @@ import {
   type FormEvent,
 } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import { PushSettings } from "@/components/account/PushSettings";
 import { PrivacyForm } from "@/components/account/PrivacyForm";
 import { FlairButton } from "@/components/FlairButton";
 import { InlineAd } from "@/components/InlineAd";
@@ -476,7 +477,12 @@ export default function AccountPage() {
             </form>
           ) : null}
 
-          {tab === "privacy" ? <PrivacyForm user={user} onSaved={setUser} /> : null}
+          {tab === "privacy" ? (
+            <div className="grid gap-6">
+              <PushSettings />
+              <PrivacyForm user={user} onSaved={setUser} />
+            </div>
+          ) : null}
 
           {tab === "photo" ? (
             <div className="space-y-5 rounded-2xl border border-line bg-elev p-5 sm:p-6">

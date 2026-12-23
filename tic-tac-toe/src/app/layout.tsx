@@ -3,6 +3,7 @@ import { RouteTransition } from "@/components/RouteTransition";
 import { SiteTracker } from "@/components/SiteTracker";
 import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
+import { PushPrompt } from "@/components/PushPrompt";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import {
@@ -181,6 +182,7 @@ export default function RootLayout({
               <RouteTransition>{children}</RouteTransition>
               <SiteTracker app="tictactoe" level="tictactoe" />
             </main>
+            <PushPrompt />
           </AuthProvider>
         </ThemeProvider>
       </body>

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "@/db";
 import { personCard, personCardSelect, publicProfile } from "@/lib/public-card";
+import { sendPush } from "@/lib/push";
 import { idSchema, rejectBadId } from "@/lib/validation";
 import { requireAuth, type AuthedRequest } from "@/middleware/auth";
 import { rateLimit } from "@/middleware/rate-limit";
@@ -26,7 +27,7 @@ export async function friendIds(userId: string): Promise<string[]> {
   return rows.map((r) => (r.fromUserId === userId ? r.toUserId : r.fromUserId));
 }
 
-/** Create a notification; never fails the request that triggered it. */
+/** Create a notification + Web Push to the recipient's browsers; never fails the request that triggered it. */
 export async function notify(input: {
   userId: string;
   actorId: string;
@@ -35,6 +36,20 @@ export async function notify(input: {
 }) {
   try {
     await prisma.notification.create({ data: { ...input, app: "tictactoe" } });
+    const actor = await prisma.user.findUnique({ where: { id: input.actorId }, select: personCardSelect });
+    const card = actor ? personCard(actor) : null;
+    const who = card?.name || (card?.username ? `@${card.username}` : "Someone");
+    // Push is fire-and-forget: a slow push service must not delay the API response.
+    void sendPush(input.userId, "tictactoe", {
+      title: input.type === "friend_request" ? "New friend request" : "Friend request accepted",
+      body:
+        input.type === "friend_request"
+          ? `${who} wants to be friends on Tic-Tac-Toe.`
+          : `${who} accepted your friend request — challenge them now.`,
+      url: input.type === "friend_request" ? "/friends" : "/play/online",
+      tag: `friend-${input.friendshipId}`,
+      icon: card?.image ?? undefined,
+    }).catch((err) => console.error("[notify/push]", err));
   } catch (err) {
     console.error("[notify]", err);
   }
