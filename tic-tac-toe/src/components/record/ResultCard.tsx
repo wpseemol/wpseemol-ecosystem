@@ -7,7 +7,9 @@ import { cn } from "@/lib/utils";
 const MODE_LABEL = { ai: "vs AI", pvp: "Online duel", ai_channel: "AI channel" } as const;
 
 function when(iso: string) {
-  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const d = new Date(iso);
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(sameYear ? {} : { year: "2-digit" }) });
 }
 
 /** Shareable card for one finished game. */
@@ -30,8 +32,8 @@ export function ResultCard({ data, className }: { data: GameShareData; className
           <UserAvatar src={playerAvatarSrc(owner)} name={name} size={40} />
           <div className="min-w-0">
             <p className="truncate font-semibold">{name}</p>
-            <p className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
-              {MODE_LABEL[game.mode]} · played {game.myMark}
+            <p className="truncate font-mono text-2xs uppercase tracking-[0.14em] text-muted">
+              {MODE_LABEL[game.mode]} · as {game.myMark}
             </p>
           </div>
         </div>

@@ -34,9 +34,8 @@ export function MiniBoard({
             size === "sm" ? "rounded-sm border-transparent text-2xs" : "border-line",
             size === "md" && "text-2xl",
             size === "lg" && "text-4xl sm:text-5xl",
-            c === "X" ? "text-brand-500" : "text-accent-500",
+            c === "O" ? "text-brand-400" : "text-brand-ink",
             win.has(i) ? "mini-win border-transparent bg-brand-500/15" : "bg-elev",
-            win.has(i) && c === "O" && "bg-accent-500/15",
           )}
           style={win.has(i) ? { animationDelay: `${[...win].indexOf(i) * 120}ms` } : undefined}
         >
