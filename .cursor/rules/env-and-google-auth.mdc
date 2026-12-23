@@ -31,12 +31,12 @@ When adding a **new** app in this ecosystem, create the same pair of files and w
 
 Browser apps send **`X-Api-Public-Key`** (and **`X-App-Level`**) on API calls. The real secret stays on the API only:
 
-- **backend-api** `.env.dev` / `.env.pro`: `API_SECRET_KEY` — **different** values per env. Optional overrides: `API_PUBLIC_KEY_WPSEEMOL`, `API_PUBLIC_KEY_LOCATE`, `API_PUBLIC_KEY_TICTACTOE`, `API_PUBLIC_KEY_ADMIN`, `API_PUBLIC_KEY_SOCIAL`.
+- **backend-api** `.env.dev` / `.env.pro`: `API_SECRET_KEY` — **different** values per env. Optional overrides: `API_PUBLIC_KEY_WPSEEMOL`, `API_PUBLIC_KEY_LOCATE`, `API_PUBLIC_KEY_TICTACTOE`, `API_PUBLIC_KEY_ADMIN`, `API_PUBLIC_KEY_SOCIAL`, `API_PUBLIC_KEY_SUDOKU`.
 - Next frontends: `NEXT_PUBLIC_API_PUBLIC_KEY=` (safe to expose; paste from `pnpm --filter backend-api print-api-keys` / `print-api-keys:pro`).
 - Vite `admin-dashboard`: `VITE_API_PUBLIC_KEY=` (same derived public key for `admin` AppLevel).
 - Never put `API_SECRET_KEY` in any frontend public env.
 
-New frontends must set the public key + send `X-App-Level` / `X-Api-Public-Key` like the existing apps. Levels: `locate` | `wpseemol` | `tictactoe` | `admin` | `social`.
+New frontends must set the public key + send `X-App-Level` / `X-Api-Public-Key` like the existing apps. Levels: `locate` | `wpseemol` | `tictactoe` | `admin` | `social` | `sudoku`.
 
 `online-photoshop` reuses **`wpseemol`** AppLevel (same derived public key as `wpseemol`). Do not paste another app’s key into its env — key and `X-App-Level` must match.
 

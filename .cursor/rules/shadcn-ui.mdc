@@ -20,7 +20,7 @@ Admin state = Redux Toolkit (`src/store/`): every API call is an RTK Query endpo
 | `components.json` | shadcn config (`npx shadcn add …` puts files in `src/components/ui`) |
 | `src/lib/utils.ts` | `cn()` |
 | `src/components/ui/dialog.tsx` | Dialog: bottom sheet on phones, centered card from `sm`; brand glow hairline, blur backdrop |
-| `src/components/ui/drawer.tsx` | `MobileDrawer` (Radix Dialog): hamburger menu slides in from the right with a close (X) button, `DrawerLink` rows stagger in (`drawerItemClass` / `drawerItemStyle(i)`), footer for account / sign-in. Used by the headers of `wpseemol` (`Nav.tsx`, below `md`), `locate` and `tic-tac-toe` (below `lg`). Close it on route change. Only in those three apps. |
+| `src/components/ui/drawer.tsx` | `MobileDrawer` (Radix Dialog): hamburger menu slides in from the right with a close (X) button, `DrawerLink` rows stagger in (`drawerItemClass` / `drawerItemStyle(i)`), footer for account / sign-in. Used by the headers of `wpseemol` (`Nav.tsx`, below `md`), `locate`, `tic-tac-toe` and `sudoku` (below `lg`). Close it on route change. |
 
 `globals.css` imports `tw-animate-css` right after `tailwindcss`.
 

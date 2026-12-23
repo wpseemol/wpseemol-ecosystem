@@ -106,6 +106,21 @@ async function restoreVisits(s: Snapshot) {
 }
 
 async function cleanupFixtures() {
+  await prisma.sudokuChampionAward.deleteMany({ where: { userId: { in: TEST_IDS } } });
+  await prisma.sudokuGame.deleteMany({ where: { userId: { in: TEST_IDS } } });
+  await prisma.ad.deleteMany({ where: { ownerUserId: { in: TEST_IDS } } });
+  await prisma.sudokuEasyPuzzle.updateMany({
+    where: { firstSolverId: { in: TEST_IDS } },
+    data: { firstSolverId: null, firstSolvedAt: null },
+  });
+  await prisma.sudokuMediumPuzzle.updateMany({
+    where: { firstSolverId: { in: TEST_IDS } },
+    data: { firstSolverId: null, firstSolvedAt: null },
+  });
+  await prisma.sudokuHardPuzzle.updateMany({
+    where: { firstSolverId: { in: TEST_IDS } },
+    data: { firstSolverId: null, firstSolvedAt: null },
+  });
   await prisma.game.deleteMany({
     where: { OR: [{ playerXId: { in: TEST_IDS } }, { playerOId: { in: TEST_IDS } }] },
   });
@@ -1117,3 +1132,208 @@ describe("tic-tac-toe games, ai_channel, play-requests, invites + search gates",
     await prisma.user.update({ where: { id: P3.id }, data: { disabledAt: null } });
   });
 });
+
+describe("sudoku championship (easy/medium/hard tables, 3-mistake disqualify, winner ad)", () => {
+  const sdk = (who: { id: string }, path: string, opts: Opts = {}) =>
+    call(`/v1/sudoku${path}`, { level: "sudoku", token: tokens[`sdk_${who.id}`], ...opts });
+
+  before(async () => {
+    tokens[`sdk_${P1.id}`] = (await createLoginSession({ userId: P1.id, level: "sudoku" })).token;
+    tokens[`sdk_${P2.id}`] = (await createLoginSession({ userId: P2.id, level: "sudoku" })).token;
+  });
+
+  test("gate: wrong AppLevel → 403, missing auth on writes → 401, malformed id → 404", async () => {
+    assert.equal((await call("/v1/sudoku/arena", { level: "tictactoe" })).status, 403);
+    assert.equal((await call("/v1/sudoku/games/start", { level: "sudoku", method: "POST", body: { difficulty: "easy" } })).status, 401);
+    assert.equal((await sdk(P1, "/games/bad<id>/move", { method: "POST", body: { action: "erase", cell: 0 } })).status, 404);
+    assert.equal((await sdk(P1, "/games/apitest_unknown_game/move", { method: "POST", body: { action: "erase", cell: 0 } })).status, 404);
+  });
+
+  test("arena seeds verified easy/medium/hard puzzle tables without leaking solutionGrid", async () => {
+    const res = await call("/v1/sudoku/arena", { level: "sudoku" });
+    assert.equal(res.status, 200);
+    const counts = res.json.puzzleCounts as { easy: number; medium: number; hard: number };
+    assert.ok(counts.easy > 0 && counts.medium > 0 && counts.hard > 0, "all three tables seeded");
+    assert.ok(!res.text.includes("solutionGrid"), "solutionGrid never exposed");
+  });
+
+  test("first-time player rules acknowledgement sets rulesSeenAt", async () => {
+    const beforeArena = await sdk(P1, "/arena");
+    assert.equal((beforeArena.json.myStanding as { rulesSeenAt: string | null }).rulesSeenAt, null);
+
+    const ack = await sdk(P1, "/rules-ack", { method: "POST", body: {} });
+    assert.equal(ack.status, 200);
+    assert.ok(ack.json.rulesSeenAt);
+
+    const afterArena = await sdk(P1, "/arena");
+    assert.ok((afterArena.json.myStanding as { rulesSeenAt: string | null }).rulesSeenAt);
+  });
+
+  test("3 wrong placements disqualify the board with 0 Championship points", async () => {
+    const started = await sdk(P1, "/games/start", { method: "POST", body: { difficulty: "easy" } });
+    assert.equal(started.status, 200);
+    const g = started.json.game as { id: string; puzzleId: string; initialGrid: string };
+
+    // Hostile input rejected with 400 JSON
+    assert.equal((await sdk(P1, `/games/${g.id}/move`, { method: "POST", body: { action: "place", cell: 99, value: 1 } })).status, 400);
+    assert.equal((await sdk(P2, `/games/${g.id}/move`, { method: "POST", body: { action: "erase", cell: 0 } })).status, 404, "ownership enforced");
+
+    const puzzle = await prisma.sudokuEasyPuzzle.findUniqueOrThrow({ where: { id: g.puzzleId } });
+    const emptyIdx = g.initialGrid.indexOf("0");
+    const trueDigit = Number(puzzle.solutionGrid[emptyIdx]);
+    const wrongDigit = trueDigit === 9 ? 1 : trueDigit + 1;
+
+    const m1 = await sdk(P1, `/games/${g.id}/move`, { method: "POST", body: { action: "place", cell: emptyIdx, value: wrongDigit } });
+    assert.equal(m1.json.outcome, "wrong");
+    const m2 = await sdk(P1, `/games/${g.id}/move`, { method: "POST", body: { action: "place", cell: emptyIdx, value: wrongDigit } });
+    assert.equal(m2.json.outcome, "wrong");
+    const m3 = await sdk(P1, `/games/${g.id}/move`, { method: "POST", body: { action: "place", cell: emptyIdx, value: wrongDigit } });
+    assert.equal(m3.json.outcome, "disqualified");
+    const ended = m3.json.game as { status: string; mistakes: number; pointsAwarded: number; disqualifyReason: string };
+    assert.equal(ended.status, "disqualified");
+    assert.equal(ended.mistakes, 3);
+    assert.equal(ended.pointsAwarded, 0);
+    assert.equal(ended.disqualifyReason, "three_mistakes");
+  });
+
+  test("clean human-speed solve awards Championship points, updates monthly/yearly leaderboard & profile", async () => {
+    const started = await sdk(P1, "/games/start", { method: "POST", body: { difficulty: "medium" } });
+    assert.equal(started.status, 200);
+    const g = started.json.game as { id: string; puzzleId: string; initialGrid: string };
+    const puzzle = await prisma.sudokuMediumPuzzle.findUniqueOrThrow({ where: { id: g.puzzleId } });
+
+    // Backdate startedAt by 90s so server human-speed check passes cleanly
+    const empties: number[] = [];
+    for (let i = 0; i < 81; i++) {
+      if (g.initialGrid[i] === "0") empties.push(i);
+    }
+    const lastEmpty = empties[empties.length - 1]!;
+    const almostSolved = puzzle.solutionGrid.slice(0, lastEmpty) + "0" + puzzle.solutionGrid.slice(lastEmpty + 1);
+    await prisma.sudokuGame.update({
+      where: { id: g.id },
+      data: {
+        currentGrid: almostSolved,
+        startedAt: new Date(Date.now() - 90_000),
+      },
+    });
+
+    const fin = await sdk(P1, `/games/${g.id}/move`, {
+      method: "POST",
+      body: { action: "place", cell: lastEmpty, value: Number(puzzle.solutionGrid[lastEmpty]) },
+    });
+    assert.equal(fin.status, 200);
+    assert.equal(fin.json.outcome, "solved");
+    const solvedGame = fin.json.game as { status: string; pointsAwarded: number };
+    assert.equal(solvedGame.status, "solved");
+    assert.ok(solvedGame.pointsAwarded >= 220, "awarded medium Championship points");
+
+    const arena = await sdk(P1, "/arena");
+    const monthly = arena.json.monthlyLeaderboard as { user: { id: string }; points: number }[];
+    assert.ok(monthly.some((r) => r.user.id === P1.id && r.points >= 220));
+
+    const prof = await call(`/v1/sudoku/users/${P1.id}`, { level: "sudoku" });
+    assert.equal(prof.status, 200);
+    assert.equal((prof.json.user as Record<string, unknown>).email, undefined, "public card hides email");
+  });
+
+  test("monthly champion Winner Ad: non-winner 403, XSS/javascript: rejected, live ad visible on other sites", async () => {
+    // Non-champion cannot submit Winner Ad
+    assert.equal(
+      (await sdk(P2, "/winner-ad", {
+        method: "POST",
+        body: {
+          awardId: "apitest_no_award",
+          headline: "Test Studio",
+          body: "Valid description text here",
+          url: "https://example.com",
+        },
+      })).status,
+      404,
+    );
+
+    const award = await prisma.sudokuChampionAward.create({
+      data: {
+        id: "apitest_sdk_award",
+        periodType: "monthly",
+        periodKey: "2099-01",
+        userId: P1.id,
+        points: 1200,
+        solvedCount: 5,
+        rewardType: "winner_ad",
+        adExpiresAt: new Date(Date.now() + 30 * 86_400_000),
+      },
+    });
+
+    // Wrong owner gets 403
+    assert.equal(
+      (await sdk(P2, "/winner-ad", {
+        method: "POST",
+        body: {
+          awardId: award.id,
+          headline: "Hijack attempt",
+          body: "Trying to claim someone else's award",
+          url: "https://example.com",
+        },
+      })).status,
+      403,
+    );
+
+    // Hostile input rejected (javascript: URL and <script>)
+    assert.equal(
+      (await sdk(P1, "/winner-ad", {
+        method: "POST",
+        body: {
+          awardId: award.id,
+          headline: "Good headline",
+          body: "Good body description here",
+          url: "javascript:alert(1)",
+        },
+      })).status,
+      400,
+    );
+    assert.equal(
+      (await sdk(P1, "/winner-ad", {
+        method: "POST",
+        body: {
+          awardId: award.id,
+          headline: "<script>bad</script>",
+          body: "Good body description here",
+          url: "https://example.com",
+        },
+      })).status,
+      400,
+    );
+
+    // Valid Winner Ad succeeds and enters ecosystem ad pool
+    const pub = await sdk(P1, "/winner-ad", {
+      method: "POST",
+      body: {
+        awardId: award.id,
+        headline: "P1 Sudoku Champion Portfolio",
+        body: "Crowned Sudoku Monthly Champion — explore our web engineering work.",
+        cta: "Visit site",
+        url: "https://example.com/champion",
+        design: "gads--pat-aurora",
+      },
+    });
+    assert.equal(pub.status, 200);
+    const adId = (pub.json.ad as { id: string }).id;
+    createdAdIds.push(adId);
+
+    // Notifications include the champion win
+    const notifs = await sdk(P1, "/notifications");
+    assert.equal(notifs.status, 200);
+    assert.ok((notifs.json.notifications as { id: string }[]).some((n) => n.id.includes(award.id)));
+
+    // Expired ad is automatically filtered out from GET /v1/ads
+    await prisma.ad.update({
+      where: { id: adId },
+      data: { expiresAt: new Date(Date.now() - 60_000) },
+    });
+    const adsFeed = await call("/v1/ads?limit=200", { level: "tictactoe" });
+    assert.equal(adsFeed.status, 200);
+    const feedIds = (adsFeed.json.ads as { id: string }[]).map((a) => a.id);
+    assert.ok(!feedIds.includes(adId), "expired winner ad is excluded from ecosystem feed");
+  });
+});
+

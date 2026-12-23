@@ -10,7 +10,7 @@ alwaysApply: true
 `src/components/SiteTracker.tsx` — identical copy in `wpseemol`, `locate`, `tic-tac-toe`, `social`, `online-photoshop`, `sudoku` (`tic-tac-toe` is the source of truth). Mounted once in `src/app/layout.tsx` right after `<RouteTransition>`: `<SiteTracker app="<id>" level="<AppLevel>" />`.
 
 - Sends `POST /v1/track { app, path }` (keepalive) on load and every route change, **production only** (or `NEXT_PUBLIC_TRACK_VISITS=1`), skipped for `navigator.webdriver`.
-- App ids: `wpseemol`, `locate`, `tictactoe`, `social`, `photoshop` (level `wpseemol`), `sudoku` (level `wpseemol`). New apps: add the id to `TRACKED_APPS` (`backend-api/src/routes/v1/track.ts`) and `APP_LABELS` (`admin-dashboard/src/lib/format.ts`), then mount the tracker.
+- App ids: `wpseemol`, `locate`, `tictactoe`, `social`, `photoshop` (level `wpseemol`), `sudoku` (level `sudoku`). New apps: add the id to `TRACKED_APPS` (`backend-api/src/routes/v1/track.ts`) and `APP_LABELS` (`admin-dashboard/src/lib/format.ts`), then mount the tracker.
 - No cookies, no raw IP / user agent stored: visitor = salted daily sha256 hash (`SiteVisitor`, pruned after 35 days). Counters: `SiteVisitDay` (views + unique visitors per app/day), `SiteVisitPath` (paths with ids collapsed to `:id`, pruned after 120 days). Bots skipped.
 - Country: `SiteVisitCountry` (views + visitors per app/day/country) from the edge header `x-vercel-ip-country` (or `cf-ipcountry`); only the ISO alpha-2 code is kept, `ZZ` = unknown (local dev). Pruned after 400 days. Admin shows it as a world map (`CountryMapCard` + lazy `WorldMap`: d3-geo + world-atlas 110m) and a countries × projects table.
 - `admin-dashboard` does not track.

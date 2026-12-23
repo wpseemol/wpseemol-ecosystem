@@ -22,4 +22,4 @@ Per app, `src/lib/auth.ts` exposes `uploadForm(path, form, onProgress)` with tha
 - The popup is a Radix (shadcn) Dialog at `z-1300`, so it stacks over a `Sheet` / Dialog; uploads in progress block Escape and outside clicks.
 - The crop stage must keep `overflow-hidden`: the crop box's 9999px dimming shadow otherwise covers the side panel and makes it look disabled.
 - Lists that upload several files show per-item progress (tile % bar, "Uploading photo 2 of 3 · 45%").
-- When changing the modal, edit `tic-tac-toe` and copy the same files to `wpseemol` and `locate`. New apps with image uploads get the same files.
+- When changing the modal, edit `tic-tac-toe` and copy the same files to `wpseemol`, `locate`, and `sudoku`. New apps with image uploads get the same files.
