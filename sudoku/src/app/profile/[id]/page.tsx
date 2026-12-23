@@ -10,6 +10,7 @@ import {
   fetchSudokuProfile,
   type SudokuProfilePayload,
 } from "@/lib/api-client";
+import { avatarSrc, displayName } from "@/lib/auth";
 
 function formatTime(sec: number) {
   const m = Math.floor(sec / 60);
@@ -76,13 +77,13 @@ export default function ProfilePage() {
       <section className="rounded-2xl border border-line bg-elev p-6">
         <div className="flex flex-wrap items-center gap-4">
           <UserAvatar
-            src={profile.avatarUrl}
-            name={profile.displayName}
+            src={avatarSrc(profile)}
+            name={displayName(profile)}
             size={76}
           />
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-3xl font-bold text-body">
-              {profile.displayName}
+              {displayName(profile)}
             </h1>
             {profile.username ? (
               <p className="font-mono text-sm text-muted">

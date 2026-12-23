@@ -20,6 +20,7 @@ import {
   type PublicSudokuGame,
   type SudokuDifficulty,
 } from "@/lib/api-client";
+import { avatarSrc, displayName } from "@/lib/auth";
 
 const DIFFICULTIES: { id: SudokuDifficulty; label: string; pts: string }[] = [
   { id: "easy", label: "Easy", pts: "100+ pts" },
@@ -552,7 +553,7 @@ export function SudokuGame() {
                     </p>
                   </div>
                 </div>
-                <p className="mt-2 text-[11px] text-muted">
+                <p className="mt-2 text-2xs text-muted">
                   Disqualifications this month:{" "}
                   <strong className="text-body">
                     {arena.myStanding.monthDisqualified}
@@ -681,8 +682,8 @@ export function SudokuGame() {
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <UserAvatar
-                        src={c.winner.avatarUrl}
-                        name={c.winner.displayName}
+                        src={avatarSrc(c.winner)}
+                        name={displayName(c.winner)}
                         size={44}
                       />
                       <div className="min-w-0">
@@ -695,7 +696,7 @@ export function SudokuGame() {
                           href={`/profile/${c.winner.id}`}
                           className="mt-1 block truncate font-display text-base font-bold text-body hover:text-brand-ink"
                         >
-                          {c.winner.displayName}
+                          {displayName(c.winner)}
                         </Link>
                       </div>
                     </div>
@@ -765,11 +766,11 @@ function LeaderboardList({
                   className="flex items-center gap-2.5 font-semibold text-body hover:text-brand-ink"
                 >
                   <UserAvatar
-                    src={r.player.avatarUrl}
-                    name={r.player.displayName}
+                    src={avatarSrc(r.player)}
+                    name={displayName(r.player)}
                     size={30}
                   />
-                  <span className="truncate">{r.player.displayName}</span>
+                  <span className="truncate">{displayName(r.player)}</span>
                 </Link>
               </td>
               <td className="py-3 pr-3 font-mono font-bold text-body">

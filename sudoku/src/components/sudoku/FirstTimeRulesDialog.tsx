@@ -129,21 +129,21 @@ export function FirstTimeRulesDialog({
                 <p className="mt-0.5 font-display text-base font-bold text-body">
                   100 pts
                 </p>
-                <p className="text-[11px] text-body/75">+25 clean · +35 speed</p>
+                <p className="text-2xs text-body/75">+25 clean · +35 speed</p>
               </div>
               <div className="rounded-xl border border-line bg-elev p-2.5">
                 <p className="font-mono text-2xs text-brand-ink uppercase">Medium</p>
                 <p className="mt-0.5 font-display text-base font-bold text-body">
                   220 pts
                 </p>
-                <p className="text-[11px] text-body/75">+50 clean · +65 speed</p>
+                <p className="text-2xs text-body/75">+50 clean · +65 speed</p>
               </div>
               <div className="rounded-xl border border-line bg-elev p-2.5">
                 <p className="font-mono text-2xs text-brand-ink uppercase">Hard</p>
                 <p className="mt-0.5 font-display text-base font-bold text-body">
                   400 pts
                 </p>
-                <p className="text-[11px] text-body/75">+90 clean · +110 speed</p>
+                <p className="text-2xs text-body/75">+90 clean · +110 speed</p>
               </div>
             </div>
           </div>

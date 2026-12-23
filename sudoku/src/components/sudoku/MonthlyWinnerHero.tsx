@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { UserAvatar } from "@/components/UserAvatar";
+import { avatarSrc, displayName } from "@/lib/auth";
 import type {
   ArenaPayload,
   DeclaredAward,
@@ -161,8 +162,8 @@ function SpotCard({
       </div>
       <div className="mt-3 flex items-center gap-3">
         <UserAvatar
-          src={person.avatarUrl}
-          name={person.displayName}
+          src={avatarSrc(person)}
+          name={displayName(person)}
           size={48}
         />
         <div className="min-w-0 flex-1">
@@ -170,7 +171,7 @@ function SpotCard({
             href={`/profile/${person.id}`}
             className="block truncate font-display text-base font-bold text-body transition hover:text-brand-ink"
           >
-            {person.displayName}
+            {displayName(person)}
           </Link>
           <p className="font-mono text-xs text-brand-ink">
             {points.toLocaleString()} pts · {solves} solved

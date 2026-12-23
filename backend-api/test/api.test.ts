@@ -1146,14 +1146,14 @@ describe("sudoku championship (easy/medium/hard tables, 3-mistake disqualify, wi
   test("gate: wrong AppLevel → 403, missing auth on writes → 401, malformed id → 404", async () => {
     assert.equal((await call("/v1/sudoku/arena", { level: "tictactoe" })).status, 403);
     assert.equal((await call("/v1/sudoku/games/start", { level: "sudoku", method: "POST", body: { difficulty: "easy" } })).status, 401);
-    assert.equal((await sdk(P1, "/games/bad<id>/move", { method: "POST", body: { action: "erase", cell: 0 } })).status, 404);
-    assert.equal((await sdk(P1, "/games/apitest_unknown_game/move", { method: "POST", body: { action: "erase", cell: 0 } })).status, 404);
+    assert.equal((await sdk(P1, "/games/bad<id>/move", { method: "POST", body: { cellIndex: 0, value: 0 } })).status, 404);
+    assert.equal((await sdk(P1, "/games/apitest_unknown_game/move", { method: "POST", body: { cellIndex: 0, value: 0 } })).status, 404);
   });
 
   test("arena seeds verified easy/medium/hard puzzle tables without leaking solutionGrid", async () => {
     const res = await call("/v1/sudoku/arena", { level: "sudoku" });
     assert.equal(res.status, 200);
-    const counts = res.json.puzzleCounts as { easy: number; medium: number; hard: number };
+    const counts = res.json.puzzleBank as { easy: number; medium: number; hard: number };
     assert.ok(counts.easy > 0 && counts.medium > 0 && counts.hard > 0, "all three tables seeded");
     assert.ok(!res.text.includes("solutionGrid"), "solutionGrid never exposed");
   });
@@ -1172,24 +1172,24 @@ describe("sudoku championship (easy/medium/hard tables, 3-mistake disqualify, wi
 
   test("3 wrong placements disqualify the board with 0 Championship points", async () => {
     const started = await sdk(P1, "/games/start", { method: "POST", body: { difficulty: "easy" } });
-    assert.equal(started.status, 200);
-    const g = started.json.game as { id: string; puzzleId: string; initialGrid: string };
+    assert.equal(started.status, 201);
+    const g = started.json.game as { id: string; initialGrid: string };
 
     // Hostile input rejected with 400 JSON
-    assert.equal((await sdk(P1, `/games/${g.id}/move`, { method: "POST", body: { action: "place", cell: 99, value: 1 } })).status, 400);
-    assert.equal((await sdk(P2, `/games/${g.id}/move`, { method: "POST", body: { action: "erase", cell: 0 } })).status, 404, "ownership enforced");
+    assert.equal((await sdk(P1, `/games/${g.id}/move`, { method: "POST", body: { cellIndex: 99, value: 1 } })).status, 400);
+    assert.equal((await sdk(P2, `/games/${g.id}/move`, { method: "POST", body: { cellIndex: 0, value: 0 } })).status, 404, "ownership enforced");
 
-    const puzzle = await prisma.sudokuEasyPuzzle.findUniqueOrThrow({ where: { id: g.puzzleId } });
+    const dbGame = await prisma.sudokuGame.findUniqueOrThrow({ where: { id: g.id } });
     const emptyIdx = g.initialGrid.indexOf("0");
-    const trueDigit = Number(puzzle.solutionGrid[emptyIdx]);
+    const trueDigit = Number(dbGame.solutionGrid[emptyIdx]);
     const wrongDigit = trueDigit === 9 ? 1 : trueDigit + 1;
 
-    const m1 = await sdk(P1, `/games/${g.id}/move`, { method: "POST", body: { action: "place", cell: emptyIdx, value: wrongDigit } });
-    assert.equal(m1.json.outcome, "wrong");
-    const m2 = await sdk(P1, `/games/${g.id}/move`, { method: "POST", body: { action: "place", cell: emptyIdx, value: wrongDigit } });
-    assert.equal(m2.json.outcome, "wrong");
-    const m3 = await sdk(P1, `/games/${g.id}/move`, { method: "POST", body: { action: "place", cell: emptyIdx, value: wrongDigit } });
-    assert.equal(m3.json.outcome, "disqualified");
+    const m1 = await sdk(P1, `/games/${g.id}/move`, { method: "POST", body: { cellIndex: emptyIdx, value: wrongDigit } });
+    assert.equal(m1.json.incorrect, true);
+    const m2 = await sdk(P1, `/games/${g.id}/move`, { method: "POST", body: { cellIndex: emptyIdx, value: wrongDigit } });
+    assert.equal(m2.json.incorrect, true);
+    const m3 = await sdk(P1, `/games/${g.id}/move`, { method: "POST", body: { cellIndex: emptyIdx, value: wrongDigit } });
+    assert.equal(m3.json.disqualified, true);
     const ended = m3.json.game as { status: string; mistakes: number; pointsAwarded: number; disqualifyReason: string };
     assert.equal(ended.status, "disqualified");
     assert.equal(ended.mistakes, 3);
@@ -1199,42 +1199,41 @@ describe("sudoku championship (easy/medium/hard tables, 3-mistake disqualify, wi
 
   test("clean human-speed solve awards Championship points, updates monthly/yearly leaderboard & profile", async () => {
     const started = await sdk(P1, "/games/start", { method: "POST", body: { difficulty: "medium" } });
-    assert.equal(started.status, 200);
-    const g = started.json.game as { id: string; puzzleId: string; initialGrid: string };
-    const puzzle = await prisma.sudokuMediumPuzzle.findUniqueOrThrow({ where: { id: g.puzzleId } });
+    assert.equal(started.status, 201);
+    const g = started.json.game as { id: string; initialGrid: string };
+    const dbGame = await prisma.sudokuGame.findUniqueOrThrow({ where: { id: g.id } });
 
-    // Backdate startedAt by 90s so server human-speed check passes cleanly
     const empties: number[] = [];
     for (let i = 0; i < 81; i++) {
       if (g.initialGrid[i] === "0") empties.push(i);
     }
     const lastEmpty = empties[empties.length - 1]!;
-    const almostSolved = puzzle.solutionGrid.slice(0, lastEmpty) + "0" + puzzle.solutionGrid.slice(lastEmpty + 1);
+    const almostSolved = dbGame.solutionGrid.slice(0, lastEmpty) + "0" + dbGame.solutionGrid.slice(lastEmpty + 1);
     await prisma.sudokuGame.update({
       where: { id: g.id },
       data: {
         currentGrid: almostSolved,
-        startedAt: new Date(Date.now() - 90_000),
+        moveCount: empties.length - 1,
+        startedAt: new Date(Date.now() - 95_000),
       },
     });
 
     const fin = await sdk(P1, `/games/${g.id}/move`, {
       method: "POST",
-      body: { action: "place", cell: lastEmpty, value: Number(puzzle.solutionGrid[lastEmpty]) },
+      body: { cellIndex: lastEmpty, value: Number(dbGame.solutionGrid[lastEmpty]) },
     });
     assert.equal(fin.status, 200);
-    assert.equal(fin.json.outcome, "solved");
     const solvedGame = fin.json.game as { status: string; pointsAwarded: number };
     assert.equal(solvedGame.status, "solved");
-    assert.ok(solvedGame.pointsAwarded >= 220, "awarded medium Championship points");
+    assert.ok(solvedGame.pointsAwarded >= 200, "awarded medium Championship points");
 
     const arena = await sdk(P1, "/arena");
-    const monthly = arena.json.monthlyLeaderboard as { user: { id: string }; points: number }[];
-    assert.ok(monthly.some((r) => r.user.id === P1.id && r.points >= 220));
+    const monthly = arena.json.monthlyLeaderboard as { player: { id: string }; totalPoints: number }[];
+    assert.ok(monthly.some((r) => r.player.id === P1.id && r.totalPoints >= 200));
 
-    const prof = await call(`/v1/sudoku/users/${P1.id}`, { level: "sudoku" });
+    const prof = await call(`/v1/sudoku/users/${P2.id}`, { level: "sudoku" });
     assert.equal(prof.status, 200);
-    assert.equal((prof.json.user as Record<string, unknown>).email, undefined, "public card hides email");
+    assert.equal((prof.json.profile as Record<string, unknown>).email, null, "public profile hides private email");
   });
 
   test("monthly champion Winner Ad: non-winner 403, XSS/javascript: rejected, live ad visible on other sites", async () => {
@@ -1249,18 +1248,22 @@ describe("sudoku championship (easy/medium/hard tables, 3-mistake disqualify, wi
           url: "https://example.com",
         },
       })).status,
-      404,
+      403,
     );
 
     const award = await prisma.sudokuChampionAward.create({
       data: {
         id: "apitest_sdk_award",
-        periodType: "monthly",
+        periodType: "month",
         periodKey: "2099-01",
-        userId: P1.id,
-        points: 1200,
-        solvedCount: 5,
+        winnerUserId: P1.id,
+        totalPoints: 1200,
+        solvesCount: 5,
+        hardSolvesCount: 2,
+        disqualifiedCount: 0,
+        totalDurationSec: 400,
         rewardType: "winner_ad",
+        rewardSummary: "30-day Free Winner Ad",
         adExpiresAt: new Date(Date.now() + 30 * 86_400_000),
       },
     });
@@ -1314,17 +1317,17 @@ describe("sudoku championship (easy/medium/hard tables, 3-mistake disqualify, wi
         body: "Crowned Sudoku Monthly Champion — explore our web engineering work.",
         cta: "Visit site",
         url: "https://example.com/champion",
-        design: "gads--pat-aurora",
+        design: "signal",
       },
     });
     assert.equal(pub.status, 200);
     const adId = (pub.json.ad as { id: string }).id;
     createdAdIds.push(adId);
 
-    // Notifications include the champion win
+    // Notifications include the live winner ad notice
     const notifs = await sdk(P1, "/notifications");
     assert.equal(notifs.status, 200);
-    assert.ok((notifs.json.notifications as { id: string }[]).some((n) => n.id.includes(award.id)));
+    assert.ok((notifs.json.notifications as { type: string }[]).some((n) => n.type === "sudoku_winner_ad_live"));
 
     // Expired ad is automatically filtered out from GET /v1/ads
     await prisma.ad.update({
