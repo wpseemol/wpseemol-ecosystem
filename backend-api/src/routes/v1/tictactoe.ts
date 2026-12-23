@@ -111,8 +111,14 @@ async function maybeAiMove(gameId: string) {
   const history = parseMoveHistory(game.moveHistory);
   history.push(index);
 
-  return prisma.game.update({
-    where: { id: gameId },
+  await prisma.game.updateMany({
+    where: {
+      id: gameId,
+      status: "active",
+      turn: ai,
+      aiPlaysAs: ai,
+      board: game.board,
+    },
     data: {
       board: serializeBoard(result.cells),
       turn: winner ? game.turn : ai === "X" ? "O" : "X",
@@ -121,8 +127,8 @@ async function maybeAiMove(gameId: string) {
       ...(winner ? { finishedAt: new Date() } : {}),
       moveHistory: serializeMoveHistory(history),
     },
-    include: { playerX: true, playerO: true },
   });
+  return loadGame(gameId);
 }
 
 function areFriends(a: string, b: string) {
@@ -154,6 +160,7 @@ tttRouter.get("/users/search", requireAuth, searchLimit, async (req: AuthedReque
   const users = await prisma.user.findMany({
     where: {
       id: { not: me },
+      disabledAt: null,
       OR: [
         ...(q.includes("@") ? [{ email: q.toLowerCase() }] : []),
         { username: { contains: q, mode: "insensitive" } },
@@ -298,7 +305,12 @@ tttRouter.post("/friends", requireAuth, requestLimit, async (req: AuthedRequest,
       res.status(201).json({ ok: true, friendship });
       return;
     }
-    res.json({ ok: true, friendship: existing, already: true });
+    res.json({
+      ok: true,
+      friendship: existing,
+      already: true,
+      ...(existing.status === "declined" ? { cooldown: true } : {}),
+    });
     return;
   }
 
