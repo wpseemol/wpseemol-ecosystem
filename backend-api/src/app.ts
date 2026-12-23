@@ -170,11 +170,8 @@ export function createApp(): Express {
           "GET /v1/locate/places/inbox · GET /v1/locate/places/inbox/count · POST /v1/locate/places/inbox/seen · DELETE /v1/locate/places/inbox/:shareId",
         ads: "GET /v1/ads?exclude=<advertiser>&limit= (random active ads for the shared ad kit)",
         track: "POST /v1/track { app, path } (anonymous page view, 204)",
-        adminUsage: "GET /v1/admin/usage?fresh=1 (DB + file storage size vs free-tier limits)",
-        adminVisits: "GET /v1/admin/visits?days=7|30|90 (visitors + views per app, top pages)",
-        adminStats: "GET /v1/admin/stats (dashboard counts + 14-day sign-ups)",
-        adminAds:
-          "GET /v1/admin/ads?q=&advertiser=&page= · POST /v1/admin/ads · PATCH /v1/admin/ads/:id { active } · DELETE /v1/admin/ads/:id",
+        adminDashboard:
+          "/v1/admin-dashboard/* (admin gate: admin app key + admin session + ADMIN_EMAILS) — GET me · GET stats · GET visits?days=7|30|90 · GET usage?fresh=1 · GET users?q=&role= · PATCH users/:id { disabled } · GET contacts · GET posts · DELETE posts/:id · GET comments · DELETE comments/:id · GET ads?q=&advertiser=&page=&pageSize=12|24|48|96 · POST ads · PATCH ads/:id { active } · DELETE ads/:id",
         uploadKinds: "GET /v1/uploads/kinds",
         uploadByKind:
           "POST /v1/uploads/:kind (user-images|blog-images|blog-category-images|project-images)",

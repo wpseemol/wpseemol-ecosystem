@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { requireApiPublicKey } from "@/middleware/api-key";
-import adminRouter from "@/routes/v1/admin";
+import adminDashboardRouter from "@/routes/v1/admin-dashboard";
 import adsRouter from "@/routes/v1/ads";
 import authRouter from "@/routes/v1/auth";
 import healthRouter from "@/routes/v1/health";
@@ -21,7 +21,9 @@ v1Router.use("/ads", adsRouter);
 v1Router.use("/track", trackRouter);
 v1Router.use("/tictactoe", tictactoeRouter);
 v1Router.use("/social", socialRouter);
-v1Router.use("/admin", adminRouter);
+v1Router.use("/admin-dashboard", adminDashboardRouter);
+// Old path, kept until every deployed dashboard calls /admin-dashboard.
+v1Router.use("/admin", adminDashboardRouter);
 v1Router.use("/locate", locateRouter);
 
 export default v1Router;
