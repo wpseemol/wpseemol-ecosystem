@@ -394,6 +394,65 @@
   animation: sd-glow 2.4s ease-in-out infinite;
 }
 
+/* Sudoku-grid backdrop: thin cell lines, thicker 3×3 box lines, faded at the edges. */
+.sd-grid-bg {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--c-line) 85%, transparent) 1.5px, transparent 1.5px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--c-line) 85%, transparent) 1.5px, transparent 1.5px),
+    linear-gradient(to right, color-mix(in oklab, var(--c-line) 45%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--c-line) 45%, transparent) 1px, transparent 1px);
+  background-size:
+    120px 120px,
+    120px 120px,
+    40px 40px,
+    40px 40px;
+  mask-image: radial-gradient(ellipse 75% 65% at 70% 10%, #000 20%, transparent 75%);
+}
+
+@keyframes sd-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-14px) rotate(3deg);
+  }
+}
+
+.sd-float {
+  animation: sd-float 7s ease-in-out infinite;
+}
+
+/* Phone app chrome: bottom tab bar + the play dock that sits above it. */
+:root {
+  --tabbar-h: 4rem;
+}
+
+.app-tabbar {
+  padding-bottom: env(safe-area-inset-bottom);
+  background: color-mix(in oklab, var(--c-elev) 88%, transparent);
+  backdrop-filter: saturate(1.6) blur(18px);
+  -webkit-backdrop-filter: saturate(1.6) blur(18px);
+}
+
+.app-tabbar-space {
+  height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+}
+
+.play-dock {
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  background: color-mix(in oklab, var(--c-elev) 92%, transparent);
+  backdrop-filter: saturate(1.6) blur(18px);
+  -webkit-backdrop-filter: saturate(1.6) blur(18px);
+}
+
+@media (max-width: 1023.98px) {
+  html,
+  body {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .burger > span {
     transition: none;
@@ -402,7 +461,8 @@
   .sd-pop,
   .sd-shake,
   .sd-rise,
-  .sd-glow {
+  .sd-glow,
+  .sd-float {
     animation: none;
   }
 }

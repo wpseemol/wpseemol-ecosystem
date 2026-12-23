@@ -1,7 +1,36 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FlairButton } from "@/components/FlairButton";
+import {
+  IconBook,
+  IconChevron,
+  IconGrid,
+  IconPencil,
+  IconScan,
+  IconShield,
+  IconTarget,
+  IconTrophy,
+  IconWarning,
+} from "@/components/sudoku/icons";
+
+const STEP_ICONS = [IconGrid, IconScan, IconTarget, IconPencil, IconWarning, IconTrophy];
+
+function StoryBackdrop() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+      <div className="sd-grid-bg absolute inset-0" />
+      <div className="absolute -top-32 -right-24 size-96 rounded-full bg-brand/15 blur-3xl" />
+      <div className="absolute -bottom-40 -left-24 size-96 rounded-full bg-signal/10 blur-3xl" />
+      <span className="sd-float absolute top-6 right-[38%] hidden font-display text-8xl font-black text-brand/5 lg:block">
+        5
+      </span>
+      <span className="sd-float absolute bottom-10 left-[44%] hidden font-display text-7xl font-black text-brand/5 [animation-delay:-3s] lg:block">
+        9
+      </span>
+    </div>
+  );
+}
 
 const PUZZLE =
   "530070000600195000098000060800060003400803001700020006060000280000419005000080079";
@@ -116,6 +145,8 @@ export function HowToPlayStory() {
   const [userMistakes, setUserMistakes] = useState(0);
   const [flash, setFlash] = useState<{ cell: number; digit: string } | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const railRef = useRef<HTMLOListElement>(null);
+  const ActiveIcon = STEP_ICONS[step]!;
 
   // Cycle unit highlight on Scene 1
   useEffect(() => {
@@ -133,6 +164,18 @@ export function HowToPlayStory() {
     }, 4800);
     return () => window.clearInterval(id);
   }, [autoPlay, pick]);
+
+  // Keep the active scene in view inside the phone carousel (horizontal only, never moves the page)
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail || rail.scrollWidth <= rail.clientWidth) return;
+    const card = rail.querySelector<HTMLElement>(`[data-step="${step}"]`);
+    if (!card) return;
+    rail.scrollTo({
+      left: card.offsetLeft - (rail.clientWidth - card.offsetWidth) / 2,
+      behavior: "smooth",
+    });
+  }, [step]);
 
   useEffect(() => {
     if (!flash) return;
@@ -264,26 +307,37 @@ export function HowToPlayStory() {
     <section
       id="how-to-play"
       aria-labelledby="how-to-play-title"
-      className="scroll-mt-20 rounded-3xl border border-line bg-elev p-5 sm:p-8 lg:p-10"
+      className="relative isolate scroll-mt-20 overflow-hidden rounded-3xl border border-line bg-elev p-4 sm:p-8 lg:p-10"
     >
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
-        <div className="max-w-2xl">
-          <p className="font-mono text-2xs tracking-widest text-brand-ink uppercase">
-            Interactive Story Guide
-          </p>
-          <h2
-            id="how-to-play-title"
-            className="mt-1.5 font-display text-2xl font-extrabold tracking-tight text-body sm:text-4xl"
-          >
-            How Sudoku works — click any scene or cell
-          </h2>
-          <p className="mt-2 text-sm text-muted sm:text-base">
-            Pick a chapter on the left to watch the anatomy animate on the right, or click
-            any empty square on the board to place numbers yourself.
-          </p>
+      <StoryBackdrop />
+
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5 sm:pb-6">
+        <div className="flex max-w-2xl items-start gap-3.5 sm:gap-4">
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-brand-400 to-brand-700 text-white shadow-lg shadow-brand/30 sm:size-12">
+            <IconBook className="size-5.5" />
+          </span>
+          <div>
+            <p className="font-mono text-2xs tracking-widest text-brand-ink uppercase">
+              Interactive Story Guide
+            </p>
+            <h2
+              id="how-to-play-title"
+              className="mt-1 font-display text-xl font-extrabold tracking-tight text-body sm:text-4xl"
+            >
+              How Sudoku works
+              <span className="hidden sm:inline"> — click any scene or cell</span>
+            </h2>
+            <p className="mt-1.5 text-sm text-muted sm:text-base">
+              <span className="sm:hidden">Swipe the scenes or tap a cell on the board.</span>
+              <span className="hidden sm:inline">
+                Pick a chapter to watch the board animate, or click any empty square to
+                place numbers yourself.
+              </span>
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-start">
           <button
             type="button"
             onClick={() => setAutoPlay((v) => !v)}
@@ -298,108 +352,136 @@ export function HowToPlayStory() {
             />
             {autoPlay ? "Auto story: On" : "Auto story: Paused"}
           </button>
-          <button
-            type="button"
-            onClick={() => goTo((step - 1 + STEPS.length) % STEPS.length)}
-            aria-label="Previous scene"
-            className="grid size-9 place-items-center rounded-full border border-line bg-surface text-body transition-colors hover:border-brand"
-          >
-            ‹
-          </button>
-          <button
-            type="button"
-            onClick={() => goTo((step + 1) % STEPS.length)}
-            aria-label="Next scene"
-            className="grid size-9 place-items-center rounded-full border border-line bg-surface text-body transition-colors hover:border-brand"
-          >
-            ›
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => goTo((step - 1 + STEPS.length) % STEPS.length)}
+              aria-label="Previous scene"
+              className="grid size-9 place-items-center rounded-full border border-line bg-surface text-body transition-colors hover:border-brand active:scale-95"
+            >
+              <IconChevron className="size-4 rotate-180" />
+            </button>
+            <button
+              type="button"
+              onClick={() => goTo((step + 1) % STEPS.length)}
+              aria-label="Next scene"
+              className="grid size-9 place-items-center rounded-full border border-line bg-surface text-body transition-colors hover:border-brand active:scale-95"
+            >
+              <IconChevron className="size-4" />
+            </button>
+          </div>
         </div>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:items-stretch lg:gap-8">
-        {/* Left: Compact 2x3 interactive story grid + CTA strip — matches right board height with zero dead space */}
-        <div className="flex flex-col justify-between gap-3">
-          <ol className="grid gap-3 sm:grid-cols-2">
+      <div className="mt-5 grid gap-5 sm:mt-6 sm:gap-6 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:items-stretch lg:gap-8">
+        {/* Scenes: swipe carousel on phones, 2×3 grid from sm */}
+        <div className="flex min-w-0 flex-col justify-between gap-3">
+          <ol
+            ref={railRef}
+            className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-1 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
+          >
             {STEPS.map((s, i) => {
               const active = i === step;
+              const Icon = STEP_ICONS[i]!;
               return (
-                <li key={s.title} className="flex">
+                <li
+                  key={s.title}
+                  data-step={i}
+                  className="flex w-4/5 shrink-0 snap-center sm:w-auto"
+                >
                   <button
                     type="button"
                     onClick={() => goTo(i)}
                     aria-current={active ? "step" : undefined}
-                    className={`group flex w-full flex-col justify-between rounded-2xl border p-4 text-left transition-all duration-300 ${
+                    className={`group relative flex w-full flex-col overflow-hidden rounded-2xl border p-4 text-left transition-all duration-300 active:scale-[0.98] ${
                       active
-                        ? "border-brand/55 bg-surface shadow-[0_16px_38px_-24px_rgb(27_99_255/0.55)]"
+                        ? "border-brand/55 bg-surface shadow-[0_16px_38px_-24px_rgb(27_99_255/0.6)]"
                         : "border-line bg-ink/40 hover:border-brand/30 hover:bg-surface/60"
                     }`}
                   >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-2">
-                          <span
-                            className={`grid size-7 shrink-0 place-items-center rounded-lg font-mono text-xs font-bold transition-colors ${
-                              active
-                                ? "bg-brand text-white shadow-md shadow-brand/30"
-                                : i < step
-                                  ? "border border-brand/40 bg-brand/10 text-brand-ink"
-                                  : "border border-line bg-elev text-muted group-hover:text-body"
-                            }`}
-                          >
-                            {i + 1}
-                          </span>
-                          <span className="font-mono text-2xs tracking-wider text-brand-ink uppercase">
-                            {s.tag.split("·")[1]?.trim() ?? s.tag}
-                          </span>
-                        </span>
+                    {active ? (
+                      <span
+                        aria-hidden
+                        className="pointer-events-none absolute -top-10 -right-10 size-28 rounded-full bg-brand/20 blur-2xl"
+                      />
+                    ) : null}
+                    <div className="relative flex items-center justify-between gap-2">
+                      <span
+                        className={`grid size-10 shrink-0 place-items-center rounded-xl transition-colors ${
+                          active
+                            ? "bg-linear-to-br from-brand-400 to-brand-700 text-white shadow-md shadow-brand/30"
+                            : i < step
+                              ? "border border-brand/40 bg-brand/10 text-brand-ink"
+                              : "border border-line bg-elev text-muted group-hover:text-body"
+                        }`}
+                      >
+                        <Icon className="size-5" />
+                      </span>
+                      <span className="flex items-center gap-1.5">
                         {active ? (
-                          <span className="rounded-full bg-brand/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-brand-ink">
+                          <span className="flex items-center gap-1 rounded-full bg-brand/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-brand-ink">
+                            <span className="size-1.5 animate-pulse rounded-full bg-brand" />
                             Live
                           </span>
                         ) : null}
-                      </div>
-                      <h3 className="mt-2.5 font-display text-base leading-snug font-bold text-body">
-                        {s.title}
-                      </h3>
-                      <p
-                        className={`mt-1.5 text-xs leading-relaxed transition-colors sm:text-[13px] ${
-                          active ? "text-body/90" : "text-muted"
-                        }`}
-                      >
-                        {s.body}
-                      </p>
+                        <span className="font-mono text-2xs text-muted">
+                          {String(i + 1).padStart(2, "0")}
+                        </span>
+                      </span>
                     </div>
+                    <span className="relative mt-3 font-mono text-2xs tracking-wider text-brand-ink uppercase">
+                      {s.tag.split("·")[1]?.trim() ?? s.tag}
+                    </span>
+                    <h3 className="relative mt-1 font-display text-base leading-snug font-bold text-body">
+                      {s.title}
+                    </h3>
+                    <p
+                      className={`relative mt-1.5 text-xs leading-relaxed transition-colors sm:text-[13px] ${
+                        active ? "text-body/90" : "text-muted"
+                      }`}
+                    >
+                      {s.body}
+                    </p>
                   </button>
                 </li>
               );
             })}
           </ol>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5 sm:px-5">
-            <div>
-              <p className="font-display text-sm font-bold text-body">
-                Ready to try a verified server puzzle?
-              </p>
-              <p className="text-xs text-muted">
-                Every run is saved on the server and counts toward Monthly &amp; Yearly titles.
-              </p>
+          <div className="relative flex flex-wrap items-center justify-between gap-3 overflow-hidden rounded-2xl border border-brand/30 bg-linear-to-r from-brand/15 via-surface to-surface px-4 py-3.5 sm:px-5">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/20 text-brand-ink">
+                <IconShield className="size-5" />
+              </span>
+              <div>
+                <p className="font-display text-sm font-bold text-body">
+                  Ready for a verified server puzzle?
+                </p>
+                <p className="text-xs text-muted">
+                  Every run counts toward Monthly &amp; Yearly titles.
+                </p>
+              </div>
             </div>
             <FlairButton
               href="/play"
               variant="primary"
-              className="px-5! py-2.5! text-sm!"
+              className="w-full px-5! py-2.5! text-sm! sm:w-auto"
             >
               Open Playground
             </FlairButton>
           </div>
         </div>
 
-        {/* Right: Live interactive 9x9 Sudoku anatomy stage */}
-        <div className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-4 sm:p-6">
-          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
+        {/* Board stage — first on phones */}
+        <div className="relative -order-1 flex flex-col justify-between overflow-hidden rounded-2xl border border-line bg-surface p-3 sm:p-6 lg:order-0">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-10 top-0 h-px bg-linear-to-r from-transparent via-brand-500/70 to-transparent"
+          />
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3 sm:mb-3.5">
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-brand/15 px-3 py-1 font-mono text-2xs font-semibold tracking-wider text-brand-ink uppercase">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/15 px-3 py-1 font-mono text-2xs font-semibold tracking-wider text-brand-ink uppercase">
+                <ActiveIcon className="size-3.5" />
                 Scene {step + 1} / {STEPS.length}
               </span>
               {pick != null ? (
