@@ -507,7 +507,7 @@ export function LocateHeroPreview() {
 
                     {/* Pin floating tag */}
                     <span
-                        className={`absolute bottom-5 whitespace-nowrap rounded-lg border border-line bg-elev/95 px-2 py-0.5 font-mono text-[10px] font-medium text-body shadow-sm backdrop-blur-sm ${
+                        className={`absolute bottom-8 whitespace-nowrap rounded-lg border border-line bg-elev/95 px-2 py-0.5 font-mono text-[10px] font-medium text-body shadow-sm backdrop-blur-sm ${
                             pos.x < 30
                                 ? "-left-2"
                                 : pos.x > 70

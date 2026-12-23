@@ -8,15 +8,16 @@ export default function ChatFlairButton() {
   const pathname = usePathname();
   if (pathname === "/contact") return null;
 
-  // The account page has a bottom tab bar on phones — sit above it.
+  // Phones use the "Hire me" tab in MobileTabBar instead. Tablets on /account
+  // still show that page's bottom tab bar, so sit above it there.
   const aboveTabBar = pathname.startsWith("/account");
 
   return (
     <div
-      className={`pointer-events-none fixed right-4 z-50 sm:right-6 ${
+      className={`pointer-events-none fixed right-6 z-50 max-md:hidden ${
         aboveTabBar
           ? "bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-6"
-          : "bottom-4 sm:bottom-6"
+          : "bottom-6"
       }`}
     >
       <FlairButton

@@ -33,6 +33,25 @@ import {
 
 type Tab = "overview" | "profile" | "photo" | "security";
 
+function LogoutIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={20}
+      height={20}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M14 4h3.5A1.5 1.5 0 0 1 19 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14" />
+      <path d="M10 16.5 5.5 12 10 7.5M5.5 12H15" />
+    </svg>
+  );
+}
+
 const TABS: { id: Tab; label: string }[] = [
   { id: "overview", label: "Overview" },
   { id: "profile", label: "Profile" },
@@ -199,45 +218,65 @@ export default function AccountPage() {
 
   return (
     <section className="shell px-3 pt-8 pb-16 sm:px-6 sm:pt-10 sm:pb-24 xl:px-10">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-6">
-        <div className="min-w-0">
-          <p className="font-mono text-2xs uppercase tracking-[0.2em] text-muted">
-            /account · dashboard
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-4xl">
-            Hello, {displayName(user)}
-          </h1>
-          <p className="mt-1.5 text-sm text-muted">
-            Manage your profile, photo, and session.
-          </p>
+      <header className="flex items-center justify-between gap-3 border-b border-line pb-5 sm:pb-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <UserAvatar
+            src={user.image}
+            name={user.name || displayName(user)}
+            size={48}
+            className="border border-line sm:hidden"
+          />
+          <div className="min-w-0">
+            <p className="font-mono text-2xs uppercase tracking-[0.2em] text-muted max-sm:hidden">
+              /account · dashboard
+            </p>
+            <h1 className="truncate font-display text-2xl font-bold tracking-tight sm:mt-2 sm:text-4xl">
+              Hello, {displayName(user)}
+            </h1>
+            <p className="mt-1.5 text-sm text-muted max-sm:hidden">
+              Manage your profile, photo, and session.
+            </p>
+            <p className="mt-0.5 truncate text-xs text-muted sm:hidden">
+              {user.email}
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <ThemeToggle />
           <NotificationBell user={user} onNavigate={onNoticeNavigate} />
           <UserAvatar
             src={user.image}
             name={user.name || displayName(user)}
             size={44}
-            className="border border-line"
+            className="border border-line max-sm:hidden"
           />
+          <button
+            type="button"
+            onClick={() => void logout()}
+            aria-label="Log out"
+            title="Log out"
+            className="grid h-10 w-10 place-items-center rounded-xl border border-line bg-elev text-danger transition-transform active:scale-95 lg:hidden"
+          >
+            <LogoutIcon />
+          </button>
         </div>
       </header>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[13rem_1fr]">
+      <div className="mt-5 grid gap-5 sm:mt-8 sm:gap-6 lg:grid-cols-[13rem_1fr]">
         <nav
           aria-label="Account sections"
-          className="flex gap-2 overflow-x-auto lg:flex-col lg:overflow-visible"
+          className="grid grid-cols-4 gap-1 rounded-2xl border border-line bg-elev p-1 lg:flex lg:flex-col lg:gap-2 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0"
         >
           {TABS.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => goTab(item.id)}
-              className={`shrink-0 rounded-xl border border-line px-3.5 py-2.5 text-left text-sm transition-colors ${
+              className={`rounded-xl px-1 py-2.5 text-center text-[13px] transition-colors lg:border lg:border-line lg:px-3.5 lg:text-left lg:text-sm ${
                 tab === item.id
-                  ? "border-brand-500 bg-brand-500/10 font-medium text-body"
-                  : "bg-elev text-muted hover:text-body"
+                  ? "bg-brand-500 font-medium text-white lg:border-brand-500 lg:bg-brand-500/10 lg:text-body"
+                  : "text-muted hover:text-body lg:bg-elev"
               }`}
             >
               {item.label}
@@ -246,7 +285,7 @@ export default function AccountPage() {
           <button
             type="button"
             onClick={() => void logout()}
-            className="shrink-0 rounded-xl border border-line bg-elev px-3.5 py-2.5 text-left text-sm text-muted hover:text-danger lg:mt-auto"
+            className="hidden rounded-xl border border-line bg-elev px-3.5 py-2.5 text-left text-sm text-muted hover:text-danger lg:mt-auto lg:block"
           >
             Log out
           </button>
@@ -597,6 +636,15 @@ export default function AccountPage() {
               </FlairButton>
             </div>
           ) : null}
+
+          <button
+            type="button"
+            onClick={() => void logout()}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-line bg-elev py-3.5 text-sm font-semibold text-danger active:scale-[0.99] lg:hidden"
+          >
+            <LogoutIcon />
+            Log out
+          </button>
 
           <Link
             href="/"

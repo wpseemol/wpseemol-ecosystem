@@ -42,6 +42,25 @@ const TABS: { id: Tab; label: string }[] = [
 
 const TAB_IDS = new Set<string>(TABS.map((t) => t.id));
 
+function LogoutIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={20}
+      height={20}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M14 4h3.5A1.5 1.5 0 0 1 19 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14" />
+      <path d="M10 16.5 5.5 12 10 7.5M5.5 12H15" />
+    </svg>
+  );
+}
+
 function TabIcon({ id }: { id: Tab }) {
   const common = {
     viewBox: '0 0 24 24',
@@ -250,7 +269,7 @@ export default function AccountPage() {
           <UserAvatar
             src={user.image}
             name={user.name || displayName(user)}
-            size={56}
+            size={48}
             className="border sm:hidden"
           />
           <div className="min-w-0">
@@ -281,6 +300,15 @@ export default function AccountPage() {
             size={44}
             className="border max-sm:hidden"
           />
+          <button
+            type="button"
+            onClick={() => void logout()}
+            aria-label="Log out"
+            title="Log out"
+            className="grid h-10 w-10 place-items-center rounded-full border bg-elev text-danger transition-colors active:scale-95 lg:hidden"
+          >
+            <LogoutIcon />
+          </button>
         </div>
       </header>
 
@@ -650,6 +678,15 @@ export default function AccountPage() {
               </FlairButton>
             </div>
           ) : null}
+
+          <button
+            type="button"
+            onClick={() => void logout()}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl border bg-elev py-3.5 text-sm font-semibold text-danger active:scale-[0.99] lg:hidden"
+          >
+            <LogoutIcon />
+            Log out
+          </button>
 
           <Link
             href="/"

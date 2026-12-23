@@ -450,7 +450,7 @@ export function LocationMap({ coords, className = "", onCoordsChange }: Props) {
             className="h-full min-h-[180px] w-full touch-manipulation"
           />
 
-          <div className="absolute left-2 top-2 z-10 max-w-[calc(100%-3.75rem)] sm:left-3 sm:top-3 sm:max-w-[calc(100%-5.5rem)]">
+          <div className="absolute left-2 top-2 z-10 max-w-[calc(100%-4.5rem)] sm:left-3 sm:top-3 sm:max-w-[calc(100%-5.5rem)]">
             <div
               className={`flex gap-1 overflow-x-auto rounded-xl border border-line bg-elev/95 p-1 shadow-sm backdrop-blur-sm [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
                 isFull ? "mt-14" : ""
