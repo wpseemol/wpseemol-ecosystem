@@ -105,6 +105,8 @@ model User {
   socialLikes         SocialLike[]
   socialComments      SocialComment[]
   savedPlaces         SavedPlace[]
+  placeSharesSent     PlaceShare[]  @relation("PlaceShareFrom")
+  placeSharesReceived PlaceShare[]  @relation("PlaceShareTo")
 
   @@index([createdAt])
   @@index([role])
@@ -300,8 +302,50 @@ model SavedPlace {
   accuracyM Int?
   /// Set while the owner shares a public link (/p/<shareSlug>); null = private
   shareSlug String?  @unique @db.VarChar(24)
+  /// Show photos on the public link (/p/<shareSlug>)
+  photosPublic Boolean @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  photos       SavedPlacePhoto[]
+  friendShares PlaceShare[]
 
   @@index([userId, createdAt])
+}
+
+/// Cropped 4:3 JPEG (≤ 500 KB) attached to a saved place
+model SavedPlacePhoto {
+  id        String     @id @default(cuid())
+  placeId   String
+  place     SavedPlace @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  /// Storage key (place-images/...) — used to delete the object
+  key       String     @db.VarChar(300)
+  url       String     @db.VarChar(2000)
+  width     Int
+  height    Int
+  bytes     Int
+  position  Int        @default(0)
+  createdAt DateTime   @default(now())
+
+  @@index([placeId, position])
+}
+
+/// A saved place sent to another wpseemol user ("Shared with me")
+model PlaceShare {
+  id         String     @id @default(cuid())
+  placeId    String
+  place      SavedPlace @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  fromUserId String
+  fromUser   User       @relation("PlaceShareFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUserId   String
+  toUser     User       @relation("PlaceShareTo", fields: [toUserId], references: [id], onDelete: Cascade)
+  /// Owner allowed this person to see the photos
+  showPhotos Boolean    @default(false)
+  note       String?    @db.VarChar(200)
+  seenAt     DateTime?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  @@unique([placeId, toUserId])
+  @@index([toUserId, createdAt])
+  @@index([fromUserId, createdAt])
 }

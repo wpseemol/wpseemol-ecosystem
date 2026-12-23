@@ -31,6 +31,12 @@ export const UPLOAD_KINDS = {
     label: "Social post images",
     maxBytes: 5 * 1024 * 1024,
   },
+  "place-images": {
+    folder: "place-images",
+    label: "Locate saved-place photos",
+    /** Cropped 4:3 JPEG from the Locate photo editor. */
+    maxBytes: 500 * 1024,
+  },
 } as const;
 
 export type UploadKind = keyof typeof UPLOAD_KINDS;

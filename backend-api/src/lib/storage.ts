@@ -1,6 +1,10 @@
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  DeleteObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { randomBytes } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -221,6 +225,21 @@ export async function uploadObject(opts: {
     kind: opts.kind,
     folder,
   };
+}
+
+/** Best-effort delete; a missing object is not an error. */
+export async function deleteObject(key: string): Promise<void> {
+  const clean = key.replace(/^\/+/, "");
+  if (!clean || clean.includes("..")) return;
+
+  if (storageDriver() === "local") {
+    await rm(join(uploadsDir(), clean), { force: true });
+    return;
+  }
+
+  await getS3Client().send(
+    new DeleteObjectCommand({ Bucket: await ensureBucket(), Key: clean }),
+  );
 }
 
 export function formatStorageError(err: unknown): {
