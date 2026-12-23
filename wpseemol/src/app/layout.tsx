@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { RouteTransition } from '@/components/RouteTransition';
+import { SiteTracker } from '@/components/SiteTracker';
 import type { ReactNode } from 'react';
 import NextTopLoader from 'nextjs-toploader';
 import './globals.css';
@@ -195,6 +196,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               {/* main z-1 covers fixed footer mark until the reveal hole opens */}
               <main id="main" className="relative z-1 bg-ink">
                 <RouteTransition>{children}</RouteTransition>
+                <SiteTracker app="wpseemol" level="wpseemol" />
               </main>
               <Footer />
             </div>

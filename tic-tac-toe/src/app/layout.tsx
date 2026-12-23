@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { RouteTransition } from "@/components/RouteTransition";
+import { SiteTracker } from "@/components/SiteTracker";
 import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -203,6 +204,7 @@ export default function RootLayout({
             <SiteHeader />
             <main className="flex-1 pb-28 lg:pb-8">
               <RouteTransition>{children}</RouteTransition>
+              <SiteTracker app="tictactoe" level="tictactoe" />
             </main>
           </AuthProvider>
         </ThemeProvider>

@@ -1,4 +1,5 @@
 import { RouteTransition } from "@/components/RouteTransition";
+import { SiteTracker } from "@/components/SiteTracker";
 import type { Metadata } from "next";
 import { AuthProvider } from "@/components/AuthProvider";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -42,6 +43,7 @@ export default function RootLayout({
             <SiteHeader />
             <main>
               <RouteTransition>{children}</RouteTransition>
+              <SiteTracker app="social" level="social" />
             </main>
           </div>
         </AuthProvider>

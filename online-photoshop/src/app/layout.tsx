@@ -1,4 +1,5 @@
 import { RouteTransition } from "@/components/RouteTransition";
+import { SiteTracker } from "@/components/SiteTracker";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
@@ -68,6 +69,7 @@ export default function RootLayout({
         <ThemeProvider>
           <AuthProvider>
             <RouteTransition className="h-full">{children}</RouteTransition>
+            <SiteTracker app="photoshop" level="wpseemol" />
           </AuthProvider>
         </ThemeProvider>
       </body>

@@ -99,6 +99,7 @@ const MARKERS = {
     enumValue('AppLevel', 'admin'),
     enumValue('AppLevel', 'social'),
   ],
+  '20261224010000_site_visits': [table('SiteVisitDay'), table('SiteVisitor'), table('SiteVisitPath')],
 };
 
 async function adoptExistingDatabase() {

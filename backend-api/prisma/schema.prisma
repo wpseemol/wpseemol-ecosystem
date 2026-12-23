@@ -373,3 +373,37 @@ model Ad {
   @@index([active, advertiser])
   @@index([createdAt])
 }
+
+/// Daily page views + unique visitors per app (anonymous counters, no personal data).
+model SiteVisitDay {
+  /// wpseemol | locate | tictactoe | social | photoshop | sudoku
+  app      String   @db.VarChar(24)
+  day      DateTime @db.Date
+  views    Int      @default(0)
+  visitors Int      @default(0)
+
+  @@id([app, day])
+  @@index([day])
+}
+
+/// One row per anonymous visitor per app per day (salted hash of IP + browser) — only for
+/// unique counts; rows older than 35 days are pruned.
+model SiteVisitor {
+  app  String   @db.VarChar(24)
+  day  DateTime @db.Date
+  hash String   @db.Char(32)
+
+  @@id([app, day, hash])
+  @@index([day])
+}
+
+/// Daily views per page path (top pages); pruned after 120 days.
+model SiteVisitPath {
+  app   String   @db.VarChar(24)
+  day   DateTime @db.Date
+  path  String   @db.VarChar(160)
+  views Int      @default(0)
+
+  @@id([app, day, path])
+  @@index([day])
+}

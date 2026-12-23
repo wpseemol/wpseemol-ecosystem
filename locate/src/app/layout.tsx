@@ -1,4 +1,5 @@
 import { RouteTransition } from "@/components/RouteTransition";
+import { SiteTracker } from "@/components/SiteTracker";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
@@ -209,6 +210,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <AuthProvider>
             <SiteHeader />
             <RouteTransition>{children}</RouteTransition>
+            <SiteTracker app="locate" level="locate" />
             <div
               aria-hidden
               className="h-[calc(4.25rem+env(safe-area-inset-bottom))] shrink-0 lg:hidden"
