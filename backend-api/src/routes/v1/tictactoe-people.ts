@@ -28,26 +28,68 @@ export async function friendIds(userId: string): Promise<string[]> {
 }
 
 /** Create a notification + Web Push to the recipient's browsers; never fails the request that triggered it. */
-export async function notify(input: {
-  userId: string;
-  actorId: string;
-  type: "friend_request" | "friend_accepted";
-  friendshipId: string;
-}) {
+export async function notify(
+  input:
+    | {
+        userId: string;
+        actorId: string;
+        type: "friend_request" | "friend_accepted";
+        friendshipId: string;
+      }
+    | {
+        userId: string;
+        actorId: string;
+        type: "play_request" | "play_accepted";
+        requestId?: string;
+        gameId?: string;
+      },
+) {
   try {
-    await prisma.notification.create({ data: { ...input, app: "tictactoe" } });
+    await prisma.notification.create({
+      data: {
+        userId: input.userId,
+        actorId: input.actorId,
+        type: input.type,
+        friendshipId: "friendshipId" in input ? input.friendshipId : null,
+        app: "tictactoe",
+      },
+    });
     const actor = await prisma.user.findUnique({ where: { id: input.actorId }, select: personCardSelect });
     const card = actor ? personCard(actor) : null;
     const who = card?.name || (card?.username ? `@${card.username}` : "Someone");
+
+    let title = "Tic-Tac-Toe";
+    let body = "";
+    let url = "/play/online";
+    let tag = `ttt-${input.type}-${input.actorId}`;
+    if (input.type === "friend_request") {
+      title = "New friend request";
+      body = `${who} wants to be friends on Tic-Tac-Toe.`;
+      url = "/friends";
+      tag = `friend-${input.friendshipId}`;
+    } else if (input.type === "friend_accepted") {
+      title = "Friend request accepted";
+      body = `${who} accepted your friend request — challenge them now.`;
+      url = "/play/online";
+      tag = `friend-${input.friendshipId}`;
+    } else if (input.type === "play_request") {
+      title = "Game challenge";
+      body = `${who} challenged you to Tic-Tac-Toe.`;
+      url = "/play/online";
+      tag = `play-req-${input.requestId || input.actorId}`;
+    } else if (input.type === "play_accepted") {
+      title = "Your game is live";
+      body = `${who} accepted your challenge — make your move.`;
+      url = input.gameId ? `/game/${input.gameId}` : "/play/online";
+      tag = `play-acc-${input.gameId || input.actorId}`;
+    }
+
     // Push is fire-and-forget: a slow push service must not delay the API response.
     void sendPush(input.userId, "tictactoe", {
-      title: input.type === "friend_request" ? "New friend request" : "Friend request accepted",
-      body:
-        input.type === "friend_request"
-          ? `${who} wants to be friends on Tic-Tac-Toe.`
-          : `${who} accepted your friend request — challenge them now.`,
-      url: input.type === "friend_request" ? "/friends" : "/play/online",
-      tag: `friend-${input.friendshipId}`,
+      title,
+      body,
+      url,
+      tag,
       icon: card?.image ?? undefined,
     }).catch((err) => console.error("[notify/push]", err));
   } catch (err) {

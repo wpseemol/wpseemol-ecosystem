@@ -22,12 +22,14 @@ const acceptLimit = rateLimit({ name: "ttt-friend-link-accept", windowMs: 10 * 6
 
 const newCode = () => randomBytes(9).toString("base64url");
 
-/** GET /v1/tictactoe/friend-link — my link (created on first ask). */
+/** GET /v1/tictactoe/friend-link — my link (created on first ask, race-safe). */
 router.get("/friend-link", requireAuth, async (req: AuthedRequest, res) => {
   const me = req.auth!.user.id;
-  const link =
-    (await prisma.friendInviteLink.findUnique({ where: { userId: me } })) ??
-    (await prisma.friendInviteLink.create({ data: { userId: me, code: newCode() } }));
+  const link = await prisma.friendInviteLink.upsert({
+    where: { userId: me },
+    create: { userId: me, code: newCode() },
+    update: {},
+  });
   res.json({ ok: true, link: { code: link.code, uses: link.uses, createdAt: link.createdAt } });
 });
 
