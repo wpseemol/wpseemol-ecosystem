@@ -13,6 +13,7 @@ import type { Difficulty, NotesGrid } from "@/lib/sudoku/types";
 import { emptyNotes } from "@/lib/sudoku/types";
 import { SiteHeader } from "@/components/SiteHeader";
 import { GameControls } from "./GameControls";
+import { InlineAd } from "@/components/InlineAd";
 import { MonthlyWinnerHero } from "./MonthlyWinnerHero";
 import { NumberPad } from "./NumberPad";
 import { SudokuBoard } from "./SudokuBoard";
@@ -372,6 +373,8 @@ export function SudokuGame() {
           ) : null}
         </aside>
       </div>
+
+      <InlineAd pool={["banner", "responsive"]} />
     </div>
   );
 }

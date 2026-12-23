@@ -36,13 +36,8 @@ export function InlineAd({
 
   if (!format) return null;
   return (
-    <div className={`flex justify-center ${className}`}>
-      <BrandAdSlot
-        format={format}
-        allowEmpty={false}
-        closeMode="hide"
-        className={format === "box" ? "" : "!max-w-none w-full"}
-      />
+    <div className={className ? `gads-inline ${className}` : "gads-inline"}>
+      <BrandAdSlot format={format} allowEmpty={false} closeMode="hide" />
     </div>
   );
 }

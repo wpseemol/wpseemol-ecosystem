@@ -43,6 +43,24 @@
   min-height: 100px;
 }
 
+/* In-flow placements (InlineAd): a card in the page, full row width */
+.gads-inline {
+  display: flex;
+  justify-content: center;
+}
+
+.gads-inline:empty {
+  display: none;
+}
+
+.gads-inline .gads--banner {
+  max-width: none;
+}
+
+.gads-inline .gads--responsive {
+  max-width: 26rem;
+}
+
 /* Page placements (PageAds). Every placement reserves its own space via
  * <body> padding, so ads never sit on top of page content. */
 .gads-pos {

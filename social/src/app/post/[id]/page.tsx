@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { InlineAd } from "@/components/InlineAd";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
@@ -90,6 +91,8 @@ export default function PostPage() {
           {post.body}
         </p>
       </article>
+
+      <InlineAd pool={["responsive", "box"]} />
 
       {error ? <p className="error">{error}</p> : null}
 

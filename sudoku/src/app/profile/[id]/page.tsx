@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { InlineAd } from "@/components/InlineAd";
 import { fetchProfile, patchMe } from "@/lib/api-client";
 
 type Profile = Awaited<ReturnType<typeof fetchProfile>>;
@@ -159,6 +160,8 @@ export default function ProfilePage() {
           ))}
         </dl>
       </section>
+
+      <InlineAd pool={["banner", "responsive"]} />
 
       <section>
         <h2 className="font-display text-xl font-bold">First-solved patterns</h2>

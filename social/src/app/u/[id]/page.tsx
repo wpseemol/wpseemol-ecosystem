@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { WithFeedAds } from "@/components/InlineAd";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -49,21 +50,26 @@ export default function ProfilePage() {
         </p>
       </header>
       <div className="stack">
-        {posts.map((post) => (
-          <article key={post.id} className="card">
-            {post.title ? (
-              <h2 style={{ margin: "0 0 0.35rem", fontSize: "1.05rem" }}>
-                <Link href={`/post/${post.id}`}>{post.title}</Link>
-              </h2>
-            ) : null}
-            <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{post.body}</p>
-            <div className="post-actions">
-              <Link href={`/post/${post.id}`}>
-                {post.likeCount} likes · {post.commentCount} comments
-              </Link>
-            </div>
-          </article>
-        ))}
+        <WithFeedAds
+          items={posts}
+          every={3}
+          getKey={(post) => post.id}
+          render={(post) => (
+            <article className="card">
+              {post.title ? (
+                <h2 style={{ margin: "0 0 0.35rem", fontSize: "1.05rem" }}>
+                  <Link href={`/post/${post.id}`}>{post.title}</Link>
+                </h2>
+              ) : null}
+              <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{post.body}</p>
+              <div className="post-actions">
+                <Link href={`/post/${post.id}`}>
+                  {post.likeCount} likes · {post.commentCount} comments
+                </Link>
+              </div>
+            </article>
+          )}
+        />
         {!posts.length ? <p className="muted">No posts yet.</p> : null}
       </div>
     </div>
