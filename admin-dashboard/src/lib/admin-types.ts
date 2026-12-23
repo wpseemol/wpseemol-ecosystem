@@ -87,11 +87,14 @@ export type AdminComment = {
   post: { id: string; title: string | null };
 };
 
+export type AdFormat = "card" | "poster" | "banner" | "text";
+
 export type Ad = {
   id: string;
   advertiser: string;
   kind: string;
   design: string;
+  format: AdFormat;
   label: string | null;
   headline: string;
   body: string;
@@ -108,8 +111,10 @@ export type AdsResponse = {
   page: number;
   pageSize: number;
   activeTotal: number;
+  pageSizes: number[];
   byAdvertiser: Record<string, number>;
-  options: { advertisers: string[]; kinds: string[]; designs: string[] };
+  byFormat: Partial<Record<AdFormat, number>>;
+  options: { advertisers: string[]; kinds: string[]; designs: string[]; formats: AdFormat[] };
 };
 
 export type GamePlayerRow = {
@@ -147,3 +152,62 @@ export type GamesResponse = {
 };
 
 export type GamesFilters = { page: number; pageSize: number; q: string; mode: string; status: string; difficulty: string };
+
+export type AdsFilters = { page: number; pageSize: number; q: string; advertiser: string; format: string };
+
+export type PlayerStatsRow = {
+  player: GamePlayerRow;
+  played: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  aiWins: number;
+  onlineWins: number;
+  winRate: number;
+  lastPlayedAt: string | null;
+};
+
+export type PlayersResponse = {
+  players: PlayerStatsRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+  pages: number;
+};
+
+export type PlayersFilters = { page: number; pageSize: number; q: string; sort: "wins" | "played" | "winRate" | "recent" };
+
+type Bucket = { played: number; wins: number; losses: number; draws: number; winRate: number };
+
+export type PlayerRecord = {
+  overall: Bucket;
+  vsAi: { easy: Bucket; medium: Bucket; hard: Bucket };
+  online: Bucket;
+  channel: Bucket;
+  currentStreak: { kind: "win" | "loss" | "draw"; count: number } | null;
+  bestWinStreak: number;
+  fastestWin: number | null;
+  hardUnbeaten: boolean;
+  recent: ("win" | "loss" | "draw")[];
+  firstPlayedAt: string | null;
+  lastPlayedAt: string | null;
+};
+
+export type PlayerHistoryGame = {
+  id: string;
+  mode: "ai" | "pvp" | "ai_channel";
+  aiDifficulty: "easy" | "medium" | "hard" | null;
+  myMark: "X" | "O";
+  outcome: "win" | "loss" | "draw" | null;
+  board: ("" | "X" | "O")[];
+  moves: number;
+  opponent: { kind: "ai" | "player"; label: string };
+  finishedAt: string;
+};
+
+export type PlayerDetail = {
+  player: GamePlayerRow & { joinedAt: string };
+  record: PlayerRecord;
+  unfinished: number;
+  recent: PlayerHistoryGame[];
+};

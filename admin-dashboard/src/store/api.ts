@@ -4,10 +4,14 @@ import type {
   AdminComment,
   AdminPost,
   AdminUser,
+  AdsFilters,
   AdsResponse,
   Contact,
   GamesFilters,
   GamesResponse,
+  PlayerDetail,
+  PlayersFilters,
+  PlayersResponse,
   StatsResponse,
   UsageResponse,
   VisitsResponse,
@@ -106,11 +110,12 @@ export const adminApi = createApi({
       invalidatesTags: ["Posts", "Comments", "Stats"],
     }),
 
-    ads: b.query<AdsResponse, { page: number; q: string; advertiser: string }>({
-      query: ({ page, q, advertiser }) => {
-        const p = new URLSearchParams({ page: String(page) });
+    ads: b.query<AdsResponse, AdsFilters>({
+      query: ({ page, pageSize, q, advertiser, format }) => {
+        const p = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
         if (q.trim()) p.set("q", q.trim());
         if (advertiser) p.set("advertiser", advertiser);
+        if (format) p.set("format", format);
         return `/v1/admin-dashboard/ads?${p}`;
       },
       providesTags: ["Ads"],
@@ -139,6 +144,18 @@ export const adminApi = createApi({
       },
       providesTags: ["Games"],
     }),
+    players: b.query<PlayersResponse, PlayersFilters>({
+      query: ({ page, pageSize, q, sort }) => {
+        const p = new URLSearchParams({ page: String(page), pageSize: String(pageSize), sort });
+        if (q.trim()) p.set("q", q.trim());
+        return `/v1/admin-dashboard/games/players?${p}`;
+      },
+      providesTags: ["Games"],
+    }),
+    player: b.query<PlayerDetail, string>({
+      query: (id) => `/v1/admin-dashboard/games/players/${encodeURIComponent(id)}`,
+      providesTags: ["Games"],
+    }),
     deleteGame: b.mutation<unknown, string>({
       query: (id) => ({ url: `/v1/admin-dashboard/games/${encodeURIComponent(id)}`, method: "DELETE" }),
       invalidatesTags: ["Games", "Usage"],
@@ -159,6 +176,8 @@ export const adminApi = createApi({
 
 export const {
   useGamesQuery,
+  usePlayersQuery,
+  usePlayerQuery,
   useDeleteGameMutation,
   useBulkDeleteGamesMutation,
   useCleanupGamesMutation,

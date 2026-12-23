@@ -46,7 +46,7 @@ export async function apiFetch<T>(
   if (publicKey) headers.set("X-Api-Public-Key", publicKey);
   const token = getToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  if (init.body && !headers.has("Content-Type")) {
+  if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
 
@@ -60,6 +60,14 @@ export async function apiFetch<T>(
     throw new Error(data.error || `Request failed (${res.status})`);
   }
   return data;
+}
+
+/** Poster / banner image for an ad → backend `ad-images` folder (admin only). */
+export async function uploadAdImage(file: File): Promise<string> {
+  const form = new FormData();
+  form.append("file", file);
+  const data = await apiFetch<{ url: string }>("/v1/admin-dashboard/ads/image", { method: "POST", body: form });
+  return data.url;
 }
 
 export async function fetchMe(): Promise<AuthUser | null> {
