@@ -34,6 +34,13 @@
 
   --radius-card: 1.125rem;
   --text-2xs: 0.6875rem;
+  --container-shell: 80rem;
+}
+
+/* Page transition: the content `.shell` sits next to a fixed sidebar, so it
+   grows (page-transition.css) instead of breaking out to 100vw. */
+.pt-page {
+  margin-inline: 0;
 }
 
 .dark {

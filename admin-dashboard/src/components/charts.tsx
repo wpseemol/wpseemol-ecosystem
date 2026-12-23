@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { shortDate } from "@/lib/format";
 
@@ -21,8 +21,17 @@ export function AreaChart({
 }) {
   const id = useId();
   const [hover, setHover] = useState<number | null>(null);
-  const W = 720;
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(720);
   const H = height;
+
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => setW(Math.max(240, Math.round(entry.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const pad = { t: 12, r: 8, b: 24, l: 36 };
 
   const max = useMemo(() => {
@@ -34,13 +43,15 @@ export function AreaChart({
   const x = (i: number) => pad.l + (data.length <= 1 ? 0 : (i / (data.length - 1)) * (W - pad.l - pad.r));
   const y = (v: number) => pad.t + (1 - v / max) * (H - pad.t - pad.b);
   const ticks = [0, max / 2, max];
-  const labelEvery = Math.max(1, Math.ceil(data.length / 7));
+  const labelEvery = Math.max(1, Math.ceil(data.length / Math.max(2, Math.floor(W / 90))));
 
   return (
-    <div className={cn("relative w-full", className)}>
+    <div ref={boxRef} className={cn("relative w-full", className)}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="h-auto w-full overflow-visible"
+        width={W}
+        height={H}
+        className="block w-full overflow-visible"
         role="img"
         aria-label={keys.map((k) => k.label).join(" and ") + " per day"}
         onMouseLeave={() => setHover(null)}
@@ -62,8 +73,14 @@ export function AreaChart({
           </g>
         ))}
         {data.map((d, i) =>
-          i % labelEvery === 0 || i === data.length - 1 ? (
-            <text key={d.date} x={x(i)} y={H - 6} textAnchor="middle" className="fill-muted font-mono text-[10px]">
+          (i % labelEvery === 0 && data.length - 1 - i >= labelEvery * 0.75) || i === data.length - 1 ? (
+            <text
+              key={d.date}
+              x={x(i)}
+              y={H - 6}
+              textAnchor={i === 0 ? "start" : i === data.length - 1 ? "end" : "middle"}
+              className="fill-muted font-mono text-[10px]"
+            >
               {shortDate(d.date)}
             </text>
           ) : null,

@@ -1,0 +1,21 @@
+---
+description: Visitor analytics (SiteTracker beacon) + free-tier usage shown in admin-dashboard
+alwaysApply: true
+---
+
+# Visitor analytics + usage
+
+## Page views (every public app)
+
+`src/components/SiteTracker.tsx` — identical copy in `wpseemol`, `locate`, `tic-tac-toe`, `social`, `online-photoshop`, `sudoku` (`tic-tac-toe` is the source of truth). Mounted once in `src/app/layout.tsx` right after `<RouteTransition>`: `<SiteTracker app="<id>" level="<AppLevel>" />`.
+
+- Sends `POST /v1/track { app, path }` (keepalive) on load and every route change, **production only** (or `NEXT_PUBLIC_TRACK_VISITS=1`), skipped for `navigator.webdriver`.
+- App ids: `wpseemol`, `locate`, `tictactoe`, `social`, `photoshop` (level `wpseemol`), `sudoku` (level `wpseemol`). New apps: add the id to `TRACKED_APPS` (`backend-api/src/routes/v1/track.ts`) and `APP_LABELS` (`admin-dashboard/src/lib/format.ts`), then mount the tracker.
+- No cookies, no raw IP / user agent stored: visitor = salted daily sha256 hash (`SiteVisitor`, pruned after 35 days). Counters: `SiteVisitDay` (views + unique visitors per app/day), `SiteVisitPath` (paths with ids collapsed to `:id`, pruned after 120 days). Bots skipped.
+- `admin-dashboard` does not track.
+
+## Admin endpoints
+
+- `GET /v1/admin/visits?days=7|30|90` → per-app totals/today, daily series, top pages (`/analytics` page + Overview).
+- `GET /v1/admin/usage[?fresh=1]` → Postgres size + biggest tables, file storage size by top-level folder (R2 ListObjects or local walk, cached 10 min), limits from `USAGE_DB_LIMIT_MB` (default 500) / `USAGE_STORAGE_LIMIT_MB` (default 10240) (`/usage` page + Overview). Bars turn amber ≥ 70 %, red ≥ 90 %.
+- `GET /v1/admin/stats` → counts, 14-day sign-ups, latest contacts (Overview).

@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 type ConfirmOptions = {
   title: string;
@@ -64,25 +65,12 @@ export function useConfirm(): [
           </DialogBody>
         ) : null}
         <DialogFooter>
-          <button
-            type="button"
-            onClick={() => finish(false)}
-            className="h-10 rounded-lg border border-line bg-surface px-4 text-sm font-medium text-body hover:bg-elev"
-          >
+          <Button variant="outline" onClick={() => finish(false)}>
             Cancel
-          </button>
-          <button
-            type="button"
-            autoFocus
-            onClick={() => finish(true)}
-            className={`h-10 rounded-lg border px-4 text-sm font-semibold text-white ${
-              opts?.danger
-                ? "border-danger bg-danger hover:opacity-90"
-                : "border-brand-600 bg-brand-600 hover:opacity-90"
-            }`}
-          >
+          </Button>
+          <Button autoFocus variant={opts?.danger ? "danger" : "default"} onClick={() => finish(true)}>
             {opts?.confirmLabel ?? "Confirm"}
-          </button>
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

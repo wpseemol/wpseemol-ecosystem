@@ -126,7 +126,7 @@ function SidebarHeader({ className, ...props }: ComponentProps<"div">) {
 }
 
 function SidebarContent({ className, ...props }: ComponentProps<"div">) {
-  return <div data-slot="sidebar-content" className={cn("flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden p-2 [scrollbar-width:thin]", className)} {...props} />;
+  return <div data-slot="sidebar-content" className={cn("flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden p-2 scrollbar-thin", className)} {...props} />;
 }
 
 function SidebarFooter({ className, ...props }: ComponentProps<"div">) {

@@ -21,8 +21,8 @@ Pure CSS keyframes animating the registered property `--pt-t` (1 → 0) — play
 
 ## How widths follow `--pt-t`
 
-- `.pt-page` breaks out of a narrow parent to 100vw (`social`, `admin-dashboard`, whose `.shell` wraps the whole app).
-- `.pt-page .shell` grows from `--container-shell` to 100% (`wpseemol`, `locate`, `tic-tac-toe`).
+- `.pt-page` breaks out of a narrow parent to 100vw (`social`).
+- `.pt-page .shell` grows from `--container-shell` to 100% (`wpseemol`, `locate`, `tic-tac-toe`, `admin-dashboard` — its content sits next to a fixed sidebar, so its `index.css` sets `.pt-page { margin-inline: 0 }` and `--container-shell: 80rem`).
 - Other page containers add the same formula in the app's globals — `max-width: calc(N + (100% - N) * var(--pt-t));` (`sudoku` does this for `max-w-6xl` / `max-w-3xl`). New page containers with a fixed max width need it too.
 - `--pt-t` is 0 outside the animation, so these rules are no-ops afterwards. Keep `backwards` fill only.
 
@@ -30,6 +30,6 @@ Pure CSS keyframes animating the registered property `--pt-t` (1 → 0) — play
 
 - Next apps: `import "./page-transition.css";` after `globals.css` / `ads.css` in `src/app/layout.tsx`, and wrap the routed content: `<RouteTransition>{children}</RouteTransition>` (inside `<main>` when there is one; header, ads, tab bars stay outside).
 - Full-height apps (`online-photoshop`) pass `className="h-full"`.
-- `admin-dashboard`: import the CSS in `src/main.tsx` after `index.css`; wrap `<Routes>` in `<PageTransition routeKey={location.pathname}>`.
+- `admin-dashboard`: import the CSS in `src/main.tsx` after `index.css`; inside `AppShell`'s `<main>`, wrap `<div className="shell"><Routes>…` in `<PageTransition routeKey={location.pathname}>` (sidebar + header stay outside).
 
 When changing the animation, edit `tic-tac-toe` and copy the same files to every app so they stay identical. New apps get the same files + wiring.

@@ -1,67 +1,96 @@
-import { useEffect, useState } from "react";
-import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import {
-  type AuthUser,
-  clearToken,
-  fetchMe,
-  googleLoginUrl,
-  logout,
-  setToken,
-} from "@/lib/api";
+import { useEffect, useState, type ReactNode } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Loader2, LogOut, ShieldAlert } from "lucide-react";
+import { type AuthUser, clearToken, fetchMe, googleLoginUrl, logout, setToken } from "@/lib/api";
 import { PageTransition } from "@/components/PageTransition";
+import { AppShell } from "@/components/layout/AppShell";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AdsPage } from "@/pages/AdsPage";
+import { AnalyticsPage } from "@/pages/AnalyticsPage";
 import { ContactsPage } from "@/pages/ContactsPage";
+import { OverviewPage } from "@/pages/OverviewPage";
 import { PostsPage } from "@/pages/PostsPage";
+import { UsagePage } from "@/pages/UsagePage";
 import { UsersPage } from "@/pages/UsersPage";
+
+function CenterCard({ children }: { children: ReactNode }) {
+  return (
+    <div className="grid min-h-svh place-items-center bg-ink px-4">
+      <Card className="w-full max-w-sm">{children}</Card>
+    </div>
+  );
+}
+
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
+      <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.7Z" />
+      <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3a7.2 7.2 0 0 1-10.8-3.8h-4v3.1A12 12 0 0 0 12 24Z" />
+      <path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1Z" />
+      <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1A7.2 7.2 0 0 1 12 4.8Z" />
+    </svg>
+  );
+}
 
 function LoginGate({
   user,
   loading,
+  onSignOut,
   children,
 }: {
   user: AuthUser | null;
   loading: boolean;
-  children: React.ReactNode;
+  onSignOut: () => void;
+  children: ReactNode;
 }) {
   if (loading) {
     return (
-      <div className="center">
-        <p className="muted">Loading…</p>
+      <div className="grid min-h-svh place-items-center bg-ink text-muted">
+        <Loader2 className="size-6 animate-spin" aria-label="Loading" />
       </div>
     );
   }
   if (!user) {
     return (
-      <div className="center">
-        <div>
-          <h1>Admin Dashboard</h1>
-          <p className="muted">Google sign-in. Admin role required.</p>
-          <p style={{ marginTop: "1rem" }}>
-            <a className="btn" href={googleLoginUrl()}>
+      <CenterCard>
+        <CardHeader className="text-center">
+          <span className="mx-auto mb-2 grid size-11 place-items-center rounded-xl bg-brand-600 font-display text-lg font-bold text-white">
+            W
+          </span>
+          <CardTitle className="text-xl">wpseemol admin</CardTitle>
+          <CardDescription>Sign in with the Google account listed in ADMIN_EMAILS.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild variant="outline" size="lg" className="w-full">
+            <a href={googleLoginUrl()}>
+              <GoogleIcon />
               Sign in with Google
             </a>
-          </p>
-        </div>
-      </div>
+          </Button>
+        </CardContent>
+      </CenterCard>
     );
   }
   if (user.role !== "admin") {
     return (
-      <div className="center">
-        <div>
-          <h1>Forbidden</h1>
-          <p className="muted">
-            Signed in as {user.email}, but this account is not admin.
-          </p>
-          <button
-            type="button"
-            className="btn ghost"
-            onClick={() => void logout().then(() => window.location.reload())}
-          >
+      <CenterCard>
+        <CardHeader className="text-center">
+          <span className="mx-auto mb-2 grid size-11 place-items-center rounded-xl bg-danger/12 text-danger">
+            <ShieldAlert className="size-5" />
+          </span>
+          <CardTitle className="text-xl">Not an admin</CardTitle>
+          <CardDescription>
+            Signed in as <span className="font-medium text-body">{user.email}</span>, but this account has no admin role.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button variant="outline" className="w-full" onClick={onSignOut}>
+            <LogOut />
             Sign out
-          </button>
-        </div>
-      </div>
+          </Button>
+        </CardContent>
+      </CenterCard>
     );
   }
   return <>{children}</>;
@@ -73,11 +102,10 @@ export function App() {
   const location = useLocation();
 
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
     if (location.pathname === "/login/callback") {
+      const params = new URLSearchParams(location.search);
       const token = params.get("token");
-      const error = params.get("error");
-      if (error) {
+      if (params.get("error")) {
         setLoading(false);
         return;
       }
@@ -95,72 +123,36 @@ export function App() {
       setUser(me);
       setLoading(false);
     });
-  }, [location.pathname, location.search]);
+    // Only on first load / OAuth callback — not on every route change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const signOut = () =>
+    void logout().then(() => {
+      clearToken();
+      setUser(null);
+    });
 
   return (
-    <div className="shell">
-      <LoginGate user={user} loading={loading}>
-        <header className="header">
-          <div className="brand">
-            Admin Dashboard
-            <small>wpseemol</small>
-          </div>
-          <nav className="nav">
-            <Link
-              to="/"
-              className={location.pathname === "/" ? "active" : undefined}
-            >
-              Users
-            </Link>
-            <Link
-              to="/contacts"
-              className={
-                location.pathname === "/contacts" ? "active" : undefined
-              }
-            >
-              Contacts
-            </Link>
-            <Link
-              to="/posts"
-              className={location.pathname === "/posts" ? "active" : undefined}
-            >
-              Posts
-            </Link>
-            <Link
-              to="/ads"
-              className={location.pathname === "/ads" ? "active" : undefined}
-            >
-              Ads
-            </Link>
-            <span className="muted">{user?.email}</span>
-            <button
-              type="button"
-              className="btn ghost"
-              onClick={() =>
-                void logout().then(() => {
-                  clearToken();
-                  setUser(null);
-                })
-              }
-            >
-              Sign out
-            </button>
-          </nav>
-        </header>
-        <PageTransition routeKey={location.pathname}>
-          <Routes>
-            <Route path="/" element={<UsersPage />} />
-            <Route path="/contacts" element={<ContactsPage />} />
-            <Route path="/posts" element={<PostsPage />} />
-            <Route path="/ads" element={<AdsPage />} />
-            <Route
-              path="/login/callback"
-              element={<p className="muted">…</p>}
-            />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </PageTransition>
-      </LoginGate>
-    </div>
+    <LoginGate user={user} loading={loading} onSignOut={signOut}>
+      {user ? (
+        <AppShell user={user} onSignOut={signOut}>
+          <PageTransition routeKey={location.pathname}>
+            <div className="shell mx-auto w-full">
+              <Routes>
+                <Route path="/" element={<OverviewPage />} />
+                <Route path="/analytics" element={<AnalyticsPage />} />
+                <Route path="/usage" element={<UsagePage />} />
+                <Route path="/users" element={<UsersPage />} />
+                <Route path="/contacts" element={<ContactsPage />} />
+                <Route path="/posts" element={<PostsPage />} />
+                <Route path="/ads" element={<AdsPage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </div>
+          </PageTransition>
+        </AppShell>
+      ) : null}
+    </LoginGate>
   );
 }
