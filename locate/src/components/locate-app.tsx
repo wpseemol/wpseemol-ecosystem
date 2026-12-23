@@ -9,6 +9,7 @@ import { AddressFields } from "./address-fields";
 import { BrandPanel } from "./brand-panel";
 import { CopyButton } from "./copy-button";
 import { FlairButton } from "./flair-button";
+import { ShareLocation } from "./share-location";
 import { SiteFooter } from "./site-footer";
 
 const LocationMap = dynamic(
@@ -198,6 +199,10 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
                                         </p>
                                     </div>
                                     <CopyButton value={latLngText} />
+                                    <ShareLocation
+                                        coords={coords}
+                                        address={address?.formatted}
+                                    />
                                 </div>
                             ) : null}
                         </div>
@@ -221,6 +226,10 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
                                     </p>
                                 </div>
                                 <CopyButton value={latLngText} />
+                                <ShareLocation
+                                    coords={coords}
+                                    address={address?.formatted}
+                                />
                             </div>
                         ) : null}
 
