@@ -43,54 +43,50 @@
   min-height: 100px;
 }
 
-/* Floating page placements (PageAds) */
+/* Page placements (PageAds). Every placement reserves its own space via
+ * <body> padding, so ads never sit on top of page content. */
 .gads-pos {
   position: fixed;
   z-index: 20;
-  display: none;
+  display: block;
   pointer-events: none;
 }
 
 .gads-pos__inner {
   pointer-events: auto;
-  width: 16.25rem;
-  max-width: 17.5rem;
 }
 
-.gads-pos--top-left,
-.gads-pos--top-right {
-  top: 4.75rem;
+/* Side rails (wide screens): fixed-width strips below the app header. */
+.gads-pos--rail {
+  top: 0;
+  bottom: 0;
+  width: 11.5rem;
+  padding: 5rem 0.75rem 1rem;
+  background: var(--c-bg, var(--bg, var(--gads-surface)));
 }
 
-.gads-pos--bottom-left,
-.gads-pos--bottom-right {
-  bottom: 0.75rem;
-}
-
-.gads-pos--left-center,
-.gads-pos--right-center {
-  top: 50%;
-  transform: translateY(-50%);
-}
-
-.gads-pos--top-left,
-.gads-pos--bottom-left,
-.gads-pos--left-center {
-  left: 0.75rem;
-}
-
-.gads-pos--top-right,
-.gads-pos--bottom-right,
-.gads-pos--right-center {
-  right: 0.75rem;
-}
-
-/* Bottom banner: PageAds pads <body> by its height so it never hides content.
- * Apps with their own fixed bottom bar set --gads-bottom-offset to sit above it. */
-.gads-pos--bottom {
-  display: block;
+.gads-pos--rail-left {
   left: 0;
+  border-right: 1px solid var(--gads-line);
+}
+
+.gads-pos--rail-right {
   right: 0;
+  border-left: 1px solid var(--gads-line);
+}
+
+.gads-pos--rail .gads-pos__inner {
+  position: sticky;
+  top: 5rem;
+  display: flex;
+  justify-content: center;
+}
+
+/* Bottom banner between the rails. Apps with their own fixed bottom bar set
+ * --gads-bottom-offset to sit above it. */
+.gads-pos--bottom {
+  left: var(--gads-rail-left, 0px);
+  right: var(--gads-rail-right, 0px);
   bottom: var(--gads-bottom-offset, 0px);
   padding: 0 0.75rem max(0.65rem, env(safe-area-inset-bottom));
 }
@@ -102,15 +98,8 @@
 }
 
 .gads-pos--bottom .gads-pos__inner {
-  width: auto;
   max-width: 28rem;
   margin: 0 auto;
-}
-
-@media (min-width: 1024px) {
-  .gads-pos {
-    display: block;
-  }
 }
 
 /* Unit */
