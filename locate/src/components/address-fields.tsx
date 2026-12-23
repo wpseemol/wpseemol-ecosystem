@@ -139,7 +139,7 @@ function seedFromAddress(
       ? address.areaBn && address.areaBn !== address.area
         ? `${address.area} (${address.areaBn})`
         : address.area
-      : address?.areaBn ?? "",
+      : (address?.areaBn ?? ""),
     city: address?.city ?? "",
     upazila: address?.upazila ?? "",
     district: address?.district ?? "",
@@ -189,12 +189,12 @@ export function AddressFields({
 
   const hasAddress = Boolean(
     address &&
-      (address.formatted ||
-        address.formattedBn ||
-        address.road ||
-        address.area ||
-        address.district ||
-        address.country),
+    (address.formatted ||
+      address.formattedBn ||
+      address.road ||
+      address.area ||
+      address.district ||
+      address.country),
   );
   const nearby = address?.nearby ?? [];
 
@@ -316,15 +316,14 @@ export function AddressFields({
                       value={field.value}
                       onChange={(e) => setField(field.key, e.target.value)}
                       placeholder="Optional"
+                      maxLength={200}
                       enterKeyHint="done"
                       autoComplete="off"
                       className="mt-1.5 w-full rounded-xl border border-line bg-elev px-3 py-2.5 font-mono text-base text-body outline-none placeholder:text-muted/70 focus:border-brand-400 sm:rounded-lg sm:px-2.5 sm:py-2 sm:text-sm"
                     />
                   ) : (
                     <p className="mt-1 break-words font-mono text-[13px] leading-relaxed text-body sm:text-sm">
-                      {field.value || (
-                        <span className="text-muted">—</span>
-                      )}
+                      {field.value || <span className="text-muted">—</span>}
                     </p>
                   )}
                 </div>

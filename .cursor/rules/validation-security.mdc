@@ -1,0 +1,37 @@
+---
+description: Form validation on both sides + injection / XSS safety for every wpseemol app and backend-api
+alwaysApply: true
+---
+
+# Validation & injection safety (every app)
+
+Every form is checked **twice**: in the browser for fast, friendly errors, and again in backend-api, which is the real gate. Never trust the browser check alone.
+
+## backend-api (the gate)
+
+- Every route that reads `req.body` / `req.query` / `req.params` validates with zod before touching the DB. Use `src/lib/validation.ts`:
+  - `safeText(label, max, { multiline? })` / `optionalSafeText(...)` for user text — removes control / zero-width / bidi chars, collapses whitespace, enforces length, rejects `<` `>`.
+  - `httpUrl(max)` for any link or image URL — only `http(s)`, never `javascript:` / `data:`. Don't use bare `z.string().url()`.
+  - `idSchema` for ids in bodies; `router.param("<name>", rejectBadId)` on every router with `:id`-style params (malformed → 404 before any query).
+  - Enums with `z.enum`, numbers with `.finite().min().max()`, arrays with `.max()`.
+- Write only `parsed.data` fields (zod drops unknown keys) — never spread `req.body` into Prisma `data`.
+- Ownership in the query itself: `where: { id, userId }`. Other users get public cards only (no email / contacts).
+- SQL: Prisma only. Raw SQL only as tagged templates (`prisma.$queryRaw\`… ${value}\``, `Prisma.sql`). **Never** `$queryRawUnsafe` / `$executeRawUnsafe` or string-built SQL.
+- Uploads: `validateUploadedImage` (magic bytes, not the declared mime), multer size limits, per-kind max bytes.
+- Errors: return `issues[0].message` + `fieldErrors`; never echo stack traces, SQL or secrets.
+- Keep `express.json({ limit: "32kb" })`, rate limits on create / upload / send / search.
+
+## Frontends (fast feedback)
+
+- Same limits and messages as the API. locate keeps them in `src/lib/form-validation.ts` (`LIMITS`, `cleanText`, `checkText`, `checkPlaceFields`, `linkError`) + `src/components/field-error.tsx`; copy both to an app when it gets forms.
+- On submit: run the checks, show the error under each field (`aria-invalid`, `aria-describedby` → `FieldError`), send the **cleaned** values. Forms in popups use `noValidate` so our messages show instead of the browser's.
+- Inputs get `maxLength` from `LIMITS`; file pickers check type + size before opening the crop popup.
+- Build API paths from ids returned by the API; query strings with `encodeURIComponent` / `URLSearchParams`.
+- Never `dangerouslySetInnerHTML` with user data (static boot scripts / JSON-LD from our own data only). Links from users go through the http(s) check before `href`.
+
+## Checklist for any new form / route
+
+1. zod schema with the shared helpers on the API (+ `router.param` for ids).
+2. Matching browser check with the same limits.
+3. Ownership check, rate limit on writes, public cards only.
+4. Try hostile input once: `<script>`, `'; DROP TABLE`, `javascript:` link, 10k chars, wrong types, someone else's id.

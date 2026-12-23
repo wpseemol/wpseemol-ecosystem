@@ -51,13 +51,25 @@ export function checkText(
   return { value, error: null };
 }
 
-export type PlaceFieldErrors = Partial<Record<"name" | "landmark" | "address", string>>;
+export type PlaceFieldErrors = Partial<
+  Record<"name" | "landmark" | "address", string>
+>;
 
 /** Name (required) + landmark + address — Save and Edit place forms. */
-export function checkPlaceFields(input: { name: string; landmark: string; address: string }) {
-  const name = checkText("Name", input.name, LIMITS.placeName, { required: true });
-  const landmark = checkText("Landmark", input.landmark, LIMITS.landmark, { multiline: true });
-  const address = checkText("Address", input.address, LIMITS.address, { multiline: true });
+export function checkPlaceFields(input: {
+  name: string;
+  landmark: string;
+  address: string;
+}) {
+  const name = checkText("Name", input.name, LIMITS.placeName, {
+    required: true,
+  });
+  const landmark = checkText("Landmark", input.landmark, LIMITS.landmark, {
+    multiline: true,
+  });
+  const address = checkText("Address", input.address, LIMITS.address, {
+    multiline: true,
+  });
   const errors: PlaceFieldErrors = {};
   if (name.error) errors.name = name.error;
   if (landmark.error) errors.landmark = landmark.error;
@@ -65,7 +77,11 @@ export function checkPlaceFields(input: { name: string; landmark: string; addres
   return {
     ok: Object.keys(errors).length === 0,
     errors,
-    values: { name: name.value ?? "", landmark: landmark.value, address: address.value },
+    values: {
+      name: name.value ?? "",
+      landmark: landmark.value,
+      address: address.value,
+    },
   };
 }
 
@@ -73,7 +89,8 @@ export function checkPlaceFields(input: { name: string; landmark: string; addres
 export function linkError(raw: string): string | null {
   const s = raw.trim();
   if (!s) return null;
-  if (s.length > LIMITS.link) return `Links can be at most ${LIMITS.link} characters.`;
+  if (s.length > LIMITS.link)
+    return `Links can be at most ${LIMITS.link} characters.`;
   try {
     const u = new URL(s);
     return u.protocol === "https:" || u.protocol === "http:"

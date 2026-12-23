@@ -22,11 +22,7 @@ import NotificationBell, {
 } from "@/components/NotificationBell";
 import { ThemeToggle } from "@/components/theme-toggle";
 import UserAvatar from "@/components/UserAvatar";
-import {
-  displayName,
-  updateProfile,
-  uploadAvatar,
-} from "@/lib/auth";
+import { displayName, updateProfile, uploadAvatar } from "@/lib/auth";
 import {
   PROFILE_SOURCE,
   splitFullName,
@@ -460,9 +456,7 @@ export default function AccountPage() {
                   <input
                     value={middleName}
                     onChange={(e) => setMiddleName(e.target.value)}
-                    placeholder={
-                      skipMiddleName ? "Skipped" : "e.g. Kumar"
-                    }
+                    placeholder={skipMiddleName ? "Skipped" : "e.g. Kumar"}
                     maxLength={60}
                     disabled={skipMiddleName}
                     className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm outline-none focus:border-brand-500 disabled:cursor-not-allowed disabled:opacity-50"
@@ -573,7 +567,9 @@ export default function AccountPage() {
               className="space-y-5 rounded-2xl border border-line bg-elev p-5 sm:p-6"
             >
               <div>
-                <h2 className="font-display text-xl font-bold">Profile photo</h2>
+                <h2 className="font-display text-xl font-bold">
+                  Profile photo
+                </h2>
                 <p className="mt-1 text-sm text-muted">
                   Crop, resize, and set quality before upload (max 100&nbsp;KB —
                   plenty for a sharp avatar, cheaper to store).

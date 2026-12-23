@@ -8,7 +8,11 @@ import { PhotoVisibilityChoice } from "./photo-visibility-choice";
 import { PlacePhotosEditor } from "./place-photos-editor";
 import { FieldError } from "./field-error";
 import { Sheet } from "./sheet";
-import { checkPlaceFields, LIMITS, type PlaceFieldErrors } from "@/lib/form-validation";
+import {
+  checkPlaceFields,
+  LIMITS,
+  type PlaceFieldErrors,
+} from "@/lib/form-validation";
 import { uploadPlacePhoto } from "@/lib/place-photos";
 import {
   createPlace,
@@ -328,7 +332,9 @@ export function SavePlaceSheet({ coords, address, onClose, onSaved }: Props) {
               placeholder="e.g. Blue gate, opposite Sonadanga mosque, 3rd floor"
               className={`${INPUT} resize-none ${fieldErrors.landmark ? "border-danger" : ""}`}
               aria-invalid={Boolean(fieldErrors.landmark)}
-              aria-describedby={fieldErrors.landmark ? "save-landmark-error" : undefined}
+              aria-describedby={
+                fieldErrors.landmark ? "save-landmark-error" : undefined
+              }
             />
             <FieldError id="save-landmark-error" error={fieldErrors.landmark} />
           </label>
@@ -345,7 +351,9 @@ export function SavePlaceSheet({ coords, address, onClose, onSaved }: Props) {
               rows={3}
               className={`${INPUT} resize-none ${fieldErrors.address ? "border-danger" : ""}`}
               aria-invalid={Boolean(fieldErrors.address)}
-              aria-describedby={fieldErrors.address ? "save-address-error" : undefined}
+              aria-describedby={
+                fieldErrors.address ? "save-address-error" : undefined
+              }
             />
             <FieldError id="save-address-error" error={fieldErrors.address} />
           </label>

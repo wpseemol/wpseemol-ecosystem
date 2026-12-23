@@ -5,12 +5,7 @@ import { checkText, LIMITS } from "./form-validation";
 export const PROFILE_SOURCE = {
   /** Raw pick from disk/camera before Save for web. */
   maxBytes: 8 * 1024 * 1024,
-  accept: [
-    "image/jpeg",
-    "image/png",
-    "image/webp",
-    "image/gif",
-  ] as const,
+  accept: ["image/jpeg", "image/png", "image/webp", "image/gif"] as const,
   acceptAttr: "image/jpeg,image/png,image/webp,image/gif",
 } as const;
 
@@ -92,10 +87,7 @@ export function validateProfileSourceFile(file: File): string | null {
     return `Image is too large to open (max ${Math.round(PROFILE_SOURCE.maxBytes / (1024 * 1024))} MB).`;
   }
   const mime = (file.type || "").toLowerCase();
-  if (
-    mime &&
-    !(PROFILE_SOURCE.accept as readonly string[]).includes(mime)
-  ) {
+  if (mime && !(PROFILE_SOURCE.accept as readonly string[]).includes(mime)) {
     return "Use a JPEG, PNG, WebP, or GIF image.";
   }
   // Some OS leave type empty — still try to load; Save for web will fail if invalid.
