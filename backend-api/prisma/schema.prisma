@@ -94,19 +94,19 @@ model User {
   sessions       Session[]
   logins         LoginEvent[]
 
-  friendshipsSent     Friendship[]  @relation("FriendshipFrom")
-  friendshipsReceived Friendship[]  @relation("FriendshipTo")
-  playRequestsSent    PlayRequest[] @relation("PlayFrom")
-  playRequestsReceived PlayRequest[] @relation("PlayTo")
-  gameInvitesSent     GameInvite[]  @relation("InviteFrom")
-  gamesAsX            Game[]        @relation("GamePlayerX")
-  gamesAsO            Game[]        @relation("GamePlayerO")
-  socialPosts         SocialPost[]
-  socialLikes         SocialLike[]
-  socialComments      SocialComment[]
-  savedPlaces         SavedPlace[]
-  placeSharesSent     PlaceShare[]  @relation("PlaceShareFrom")
-  placeSharesReceived PlaceShare[]  @relation("PlaceShareTo")
+  friendshipsSent      Friendship[]    @relation("FriendshipFrom")
+  friendshipsReceived  Friendship[]    @relation("FriendshipTo")
+  playRequestsSent     PlayRequest[]   @relation("PlayFrom")
+  playRequestsReceived PlayRequest[]   @relation("PlayTo")
+  gameInvitesSent      GameInvite[]    @relation("InviteFrom")
+  gamesAsX             Game[]          @relation("GamePlayerX")
+  gamesAsO             Game[]          @relation("GamePlayerO")
+  socialPosts          SocialPost[]
+  socialLikes          SocialLike[]
+  socialComments       SocialComment[]
+  savedPlaces          SavedPlace[]
+  placeSharesSent      PlaceShare[]    @relation("PlaceShareFrom")
+  placeSharesReceived  PlaceShare[]    @relation("PlaceShareTo")
 
   @@index([createdAt])
   @@index([role])
@@ -210,27 +210,27 @@ model GameInvite {
 }
 
 model Game {
-  id           String     @id @default(cuid())
+  id           String        @id @default(cuid())
   mode         GameMode
-  status       GameStatus @default(waiting)
+  status       GameStatus    @default(waiting)
   /// 9 cells: "" | "X" | "O"
-  board        String     @default(",,,,,,,,") @db.VarChar(32)
+  board        String        @default(",,,,,,,,") @db.VarChar(32)
   /// Whose turn: X or O
-  turn         String     @default("X") @db.VarChar(1)
+  turn         String        @default("X") @db.VarChar(1)
   playerXId    String?
   playerOId    String?
-  playerX      User?      @relation("GamePlayerX", fields: [playerXId], references: [id], onDelete: SetNull)
-  playerO      User?      @relation("GamePlayerO", fields: [playerOId], references: [id], onDelete: SetNull)
+  playerX      User?         @relation("GamePlayerX", fields: [playerXId], references: [id], onDelete: SetNull)
+  playerO      User?         @relation("GamePlayerO", fields: [playerOId], references: [id], onDelete: SetNull)
   /// "X" | "O" | "draw" | null
-  winner       String?    @db.VarChar(8)
+  winner       String?       @db.VarChar(8)
   /// True when O (or X) is the server AI
-  aiPlaysAs    String?    @db.VarChar(1)
+  aiPlaysAs    String?       @db.VarChar(1)
   /// vs-AI strength (null for human PvP / channel)
   aiDifficulty AiDifficulty?
   /// JSON array of cell indexes in play order (for AI undo)
-  moveHistory  String     @default("[]") @db.VarChar(128)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  moveHistory  String        @default("[]") @db.VarChar(128)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
   playRequests PlayRequest[]
   invites      GameInvite[]
 
@@ -286,26 +286,26 @@ model SocialComment {
 /// Locate: a spot the user saved (home, school…) with their own landmark,
 /// for places the map/geocoder does not name correctly.
 model SavedPlace {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id           String            @id @default(cuid())
+  userId       String
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// "Home", "My school", …
-  name      String   @db.VarChar(80)
+  name         String            @db.VarChar(80)
   /// home | school | work | shop | other
-  category  String   @default("other") @db.VarChar(16)
+  category     String            @default("other") @db.VarChar(16)
   /// User's own directions, e.g. "Blue gate, opposite Sonadanga mosque"
-  landmark  String?  @db.VarChar(300)
+  landmark     String?           @db.VarChar(300)
   /// Geocoded / edited street address at save time
-  address   String?  @db.VarChar(500)
-  lat       Float
-  lng       Float
-  accuracyM Int?
+  address      String?           @db.VarChar(500)
+  lat          Float
+  lng          Float
+  accuracyM    Int?
   /// Set while the owner shares a public link (/p/<shareSlug>); null = private
-  shareSlug String?  @unique @db.VarChar(24)
+  shareSlug    String?           @unique @db.VarChar(24)
   /// Show photos on the public link (/p/<shareSlug>)
-  photosPublic Boolean @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  photosPublic Boolean           @default(false)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
   photos       SavedPlacePhoto[]
   friendShares PlaceShare[]
 
@@ -348,4 +348,28 @@ model PlaceShare {
   @@unique([placeId, toUserId])
   @@index([toUserId, createdAt])
   @@index([fromUserId, createdAt])
+}
+
+/// Sponsored ad shown by the shared ad kit in every ecosystem app (admin-managed)
+model Ad {
+  id         String   @id @default(cuid())
+  /// Advertiser slug: wpseemol | tictactoe | locate | sudoku | social | photoshop | api | partner slug
+  advertiser String   @db.VarChar(40)
+  /// tool | portfolio | package | hire | partner
+  kind       String   @default("tool") @db.VarChar(20)
+  /// Visual design family (shared ad kit pattern, e.g. classic, bold, night)
+  design     String   @default("classic") @db.VarChar(24)
+  label      String?  @db.VarChar(60)
+  headline   String   @db.VarChar(120)
+  body       String   @db.VarChar(240)
+  cta        String   @db.VarChar(40)
+  /// Absolute URL, or a path ("/play/ai") resolved against the advertiser's app URL
+  url        String   @db.VarChar(500)
+  mediaUrl   String?  @db.VarChar(500)
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([active, advertiser])
+  @@index([createdAt])
 }

@@ -2,12 +2,14 @@
 /**
  * Idempotent seed — runs on every deploy (scripts/db-deploy.mjs) and via `db:seed`.
  *
- * Every environment: users listed in ADMIN_EMAILS get role=admin.
+ * Every environment: users listed in ADMIN_EMAILS get role=admin, and the
+ * starter ad inventory (seed-ads.mjs) is inserted while the Ad table is empty.
  * Development only (APP_ENV=development, SEED_DEMO != 0): a small demo dataset
  * covering every table, with fixed ids so re-running never duplicates rows.
  * Production never gets demo rows — they would show up in feeds and the admin panel.
  */
 import { PrismaClient } from '@prisma/client';
+import { seedAds } from './seed-ads.mjs';
 
 const db = new PrismaClient({
   datasourceUrl: process.env.API_DATABASE_URL || process.env.API_DATABASE_URL_POOLED,
@@ -154,6 +156,7 @@ async function seedDemo() {
 
 try {
   await syncAdmins();
+  await seedAds(db, log);
   const isDev = process.env.APP_ENV === 'development' && process.env.VERCEL_ENV !== 'production';
   if (isDev && process.env.SEED_DEMO !== '0') await seedDemo();
 } catch (err) {

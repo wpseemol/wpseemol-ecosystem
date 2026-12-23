@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { requireApiPublicKey } from "@/middleware/api-key";
 import adminRouter from "@/routes/v1/admin";
+import adsRouter from "@/routes/v1/ads";
 import authRouter from "@/routes/v1/auth";
 import healthRouter from "@/routes/v1/health";
 import locateRouter from "@/routes/v1/locate";
@@ -15,6 +16,7 @@ v1Router.use(requireApiPublicKey);
 v1Router.use("/health", healthRouter);
 v1Router.use("/auth", authRouter);
 v1Router.use("/uploads", uploadsRouter);
+v1Router.use("/ads", adsRouter);
 v1Router.use("/tictactoe", tictactoeRouter);
 v1Router.use("/social", socialRouter);
 v1Router.use("/admin", adminRouter);
