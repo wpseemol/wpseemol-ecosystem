@@ -55,6 +55,8 @@ function isPublicPath(method: string, path: string): boolean {
     if (/^\/v1\/tictactoe\/shares\/[^/]+$/.test(normalized)) return true;
     // Locate share page renders server-side (link previews) without a browser Origin
     if (/^\/v1\/locate\/places\/shared\/[^/]+$/.test(normalized)) return true;
+    // Sudoku public profile & arena leaderboard can be fetched server-side
+    if (normalized === "/v1/sudoku/arena" || /^\/v1\/sudoku\/users\/[^/]+$/.test(normalized)) return true;
   }
   return false;
 }

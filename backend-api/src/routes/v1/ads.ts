@@ -65,6 +65,7 @@ adsRouter.get(
         SELECT "id", "advertiser", "kind", "design", "format", "label", "headline", "body", "cta", "url", "mediaUrl"
         FROM "Ad"
         WHERE "active" = true
+          AND ("expiresAt" IS NULL OR "expiresAt" > NOW())
         ${exclude ? Prisma.sql`AND "advertiser" <> ${exclude}` : Prisma.empty}
         ORDER BY random()
         LIMIT ${limit}
