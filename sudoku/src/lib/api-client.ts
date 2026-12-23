@@ -1,65 +1,222 @@
-import type { PublicSession } from "./game-service";
-import type { Difficulty } from "./sudoku/types";
+import { apiFetch, type PersonCard } from "@/lib/auth";
+import type { NotesGrid } from "@/lib/sudoku/types";
 
-async function json<T>(res: Response): Promise<T> {
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
-  }
-  return data;
-}
+export type SudokuDifficulty = "easy" | "medium" | "hard";
+export type SudokuGameStatus = "active" | "solved" | "disqualified" | "abandoned";
 
-export type HomePayload = {
+export type PublicSudokuGame = {
+  id: string;
+  difficulty: SudokuDifficulty;
+  patternHash: string;
+  initialGrid: string;
+  currentGrid: string;
+  notesGrid: NotesGrid;
+  moveCount: number;
+  mistakes: number;
+  maxMistakes: number;
+  hintsUsed: number;
+  ranked: boolean;
+  verifiedFair: boolean;
+  disqualifyReason: string | null;
+  pointsAwarded: number;
+  durationSec: number;
+  status: SudokuGameStatus;
+  monthKey: string;
+  yearKey: string;
+  startedAt: string;
+  finishedAt: string | null;
+  firstSolver: PersonCard | null;
+  isFirstSolveClaim?: boolean;
+  scoreBreakdown?: {
+    basePoints: number;
+    speedBonus: number;
+    cleanBonus: number;
+    mistakePenalty: number;
+    firstSolverBonus: number;
+  };
+  nextGame?: PublicSudokuGame | null;
+  message?: string;
+};
+
+export type LeaderboardEntry = {
+  rank: number;
+  player: PersonCard;
+  solvesCount: number;
+  hardSolvesCount: number;
+  disqualifiedCount: number;
+  totalPoints: number;
+  totalDurationSec: number;
+};
+
+export type DeclaredAward = {
+  id: string;
+  periodType: "month" | "year" | string;
+  periodKey: string;
+  winner: PersonCard;
+  solvesCount: number;
+  hardSolvesCount: number;
+  disqualifiedCount: number;
+  totalPoints: number;
+  rewardType: string;
+  rewardSummary: string;
+  adExpiresAt: string | null;
+  declaredAt: string;
+  hasLiveAd: boolean;
+};
+
+export type WinnerAdInfo = {
+  id: string;
+  headline: string;
+  body: string;
+  cta: string;
+  url: string;
+  mediaUrl: string | null;
+  design: string;
+  active: boolean;
+  expiresAt: string | null;
+};
+
+export type EligibleWinnerAward = {
+  id: string;
+  periodType: string;
+  periodKey: string;
+  totalPoints: number;
+  rewardType: string;
+  rewardSummary: string;
+  adExpiresAt: string | null;
+  winnerAd: WinnerAdInfo | null;
+};
+
+export type ArenaPayload = {
   ok: true;
   monthKey: string;
-  priorityOrder: Difficulty[];
-  activeDifficulty: Difficulty;
-  monthlyWinner: {
-    id: string;
-    displayName: string;
-    username: string | null;
-    avatarUrl: string | null;
-    solvesThisMonth?: number;
-    pointsHint?: string;
+  yearKey: string;
+  priorityOrder: SudokuDifficulty[];
+  activeDifficulty: SudokuDifficulty;
+  rewardProgram: {
+    currentMode: string;
+    adDurationDays: number;
+    summary: string;
+    futurePrizeNote: string;
+  };
+  puzzleBank: {
+    easy: number;
+    medium: number;
+    hard: number;
+  };
+  monthlyLeader: LeaderboardEntry | null;
+  yearlyLeader: LeaderboardEntry | null;
+  monthlyLeaderboard: LeaderboardEntry[];
+  yearlyLeaderboard: LeaderboardEntry[];
+  declaredAwards: DeclaredAward[];
+  myStanding: {
+    rulesSeenAt: string | null;
+    monthPoints: number;
+    monthSolves: number;
+    monthDisqualified: number;
+    monthRank: number | null;
+    yearPoints: number;
+    yearSolves: number;
+    yearRank: number | null;
   } | null;
-  me: {
+  activeGame: PublicSudokuGame | null;
+  recentGames: Array<{
     id: string;
-    displayName: string;
-    username: string | null;
-    avatarUrl: string | null;
-  } | null;
-  activeSession: PublicSession | null;
-  recentSessions: Array<{
-    id: string;
-    status: string;
-    difficulty: Difficulty;
+    difficulty: SudokuDifficulty;
+    status: SudokuGameStatus;
     mistakes: number;
-    elapsedSeconds: number;
+    hintsUsed: number;
+    ranked: boolean;
+    pointsAwarded: number;
+    durationSec: number;
+    disqualifyReason: string | null;
     patternHash: string;
     startedAt: string;
-    completedAt: string | null;
+    finishedAt: string | null;
+  }>;
+  eligibleWinnerAward: EligibleWinnerAward | null;
+};
+
+export type SudokuProfilePayload = {
+  ok: true;
+  isMe: boolean;
+  profile: PersonCard & {
+    email: string | null;
+    phone: string | null;
+    birthDate: string | null;
+    joinedAt: string;
+  };
+  stats: {
+    gamesPlayed: number;
+    totalSolved: number;
+    disqualified: number;
+    easySolved: number;
+    mediumSolved: number;
+    hardSolved: number;
+    currentStreak: number;
+    solvesThisMonth: number;
+    monthPoints: number;
+    yearPoints: number;
+  };
+  awards: Array<{
+    id: string;
+    periodType: string;
+    periodKey: string;
+    totalPoints: number;
+    rewardType: string;
+    rewardSummary: string;
+    declaredAt: string;
+  }>;
+  firstSolvedPatterns: Array<{
+    id: string;
+    difficulty: SudokuDifficulty;
+    patternHash: string;
+    badge: string;
+    challengeRating: number;
+    firstSolvedAt: string | null;
+  }>;
+  recentGames: Array<{
+    id: string;
+    difficulty: SudokuDifficulty;
+    status: SudokuGameStatus;
+    mistakes: number;
+    hintsUsed: number;
+    pointsAwarded: number;
+    durationSec: number;
+    disqualifyReason: string | null;
+    patternHash: string;
+    startedAt: string;
+    finishedAt: string | null;
   }>;
 };
 
-export async function fetchHome(): Promise<HomePayload> {
-  return json(await fetch("/api/home", { credentials: "include" }));
+export type SudokuNotification = {
+  id: string;
+  type: string;
+  readAt: string | null;
+  createdAt: string;
+  actor: PersonCard | null;
+};
+
+export function fetchArena(): Promise<ArenaPayload> {
+  return apiFetch<ArenaPayload>("/v1/sudoku/arena");
 }
 
-export async function startGame(body: {
-  difficulty?: Difficulty;
-  useMonthlyPriority?: boolean;
-}): Promise<{ ok: true; session: PublicSession }> {
-  return json(
-    await fetch("/api/games/start", {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }),
-  );
+export function ackSudokuRules(): Promise<{ ok: true; rulesSeenAt: string }> {
+  return apiFetch("/v1/sudoku/rules-ack", { method: "POST", body: "{}" });
 }
 
-export async function postMove(
+export function startSudokuGame(body: {
+  difficulty?: SudokuDifficulty;
+  useFeatured?: boolean;
+}): Promise<{ ok: true; game: PublicSudokuGame }> {
+  return apiFetch("/v1/sudoku/games/start", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export function sendSudokuMove(
   id: string,
   body: {
     cellIndex: number;
@@ -67,73 +224,61 @@ export async function postMove(
     notesMode?: boolean;
     notes?: number[];
     hint?: boolean;
-    elapsedSeconds?: number;
   },
 ): Promise<{
   ok: true;
-  session: PublicSession;
+  game: PublicSudokuGame;
   incorrect?: boolean;
+  disqualified?: boolean;
 }> {
-  return json(
-    await fetch(`/api/games/${id}/move`, {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }),
-  );
+  return apiFetch(`/v1/sudoku/games/${encodeURIComponent(id)}/move`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
 }
 
-export async function fetchProfile(id?: string) {
-  const path = id ? `/api/users/${id}` : "/api/users/me";
-  return json<{
-    ok: true;
-    user: {
-      id: string;
-      displayName: string;
-      username: string | null;
-      avatarUrl: string | null;
-      createdAt: string;
-    };
-    stats: {
-      gamesPlayed: number;
-      totalSolved: number;
-      destroyed: number;
-      currentStreak: number;
-      solvesThisMonth: number;
-    };
-    firstSolvedPatterns: Array<{
-      id: string;
-      patternHash: string;
-      difficulty: Difficulty;
-      firstSolvedAt: string | null;
-      challengeRating: number;
-      badge: string;
-    }>;
-    recentGames: Array<{
-      id: string;
-      status: string;
-      difficulty: Difficulty;
-      mistakes: number;
-      elapsedSeconds: number;
-      patternHash: string;
-      startedAt: string;
-      completedAt: string | null;
-    }>;
-  }>(await fetch(path, { credentials: "include" }));
+export function resignSudokuGame(
+  id: string,
+): Promise<{ ok: true; game: PublicSudokuGame }> {
+  return apiFetch(`/v1/sudoku/games/${encodeURIComponent(id)}/resign`, {
+    method: "POST",
+    body: "{}",
+  });
 }
 
-export async function patchMe(body: {
-  displayName?: string;
-  username?: string | null;
-  avatarUrl?: string | null;
-}) {
-  return json(
-    await fetch("/api/users/me", {
-      method: "PATCH",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }),
-  );
+export function fetchSudokuProfile(userId: string): Promise<SudokuProfilePayload> {
+  return apiFetch(`/v1/sudoku/users/${encodeURIComponent(userId)}`);
+}
+
+export function fetchSudokuNotifications(): Promise<{
+  ok: true;
+  unread: number;
+  notifications: SudokuNotification[];
+}> {
+  return apiFetch("/v1/sudoku/notifications?limit=25");
+}
+
+export function markSudokuNotificationsRead(ids?: string[]): Promise<{
+  ok: true;
+  marked: number;
+}> {
+  return apiFetch("/v1/sudoku/notifications/read", {
+    method: "POST",
+    body: JSON.stringify(ids ? { ids } : {}),
+  });
+}
+
+export function saveWinnerAd(body: {
+  awardId?: string;
+  headline: string;
+  body: string;
+  cta?: string;
+  url: string;
+  mediaUrl?: string | null;
+  design?: string;
+}): Promise<{ ok: true; ad: WinnerAdInfo }> {
+  return apiFetch("/v1/sudoku/winner-ad", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
 }

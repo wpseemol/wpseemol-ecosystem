@@ -1,8 +1,9 @@
+import type { Metadata, Viewport } from "next";
+import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
+import { AuthProvider } from "@/components/AuthProvider";
 import { RouteTransition } from "@/components/RouteTransition";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteTracker } from "@/components/SiteTracker";
-import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { BRAND_KEYWORDS, CREATOR_NAME, PORTFOLIO_URL, appJsonLd } from "@/lib/brand-seo";
 import "./globals.css";
@@ -33,8 +34,9 @@ const site = (
 
 const jsonLd = appJsonLd({
   url: site,
-  name: "Sudoku by wpseemol",
-  description: "Play free online sudoku: easy to expert puzzles, a 3-mistake limit, monthly winners and first-solver credit. A sudoku game by Seemol Chakroborti (wpseemol).",
+  name: "Sudoku Championship by wpseemol",
+  description:
+    "Play verified Easy, Medium, and Hard Sudoku puzzles on the server: 3-mistake disqualification, Monthly & Yearly Champions, Free Winner Ads, and first-solver pattern credit. Built by Seemol Chakroborti (wpseemol).",
   category: "GameApplication",
   alternateName: ["Seemol Sudoku", "wpseemol Sudoku"],
 });
@@ -42,12 +44,31 @@ const jsonLd = appJsonLd({
 export const metadata: Metadata = {
   metadataBase: new URL(site),
   title: {
-    default: "Sudoku — monthly winners & first-solver patterns | wpseemol",
+    default: "Sudoku — Monthly & Yearly Champions | wpseemol",
     template: "%s | Sudoku",
   },
   description:
-    "Play Sudoku with a 3-mistake limit, difficulty escalation, monthly winners, and first-solver pattern credit.",
-  keywords: [...["sudoku", "sudoku online", "free sudoku", "play sudoku online free", "daily sudoku", "sudoku puzzles", "easy sudoku", "hard sudoku", "expert sudoku", "sudoku game", "sudoku for adults", "number puzzle game", "Seemol sudoku", "wpseemol sudoku", "sudoku.wpseemol.site"], ...BRAND_KEYWORDS],
+    "Play server-verified Sudoku with Easy, Medium & Hard tables, 3-mistake disqualification, Monthly & Yearly Champions, and Winner Ad rewards.",
+  keywords: [
+    ...[
+      "sudoku",
+      "sudoku online",
+      "free sudoku",
+      "play sudoku online free",
+      "sudoku championship",
+      "daily sudoku",
+      "sudoku puzzles",
+      "easy sudoku",
+      "medium sudoku",
+      "hard sudoku",
+      "sudoku game",
+      "number puzzle game",
+      "Seemol sudoku",
+      "wpseemol sudoku",
+      "sudoku.wpseemol.site",
+    ],
+    ...BRAND_KEYWORDS,
+  ],
   authors: [{ name: CREATOR_NAME, url: PORTFOLIO_URL }],
   creator: CREATOR_NAME,
   publisher: CREATOR_NAME,
@@ -81,9 +102,11 @@ export default function RootLayout({
       </head>
       <body className="min-h-full bg-ink font-sans text-body">
         <ThemeProvider>
-          <SiteHeader />
-          <RouteTransition>{children}</RouteTransition>
-          <SiteTracker app="sudoku" level="wpseemol" />
+          <AuthProvider>
+            <SiteHeader />
+            <RouteTransition>{children}</RouteTransition>
+            <SiteTracker app="sudoku" level="sudoku" />
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>
