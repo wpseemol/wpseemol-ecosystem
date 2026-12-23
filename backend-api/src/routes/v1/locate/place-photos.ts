@@ -7,7 +7,7 @@ import {
   loadOwnerView,
   MAX_PHOTOS_PER_PLACE,
   validationError,
-} from "@/lib/place-views";
+} from "@/routes/v1/locate/place-views";
 import {
   buildObjectKey,
   deleteObject,
@@ -18,6 +18,7 @@ import {
 import { uploadKindMeta } from "@/lib/upload-kinds";
 import { validateUploadedImage } from "@/lib/validate-image";
 import type { AuthedRequest } from "@/middleware/auth";
+import { rateLimit } from "@/middleware/rate-limit";
 
 const KIND = "place-images" as const;
 
@@ -35,7 +36,7 @@ const orderSchema = z.object({
   ids: z.array(z.string().min(1).max(40)).min(1).max(MAX_PHOTOS_PER_PLACE),
 });
 
-/** Mounted inside placesRouter after requireAuth — /v1/places/:id/photos… */
+/** Mounted inside placesRouter after requireAuth — /v1/locate/places/:id/photos… */
 const placePhotosRouter: Router = Router();
 
 function tooBig(res: Response) {
@@ -45,8 +46,11 @@ function tooBig(res: Response) {
   });
 }
 
-/** POST /v1/places/:id/photos — multipart `file` (+ width, height). */
-placePhotosRouter.post("/:id/photos", (req: AuthedRequest, res) => {
+/** POST /v1/locate/places/:id/photos — multipart `file` (+ width, height). */
+placePhotosRouter.post(
+  "/:id/photos",
+  rateLimit({ name: "locate-photo-upload", windowMs: 10 * 60_000, max: 40 }),
+  (req: AuthedRequest, res) => {
   upload.single("file")(req, res, async (err) => {
     if (err) {
       if ((err as { code?: string }).code === "LIMIT_FILE_SIZE") tooBig(res);
@@ -126,7 +130,7 @@ placePhotosRouter.post("/:id/photos", (req: AuthedRequest, res) => {
   });
 });
 
-/** PUT /v1/places/:id/photos/order — { ids } first = cover. */
+/** PUT /v1/locate/places/:id/photos/order — { ids } first = cover. */
 placePhotosRouter.put("/:id/photos/order", async (req: AuthedRequest, res) => {
   const parsed = orderSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -161,7 +165,7 @@ placePhotosRouter.put("/:id/photos/order", async (req: AuthedRequest, res) => {
   }
 });
 
-/** DELETE /v1/places/:id/photos/:photoId */
+/** DELETE /v1/locate/places/:id/photos/:photoId */
 placePhotosRouter.delete("/:id/photos/:photoId", async (req: AuthedRequest, res) => {
   try {
     const place = await findOwnedPlace(req);

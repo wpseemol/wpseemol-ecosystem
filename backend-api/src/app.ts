@@ -150,15 +150,15 @@ export function createApp(): Express {
         authProfile: "PATCH /v1/auth/profile",
         authLogins: "GET /v1/auth/logins",
         authLogout: "POST /v1/auth/logout",
-        places: "GET|POST /v1/places · PATCH|DELETE /v1/places/:id",
-        placeShare: "POST|DELETE /v1/places/:id/share",
-        placeShared: "GET /v1/places/shared/:slug (public)",
+        places: "GET|POST /v1/locate/places · PATCH|DELETE /v1/locate/places/:id",
+        placeShare: "POST|DELETE /v1/locate/places/:id/share",
+        placeShared: "GET /v1/locate/places/shared/:slug (public)",
         placePhotos:
-          "POST /v1/places/:id/photos (multipart file, width, height) · PUT /v1/places/:id/photos/order · DELETE /v1/places/:id/photos/:photoId",
+          "POST /v1/locate/places/:id/photos (multipart file, width, height) · PUT /v1/locate/places/:id/photos/order · DELETE /v1/locate/places/:id/photos/:photoId",
         placeSend:
-          "GET /v1/places/people?q= · POST /v1/places/:id/send · PATCH|DELETE /v1/places/:id/send/:shareId",
+          "GET /v1/locate/places/people?q= · POST /v1/locate/places/:id/send · PATCH|DELETE /v1/locate/places/:id/send/:shareId",
         placeInbox:
-          "GET /v1/places/inbox · GET /v1/places/inbox/count · POST /v1/places/inbox/seen · DELETE /v1/places/inbox/:shareId",
+          "GET /v1/locate/places/inbox · GET /v1/locate/places/inbox/count · POST /v1/locate/places/inbox/seen · DELETE /v1/locate/places/inbox/:shareId",
         uploadKinds: "GET /v1/uploads/kinds",
         uploadByKind:
           "POST /v1/uploads/:kind (user-images|blog-images|blog-category-images|project-images)",

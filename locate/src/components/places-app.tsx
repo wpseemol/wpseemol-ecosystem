@@ -11,6 +11,7 @@ import { ShareLocation } from "./share-location";
 import { SharedWithMe } from "./shared-with-me";
 import { Sheet } from "./sheet";
 import { SiteFooter } from "./site-footer";
+import { PlacesTopAd, WithFeedAds } from "./places-ads";
 import { useInboxUnseen } from "./use-inbox-unseen";
 import {
     deletePlace,
@@ -423,6 +424,7 @@ export function PlacesApp() {
                         </button>
                     ))}
                 </div>
+                <PlacesTopAd />
                 {tab === "shared" ? (
                     <SharedWithMe />
                 ) : error ? (
@@ -449,17 +451,20 @@ export function PlacesApp() {
                     </section>
                 ) : (
                     <ul className="grid gap-3 sm:gap-4 lg:grid-cols-2">
-                        {places.map((p) => (
-                            <PlaceCard
-                                key={p.id}
-                                place={p}
-                                onChange={replace}
-                                onOpen={(kind) => setSheet({ kind, id: p.id })}
-                                onDelete={(id) =>
-                                    setPlaces((list) => (list ? list.filter((x) => x.id !== id) : list))
-                                }
-                            />
-                        ))}
+                        <WithFeedAds
+                            items={places}
+                            getKey={(p) => p.id}
+                            render={(p) => (
+                                <PlaceCard
+                                    place={p}
+                                    onChange={replace}
+                                    onOpen={(kind) => setSheet({ kind, id: p.id })}
+                                    onDelete={(id) =>
+                                        setPlaces((list) => (list ? list.filter((x) => x.id !== id) : list))
+                                    }
+                                />
+                            )}
+                        />
                     </ul>
                 )}
                 </>

@@ -10,11 +10,12 @@ import {
   publicInclude,
   sharedView,
   validationError,
-} from "@/lib/place-views";
+} from "@/routes/v1/locate/place-views";
 import { deleteObject } from "@/lib/storage";
 import { requireAuth, type AuthedRequest } from "@/middleware/auth";
-import placeFriendsRouter from "@/routes/v1/places-friends";
-import placePhotosRouter from "@/routes/v1/places-photos";
+import { rateLimit } from "@/middleware/rate-limit";
+import placeFriendsRouter from "@/routes/v1/locate/place-friends";
+import placePhotosRouter from "@/routes/v1/locate/place-photos";
 
 const MAX_PLACES_PER_USER = 100;
 
@@ -56,7 +57,7 @@ function newShareSlug(): string {
 
 const placesRouter: Router = Router();
 
-/** GET /v1/places/shared/:slug — public view of a place its owner chose to share. */
+/** GET /v1/locate/places/shared/:slug — public view of a place its owner chose to share. */
 placesRouter.get("/shared/:slug", async (req, res) => {
   const slug = String(req.params.slug || "");
   if (!/^[A-Za-z0-9_-]{8,24}$/.test(slug)) {
@@ -81,6 +82,12 @@ placesRouter.get("/shared/:slug", async (req, res) => {
 
 placesRouter.use(requireAuth);
 
+/** Any change (create, edit, photos, sends) — generous, stops scripted floods. */
+const writeLimit = rateLimit({ name: "locate-write", windowMs: 10 * 60_000, max: 300 });
+placesRouter.use((req, res, next) =>
+  req.method === "GET" ? next() : writeLimit(req, res, next),
+);
+
 placesRouter.use(placePhotosRouter);
 placesRouter.use(placeFriendsRouter);
 
@@ -99,7 +106,10 @@ placesRouter.get("/", async (req: AuthedRequest, res) => {
   }
 });
 
-placesRouter.post("/", async (req: AuthedRequest, res) => {
+placesRouter.post(
+  "/",
+  rateLimit({ name: "locate-create", windowMs: 10 * 60_000, max: 30 }),
+  async (req: AuthedRequest, res) => {
   const parsed = createSchema.safeParse(req.body);
   if (!parsed.success) {
     validationError(res, parsed.error);
@@ -182,7 +192,7 @@ placesRouter.delete("/:id", async (req: AuthedRequest, res) => {
   }
 });
 
-/** POST /v1/places/:id/share — turn on the public link (idempotent). */
+/** POST /v1/locate/places/:id/share — turn on the public link (idempotent). */
 placesRouter.post("/:id/share", async (req: AuthedRequest, res) => {
   try {
     const existing = await findOwnedPlace(req);
@@ -203,7 +213,7 @@ placesRouter.post("/:id/share", async (req: AuthedRequest, res) => {
   }
 });
 
-/** DELETE /v1/places/:id/share — stop sharing; the old link stops working. */
+/** DELETE /v1/locate/places/:id/share — stop sharing; the old link stops working. */
 placesRouter.delete("/:id/share", async (req: AuthedRequest, res) => {
   try {
     const existing = await findOwnedPlace(req);

@@ -50,7 +50,7 @@ function isPublicPath(method: string, path: string): boolean {
     // Email invite peek (token in path) before the invitee has a site session
     if (/^\/v1\/tictactoe\/invites\/[^/]+$/.test(normalized)) return true;
     // Locate share page renders server-side (link previews) without a browser Origin
-    if (/^\/v1\/places\/shared\/[^/]+$/.test(normalized)) return true;
+    if (/^\/v1\/locate\/places\/shared\/[^/]+$/.test(normalized)) return true;
   }
   return false;
 }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { PhotoGallery } from "./photo-gallery";
+import { WithFeedAds } from "./places-ads";
 import UserAvatar from "./UserAvatar";
 import {
     listInbox,
@@ -185,13 +186,16 @@ export function SharedWithMe() {
     }
     return (
         <ul className="grid gap-3 sm:gap-4 lg:grid-cols-2">
-            {shares.map((s) => (
-                <InboxCard
-                    key={s.shareId}
-                    share={s}
-                    onRemoved={(id) => setShares((list) => (list ? list.filter((x) => x.shareId !== id) : list))}
-                />
-            ))}
+            <WithFeedAds
+                items={shares}
+                getKey={(s) => s.shareId}
+                render={(s) => (
+                    <InboxCard
+                        share={s}
+                        onRemoved={(id) => setShares((list) => (list ? list.filter((x) => x.shareId !== id) : list))}
+                    />
+                )}
+            />
         </ul>
     );
 }

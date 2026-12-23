@@ -9,8 +9,9 @@ import {
   personSelect,
   personView,
   validationError,
-} from "@/lib/place-views";
+} from "@/routes/v1/locate/place-views";
 import type { AuthedRequest } from "@/middleware/auth";
+import { rateLimit } from "@/middleware/rate-limit";
 
 const MAX_RECIPIENTS_PER_PLACE = 50;
 
@@ -27,10 +28,13 @@ const sendSchema = z.object({
 const placeFriendsRouter: Router = Router();
 
 /**
- * GET /v1/places/people?q= — accepted friends + username / exact-email search.
+ * GET /v1/locate/places/people?q= — accepted friends + username / exact-email search.
  * Returns public cards only (no emails).
  */
-placeFriendsRouter.get("/people", async (req: AuthedRequest, res) => {
+placeFriendsRouter.get(
+  "/people",
+  rateLimit({ name: "locate-people", windowMs: 60_000, max: 60 }),
+  async (req: AuthedRequest, res) => {
   const me = req.auth!.user.id;
   const q = String(req.query.q ?? "").trim().replace(/^@/, "").slice(0, 60);
   try {
@@ -73,8 +77,11 @@ placeFriendsRouter.get("/people", async (req: AuthedRequest, res) => {
   }
 });
 
-/** POST /v1/places/:id/send — send (or re-send) a saved place to a user. */
-placeFriendsRouter.post("/:id/send", async (req: AuthedRequest, res) => {
+/** POST /v1/locate/places/:id/send — send (or re-send) a saved place to a user. */
+placeFriendsRouter.post(
+  "/:id/send",
+  rateLimit({ name: "locate-send", windowMs: 10 * 60_000, max: 40 }),
+  async (req: AuthedRequest, res) => {
   const parsed = sendSchema.safeParse(req.body);
   if (!parsed.success) {
     validationError(res, parsed.error);
@@ -126,7 +133,7 @@ placeFriendsRouter.post("/:id/send", async (req: AuthedRequest, res) => {
   }
 });
 
-/** PATCH /v1/places/:id/send/:shareId — { showPhotos } for one recipient. */
+/** PATCH /v1/locate/places/:id/send/:shareId — { showPhotos } for one recipient. */
 placeFriendsRouter.patch("/:id/send/:shareId", async (req: AuthedRequest, res) => {
   const parsed = z.object({ showPhotos: z.boolean() }).safeParse(req.body);
   if (!parsed.success) {
@@ -154,7 +161,7 @@ placeFriendsRouter.patch("/:id/send/:shareId", async (req: AuthedRequest, res) =
   }
 });
 
-/** DELETE /v1/places/:id/send/:shareId — un-send; it leaves their list. */
+/** DELETE /v1/locate/places/:id/send/:shareId — un-send; it leaves their list. */
 placeFriendsRouter.delete("/:id/send/:shareId", async (req: AuthedRequest, res) => {
   try {
     const place = await findOwnedPlace(req);
@@ -172,7 +179,7 @@ placeFriendsRouter.delete("/:id/send/:shareId", async (req: AuthedRequest, res) 
   }
 });
 
-/** GET /v1/places/inbox — places other users sent me. */
+/** GET /v1/locate/places/inbox — places other users sent me. */
 placeFriendsRouter.get("/inbox", async (req: AuthedRequest, res) => {
   try {
     const shares = await prisma.placeShare.findMany({
@@ -192,7 +199,7 @@ placeFriendsRouter.get("/inbox", async (req: AuthedRequest, res) => {
   }
 });
 
-/** GET /v1/places/inbox/count — badge number. */
+/** GET /v1/locate/places/inbox/count — badge number. */
 placeFriendsRouter.get("/inbox/count", async (req: AuthedRequest, res) => {
   try {
     const unseen = await prisma.placeShare.count({
@@ -205,7 +212,7 @@ placeFriendsRouter.get("/inbox/count", async (req: AuthedRequest, res) => {
   }
 });
 
-/** POST /v1/places/inbox/seen — mark everything in my list as seen. */
+/** POST /v1/locate/places/inbox/seen — mark everything in my list as seen. */
 placeFriendsRouter.post("/inbox/seen", async (req: AuthedRequest, res) => {
   try {
     await prisma.placeShare.updateMany({
@@ -219,7 +226,7 @@ placeFriendsRouter.post("/inbox/seen", async (req: AuthedRequest, res) => {
   }
 });
 
-/** DELETE /v1/places/inbox/:shareId — remove a place someone sent me. */
+/** DELETE /v1/locate/places/inbox/:shareId — remove a place someone sent me. */
 placeFriendsRouter.delete("/inbox/:shareId", async (req: AuthedRequest, res) => {
   try {
     await prisma.placeShare.deleteMany({

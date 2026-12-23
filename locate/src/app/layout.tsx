@@ -213,7 +213,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               className="h-[calc(4.25rem+env(safe-area-inset-bottom))] shrink-0 lg:hidden"
             />
             <MobileTabBar />
-            <PageAds hideOn={["/", "/get-location"]} />
+            <PageAds hideOn={["/", "/get-location", "/places"]} />
           </AuthProvider>
         </ThemeProvider>
       </body>
