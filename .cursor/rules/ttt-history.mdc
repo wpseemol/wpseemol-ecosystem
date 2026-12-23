@@ -1,0 +1,13 @@
+---
+description: Tic-tac-toe game history, player record, shared result cards, admin game cleanup
+alwaysApply: false
+globs: backend-api/src/routes/v1/tictactoe*.ts,backend-api/src/routes/v1/admin-dashboard/games.ts,tic-tac-toe/src/components/record/**,tic-tac-toe/src/lib/record.ts,tic-tac-toe/src/app/s/**,admin-dashboard/src/pages/GamesPage.tsx
+---
+# Tic-tac-toe history + shares
+
+- **Every game is kept.** No cron / TTL / auto-prune on `Game`. Only the admin deletes (`/games` page → `DELETE /v1/admin-dashboard/games/:id`, `POST games/bulk-delete { ids }`, `POST games/cleanup { olderThanDays, statuses, dryRun }` — the page only offers unfinished statuses and always dry-runs first). User deletion sets player ids to null, games stay.
+- **Finished games are final:** set `finishedAt` when a move ends the game; undo is refused after finish (`canUndo` only while active). Don't add anything that rewrites a finished game's winner.
+- Record (`GET /v1/tictactoe/stats`) is computed from finished games: overall, `vsAi.easy|medium|hard`, `online` (pvp), `channel`, streaks, fastest win, `hardUnbeaten`, last 10. History: `GET /v1/tictactoe/history?page&pageSize&result&mode&difficulty`.
+- **Shares (`TttShare`)** are opt-in frozen snapshots (`kind: game | record`, JSON `data` with public person cards only — never email). `POST /games/:id/share` (finished + own game, reused), `POST /stats/share`, `DELETE /shares/:id`. Public read `GET /v1/tictactoe/shares/:id` (listed in `site-lock.ts`; `?preview=1` = don't count a view). Deleting a game cascades its shares.
+- Frontend: `/s/[id]` server-rendered share page (noindex, follow) + `opengraph-image.tsx` (each `<div>` with several children needs `display: flex`; join text into one string). Cards: `ResultCard`, `RecordCard`, `MiniBoard` (server-safe, no hooks); `ShareDialog` (copy, native share, X / Facebook / WhatsApp / LinkedIn). Account → **Record** tab = `RecordHistory`.
+- Future social: a post can reference a share id and render the same card; keep `data` backwards compatible (add fields, don't rename).

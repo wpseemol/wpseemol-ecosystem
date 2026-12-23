@@ -69,9 +69,9 @@ export function ResultCard({ data, className }: { data: GameShareData; className
       {overall?.played ? (
         <div className="relative mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-4 text-sm">
           <span className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">Career</span>
-          <span><b className="text-signal">{overall.wins}</b> wins</span>
-          <span><b className="text-danger">{overall.losses}</b> losses</span>
-          <span><b>{overall.draws}</b> draws</span>
+          <span><b className="text-signal">{overall.wins}</b> {overall.wins === 1 ? "win" : "wins"}</span>
+          <span><b className="text-danger">{overall.losses}</b> {overall.losses === 1 ? "loss" : "losses"}</span>
+          <span><b>{overall.draws}</b> {overall.draws === 1 ? "draw" : "draws"}</span>
           <span className="ml-auto font-semibold">{overall.winRate}% win rate</span>
         </div>
       ) : null}
