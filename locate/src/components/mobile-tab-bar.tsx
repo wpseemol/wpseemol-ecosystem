@@ -8,12 +8,24 @@ import UserAvatar from "@/components/UserAvatar";
 import { headerFirstName } from "@/lib/auth";
 import { requestLocate, useLocateBusy } from "@/lib/locate-bus";
 import { wpseemolSiteUrl } from "@/lib/site";
+import { WpseemolMark } from "./wpseemol-mark";
 
-function GlobeIcon() {
+function ToolsIcon() {
     return (
         <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <circle cx="12" cy="12" r="9" />
-            <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" />
+            <rect x="3.5" y="3.5" width="7" height="7" rx="2" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="2" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="2" />
+            <path d="M17 13.5v7M13.5 17h7" />
+        </svg>
+    );
+}
+
+function BookmarkIcon() {
+    return (
+        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" />
+            <path d="m9.6 9.8 1.7 1.7 3.2-3.2" />
         </svg>
     );
 }
@@ -95,6 +107,7 @@ export function MobileTabBar() {
     const onTool = pathname === "/get-location";
     const accountHref = user ? "/account" : "/login";
     const onAccount = pathname.startsWith("/account") || pathname.startsWith("/login");
+    const onPlaces = pathname.startsWith("/places");
 
     function onLocate() {
         requestLocate();
@@ -111,7 +124,7 @@ export function MobileTabBar() {
                     : "translate-y-0"
             }`}
         >
-            <div className="mx-auto flex max-w-md items-end px-4">
+            <div className="mx-auto flex max-w-md items-end px-1">
                 <a
                     href={wpseemolSiteUrl()}
                     target="_blank"
@@ -119,8 +132,18 @@ export function MobileTabBar() {
                     aria-label="Open wpseemol.site"
                     className={`${TAB} text-muted`}
                 >
-                    <GlobeIcon />
+                    <WpseemolMark />
                     wpseemol
+                </a>
+                <a
+                    href={`${wpseemolSiteUrl()}/tools`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="More wpseemol tools"
+                    className={`${TAB} text-muted`}
+                >
+                    <ToolsIcon />
+                    Tools
                 </a>
 
                 <div className="flex flex-1 flex-col items-center pb-1.5">
@@ -141,6 +164,15 @@ export function MobileTabBar() {
                         {busy ? "Finding…" : "Locate"}
                     </span>
                 </div>
+
+                <Link
+                    href="/places"
+                    className={`${TAB} ${onPlaces ? "text-brand-ink" : "text-muted"}`}
+                    aria-current={onPlaces ? "page" : undefined}
+                >
+                    <BookmarkIcon />
+                    Saved
+                </Link>
 
                 <Link
                     href={accountHref}

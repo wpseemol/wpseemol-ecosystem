@@ -16,6 +16,7 @@ import { AddressFields } from "./address-fields";
 import { BrandPanel } from "./brand-panel";
 import { CopyButton } from "./copy-button";
 import { FlairButton } from "./flair-button";
+import { SavePlaceSheet } from "./save-place-sheet";
 import { ShareLocation } from "./share-location";
 import { SiteFooter } from "./site-footer";
 
@@ -51,6 +52,7 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
         address: null,
         error: null,
     });
+    const [saveOpen, setSaveOpen] = useState(false);
     const requestId = useRef(0);
     const abortRef = useRef<AbortController | null>(null);
     const resolveAddress = useCallback(async (coords: Coords) => {
@@ -266,6 +268,20 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
                             </div>
                         ) : null}
 
+                        {coords ? (
+                            <button
+                                type="button"
+                                onClick={() => setSaveOpen(true)}
+                                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-brand-500/50 bg-brand-500/10 py-3 text-[15px] font-semibold text-brand-ink transition-transform active:scale-[0.99] sm:w-auto sm:px-5 sm:py-2.5 sm:text-sm"
+                            >
+                                <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                                    <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" />
+                                    <path d="M12 7v6M9 10h6" />
+                                </svg>
+                                Save this place with a landmark
+                            </button>
+                        ) : null}
+
                         {error ? (
                             <p
                                 role="alert"
@@ -310,6 +326,14 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
             {faq}
 
             <SiteFooter />
+
+            {saveOpen && coords ? (
+                <SavePlaceSheet
+                    coords={coords}
+                    address={address?.formatted}
+                    onClose={() => setSaveOpen(false)}
+                />
+            ) : null}
         </div>
     );
 }

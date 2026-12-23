@@ -1,0 +1,150 @@
+import Link from "next/link";
+import { formatCoord } from "@/lib/geocode";
+import { directionsUrl, googleMapsUrl } from "@/lib/share";
+import { CopyButton } from "./copy-button";
+import { SiteFooter } from "./site-footer";
+import UserAvatar from "./UserAvatar";
+
+type Props = {
+    lat: number;
+    lng: number;
+    title: string;
+    landmark?: string | null;
+    address?: string | null;
+    accuracyM?: number | null;
+    sharedBy?: { name: string | null; image: string | null } | null;
+};
+
+function osmEmbedUrl(lat: number, lng: number) {
+    const d = 0.004;
+    const bbox = [lng - d, lat - d * 0.6, lng + d, lat + d * 0.6]
+        .map((n) => n.toFixed(6))
+        .join(",");
+    return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat.toFixed(6)},${lng.toFixed(6)}`;
+}
+
+const ROW = "flex items-start gap-3 border-b border-line py-3 last:border-0";
+const LABEL = "w-24 shrink-0 font-mono text-2xs uppercase tracking-[0.12em] text-muted pt-0.5";
+
+/** What the person who received a Locate link sees. */
+export function SharedPinView({
+    lat,
+    lng,
+    title,
+    landmark,
+    address,
+    accuracyM,
+    sharedBy,
+}: Props) {
+    const coordsText = `${formatCoord(lat)}, ${formatCoord(lng)}`;
+
+    return (
+        <div className="flex min-h-full flex-1 flex-col">
+            <main className="shell flex flex-1 flex-col gap-3 px-3 pb-4 sm:gap-5 sm:px-6 sm:py-6 xl:px-10">
+                <div className="-mx-3 overflow-hidden border-y border-line bg-surface sm:mx-0 sm:rounded-card sm:border-x">
+                    <iframe
+                        title={`Map of ${title}`}
+                        src={osmEmbedUrl(lat, lng)}
+                        className="block h-[46vh] min-h-64 w-full sm:h-96"
+                        loading="lazy"
+                        referrerPolicy="no-referrer-when-downgrade"
+                    />
+                </div>
+
+                <section className="relative z-10 -mt-8 rounded-t-3xl rounded-b-card border border-line bg-elev p-4 shadow-[0_-12px_30px_rgba(0,0,0,0.18)] sm:mt-0 sm:rounded-card sm:p-6 sm:shadow-none">
+                    <div
+                        aria-hidden
+                        className="mx-auto -mt-1 mb-3 h-1 w-10 rounded-full bg-line sm:hidden"
+                    />
+                    {sharedBy?.name ? (
+                        <p className="flex items-center gap-2 text-[13px] text-muted">
+                            <UserAvatar
+                                src={sharedBy.image}
+                                name={sharedBy.name}
+                                size={22}
+                            />
+                            Shared by{" "}
+                            <span className="font-medium text-body">
+                                {sharedBy.name}
+                            </span>
+                        </p>
+                    ) : (
+                        <p className="font-mono text-2xs uppercase tracking-[0.16em] text-muted">
+                            Shared location
+                        </p>
+                    )}
+                    <h1 className="mt-2 font-display text-2xl leading-tight text-body sm:text-3xl">
+                        {title}
+                    </h1>
+
+                    <dl className="mt-3 text-[14px]">
+                        {landmark ? (
+                            <div className={ROW}>
+                                <dt className={LABEL}>Landmark</dt>
+                                <dd className="min-w-0 flex-1 font-medium text-body">
+                                    {landmark}
+                                </dd>
+                            </div>
+                        ) : null}
+                        {address ? (
+                            <div className={ROW}>
+                                <dt className={LABEL}>Address</dt>
+                                <dd className="min-w-0 flex-1 text-body">
+                                    {address}
+                                </dd>
+                            </div>
+                        ) : null}
+                        <div className={`${ROW} items-center`}>
+                            <dt className={LABEL}>Lat / long</dt>
+                            <dd className="min-w-0 flex-1 truncate font-mono text-[13px] text-body">
+                                {coordsText}
+                                {accuracyM != null ? (
+                                    <span className="text-muted"> · ±{accuracyM}m</span>
+                                ) : null}
+                            </dd>
+                            <CopyButton value={coordsText} />
+                        </div>
+                    </dl>
+
+                    <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                        <a
+                            href={directionsUrl(lat, lng)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex h-12 items-center justify-center rounded-xl bg-brand-600 px-5 text-[15px] font-semibold text-white transition-transform active:scale-[0.99]"
+                        >
+                            Get directions
+                        </a>
+                        <a
+                            href={googleMapsUrl(lat, lng)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex h-12 items-center justify-center rounded-xl border border-line bg-surface px-5 text-[15px] font-medium text-body transition-transform active:scale-[0.99]"
+                        >
+                            Open in Google Maps
+                        </a>
+                    </div>
+                </section>
+
+                <section className="flex flex-col items-start gap-3 rounded-card border border-line bg-elev p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                    <div>
+                        <p className="font-display text-lg text-body">
+                            Send your own location in one tap
+                        </p>
+                        <p className="mt-0.5 text-[14px] text-muted">
+                            Free with Locate — GPS pin, address and landmark,
+                            shared straight to WhatsApp or Messenger.
+                        </p>
+                    </div>
+                    <Link
+                        href="/get-location"
+                        className="inline-flex h-11 shrink-0 items-center rounded-xl border border-brand-500 px-4 text-sm font-semibold text-brand-ink"
+                    >
+                        Find my location
+                    </Link>
+                </section>
+            </main>
+            <SiteFooter />
+        </div>
+    );
+}

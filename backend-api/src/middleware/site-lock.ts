@@ -49,6 +49,8 @@ function isPublicPath(method: string, path: string): boolean {
     if (normalized === "/v1/auth/google/callback") return true;
     // Email invite peek (token in path) before the invitee has a site session
     if (/^\/v1\/tictactoe\/invites\/[^/]+$/.test(normalized)) return true;
+    // Locate share page renders server-side (link previews) without a browser Origin
+    if (/^\/v1\/places\/shared\/[^/]+$/.test(normalized)) return true;
   }
   return false;
 }

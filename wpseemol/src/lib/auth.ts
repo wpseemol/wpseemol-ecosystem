@@ -11,8 +11,25 @@ export type AuthUser = {
   image: string | null;
   googleImageUrl: string | null;
   imageUrl: string | null;
+  /** International format, e.g. +8801712345678 */
+  whatsapp?: string | null;
+  socialLinks?: SocialLinks;
   createdAt: string;
 };
+
+export const SOCIAL_FIELDS = [
+  { key: "facebook", label: "Facebook", placeholder: "https://facebook.com/you" },
+  { key: "instagram", label: "Instagram", placeholder: "https://instagram.com/you" },
+  { key: "x", label: "X (Twitter)", placeholder: "https://x.com/you" },
+  { key: "linkedin", label: "LinkedIn", placeholder: "https://linkedin.com/in/you" },
+  { key: "github", label: "GitHub", placeholder: "https://github.com/you" },
+  { key: "youtube", label: "YouTube", placeholder: "https://youtube.com/@you" },
+  { key: "tiktok", label: "TikTok", placeholder: "https://tiktok.com/@you" },
+  { key: "website", label: "Website", placeholder: "https://your-site.com" },
+] as const;
+
+export type SocialKey = (typeof SOCIAL_FIELDS)[number]["key"];
+export type SocialLinks = Partial<Record<SocialKey, string>>;
 
 const TOKEN_KEY = "wpseemol_auth_token";
 
@@ -121,6 +138,8 @@ export async function updateProfile(input: {
   middleName?: string | null;
   lastName?: string;
   imageUrl?: string | null;
+  whatsapp?: string | null;
+  socialLinks?: SocialLinks | null;
 }): Promise<AuthUser> {
   const data = await authFetch<{ ok: true; user: AuthUser }>(
     "/v1/auth/profile",

@@ -9,6 +9,7 @@ import UserAvatar from "@/components/UserAvatar";
 import { getToken, headerFirstName } from "@/lib/auth";
 import { wpseemolSiteUrl } from "@/lib/site";
 import { ThemeToggle } from "./theme-toggle";
+import { WpseemolMark } from "./wpseemol-mark";
 
 function subscribeNoop() {
     return () => {};
@@ -122,13 +123,20 @@ export function SiteHeader() {
                         >
                             Locate me
                         </Link>
+                        <Link
+                            href="/places"
+                            className="hidden h-10 items-center rounded-xl border border-line bg-elev px-3 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:text-brand-ink lg:inline-flex"
+                        >
+                            Saved
+                        </Link>
                         <a
                             href={siteHref}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="hidden h-10 items-center rounded-xl border border-line bg-elev px-3 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:text-brand-ink sm:inline-flex"
+                            className="hidden h-10 items-center gap-1.5 rounded-xl border border-line bg-elev px-3 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:text-brand-ink sm:inline-flex"
                         >
-                            Site
+                            <WpseemolMark className="h-4 w-4 text-brand-ink" />
+                            wpseemol
                         </a>
                         <a
                             href={`${siteHref}/tools`}

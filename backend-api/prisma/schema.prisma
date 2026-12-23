@@ -85,6 +85,10 @@ model User {
   googleId       String?      @unique @db.VarChar(128)
   /// Null for Google-only accounts
   passwordHash   String?
+  /// WhatsApp number in international format (+8801…), digits only after "+"
+  whatsapp       String?      @db.VarChar(20)
+  /// { facebook, instagram, x, linkedin, github, youtube, tiktok, website } → URL
+  socialLinks    Json?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   sessions       Session[]
@@ -100,6 +104,7 @@ model User {
   socialPosts         SocialPost[]
   socialLikes         SocialLike[]
   socialComments      SocialComment[]
+  savedPlaces         SavedPlace[]
 
   @@index([createdAt])
   @@index([role])
@@ -274,4 +279,29 @@ model SocialComment {
 
   @@index([postId, createdAt])
   @@index([authorId])
+}
+
+/// Locate: a spot the user saved (home, school…) with their own landmark,
+/// for places the map/geocoder does not name correctly.
+model SavedPlace {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "Home", "My school", …
+  name      String   @db.VarChar(80)
+  /// home | school | work | shop | other
+  category  String   @default("other") @db.VarChar(16)
+  /// User's own directions, e.g. "Blue gate, opposite Sonadanga mosque"
+  landmark  String?  @db.VarChar(300)
+  /// Geocoded / edited street address at save time
+  address   String?  @db.VarChar(500)
+  lat       Float
+  lng       Float
+  accuracyM Int?
+  /// Set while the owner shares a public link (/p/<shareSlug>); null = private
+  shareSlug String?  @unique @db.VarChar(24)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, createdAt])
 }

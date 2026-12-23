@@ -1,0 +1,91 @@
+import { authFetch } from "./auth";
+
+export const PLACE_CATEGORIES = [
+    { id: "home", label: "Home" },
+    { id: "school", label: "School" },
+    { id: "work", label: "Work" },
+    { id: "shop", label: "Shop" },
+    { id: "other", label: "Other" },
+] as const;
+
+export type PlaceCategory = (typeof PLACE_CATEGORIES)[number]["id"];
+
+export type SavedPlace = {
+    id: string;
+    name: string;
+    category: PlaceCategory;
+    landmark: string | null;
+    address: string | null;
+    lat: number;
+    lng: number;
+    accuracyM: number | null;
+    shareSlug: string | null;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type SharedPlace = {
+    name: string;
+    category: PlaceCategory;
+    landmark: string | null;
+    address: string | null;
+    lat: number;
+    lng: number;
+    accuracyM: number | null;
+    updatedAt: string;
+    sharedBy: { name: string | null; image: string | null };
+};
+
+export type NewPlace = {
+    name: string;
+    category: PlaceCategory;
+    landmark?: string | null;
+    address?: string | null;
+    lat: number;
+    lng: number;
+    accuracyM?: number | null;
+};
+
+export async function listPlaces(): Promise<SavedPlace[]> {
+    const data = await authFetch<{ places: SavedPlace[] }>("/v1/places");
+    return data.places;
+}
+
+export async function createPlace(input: NewPlace): Promise<SavedPlace> {
+    const data = await authFetch<{ place: SavedPlace }>("/v1/places", {
+        method: "POST",
+        body: JSON.stringify(input),
+    });
+    return data.place;
+}
+
+export async function updatePlace(
+    id: string,
+    input: Partial<Omit<NewPlace, "accuracyM">>,
+): Promise<SavedPlace> {
+    const data = await authFetch<{ place: SavedPlace }>(`/v1/places/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(input),
+    });
+    return data.place;
+}
+
+export async function deletePlace(id: string): Promise<void> {
+    await authFetch(`/v1/places/${id}`, { method: "DELETE" });
+}
+
+export async function sharePlace(id: string): Promise<SavedPlace> {
+    const data = await authFetch<{ place: SavedPlace }>(
+        `/v1/places/${id}/share`,
+        { method: "POST" },
+    );
+    return data.place;
+}
+
+export async function unsharePlace(id: string): Promise<SavedPlace> {
+    const data = await authFetch<{ place: SavedPlace }>(
+        `/v1/places/${id}/share`,
+        { method: "DELETE" },
+    );
+    return data.place;
+}

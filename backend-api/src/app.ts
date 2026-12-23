@@ -150,6 +150,9 @@ export function createApp(): Express {
         authProfile: "PATCH /v1/auth/profile",
         authLogins: "GET /v1/auth/logins",
         authLogout: "POST /v1/auth/logout",
+        places: "GET|POST /v1/places · PATCH|DELETE /v1/places/:id",
+        placeShare: "POST|DELETE /v1/places/:id/share",
+        placeShared: "GET /v1/places/shared/:slug (public)",
         uploadKinds: "GET /v1/uploads/kinds",
         uploadByKind:
           "POST /v1/uploads/:kind (user-images|blog-images|blog-category-images|project-images)",

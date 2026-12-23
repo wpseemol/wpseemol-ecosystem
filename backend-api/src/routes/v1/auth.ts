@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "@/db";
@@ -21,6 +22,8 @@ import {
   createDualLoginSessions,
   publicUser,
   revokeAllUserSessions,
+  SOCIAL_KEYS,
+  type SocialKey,
 } from "@/lib/session";
 import { requireAuth, type AuthedRequest } from "@/middleware/auth";
 
@@ -66,6 +69,19 @@ const optionalMiddleSchema = z.preprocess(
   z.string().trim().max(60, "Max 60 characters.").nullable().optional(),
 );
 
+const socialUrlSchema = z
+  .union([
+    z
+      .string()
+      .trim()
+      .url("Enter a full link starting with https://")
+      .max(300)
+      .refine((u) => /^https?:\/\//i.test(u), "Use an http(s) link."),
+    z.literal(""),
+    z.null(),
+  ])
+  .optional();
+
 const profileSchema = z.object({
   username: z.preprocess(
     (v) => (typeof v === "string" && v.trim() === "" ? null : v),
@@ -79,9 +95,51 @@ const profileSchema = z.object({
   imageUrl: z
     .union([z.string().trim().url().max(2000), z.literal(""), z.null()])
     .optional(),
+  /** International format; "" / null clears it */
+  whatsapp: z.preprocess(
+    (v) =>
+      typeof v === "string"
+        ? v.replace(/[\s\-().]/g, "") || null
+        : v,
+    z
+      .string()
+      .regex(
+        /^\+[1-9]\d{6,14}$/,
+        "Use international format, e.g. +8801712345678.",
+      )
+      .nullable()
+      .optional(),
+  ),
+  /** Replaces the whole set; omitted / "" keys are removed */
+  socialLinks: z
+    .object({
+      facebook: socialUrlSchema,
+      instagram: socialUrlSchema,
+      x: socialUrlSchema,
+      linkedin: socialUrlSchema,
+      github: socialUrlSchema,
+      youtube: socialUrlSchema,
+      tiktok: socialUrlSchema,
+      website: socialUrlSchema,
+    } satisfies Record<SocialKey, z.ZodTypeAny>)
+    .strict()
+    .nullable()
+    .optional(),
 });
 
 const authRouter: Router = Router();
+
+function cleanSocialLinks(
+  input: Partial<Record<SocialKey, string | null | undefined>> | null,
+): Record<string, string> | null {
+  if (!input) return null;
+  const out: Record<string, string> = {};
+  for (const key of SOCIAL_KEYS) {
+    const v = input[key];
+    if (typeof v === "string" && v.trim()) out[key] = v.trim();
+  }
+  return Object.keys(out).length ? out : null;
+}
 
 function clientMeta(req: AuthedRequest) {
   const forwarded = req.header("x-forwarded-for");
@@ -425,6 +483,8 @@ authRouter.patch("/profile", requireAuth, async (req: AuthedRequest, res) => {
   if (
     data.username === undefined &&
     data.imageUrl === undefined &&
+    data.whatsapp === undefined &&
+    data.socialLinks === undefined &&
     !touchingNames
   ) {
     res.status(400).json({ ok: false, error: "Nothing to update." });
@@ -477,6 +537,12 @@ authRouter.patch("/profile", requireAuth, async (req: AuthedRequest, res) => {
           : {}),
         ...(data.imageUrl !== undefined
           ? { imageUrl: data.imageUrl ? data.imageUrl : null }
+          : {}),
+        ...(data.whatsapp !== undefined
+          ? { whatsapp: data.whatsapp || null }
+          : {}),
+        ...(data.socialLinks !== undefined
+          ? { socialLinks: cleanSocialLinks(data.socialLinks) ?? Prisma.DbNull }
           : {}),
         ...(touchingNames
           ? {

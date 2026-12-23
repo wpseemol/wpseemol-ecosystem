@@ -28,8 +28,34 @@ export type AuthUser = {
   image: string | null;
   googleImageUrl: string | null;
   imageUrl: string | null;
+  whatsapp: string | null;
+  socialLinks: SocialLinks;
   createdAt: Date;
 };
+
+export const SOCIAL_KEYS = [
+  "facebook",
+  "instagram",
+  "x",
+  "linkedin",
+  "github",
+  "youtube",
+  "tiktok",
+  "website",
+] as const;
+
+export type SocialKey = (typeof SOCIAL_KEYS)[number];
+export type SocialLinks = Partial<Record<SocialKey, string>>;
+
+function readSocialLinks(raw: unknown): SocialLinks {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out: SocialLinks = {};
+  for (const key of SOCIAL_KEYS) {
+    const v = (raw as Record<string, unknown>)[key];
+    if (typeof v === "string" && v) out[key] = v;
+  }
+  return out;
+}
 
 export function publicUser(user: User): AuthUser {
   return {
@@ -45,6 +71,8 @@ export function publicUser(user: User): AuthUser {
     image: user.imageUrl || user.googleImageUrl || null,
     googleImageUrl: user.googleImageUrl,
     imageUrl: user.imageUrl,
+    whatsapp: user.whatsapp,
+    socialLinks: readSocialLinks(user.socialLinks),
     createdAt: user.createdAt,
   };
 }

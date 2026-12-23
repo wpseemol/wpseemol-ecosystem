@@ -1,13 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { formatCoord } from "@/lib/geocode";
+import {
+    buildShareMessage,
+    locatePinUrl,
+    shareTitle,
+    type ShareTarget,
+} from "@/lib/share";
 import type { Coords } from "@/lib/types";
 
 type Props = {
     coords: Coords;
     /** Formatted street address, when the lookup finished. */
     address?: string | null;
+    /** Saved place details — name, landmark, public link. */
+    place?: Pick<ShareTarget, "name" | "landmark" | "shareUrl">;
     className?: string;
 };
 
@@ -29,22 +36,6 @@ function useIsTouchDevice() {
         () => window.matchMedia("(pointer: coarse)").matches,
         () => false,
     );
-}
-
-function mapsLink(coords: Coords) {
-    return `https://www.google.com/maps?q=${coords.lat.toFixed(6)},${coords.lng.toFixed(6)}`;
-}
-
-/** Plain-language message so the person who gets it knows what the numbers are. */
-function buildMessage(coords: Coords, address?: string | null) {
-    const lines = [
-        "📍 My current location",
-        `Latitude: ${formatCoord(coords.lat)}`,
-        `Longitude: ${formatCoord(coords.lng)}`,
-    ];
-    if (address?.trim()) lines.push(`Address: ${address.trim()}`);
-    lines.push(`Open in Maps: ${mapsLink(coords)}`);
-    return lines.join("\n");
 }
 
 /* Official brand glyphs (Simple Icons, CC0). */
@@ -73,7 +64,7 @@ const MENU_ITEM =
  * One-tap "send my location" row with the real app icons. Each button opens
  * that app with the message ready — the app's own contact search does the rest.
  */
-export function ShareLocation({ coords, address, className = "" }: Props) {
+export function ShareLocation({ coords, address, place, className = "" }: Props) {
     const [moreOpen, setMoreOpen] = useState(false);
     const [note, setNote] = useState<string | null>(null);
     const rootRef = useRef<HTMLDivElement>(null);
@@ -98,8 +89,10 @@ export function ShareLocation({ coords, address, className = "" }: Props) {
         };
     }, [moreOpen]);
 
-    const message = buildMessage(coords, address);
-    const url = mapsLink(coords);
+    const target: ShareTarget = { lat: coords.lat, lng: coords.lng, address, ...place };
+    const message = buildShareMessage(target);
+    const url = locatePinUrl(target);
+    const title = shareTitle(target);
     const text = encodeURIComponent(message);
 
     async function copyMessage(label: string) {
@@ -115,7 +108,7 @@ export function ShareLocation({ coords, address, className = "" }: Props) {
     async function onMore() {
         if (canNativeShare) {
             try {
-                await navigator.share({ title: "My current location", text: message });
+                await navigator.share({ title, text: message });
             } catch {
                 /* user closed the share sheet */
             }
@@ -161,7 +154,7 @@ export function ShareLocation({ coords, address, className = "" }: Props) {
 
             <a
                 href={`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(
-                    message.replace(`\nOpen in Maps: ${url}`, ""),
+                    message.replace(`View pin: ${url}`, "").replace(/\n{3,}/g, "\n\n"),
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -216,7 +209,7 @@ export function ShareLocation({ coords, address, className = "" }: Props) {
                 >
                     <a
                         role="menuitem"
-                        href={`mailto:?subject=${encodeURIComponent("My current location")}&body=${text}`}
+                        href={`mailto:?subject=${encodeURIComponent(title)}&body=${text}`}
                         onClick={() => setMoreOpen(false)}
                         className={MENU_ITEM}
                     >

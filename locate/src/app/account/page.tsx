@@ -10,6 +10,7 @@ import {
   type ChangeEvent,
 } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import { ContactLinksForm } from "@/components/contact-links-form";
 import { FlairButton } from "@/components/flair-button";
 import ImageSaveForWebModal from "@/components/ImageSaveForWebModal";
 import NotificationBell, {
@@ -554,6 +555,8 @@ export default function AccountPage() {
               </FlairButton>
             </form>
           ) : null}
+
+          {tab === "profile" ? <ContactLinksForm /> : null}
 
           {tab === "photo" ? (
             <div
