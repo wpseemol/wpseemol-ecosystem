@@ -246,10 +246,10 @@ router.post("/games/:id/share", requireAuth, shareLimit, async (req: AuthedReque
   }
   const existing = await prisma.tttShare.findFirst({
     where: { userId: me, gameId: id, kind: "game" },
-    select: { id: true },
+    select: { id: true, data: true },
   });
   if (existing) {
-    res.json({ ok: true, share: { id: existing.id } });
+    res.json({ ok: true, share: { id: existing.id, data: existing.data } });
     return;
   }
   const record = await computeRecord(me);
@@ -262,7 +262,7 @@ router.post("/games/:id/share", requireAuth, shareLimit, async (req: AuthedReque
     data: { userId: me, kind: "game", gameId: id, data: data as unknown as Prisma.InputJsonValue },
     select: { id: true },
   });
-  res.status(201).json({ ok: true, share });
+  res.status(201).json({ ok: true, share: { id: share.id, data } });
 });
 
 /** POST /v1/tictactoe/stats/share — publish a snapshot of my record. */
@@ -278,8 +278,37 @@ router.post("/stats/share", requireAuth, shareLimit, async (req: AuthedRequest, 
     data: { userId: me, kind: "record", data: data as unknown as Prisma.InputJsonValue },
     select: { id: true },
   });
-  res.status(201).json({ ok: true, share });
+  res.status(201).json({ ok: true, share: { id: share.id, data } });
 });
+
+function summarizeShare(kind: string, raw: unknown): string {
+  if (!raw || typeof raw !== "object") return kind === "record" ? "Player record" : "Match result";
+  const obj = raw as Record<string, unknown>;
+  if (kind === "record") {
+    const rec = obj.record as { overall?: { played?: number; wins?: number } } | undefined;
+    const played = rec?.overall?.played;
+    const wins = rec?.overall?.wins;
+    if (typeof played === "number" && typeof wins === "number") {
+      return `Player record · ${wins}W in ${played} ${played === 1 ? "game" : "games"}`;
+    }
+    return "Player record";
+  }
+  const g = obj.game as {
+    result?: string;
+    mode?: string;
+    aiDifficulty?: string | null;
+    opponent?: { kind?: string; user?: { name?: string | null; username?: string | null } | null };
+  } | undefined;
+  if (!g) return "Match result";
+  const outcome = g.result === "win" ? "Won" : g.result === "loss" ? "Lost" : "Draw";
+  if (g.opponent?.kind === "human") {
+    const who = g.opponent.user?.name || (g.opponent.user?.username ? `@${g.opponent.user.username}` : "opponent");
+    return `${outcome} vs ${who}`;
+  }
+  if (g.mode === "ai_channel") return `${outcome} vs channel AI`;
+  const lvl = g.aiDifficulty ? ` (${g.aiDifficulty})` : "";
+  return `${outcome} vs AI${lvl}`;
+}
 
 /** GET /v1/tictactoe/shares — my shared cards. */
 router.get("/shares", requireAuth, async (req: AuthedRequest, res) => {
@@ -287,9 +316,19 @@ router.get("/shares", requireAuth, async (req: AuthedRequest, res) => {
     where: { userId: req.auth!.user.id },
     orderBy: { createdAt: "desc" },
     take: 50,
-    select: { id: true, kind: true, gameId: true, views: true, createdAt: true },
+    select: { id: true, kind: true, gameId: true, data: true, views: true, createdAt: true },
   });
-  res.json({ ok: true, shares: rows });
+  res.json({
+    ok: true,
+    shares: rows.map((r) => ({
+      id: r.id,
+      kind: r.kind,
+      gameId: r.gameId,
+      summary: summarizeShare(r.kind, r.data),
+      views: r.views,
+      createdAt: r.createdAt,
+    })),
+  });
 });
 
 /** GET /v1/tictactoe/shares/:shareId[?preview=1] — public (no login): the frozen card for share pages / social posts. */
