@@ -123,5 +123,6 @@ function DelayedAd({
     }, [delayMs]);
 
     if (!show) return null;
-    return <BrandAdSlot format={format} allowEmpty />;
+    // Reserved space stays filled; creatives still rotate.
+    return <BrandAdSlot format={format} allowEmpty={false} />;
 }
