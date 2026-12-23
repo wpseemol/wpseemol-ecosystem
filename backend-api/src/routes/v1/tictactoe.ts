@@ -4,7 +4,8 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "@/db";
 import { sendInviteEmail } from "@/lib/mail";
-import { publicUser } from "@/lib/session";
+import { personCard } from "@/lib/public-card";
+import { cleanText, idSchema, rejectBadId } from "@/lib/validation";
 import {
   applyMove,
   parseBoard,
@@ -13,9 +14,22 @@ import {
   type AiDifficulty,
   type Mark,
 } from "@/lib/ttt-engine";
+import { requireAppLevel } from "@/middleware/app-level";
 import { requireAuth, type AuthedRequest } from "@/middleware/auth";
+import { rateLimit } from "@/middleware/rate-limit";
 
 const tttRouter: Router = Router();
+tttRouter.use(requireAppLevel("tictactoe"));
+tttRouter.param("id", rejectBadId);
+tttRouter.param("token", (_req, res, next, value) => {
+  if (typeof value === "string" && /^[a-f0-9]{48}$/.test(value)) next();
+  else res.status(404).json({ ok: false, error: "Invite expired or missing." });
+});
+
+const searchLimit = rateLimit({ name: "ttt-search", windowMs: 60_000, max: 40 });
+const requestLimit = rateLimit({ name: "ttt-requests", windowMs: 10 * 60_000, max: 40 });
+const inviteLimit = rateLimit({ name: "ttt-invites", windowMs: 60 * 60_000, max: 10 });
+const gameLimit = rateLimit({ name: "ttt-games", windowMs: 10 * 60_000, max: 120 });
 
 function tttSiteBase(): string {
   return (
@@ -24,7 +38,7 @@ function tttSiteBase(): string {
 }
 
 function briefUser(u: User | null | undefined) {
-  return u ? publicUser(u) : null;
+  return u ? personCard(u) : null;
 }
 
 function parseMoveHistory(raw: string | null | undefined): number[] {
@@ -117,10 +131,10 @@ function areFriends(a: string, b: string) {
   });
 }
 
-/** GET /v1/tictactoe/users/search?q= — find players by name, username, or email */
-tttRouter.get("/users/search", requireAuth, async (req: AuthedRequest, res) => {
-  const q = String(req.query.q || "")
-    .trim()
+/** GET /v1/tictactoe/users/search?q= — players by name / username, or an exact email. */
+tttRouter.get("/users/search", requireAuth, searchLimit, async (req: AuthedRequest, res) => {
+  const q = cleanText(typeof req.query.q === "string" ? req.query.q : "")
+    .replace(/^@/, "")
     .slice(0, 80);
   if (q.length < 2) {
     res.status(400).json({
@@ -135,14 +149,14 @@ tttRouter.get("/users/search", requireAuth, async (req: AuthedRequest, res) => {
     where: {
       id: { not: me },
       OR: [
-        { email: { contains: q, mode: "insensitive" } },
+        ...(q.includes("@") ? [{ email: q.toLowerCase() }] : []),
         { username: { contains: q, mode: "insensitive" } },
         { name: { contains: q, mode: "insensitive" } },
         { firstName: { contains: q, mode: "insensitive" } },
         { lastName: { contains: q, mode: "insensitive" } },
       ],
     },
-    orderBy: [{ username: "asc" }, { name: "asc" }, { email: "asc" }],
+    orderBy: [{ username: "asc" }, { name: "asc" }],
     take: 24,
   });
 
@@ -176,7 +190,7 @@ tttRouter.get("/users/search", requireAuth, async (req: AuthedRequest, res) => {
   res.json({
     ok: true,
     users: users.map((u) => ({
-      user: publicUser(u),
+      user: personCard(u),
       friendship: byOther.get(u.id) || null,
     })),
   });
@@ -201,7 +215,7 @@ tttRouter.get("/friends", requireAuth, async (req: AuthedRequest, res) => {
         id: r.id,
         status: r.status,
         direction: r.fromUserId === me ? "outgoing" : "incoming",
-        user: publicUser(other),
+        user: personCard(other),
         createdAt: r.createdAt,
       };
     }),
@@ -209,11 +223,11 @@ tttRouter.get("/friends", requireAuth, async (req: AuthedRequest, res) => {
 });
 
 /** POST /v1/tictactoe/friends — { email | userId } */
-tttRouter.post("/friends", requireAuth, async (req: AuthedRequest, res) => {
+tttRouter.post("/friends", requireAuth, requestLimit, async (req: AuthedRequest, res) => {
   const body = z
     .object({
-      email: z.string().email().optional(),
-      userId: z.string().min(1).optional(),
+      email: z.string().trim().email().max(200).optional(),
+      userId: idSchema.optional(),
     })
     .safeParse(req.body);
   if (!body.success || (!body.data.email && !body.data.userId)) {
@@ -314,8 +328,8 @@ tttRouter.get("/play-requests", requireAuth, async (req: AuthedRequest, res) => 
       id: r.id,
       status: r.status,
       direction: r.fromUserId === me ? "outgoing" : "incoming",
-      from: publicUser(r.fromUser),
-      to: publicUser(r.toUser),
+      from: personCard(r.fromUser),
+      to: personCard(r.toUser),
       gameId: r.gameId,
       createdAt: r.createdAt,
     })),
@@ -326,8 +340,9 @@ tttRouter.get("/play-requests", requireAuth, async (req: AuthedRequest, res) => 
 tttRouter.post(
   "/play-requests",
   requireAuth,
+  requestLimit,
   async (req: AuthedRequest, res) => {
-    const body = z.object({ userId: z.string().min(1) }).safeParse(req.body);
+    const body = z.object({ userId: idSchema }).safeParse(req.body);
     if (!body.success) {
       res.status(400).json({ ok: false, error: "userId required." });
       return;
@@ -351,7 +366,18 @@ tttRouter.post(
       data: { fromUserId: me, toUserId, status: "pending" },
       include: { fromUser: true, toUser: true },
     });
-    res.status(201).json({ ok: true, request: play });
+    res.status(201).json({
+      ok: true,
+      request: {
+        id: play.id,
+        status: play.status,
+        direction: "outgoing",
+        from: personCard(play.fromUser),
+        to: personCard(play.toUser),
+        gameId: play.gameId,
+        createdAt: play.createdAt,
+      },
+    });
   },
 );
 
@@ -410,7 +436,7 @@ tttRouter.post(
 );
 
 /** POST /v1/tictactoe/invites — email invite for non-users */
-tttRouter.post("/invites", requireAuth, async (req: AuthedRequest, res) => {
+tttRouter.post("/invites", requireAuth, inviteLimit, async (req: AuthedRequest, res) => {
   const body = z
     .object({ email: z.string().trim().email().max(200) })
     .safeParse(req.body);
@@ -491,7 +517,7 @@ tttRouter.get("/invites/:token", async (req, res) => {
     ok: true,
     invite: {
       email: invite.email,
-      from: publicUser(invite.fromUser),
+      from: personCard(invite.fromUser),
       gameId: invite.gameId,
       acceptedAt: invite.acceptedAt,
       expiresAt: invite.expiresAt,
@@ -561,7 +587,7 @@ tttRouter.post(
 );
 
 /** POST /v1/tictactoe/games — { mode: ai | ai_channel, difficulty?: easy|medium|hard } */
-tttRouter.post("/games", requireAuth, async (req: AuthedRequest, res) => {
+tttRouter.post("/games", requireAuth, gameLimit, async (req: AuthedRequest, res) => {
   const body = z
     .object({
       mode: z.enum(["ai", "ai_channel"]),
