@@ -430,7 +430,7 @@
 
 .app-tabbar {
   padding-bottom: env(safe-area-inset-bottom);
-  background: color-mix(in oklab, var(--c-elev) 88%, transparent);
+  background: var(--c-elev);
   backdrop-filter: saturate(1.6) blur(18px);
   -webkit-backdrop-filter: saturate(1.6) blur(18px);
 }
@@ -441,7 +441,7 @@
 
 .play-dock {
   bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
-  background: color-mix(in oklab, var(--c-elev) 92%, transparent);
+  background: var(--c-elev);
   backdrop-filter: saturate(1.6) blur(18px);
   -webkit-backdrop-filter: saturate(1.6) blur(18px);
 }

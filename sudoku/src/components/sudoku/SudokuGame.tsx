@@ -527,7 +527,7 @@ export function SudokuGame() {
                             onClick={() =>
                               selected != null && toggleNoteOrPlace(selected, d)
                             }
-                            className={`relative flex h-13 touch-manipulation flex-col items-center justify-center rounded-xl font-display text-2xl leading-none font-bold transition active:scale-90 disabled:opacity-35 ${
+                            className={`relative flex h-13 touch-manipulation flex-col items-center justify-center rounded-xl font-display text-2xl leading-none font-bold transition active:scale-90 disabled:opacity-55 ${
                               noteMode
                                 ? "border border-brand/40 bg-brand/10 text-brand-ink"
                                 : "bg-surface text-body"
