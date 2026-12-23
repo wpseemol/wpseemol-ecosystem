@@ -76,6 +76,39 @@ export async function requireAuth(
   }
 }
 
+/** Attach `req.auth` when a valid session is present; continue anonymously otherwise. */
+export async function optionalAuth(
+  req: AuthedRequest,
+  _res: Response,
+  next: NextFunction,
+) {
+  try {
+    const found = requestToken(req);
+    if (!found) {
+      next();
+      return;
+    }
+    const session = await findSessionUser(found.token);
+    if (!session) {
+      next();
+      return;
+    }
+    if (!bearerToken(req) && session.level !== found.preferLevel) {
+      next();
+      return;
+    }
+    req.auth = {
+      token: found.token,
+      user: publicUser(session.user as User),
+      level: session.level,
+      sessionId: session.id,
+    };
+    next();
+  } catch {
+    next();
+  }
+}
+
 /** Require one of the given roles (use after `requireAuth`). */
 export function requireRole(...roles: AppUserRole[]) {
   return (req: AuthedRequest, res: Response, next: NextFunction) => {
