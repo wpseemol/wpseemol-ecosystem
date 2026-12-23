@@ -1,0 +1,99 @@
+/*
+ * Shared page transition — identical in every app (tic-tac-toe is the source).
+ * Full-width panel → closes in left/right to the page container → fades out.
+ *
+ * Per-app overrides (set on :root in globals.css, optional):
+ *   --pt-container  content max width (default 100rem)
+ *   --pt-bg         panel colour      (default app elevated surface)
+ */
+:root {
+  --pt-container-w: var(--pt-container, var(--container-shell, 100rem));
+  --pt-pad: 0.75rem;
+  --pt-gutter: calc(max(0px, (100vw - var(--pt-container-w)) / 2) + var(--pt-pad));
+  --pt-panel: var(--pt-bg, var(--c-elev, var(--elev, #0c1018)));
+  --pt-brand: var(--brand-500, var(--brand, #1b63ff));
+  --pt-radius: var(--radius-card, 1.125rem);
+}
+
+@media (min-width: 640px) {
+  :root {
+    --pt-pad: 1.5rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --pt-pad: 2.5rem;
+  }
+}
+
+.pt-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      60% 45% at 50% 45%,
+      color-mix(in srgb, var(--pt-brand) 22%, transparent),
+      transparent 70%
+    ),
+    var(--pt-panel);
+  animation: pt-fit 760ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: clip-path, opacity;
+}
+
+.pt-overlay__mark {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 1rem;
+  background: var(--pt-brand);
+  color: #fff;
+  font: 800 1.35rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  box-shadow: 0 14px 40px -12px color-mix(in srgb, var(--pt-brand) 80%, transparent);
+  animation: pt-mark 760ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes pt-fit {
+  0% {
+    clip-path: inset(0 0 0 0 round 0);
+    opacity: 1;
+  }
+  55% {
+    clip-path: inset(0.5rem var(--pt-gutter) 0.5rem var(--pt-gutter) round var(--pt-radius));
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0.5rem var(--pt-gutter) 0.5rem var(--pt-gutter) round var(--pt-radius));
+    opacity: 0;
+  }
+}
+
+@keyframes pt-mark {
+  0% {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+  25% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  55% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.92);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-overlay {
+    display: none;
+  }
+}
