@@ -310,7 +310,14 @@ function personalize(c: BrandCreative, opts: AdPickOptions): BrandCreative {
   };
 }
 
-/** Next creative from the deck — avoids repeating the last advertiser when possible. */
+/** Advertisers / headlines dealt most recently on this page (all slots). */
+const recentlyDealt: { projectId: string; headline: string }[] = [];
+const RECENT_DEALT = 7;
+
+/**
+ * Next creative from the deck — avoids the slot's last advertiser and anything
+ * other slots on the page just showed, so neighbours never look duplicated.
+ */
 export function pickNextCreative(
   last: BrandCreative | null,
   opts: AdPickOptions = {},
@@ -324,11 +331,15 @@ export function pickNextCreative(
     deck.pos = 0;
   }
 
-  const lookahead = Math.min(8, deck.order.length - deck.pos);
+  const lookahead = Math.min(16, deck.order.length - deck.pos);
   let chosen = 0;
   for (let k = 0; k < lookahead; k++) {
     const c = pool[deck.order[deck.pos + k]!]!;
-    const freshAdvertiser = !last || c.projectId !== last.projectId;
+    const freshAdvertiser =
+      (!last || c.projectId !== last.projectId) &&
+      !recentlyDealt.some(
+        (r) => r.projectId === c.projectId || r.headline === c.headline,
+      );
     const mediaOk = !opts.preferMedia || Boolean(c.media);
     if (freshAdvertiser && mediaOk) {
       chosen = k;
@@ -345,6 +356,11 @@ export function pickNextCreative(
   const creative = pool[deck.order[deck.pos]!]!;
   deck.pos += 1;
   saveDeck(self, deck);
+  recentlyDealt.push({
+    projectId: creative.projectId,
+    headline: creative.headline,
+  });
+  if (recentlyDealt.length > RECENT_DEALT) recentlyDealt.shift();
 
   return personalize(creative, opts);
 }

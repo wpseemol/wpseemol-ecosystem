@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { BrandAdSlot } from "@/components/BrandAdSlot";
 
 export type InlineAdFormat = "banner" | "responsive" | "box";
@@ -38,6 +38,53 @@ export function InlineAd({
   return (
     <div className={className ? `gads-inline ${className}` : "gads-inline"}>
       <BrandAdSlot format={format} allowEmpty={false} closeMode="hide" />
+    </div>
+  );
+}
+
+/** Narrowest card a row ad may shrink to (px). */
+const ROW_CARD_MIN = 220;
+
+/**
+ * A sponsored spot that is 1 ad (banner or card) or a row of 2–`max` different
+ * cards side by side — count picked at random per visit, capped by how many
+ * cards fit the width. A closed card collapses and its neighbours widen.
+ */
+export function InlineAdRow({
+  max = 4,
+  className = "",
+}: {
+  max?: number;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      const width = ref.current?.getBoundingClientRect().width ?? 0;
+      const fit = Math.max(1, Math.min(max, Math.floor(width / ROW_CARD_MIN)));
+      setCount(1 + Math.floor(Math.random() * fit));
+    }, 0);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (count === 1) return <InlineAd className={className} />;
+  return (
+    <div
+      ref={ref}
+      className={className ? `gads-row ${className}` : "gads-row"}
+      data-count={count || undefined}
+    >
+      {Array.from({ length: count }, (_, i) => (
+        <BrandAdSlot
+          key={i}
+          format={i % 2 ? "responsive" : "box"}
+          allowEmpty={false}
+          closeMode="hide"
+        />
+      ))}
     </div>
   );
 }

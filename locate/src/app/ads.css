@@ -61,6 +61,23 @@
   max-width: 26rem;
 }
 
+/* InlineAdRow: 2–4 cards side by side; a closed card collapses, the rest widen */
+.gads-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: stretch;
+}
+
+.gads-row[data-count]:empty {
+  display: none;
+}
+
+.gads-row > .gads {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: none;
+}
+
 /* Page placements (PageAds). Every placement reserves its own space via
  * <body> padding, so ads never sit on top of page content. */
 .gads-pos {

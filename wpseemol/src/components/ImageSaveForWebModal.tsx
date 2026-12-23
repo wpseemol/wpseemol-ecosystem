@@ -157,7 +157,8 @@ const ICONS = {
   zoomOut: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4M8 11h6",
   move: "M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3",
   corner: "M4 9V4h5M20 15v5h-5",
-  sliders: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4",
+  sliders:
+    "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4",
   chevron: "m6 9 6 6 6-6",
   check: "m5 12 5 5 9-10",
   upload: "M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3",
@@ -327,7 +328,9 @@ export default function ImageSaveForWebModal({
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Could not open image.");
+          setError(
+            err instanceof Error ? err.message : "Could not open image.",
+          );
         }
       });
 
@@ -342,7 +345,9 @@ export default function ImageSaveForWebModal({
     if (!stage || !img) return;
     const measure = () => {
       const r = stage.getBoundingClientRect();
-      setFit(containFit(r.width, r.height, img.naturalWidth, img.naturalHeight));
+      setFit(
+        containFit(r.width, r.height, img.naturalWidth, img.naturalHeight),
+      );
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -560,7 +565,9 @@ export default function ImageSaveForWebModal({
         {
           onProgress: (p) => {
             setUpload(p);
-            setPhase(p.total > 0 && p.loaded >= p.total ? "finishing" : "uploading");
+            setPhase(
+              p.total > 0 && p.loaded >= p.total ? "finishing" : "uploading",
+            );
           },
         },
       );
@@ -604,10 +611,11 @@ export default function ImageSaveForWebModal({
         aria-labelledby={titleId}
         className="my-auto flex max-h-[min(94vh,780px)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-line bg-elev text-body shadow-2xl lg:flex-row"
       >
-        <div className="relative min-h-[260px] flex-1 bg-[#0a0a0a] lg:min-h-[500px]">
+        {/* Clip: the crop box's 9999px dimming shadow must not cover the side panel. */}
+        <div className="relative min-h-[260px] flex-1 overflow-hidden bg-[#0a0a0a] lg:min-h-[500px]">
           <div
             ref={stageRef}
-            className={`absolute inset-0 touch-none ${
+            className={`absolute inset-3 bottom-11 touch-none ${
               mode === "preview" ? "invisible" : ""
             }`}
             onPointerMove={onPointerMove}
@@ -704,258 +712,268 @@ export default function ImageSaveForWebModal({
 
           <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap gap-2 font-mono text-[11px] text-white">
             <span className="rounded bg-black/80 px-2 py-1">
-              {mode === "preview" ? "JPG preview" : `${preset.aspectLabel} crop`} ·{" "}
-              {outW}×{outH}
+              {mode === "preview"
+                ? "JPG preview"
+                : `${preset.aspectLabel} crop`}{" "}
+              · {outW}×{outH}
             </span>
             {estimateBytes != null ? (
               <span className="rounded bg-black/80 px-2 py-1">
                 {estimating ? "…" : formatBytes(estimateBytes)}
               </span>
             ) : null}
-            <span className="rounded bg-black/80 px-2 py-1">Q {qualityPct}%</span>
+            <span className="rounded bg-black/80 px-2 py-1">
+              Q {qualityPct}%
+            </span>
           </div>
         </div>
 
-        <div className="flex w-full shrink-0 flex-col gap-4 overflow-y-auto border-t border-line p-5 lg:w-[22rem] lg:border-t-0 lg:border-l">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2
-                id={titleId}
-                className="font-display text-xl font-bold tracking-tight text-body"
+        <div className="flex max-h-[60vh] min-h-0 w-full shrink-0 flex-col border-t border-line lg:max-h-none lg:w-[22rem] lg:border-t-0 lg:border-l">
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2
+                  id={titleId}
+                  className="font-display text-xl font-bold tracking-tight text-body"
+                >
+                  {preset.title}
+                </h2>
+                <p className="mt-0.5 text-[13px] text-body/75">
+                  {subtitle ? `${subtitle} · ` : ""}
+                  {preset.aspectLabel} JPG · max {formatBytes(MAX_BYTES)}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-surface text-body transition-colors hover:border-brand-500 hover:bg-brand-500/10 disabled:opacity-45"
+                aria-label="Close"
+                disabled={saving}
+                onClick={onCancel}
               >
-                {preset.title}
-              </h2>
-              <p className="mt-0.5 text-[13px] text-body/75">
-                {subtitle ? `${subtitle} · ` : ""}
-                {preset.aspectLabel} JPG · max {formatBytes(MAX_BYTES)}
-              </p>
+                <Icon d={ICONS.close} />
+              </button>
             </div>
-            <button
-              type="button"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-surface text-body transition-colors hover:border-brand-500 hover:bg-brand-500/10 disabled:opacity-45"
-              aria-label="Close"
-              disabled={saving}
-              onClick={onCancel}
-            >
-              <Icon d={ICONS.close} />
-            </button>
+
+            <ul className="space-y-1.5 rounded-xl bg-surface px-3 py-2.5 text-[13px] text-body/90">
+              <li className="flex items-center gap-2">
+                <span className="text-brand-ink">
+                  <Icon d={ICONS.move} size={15} />
+                </span>
+                Drag the white box to choose what shows
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="text-brand-ink">
+                  <Icon d={ICONS.corner} size={15} />
+                </span>
+                Drag a blue corner to resize it
+              </li>
+            </ul>
+
+            {mode === "crop" ? (
+              <div className="space-y-2">
+                <SectionLabel>Crop zoom</SectionLabel>
+                <div className="grid grid-cols-2 gap-2">
+                  <ControlButton
+                    onClick={() => zoomCrop(0.1)}
+                    disabled={saving || !img}
+                    label="Zoom out — show more of the photo"
+                  >
+                    <Icon d={ICONS.zoomOut} /> Zoom out
+                  </ControlButton>
+                  <ControlButton
+                    onClick={() => zoomCrop(-0.1)}
+                    disabled={saving || !img}
+                    label="Zoom in — tighter crop"
+                  >
+                    <Icon d={ICONS.zoomIn} /> Zoom in
+                  </ControlButton>
+                </div>
+              </div>
+            ) : null}
+
+            {preset.simple ? (
+              <button
+                type="button"
+                onClick={() => setShowAdjust((v) => !v)}
+                aria-expanded={showAdjust}
+                disabled={saving}
+                className="flex w-full items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5 text-left transition-colors hover:border-brand-500 hover:bg-brand-500/10 disabled:opacity-45"
+              >
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-500/15 text-brand-ink">
+                  <Icon d={ICONS.sliders} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-body">
+                    {showAdjust
+                      ? "Hide size & quality"
+                      : "Adjust size & quality"}
+                  </span>
+                  <span className="block text-xs text-body/70">
+                    {outW}×{outH} · quality {qualityPct}%
+                    {estimateBytes != null
+                      ? ` · ${formatBytes(estimateBytes)}`
+                      : ""}
+                  </span>
+                </span>
+                <span
+                  className={`text-body/70 transition-transform ${showAdjust ? "rotate-180" : ""}`}
+                >
+                  <Icon d={ICONS.chevron} />
+                </span>
+              </button>
+            ) : null}
+
+            {showAdjust ? (
+              <div className="space-y-4">
+                <label className="block">
+                  <SectionLabel>File name</SectionLabel>
+                  <input
+                    value={name}
+                    disabled={saving}
+                    onChange={(e) => setName(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-body outline-none focus:border-brand-500"
+                  />
+                </label>
+
+                <div>
+                  <SectionLabel>Size ({preset.aspectLabel}, px)</SectionLabel>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <label className="min-w-0 flex-1">
+                      <span className="sr-only">Width</span>
+                      <input
+                        type="number"
+                        min={MIN_EDGE}
+                        max={MAX_EDGE}
+                        value={outW}
+                        disabled={saving}
+                        onChange={(e) =>
+                          setSizeLinked(Number(e.target.value) || MIN_EDGE)
+                        }
+                        className="w-full rounded-xl border border-line bg-surface px-3 py-2 font-mono text-sm text-body outline-none focus:border-brand-500"
+                      />
+                    </label>
+                    <span className="text-body/60" aria-hidden>
+                      ×
+                    </span>
+                    <label className="min-w-0 flex-1">
+                      <span className="sr-only">Height</span>
+                      <input
+                        type="number"
+                        min={heightFor(MIN_EDGE)}
+                        max={heightFor(MAX_EDGE)}
+                        value={outH}
+                        disabled={saving}
+                        onChange={(e) =>
+                          setSizeLinked(
+                            (Number(e.target.value) || heightFor(MIN_EDGE)) *
+                              ASPECT,
+                          )
+                        }
+                        className="w-full rounded-xl border border-line bg-surface px-3 py-2 font-mono text-sm text-body outline-none focus:border-brand-500"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <SectionLabel>Quality</SectionLabel>
+                    <span className="rounded-md bg-surface px-2 py-0.5 font-mono text-xs font-semibold text-body">
+                      {qualityPct}%
+                    </span>
+                  </div>
+                  <div className="mt-2 flex items-center gap-2">
+                    <ControlButton
+                      onClick={() => stepQuality(-QUALITY_STEP)}
+                      disabled={saving || qualityPct <= QUALITY_MIN}
+                      label="Lower quality (smaller file)"
+                      className="h-9 w-9 shrink-0 px-0!"
+                    >
+                      <Icon d={ICONS.minus} />
+                    </ControlButton>
+                    <input
+                      type="range"
+                      min={QUALITY_MIN}
+                      max={QUALITY_MAX}
+                      step={1}
+                      value={qualityPct}
+                      disabled={saving}
+                      aria-label="Quality"
+                      onChange={(e) => {
+                        setQualityPct(Number(e.target.value));
+                        setMode("preview");
+                      }}
+                      className="min-w-0 flex-1 accent-[var(--brand-500)]"
+                    />
+                    <ControlButton
+                      onClick={() => stepQuality(QUALITY_STEP)}
+                      disabled={saving || qualityPct >= QUALITY_MAX}
+                      label="Higher quality (bigger file)"
+                      className="h-9 w-9 shrink-0 px-0!"
+                    >
+                      <Icon d={ICONS.plus} />
+                    </ControlButton>
+                  </div>
+                  <p className="mt-1.5 text-xs text-body/70">
+                    Lower = smaller file, faster upload. Higher = sharper.
+                  </p>
+                </div>
+
+                <div>
+                  <SectionLabel>View</SectionLabel>
+                  <div className="mt-1.5 grid grid-cols-2 gap-2">
+                    <ControlButton
+                      active={mode === "crop"}
+                      onClick={() => setMode("crop")}
+                    >
+                      Crop
+                    </ControlButton>
+                    <ControlButton
+                      active={mode === "preview"}
+                      onClick={() => setMode("preview")}
+                    >
+                      Quality preview
+                    </ControlButton>
+                  </div>
+                </div>
+              </div>
+            ) : null}
+
+            {estimateBytes != null ? (
+              <div>
+                <div className="flex items-center justify-between text-xs text-body/80">
+                  <span>File size</span>
+                  <span className="font-mono">
+                    {formatBytes(estimateBytes)} / {formatBytes(MAX_BYTES)}
+                  </span>
+                </div>
+                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface">
+                  <div
+                    className={`h-full rounded-full ${overLimit ? "bg-amber-500" : "bg-emerald-500"}`}
+                    style={{ width: `${budgetPct}%` }}
+                  />
+                </div>
+                {overLimit ? (
+                  <p className="mt-1 text-xs text-amber-500" role="status">
+                    {preset.simple
+                      ? "A bit big — it will be compressed further when you save."
+                      : `Over ${formatBytes(MAX_BYTES)} — lower quality or size.`}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+
+            {shownError ? (
+              <p
+                className="rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-500"
+                role="alert"
+              >
+                {shownError}
+              </p>
+            ) : null}
           </div>
 
-          <ul className="space-y-1.5 rounded-xl bg-surface px-3 py-2.5 text-[13px] text-body/90">
-            <li className="flex items-center gap-2">
-              <span className="text-brand-ink">
-                <Icon d={ICONS.move} size={15} />
-              </span>
-              Drag the white box to choose what shows
-            </li>
-            <li className="flex items-center gap-2">
-              <span className="text-brand-ink">
-                <Icon d={ICONS.corner} size={15} />
-              </span>
-              Drag a blue corner to resize it
-            </li>
-          </ul>
-
-          {mode === "crop" ? (
-            <div className="space-y-2">
-              <SectionLabel>Crop zoom</SectionLabel>
-              <div className="grid grid-cols-2 gap-2">
-                <ControlButton
-                  onClick={() => zoomCrop(0.1)}
-                  disabled={saving || !img}
-                  label="Zoom out — show more of the photo"
-                >
-                  <Icon d={ICONS.zoomOut} /> Zoom out
-                </ControlButton>
-                <ControlButton
-                  onClick={() => zoomCrop(-0.1)}
-                  disabled={saving || !img}
-                  label="Zoom in — tighter crop"
-                >
-                  <Icon d={ICONS.zoomIn} /> Zoom in
-                </ControlButton>
-              </div>
-            </div>
-          ) : null}
-
-          {preset.simple ? (
-            <button
-              type="button"
-              onClick={() => setShowAdjust((v) => !v)}
-              aria-expanded={showAdjust}
-              disabled={saving}
-              className="flex w-full items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5 text-left transition-colors hover:border-brand-500 hover:bg-brand-500/10 disabled:opacity-45"
-            >
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-500/15 text-brand-ink">
-                <Icon d={ICONS.sliders} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-body">
-                  {showAdjust ? "Hide size & quality" : "Adjust size & quality"}
-                </span>
-                <span className="block text-xs text-body/70">
-                  {outW}×{outH} · quality {qualityPct}%
-                  {estimateBytes != null ? ` · ${formatBytes(estimateBytes)}` : ""}
-                </span>
-              </span>
-              <span
-                className={`text-body/70 transition-transform ${showAdjust ? "rotate-180" : ""}`}
-              >
-                <Icon d={ICONS.chevron} />
-              </span>
-            </button>
-          ) : null}
-
-          {showAdjust ? (
-            <div className="space-y-4">
-              <label className="block">
-                <SectionLabel>File name</SectionLabel>
-                <input
-                  value={name}
-                  disabled={saving}
-                  onChange={(e) => setName(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-body outline-none focus:border-brand-500"
-                />
-              </label>
-
-              <div>
-                <SectionLabel>Size ({preset.aspectLabel}, px)</SectionLabel>
-                <div className="mt-1.5 flex items-center gap-2">
-                  <label className="min-w-0 flex-1">
-                    <span className="sr-only">Width</span>
-                    <input
-                      type="number"
-                      min={MIN_EDGE}
-                      max={MAX_EDGE}
-                      value={outW}
-                      disabled={saving}
-                      onChange={(e) =>
-                        setSizeLinked(Number(e.target.value) || MIN_EDGE)
-                      }
-                      className="w-full rounded-xl border border-line bg-surface px-3 py-2 font-mono text-sm text-body outline-none focus:border-brand-500"
-                    />
-                  </label>
-                  <span className="text-body/60" aria-hidden>
-                    ×
-                  </span>
-                  <label className="min-w-0 flex-1">
-                    <span className="sr-only">Height</span>
-                    <input
-                      type="number"
-                      min={heightFor(MIN_EDGE)}
-                      max={heightFor(MAX_EDGE)}
-                      value={outH}
-                      disabled={saving}
-                      onChange={(e) =>
-                        setSizeLinked(
-                          (Number(e.target.value) || heightFor(MIN_EDGE)) *
-                            ASPECT,
-                        )
-                      }
-                      className="w-full rounded-xl border border-line bg-surface px-3 py-2 font-mono text-sm text-body outline-none focus:border-brand-500"
-                    />
-                  </label>
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <SectionLabel>Quality</SectionLabel>
-                  <span className="rounded-md bg-surface px-2 py-0.5 font-mono text-xs font-semibold text-body">
-                    {qualityPct}%
-                  </span>
-                </div>
-                <div className="mt-2 flex items-center gap-2">
-                  <ControlButton
-                    onClick={() => stepQuality(-QUALITY_STEP)}
-                    disabled={saving || qualityPct <= QUALITY_MIN}
-                    label="Lower quality (smaller file)"
-                    className="h-9 w-9 shrink-0 px-0!"
-                  >
-                    <Icon d={ICONS.minus} />
-                  </ControlButton>
-                  <input
-                    type="range"
-                    min={QUALITY_MIN}
-                    max={QUALITY_MAX}
-                    step={1}
-                    value={qualityPct}
-                    disabled={saving}
-                    aria-label="Quality"
-                    onChange={(e) => {
-                      setQualityPct(Number(e.target.value));
-                      setMode("preview");
-                    }}
-                    className="min-w-0 flex-1 accent-[var(--brand-500)]"
-                  />
-                  <ControlButton
-                    onClick={() => stepQuality(QUALITY_STEP)}
-                    disabled={saving || qualityPct >= QUALITY_MAX}
-                    label="Higher quality (bigger file)"
-                    className="h-9 w-9 shrink-0 px-0!"
-                  >
-                    <Icon d={ICONS.plus} />
-                  </ControlButton>
-                </div>
-                <p className="mt-1.5 text-xs text-body/70">
-                  Lower = smaller file, faster upload. Higher = sharper.
-                </p>
-              </div>
-
-              <div>
-                <SectionLabel>View</SectionLabel>
-                <div className="mt-1.5 grid grid-cols-2 gap-2">
-                  <ControlButton
-                    active={mode === "crop"}
-                    onClick={() => setMode("crop")}
-                  >
-                    Crop
-                  </ControlButton>
-                  <ControlButton
-                    active={mode === "preview"}
-                    onClick={() => setMode("preview")}
-                  >
-                    Quality preview
-                  </ControlButton>
-                </div>
-              </div>
-            </div>
-          ) : null}
-
-          {estimateBytes != null ? (
-            <div>
-              <div className="flex items-center justify-between text-xs text-body/80">
-                <span>File size</span>
-                <span className="font-mono">
-                  {formatBytes(estimateBytes)} / {formatBytes(MAX_BYTES)}
-                </span>
-              </div>
-              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface">
-                <div
-                  className={`h-full rounded-full ${overLimit ? "bg-amber-500" : "bg-emerald-500"}`}
-                  style={{ width: `${budgetPct}%` }}
-                />
-              </div>
-              {overLimit ? (
-                <p className="mt-1 text-xs text-amber-500" role="status">
-                  {preset.simple
-                    ? "A bit big — it will be compressed further when you save."
-                    : `Over ${formatBytes(MAX_BYTES)} — lower quality or size.`}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-
-          {shownError ? (
-            <p
-              className="rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-500"
-              role="alert"
-            >
-              {shownError}
-            </p>
-          ) : null}
-
-          <div className="mt-auto space-y-3 pt-1">
+          <div className="space-y-3 border-t border-line p-4">
             {phase ? <UploadStatus phase={phase} progress={upload} /> : null}
             <div className="flex gap-2">
               <button

@@ -14,7 +14,7 @@ Every frontend in this ecosystem shows the **same** sponsored ads as `tic-tac-to
 | File | Purpose |
 |------|---------|
 | `src/components/BrandAdSlot.tsx` | One ad unit (`format`: `box` / `banner` / `sky` / `responsive`) |
-| `src/components/InlineAd.tsx` | `InlineAd` (in-flow card, random format from `pool`) + `WithFeedAds` (sponsored row every N list items) |
+| `src/components/InlineAd.tsx` | `InlineAd` (in-flow card, random format from `pool`), `InlineAdRow` (1–4 ads side by side, random count per visit) + `WithFeedAds` (sponsored row every N list items) |
 | `src/components/PageAds.tsx` | Legacy floating rails / docked banner — **not mounted anywhere**; don't re-add it |
 | `src/lib/ad-catalog.ts` | Advertisers: ecosystem apps + partner sites (KhulnaWash, Devjoo, Sellylo) — base URLs, UTM flag, fallback copy |
 | `src/lib/ad-feed.ts` | Loads the admin-managed inventory from backend-api `GET /v1/ads?exclude=<self>&limit=150` (sessionStorage cache 20 min) and maps rows to creatives |
@@ -42,14 +42,14 @@ Only **`src/lib/ad-user.ts`** differs per app:
 - Ads collapse when closed (`closeMode="hide"`, `.gads-inline:empty` hides the wrapper) so they never leave a gap. `InlineAd` picks its format at random per visit; phones skip the wide `banner`.
 - **Ad-free:** home / landing pages (`/` of every app — includes `online-photoshop`, whose only page is the editor), login + login callback pages, and all of `wpseemol` / `admin-dashboard`.
 - Current spots (keep this list updated):
-  - `locate`: `/get-location` sticky right ad column (`ad-column.tsx`, random 1–5 mixed formats re-rolled every 15–35s — the one page where the user asked for a dedicated column) + phone-only inline ad between map and checkout fields · `/places` top banner + row every 4 cards (`places-ads.tsx`) · `/account` after the tab content · `/p/[slug]` + `/at` (`shared-pin-view.tsx`) between details and the CTA card.
+  - `locate`: `/get-location` sticky right ad column (`ad-column.tsx`, random 1–5 mixed formats re-rolled every 15–35s — the one page where the user asked for a dedicated column) + left-column `ContentAd` spots (`content-ads.tsx`: after hero / after map / after checkout fields / end — 2–3 picked at random per visit; each is an `InlineAdRow`: 1 ad (banner / card) or 2–4 cards side by side, capped by width) · `/places` top banner + row every 4 cards (`places-ads.tsx`) · `/account` after the tab content · `/p/[slug]` + `/at` (`shared-pin-view.tsx`) between details and the CTA card.
   - `tic-tac-toe`: `/play/ai` after the setup card · `/play/online` after friends-online · `/play/ai-channel` before related links · `/friends` after search · `/game/[id]` under Recent games · `/account` before the back link · `/invite/[token]` under the accept button · `GuestModePage` (logged-out) inside each mode's content.
   - `social`: `/post/[id]` between post and comments · `/u/[id]` a sponsored card every 3 posts.
   - `sudoku`: `/play` banner under board + panel · `/profile/[id]` after the stats card.
 
 ## Inventory rules
 
-- Pool is split evenly across advertisers; the deck shows every creative once before repeating and never the same advertiser twice in a row.
+- Pool is split evenly across advertisers; the deck shows every creative once before repeating and never the same advertiser twice in a row. `pickNextCreative` also skips advertisers / headlines dealt in the last 7 picks on the page, so neighbouring slots never look duplicated.
 - Media (images / SVG) belongs to its own advertiser only — never show one product's image under another product's copy.
 - Partner sites (`kind: "partner"`) have no env host and get `utm_source=wpseemol&utm_medium=ad&utm_campaign=<self>` on links. Write their copy from the real site, not guesses.
 
