@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Board } from "@/components/Board";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
+import { InlineAd } from "@/components/InlineAd";
 import { UserAvatar } from "@/components/UserAvatar";
 import { WinMoment } from "@/components/WinMoment";
 import { apiFetch } from "@/lib/auth";
@@ -741,6 +742,7 @@ export default function GamePage() {
               Account &amp; profile →
             </Link>
           </div>
+          <InlineAd pool={["responsive"]} className="mt-4" />
         </aside>
       </div>
     </div>

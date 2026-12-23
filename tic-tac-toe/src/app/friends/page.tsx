@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
-import { BrandAdSlot } from "@/components/BrandAdSlot";
+import { InlineAd } from "@/components/InlineAd";
 import { FlairButton } from "@/components/FlairButton";
 import { GuestModePage } from "@/components/GuestModePage";
 import {
@@ -220,7 +220,7 @@ export default function FriendsPage() {
         </p>
       ) : null}
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,17rem)] lg:items-start">
+      <div className="mt-8">
       <div className="min-w-0 space-y-10">
       <section>
         <label className="block">
@@ -317,6 +317,8 @@ export default function FriendsPage() {
         ) : null}
       </section>
 
+      <InlineAd pool={["banner", "responsive"]} />
+
       <section>
         <h2 className="font-display text-xl font-semibold tracking-tight">
           Incoming requests
@@ -395,10 +397,6 @@ export default function FriendsPage() {
         </section>
       ) : null}
       </div>
-
-      <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
-        <BrandAdSlot format="box" allowEmpty className="!max-w-none" />
-      </aside>
       </div>
     </div>
   );

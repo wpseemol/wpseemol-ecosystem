@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
+import { InlineAd } from "@/components/InlineAd";
 import ImageSaveForWebModal from "@/components/ImageSaveForWebModal";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -544,6 +545,8 @@ export default function AccountPage() {
               </FlairButton>
             </div>
           ) : null}
+
+          <InlineAd pool={["banner", "responsive"]} />
 
           <Link href="/" className="inline-block text-sm text-muted hover:text-body">
             ← Back to Tic-Tac-Toe

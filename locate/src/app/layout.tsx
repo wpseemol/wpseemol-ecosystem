@@ -1,4 +1,3 @@
-import { PageAds } from "@/components/PageAds";
 import { RouteTransition } from "@/components/RouteTransition";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
@@ -215,7 +214,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               className="h-[calc(4.25rem+env(safe-area-inset-bottom))] shrink-0 lg:hidden"
             />
             <MobileTabBar />
-            <PageAds hideOn={["/", "/get-location", "/places"]} />
           </AuthProvider>
         </ThemeProvider>
       </body>

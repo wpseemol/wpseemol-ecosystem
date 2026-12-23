@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { RouteTransition } from "@/components/RouteTransition";
 import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
-import { PageAds } from "@/components/PageAds";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import {
@@ -205,7 +204,6 @@ export default function RootLayout({
             <main className="flex-1 pb-28 lg:pb-8">
               <RouteTransition>{children}</RouteTransition>
             </main>
-            <PageAds />
           </AuthProvider>
         </ThemeProvider>
       </body>

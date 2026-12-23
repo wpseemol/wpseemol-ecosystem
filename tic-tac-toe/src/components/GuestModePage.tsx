@@ -3,27 +3,12 @@
 import Link from "next/link";
 import { Board } from "@/components/Board";
 import { BrandAdSlot } from "@/components/BrandAdSlot";
+import { InlineAd } from "@/components/InlineAd";
 import { FlairButton } from "@/components/FlairButton";
 import type { Cell } from "@/lib/ttt";
 
 export type GuestModeKey = "ai" | "online" | "ai-channel" | "friends";
 
-function AdColumn({
-  prefers,
-}: {
-  prefers: Array<"tool" | "portfolio" | "package" | "hire">;
-}) {
-  return (
-    <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
-      <BrandAdSlot
-        format="box"
-        preferKind={prefers[0]}
-        allowEmpty
-        className="!max-w-none"
-      />
-    </aside>
-  );
-}
 
 function LoginCtas({
   next,
@@ -102,7 +87,7 @@ function GuestAi() {
         </div>
       </div>
 
-      <div className="mt-12 grid gap-8 border-t border-line pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,17rem)]">
+      <div className="mt-12 space-y-8 border-t border-line pt-10">
         <div className="grid gap-4 sm:grid-cols-3">
           {[
             {
@@ -127,7 +112,7 @@ function GuestAi() {
             </div>
           ))}
         </div>
-        <AdColumn prefers={["tool", "package", "hire"]} />
+        <InlineAd pool={["banner", "responsive"]} />
       </div>
     </div>
   );
@@ -171,7 +156,7 @@ function GuestOnline() {
         </div>
       </div>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,17rem)]">
+      <div className="mt-8 space-y-8">
         <div className="space-y-6">
           <ol className="space-y-3">
             {[
@@ -202,7 +187,7 @@ function GuestOnline() {
             after login.
           </p>
         </div>
-        <AdColumn prefers={["portfolio", "hire", "package"]} />
+        <InlineAd pool={["banner", "responsive"]} />
       </div>
     </div>
   );
@@ -228,7 +213,7 @@ function GuestAiChannel() {
           </span>
         </div>
 
-        <div className="grid gap-0 lg:grid-cols-[1fr_minmax(14rem,18rem)]">
+        <div>
           <div className="space-y-0 p-5 sm:p-6">
             <p className="max-w-xl text-sm text-muted">
               Drop into a shared AI-hosted table — join an open seat or open a
@@ -267,15 +252,11 @@ function GuestAiChannel() {
               </li>
             </ul>
           </div>
-          <div className="border-t border-line p-4 lg:border-t-0 lg:border-l">
-            <BrandAdSlot
-              format="box"
-              preferKind="tool"
-              allowEmpty
-              className="!max-w-none"
-            />
-          </div>
         </div>
+      </div>
+
+      <div className="mt-6">
+        <InlineAd pool={["banner", "responsive"]} />
       </div>
     </div>
   );

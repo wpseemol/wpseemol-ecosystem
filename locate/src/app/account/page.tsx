@@ -12,6 +12,7 @@ import {
 import { useAuth } from "@/components/AuthProvider";
 import { ContactLinksForm } from "@/components/contact-links-form";
 import { FlairButton } from "@/components/flair-button";
+import { InlineAd } from "@/components/InlineAd";
 import ImageSaveForWebModal from "@/components/ImageSaveForWebModal";
 import NotificationBell, {
   buildAccountNotices,
@@ -639,6 +640,8 @@ export default function AccountPage() {
               </FlairButton>
             </div>
           ) : null}
+
+          <InlineAd pool={["banner", "responsive"]} />
 
           <button
             type="button"

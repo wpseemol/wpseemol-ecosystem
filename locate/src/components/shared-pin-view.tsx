@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatCoord } from "@/lib/geocode";
 import { directionsUrl, googleMapsUrl } from "@/lib/share";
 import { CopyButton } from "./copy-button";
+import { InlineAd } from "./InlineAd";
 import { PhotoGallery } from "./photo-gallery";
 import { SiteFooter } from "./site-footer";
 import UserAvatar from "./UserAvatar";
@@ -137,6 +138,8 @@ export function SharedPinView({
                         </a>
                     </div>
                 </section>
+
+                <InlineAd pool={["banner", "responsive"]} />
 
                 <section className="flex flex-col items-start gap-3 rounded-card border border-line bg-elev p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
                     <div>

@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
+import { InlineAd } from "@/components/InlineAd";
 import { apiFetch, displayName, type AuthUser } from "@/lib/auth";
 import type { GameDto } from "@/lib/ttt";
 
@@ -94,6 +95,8 @@ export default function InvitePage() {
           {busy ? "Joining…" : "Accept & play"}
         </FlairButton>
       )}
+
+      <InlineAd pool={["responsive", "box"]} className="mt-10" />
     </div>
   );
 }

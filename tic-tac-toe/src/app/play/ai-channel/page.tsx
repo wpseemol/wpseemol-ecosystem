@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { Board } from "@/components/Board";
-import { BrandAdSlot } from "@/components/BrandAdSlot";
+import { InlineAd } from "@/components/InlineAd";
 import { FlairButton } from "@/components/FlairButton";
 import { GuestModePage } from "@/components/GuestModePage";
 import { apiFetch } from "@/lib/auth";
@@ -120,7 +120,7 @@ export default function AiChannelPage() {
         </p>
       ) : null}
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,17rem)] lg:items-start">
+      <div className="mt-8">
         <div className="min-w-0 space-y-8">
           <section
             aria-labelledby="channel-join"
@@ -200,6 +200,8 @@ export default function AiChannelPage() {
             </section>
           ) : null}
 
+          <InlineAd pool={["banner", "responsive"]} />
+
           <section aria-labelledby="channel-related">
             <h2
               id="channel-related"
@@ -233,10 +235,6 @@ export default function AiChannelPage() {
             </ul>
           </section>
         </div>
-
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
-          <BrandAdSlot format="box" allowEmpty className="!max-w-none" />
-        </aside>
       </div>
     </div>
   );

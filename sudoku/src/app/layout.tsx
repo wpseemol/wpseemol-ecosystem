@@ -1,4 +1,3 @@
-import { PageAds } from "@/components/PageAds";
 import { RouteTransition } from "@/components/RouteTransition";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
@@ -63,7 +62,6 @@ export default function RootLayout({
       <body className="min-h-full bg-ink font-sans text-body">
         <ThemeProvider>
           <RouteTransition>{children}</RouteTransition>
-          <PageAds hideOn={["/"]} />
         </ThemeProvider>
       </body>
     </html>

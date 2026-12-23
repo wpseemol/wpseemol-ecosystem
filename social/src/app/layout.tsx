@@ -1,4 +1,3 @@
-import { PageAds } from "@/components/PageAds";
 import { RouteTransition } from "@/components/RouteTransition";
 import type { Metadata } from "next";
 import { AuthProvider } from "@/components/AuthProvider";
@@ -45,7 +44,6 @@ export default function RootLayout({
               <RouteTransition>{children}</RouteTransition>
             </main>
           </div>
-          <PageAds />
         </AuthProvider>
       </body>
     </html>
