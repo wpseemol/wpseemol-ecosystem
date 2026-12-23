@@ -171,7 +171,7 @@ function Hero() {
                     </p>
                     <h1 className="mt-4 max-w-2xl font-display text-[2rem] leading-[1.05] tracking-tight text-body sm:text-5xl xl:text-[3.5rem]">
                         Find your current location,{" "}
-                        <span className="bg-linear-to-r from-brand-400 via-cyan-400 to-emerald-400 bg-clip-text text-transparent">
+                        <span className="bg-linear-to-r from-brand-500 via-cyan-500 to-emerald-500 bg-clip-text text-transparent">
                             lat / long &amp; address
                         </span>
                     </h1>
