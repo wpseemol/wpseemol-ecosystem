@@ -1,3 +1,8 @@
+import {
+  sendFormWithProgress,
+  type UploadProgressHandler,
+} from "@/lib/upload-with-progress";
+
 export type AuthUser = {
   id: string;
   email: string;
@@ -111,17 +116,35 @@ export async function authFetch<T>(
   return data;
 }
 
+
+/** Multipart POST with real upload progress (avatar, place photos). */
+export function uploadForm<T>(
+  path: string,
+  form: FormData,
+  onProgress?: UploadProgressHandler,
+): Promise<T> {
+  const base = apiBase();
+  if (!base) return Promise.reject(new Error("NEXT_PUBLIC_API_URL is not set"));
+  const headers = new Headers({ Accept: "application/json", "X-App-Level": "locate" });
+  const publicKey = process.env.NEXT_PUBLIC_API_PUBLIC_KEY?.trim();
+  if (publicKey) headers.set("X-Api-Public-Key", publicKey);
+  const token = getToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  return sendFormWithProgress<T>(`${base}${path}`, form, { headers, onProgress });
+}
+
 export async function uploadAvatar(
   file: File,
+  onProgress?: UploadProgressHandler,
 ): Promise<{ url: string; user: AuthUser }> {
   const form = new FormData();
   form.append("file", file);
-  const data = await authFetch<{
+  const data = await uploadForm<{
     ok: true;
     url: string;
     user: AuthUser;
     folder?: string;
-  }>("/v1/uploads/user-images", { method: "POST", body: form });
+  }>("/v1/uploads/user-images", form, onProgress);
   return { url: data.url, user: data.user };
 }
 

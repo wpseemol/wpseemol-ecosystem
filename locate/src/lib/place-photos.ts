@@ -1,5 +1,6 @@
 import type { ImageSavePreset } from "@/components/ImageSaveForWebModal";
-import { authFetch } from "./auth";
+import { authFetch, uploadForm } from "./auth";
+import type { UploadProgressHandler } from "./upload-with-progress";
 import type { SavedPlace } from "./places";
 
 export const MAX_PLACE_PHOTOS = 6;
@@ -22,14 +23,16 @@ export async function uploadPlacePhoto(
     placeId: string,
     file: File,
     dims: { width: number; height: number },
+    onProgress?: UploadProgressHandler,
 ): Promise<SavedPlace> {
     const form = new FormData();
     form.append("file", file);
     form.append("width", String(dims.width));
     form.append("height", String(dims.height));
-    const data = await authFetch<{ place: SavedPlace }>(
+    const data = await uploadForm<{ place: SavedPlace }>(
         `/v1/locate/places/${placeId}/photos`,
-        { method: "POST", body: form },
+        form,
+        onProgress,
     );
     return data.place;
 }
