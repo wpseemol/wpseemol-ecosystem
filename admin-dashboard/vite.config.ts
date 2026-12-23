@@ -38,6 +38,19 @@ export default defineConfig({
     alias: { "@": resolve(__dirname, "src") },
   },
   server: { port: 3003 },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return undefined;
+          if (/[\\/](react|react-dom|scheduler|react-router|react-router-dom)[\\/]/.test(id)) return "react";
+          if (/[\\/](@reduxjs|react-redux|redux|immer|reselect)[\\/]/.test(id)) return "redux";
+          if (/[\\/](radix-ui|@radix-ui)[\\/]/.test(id)) return "radix";
+          return undefined;
+        },
+      },
+    },
+  },
   define: {
     "import.meta.env.VITE_API_URL": JSON.stringify(
       fileEnv.VITE_API_URL || process.env.VITE_API_URL || "",

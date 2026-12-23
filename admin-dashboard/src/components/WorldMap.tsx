@@ -18,7 +18,7 @@ type Shape = { id: string; d: string; c: [number, number] };
 /** Country outlines projected once (Natural-Earth 1:110m, Antarctica dropped). */
 const SHAPES: Shape[] = (() => {
   const topo = world as unknown as Topology<{ countries: GeometryCollection }>;
-  const fc = feature(topo, topo.objects.countries) as FeatureCollection<Geometry, { name: string }>;
+  const fc = feature(topo, topo.objects.countries) as unknown as FeatureCollection<Geometry, { name: string }>;
   const land = fc.features.filter((f) => String(f.id) !== "010");
   const projection = geoEqualEarth().fitExtent(
     [
@@ -103,7 +103,7 @@ export default function WorldMap({ data, highlight }: { data: Record<string, Map
 
       {shown ? (
         <div
-          className="pointer-events-none absolute z-10 min-w-44 rounded-xl border border-line bg-elev/95 px-3 py-2.5 text-xs shadow-xl backdrop-blur"
+          className="pointer-events-none absolute z-10 hidden min-w-44 rounded-xl sm:block border border-line bg-elev/95 px-3 py-2.5 text-xs shadow-xl backdrop-blur"
           style={
             shownShape
               ? {
@@ -140,7 +140,17 @@ export default function WorldMap({ data, highlight }: { data: Record<string, Map
         </div>
       ) : null}
 
-      <div className="pointer-events-none absolute bottom-1 left-1 flex items-center gap-2 rounded-lg bg-elev/80 px-2 py-1 text-2xs text-muted backdrop-blur">
+      {shown ? (
+        <div className="mt-1 flex items-center gap-3 rounded-lg bg-elev px-3 py-2 text-xs sm:hidden">
+          <span className="text-lg leading-none">{countryFlag(shown)}</span>
+          <span className="min-w-0 flex-1 truncate font-semibold text-body">{countryName(shown)}</span>
+          <span className="text-muted">
+            <span className="font-mono text-body">{formatNumber(shownData?.visitors ?? 0)}</span> visitors
+          </span>
+        </div>
+      ) : null}
+
+      <div className="pointer-events-none absolute top-1 left-1 flex items-center gap-2 rounded-lg bg-elev/80 px-2 py-1 text-2xs text-muted backdrop-blur sm:top-auto sm:bottom-1">
         <span>0</span>
         <span className="h-1.5 w-16 rounded-full bg-linear-to-r from-(--map-empty) to-brand-500 sm:w-24" />
         <span className="font-mono">{formatNumber(max)}</span>

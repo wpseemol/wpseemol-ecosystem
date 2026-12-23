@@ -4,7 +4,7 @@ import type { CountryVisits } from "@/lib/admin-types";
 import { countryFlag, countryName } from "@/lib/countries";
 import { APP_LABELS, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/misc";
 import type { MapDatum } from "@/components/WorldMap";
 
@@ -50,13 +50,13 @@ export function CountryMapCard({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Globe2 className="size-4 text-brand-ink" /> Where visitors come from
+          <span className="ml-auto hidden rounded-full border border-line bg-surface px-2.5 py-1 font-mono text-2xs font-normal text-muted sm:inline">
+            LIVE · prod only
+          </span>
         </CardTitle>
         <CardDescription>
           {countries ? `${formatNumber(total)} visitors from ${known} ${known === 1 ? "country" : "countries"} · ${days} days` : "Loading…"}
         </CardDescription>
-        <CardAction className="hidden sm:block">
-          <span className="rounded-full border border-line bg-surface px-2.5 py-1 font-mono text-2xs text-muted">LIVE · prod only</span>
-        </CardAction>
       </CardHeader>
 
       <div className="-mt-1 flex gap-1.5 overflow-x-auto px-5 pb-1 scrollbar-none">
@@ -105,7 +105,7 @@ export function CountryMapCard({
                     key={r.country}
                     onPointerEnter={() => setHover(r.country)}
                     onPointerLeave={() => setHover(null)}
-                    className="group relative overflow-hidden rounded-lg px-2.5 py-2 hover:bg-surface"
+                    className="group relative shrink-0 overflow-hidden rounded-lg px-2.5 py-2 hover:bg-surface"
                   >
                     <div className="flex items-center gap-2.5 text-sm">
                       <span className="w-4 text-right font-mono text-2xs text-muted">{i + 1}</span>

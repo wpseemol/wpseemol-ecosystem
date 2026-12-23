@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Ban, CheckCircle2, MoreHorizontal, Search, Shield, ShieldOff } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { useState, type FormEvent } from "react";
+import { Ban, CheckCircle2, MoreHorizontal, Search, Shield } from "lucide-react";
+import { errorMessage, useSetUserDisabledMutation, useUsersQuery } from "@/store/api";
+import type { AdminUser } from "@/lib/admin-types";
 import { formatNumber, timeAgo } from "@/lib/format";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { ErrorNote, PageHeader } from "@/components/layout/AppShell";
@@ -11,83 +12,52 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Avatar, Skeleton } from "@/components/ui/misc";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-type AdminUser = {
-  id: string;
-  email: string;
-  name: string | null;
-  username: string | null;
-  image?: string | null;
-  role: "user" | "admin";
-  disabledAt: string | null;
-  createdAt: string;
-  postCount: number;
-};
-
 export function UsersPage() {
   const [confirm, confirmDialog] = useConfirm();
   const [q, setQ] = useState("");
-  const [role, setRole] = useState("");
-  const [users, setUsers] = useState<AdminUser[] | null>(null);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [filter, setFilter] = useState({ q: "", role: "" });
+  const { data: users, error: queryError, isFetching: busy } = useUsersQuery(filter);
+  const [setDisabled] = useSetUserDisabledMutation();
+  const [actionError, setActionError] = useState("");
+  const error = actionError || errorMessage(queryError);
+  const role = filter.role;
 
-  async function load(nextRole = role) {
-    setBusy(true);
-    setError("");
-    try {
-      const params = new URLSearchParams();
-      if (q.trim()) params.set("q", q.trim());
-      if (nextRole) params.set("role", nextRole);
-      const qs = params.toString();
-      const data = await apiFetch<{ users: AdminUser[] }>(`/v1/admin/users${qs ? `?${qs}` : ""}`);
-      setUsers(data.users);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  useEffect(() => {
-    void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  async function patch(u: AdminUser, body: { role?: "user" | "admin"; disabled?: boolean }) {
+  async function toggleDisabled(u: AdminUser) {
     const who = u.name || u.email;
-    if (body.role === "user" || body.disabled) {
-      const ok = await confirm(
-        body.disabled
-          ? { title: `Disable ${who}?`, description: "They are signed out and can't sign in until enabled again.", confirmLabel: "Disable", danger: true }
-          : { title: `Remove admin from ${who}?`, description: "ADMIN_EMAILS accounts get admin back on their next sign-in.", confirmLabel: "Remove admin", danger: true },
-      );
-      if (!ok) return;
-    }
-    setError("");
-    try {
-      await apiFetch(`/v1/admin/users/${u.id}`, { method: "PATCH", body: JSON.stringify(body) });
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Update failed");
-    }
+    const disabled = !u.disabledAt;
+    if (
+      disabled &&
+      !(await confirm({
+        title: `Disable ${who}?`,
+        description: "They are signed out everywhere and can't sign in until enabled again.",
+        confirmLabel: "Disable",
+        danger: true,
+      }))
+    )
+      return;
+    setActionError("");
+    const result = await setDisabled({ id: u.id, disabled });
+    if ("error" in result) setActionError(errorMessage(result.error) || "Update failed");
   }
 
   const onSearch = (e: FormEvent) => {
     e.preventDefault();
-    void load();
+    setFilter((f) => ({ ...f, q }));
   };
 
   return (
     <>
       {confirmDialog}
-      <PageHeader title="Users" description="Everyone who signed in to any wpseemol app." />
+      <PageHeader
+        title="Users"
+        description="Everyone who signed in to any wpseemol app. Admins come from ADMIN_EMAILS on the API."
+      />
       <ErrorNote>{error}</ErrorNote>
 
       <Card className="gap-0 py-0">
@@ -104,10 +74,7 @@ export function UsersPage() {
           </div>
           <NativeSelect
             value={role}
-            onChange={(e) => {
-              setRole(e.target.value);
-              void load(e.target.value);
-            }}
+            onChange={(e) => setFilter((f) => ({ ...f, role: e.target.value }))}
             className="w-auto"
             aria-label="Role"
           >
@@ -183,24 +150,15 @@ export function UsersPage() {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              {u.role === "admin" ? (
-                                <DropdownMenuItem onSelect={() => void patch(u, { role: "user" })}>
-                                  <ShieldOff /> Remove admin
-                                </DropdownMenuItem>
-                              ) : (
-                                <DropdownMenuItem onSelect={() => void patch(u, { role: "admin" })}>
-                                  <Shield /> Make admin
-                                </DropdownMenuItem>
-                              )}
-                              <DropdownMenuSeparator />
                               {u.disabledAt ? (
-                                <DropdownMenuItem onSelect={() => void patch(u, { disabled: false })}>
+                                <DropdownMenuItem onSelect={() => void toggleDisabled(u)}>
                                   <CheckCircle2 /> Enable account
                                 </DropdownMenuItem>
                               ) : (
                                 <DropdownMenuItem
                                   className="text-danger [&_svg]:text-danger"
-                                  onSelect={() => void patch(u, { disabled: true })}
+                                  disabled={u.role === "admin"}
+                                  onSelect={() => void toggleDisabled(u)}
                                 >
                                   <Ban /> Disable account
                                 </DropdownMenuItem>

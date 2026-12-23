@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Heart, MessageCircle, Trash2 } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { errorMessage, useCommentsQuery, useDeleteCommentMutation, useDeletePostMutation, usePostsQuery } from "@/store/api";
 import { timeAgo } from "@/lib/format";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { ErrorNote, PageHeader } from "@/components/layout/AppShell";
@@ -10,24 +10,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/misc";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-
-type AdminPost = {
-  id: string;
-  title: string | null;
-  body: string;
-  createdAt: string;
-  likeCount: number;
-  commentCount: number;
-  author: { id: string; email: string; name: string | null; username: string | null };
-};
-
-type AdminComment = {
-  id: string;
-  body: string;
-  createdAt: string;
-  author: { email: string; name: string | null };
-  post: { id: string; title: string | null };
-};
 
 function LoadingRows({ cols }: { cols: number }) {
   return Array.from({ length: 5 }, (_, i) => (
@@ -41,27 +23,12 @@ function LoadingRows({ cols }: { cols: number }) {
 
 export function PostsPage() {
   const [confirm, confirmDialog] = useConfirm();
-  const [posts, setPosts] = useState<AdminPost[] | null>(null);
-  const [comments, setComments] = useState<AdminComment[] | null>(null);
-  const [error, setError] = useState("");
-
-  async function load() {
-    setError("");
-    try {
-      const [p, c] = await Promise.all([
-        apiFetch<{ posts: AdminPost[] }>("/v1/admin/posts"),
-        apiFetch<{ comments: AdminComment[] }>("/v1/admin/comments"),
-      ]);
-      setPosts(p.posts);
-      setComments(c.comments);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed");
-    }
-  }
-
-  useEffect(() => {
-    void load();
-  }, []);
+  const { data: posts, error: postsError } = usePostsQuery();
+  const { data: comments, error: commentsError } = useCommentsQuery();
+  const [deletePost] = useDeletePostMutation();
+  const [deleteComment] = useDeleteCommentMutation();
+  const [actionError, setActionError] = useState("");
+  const error = actionError || errorMessage(postsError) || errorMessage(commentsError);
 
   async function remove(kind: "posts" | "comments", id: string) {
     const ok = await confirm(
@@ -70,12 +37,9 @@ export function PostsPage() {
         : { title: "Delete this comment?", confirmLabel: "Delete comment", danger: true },
     );
     if (!ok) return;
-    try {
-      await apiFetch(`/v1/admin/${kind}/${id}`, { method: "DELETE" });
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Delete failed");
-    }
+    setActionError("");
+    const result = kind === "posts" ? await deletePost(id) : await deleteComment(id);
+    if ("error" in result) setActionError(errorMessage(result.error) || "Delete failed");
   }
 
   return (

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Mail } from "lucide-react";
-import { useApi } from "@/lib/use-api";
+import { errorMessage, useContactsQuery } from "@/store/api";
+import type { Contact } from "@/lib/admin-types";
 import { timeAgo } from "@/lib/format";
 import { ErrorNote, PageHeader } from "@/components/layout/AppShell";
 import { Badge } from "@/components/ui/badge";
@@ -18,20 +19,10 @@ import {
 import { Skeleton } from "@/components/ui/misc";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-type Contact = {
-  id: string;
-  name: string;
-  email: string;
-  subject: string;
-  message: string;
-  status: string;
-  createdAt: string;
-};
-
 export function ContactsPage() {
-  const { data, error } = useApi<{ contacts: Contact[] }>("/v1/admin/contacts");
+  const { data: contacts, error: queryError } = useContactsQuery();
+  const error = errorMessage(queryError);
   const [open, setOpen] = useState<Contact | null>(null);
-  const contacts = data?.contacts;
 
   return (
     <>

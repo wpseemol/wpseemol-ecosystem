@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, Database, Eye, HardDrive, Mail, MessageSquare, UserPlus, Users } from "lucide-react";
-import { useApi } from "@/lib/use-api";
-import type { StatsResponse, UsageResponse, VisitsResponse } from "@/lib/admin-types";
+import { errorMessage, useStatsQuery, useUsageQuery, useVisitsQuery } from "@/store/api";
+import { useAppSelector } from "@/store";
+import { RangeTabs } from "@/components/RangeTabs";
 import { APP_LABELS, formatNumber, timeAgo } from "@/lib/format";
 import { ErrorNote, PageHeader } from "@/components/layout/AppShell";
+import { CountryMapCard } from "@/components/CountryMapCard";
 import { StatCard } from "@/components/StatCard";
 import { UsageMeter } from "@/components/UsageMeter";
 import { AreaChart, BarList } from "@/components/charts";
@@ -12,12 +14,14 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Skeleton } from "@/components/ui/misc";
 
 export function OverviewPage() {
-  const stats = useApi<StatsResponse>("/v1/admin/stats");
-  const visits = useApi<VisitsResponse>("/v1/admin/visits?days=30");
-  const usage = useApi<UsageResponse>("/v1/admin/usage");
+  const days = useAppSelector((s) => s.ui.visitDays);
+  const stats = useStatsQuery();
+  const visits = useVisitsQuery(days);
+  const usage = useUsageQuery();
 
   const s = stats.data?.stats;
-  const apps = visits.data ? Object.entries(visits.data.apps) : [];
+  const v = visits.data;
+  const apps = v ? Object.entries(v.apps) : [];
   const total = apps.reduce(
     (acc, [, a]) => ({
       views: acc.views + a.views,
@@ -26,48 +30,55 @@ export function OverviewPage() {
     }),
     { views: 0, visitors: 0, todayVisitors: 0 },
   );
+  const error = errorMessage(stats.error) || errorMessage(visits.error) || errorMessage(usage.error);
 
   return (
     <>
-      <PageHeader title="Overview" description="Visitors, members and free-tier usage across every wpseemol project." />
-      <ErrorNote>{stats.error || visits.error || usage.error}</ErrorNote>
+      <PageHeader
+        title="Overview"
+        description="Visitors, members and free-tier usage across every wpseemol project."
+        actions={<RangeTabs />}
+      />
+      <ErrorNote>{error}</ErrorNote>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard
-          label="Visitors (30 days)"
+          label={`Visitors · ${days}d`}
           icon={Eye}
-          loading={visits.loading && !visits.data}
+          loading={!v}
           value={formatNumber(total.visitors)}
-          hint={`${formatNumber(total.todayVisitors)} today · ${formatNumber(total.views)} page views`}
+          hint={`${formatNumber(total.todayVisitors)} today · ${formatNumber(total.views)} views`}
         />
         <StatCard
           label="Members"
           icon={Users}
-          loading={stats.loading && !s}
+          loading={!s}
           value={formatNumber(s?.users)}
-          hint={s ? `+${s.newUsers7d} this week · ${s.admins} admin` : undefined}
+          hint={s ? `+${s.newUsers7d} this week` : undefined}
         />
         <StatCard
           label="Social posts"
           icon={MessageSquare}
-          loading={stats.loading && !s}
+          loading={!s}
           value={formatNumber(s?.posts)}
           hint={s ? `${formatNumber(s.comments)} comments` : undefined}
         />
         <StatCard
-          label="Contact messages"
+          label="Messages"
           icon={Mail}
-          loading={stats.loading && !s}
+          loading={!s}
           value={formatNumber(s?.contacts)}
           hint={s ? `${s.contacts7d} this week` : undefined}
         />
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+      <CountryMapCard className="mt-3 sm:mt-4" countries={v?.countries} apps={apps.map(([a]) => a)} days={days} />
+
+      <div className="mt-3 grid gap-3 sm:mt-4 sm:gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>Visitors</CardTitle>
-            <CardDescription>All projects, last 30 days (production only)</CardDescription>
+            <CardTitle>Traffic</CardTitle>
+            <CardDescription>All projects, last {days} days</CardDescription>
             <CardAction>
               <Button asChild variant="ghost" size="sm">
                 <Link to="/analytics">
@@ -77,9 +88,10 @@ export function OverviewPage() {
             </CardAction>
           </CardHeader>
           <CardContent>
-            {visits.data ? (
+            {v ? (
               <AreaChart
-                data={visits.data.series}
+                height={220}
+                data={v.series}
                 keys={[
                   { key: "views", label: "Page views", color: "var(--brand-300)" },
                   { key: "visitors", label: "Visitors", color: "var(--brand-600)" },
@@ -107,14 +119,14 @@ export function OverviewPage() {
             <UsageMeter
               label="Database"
               icon={Database}
-              loading={usage.loading && !usage.data}
+              loading={!usage.data}
               used={usage.data?.db.bytes}
               limit={usage.data?.limits.dbBytes ?? 1}
             />
             <UsageMeter
               label="File storage"
               icon={HardDrive}
-              loading={usage.loading && !usage.data}
+              loading={!usage.data}
               used={usage.data?.storage.bytes}
               limit={usage.data?.limits.storageBytes ?? 1}
               note={usage.data ? `${formatNumber(usage.data.storage.objects)} files` : undefined}
@@ -123,14 +135,14 @@ export function OverviewPage() {
         </Card>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+      <div className="mt-3 grid gap-3 sm:mt-4 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle>Visitors by project</CardTitle>
-            <CardDescription>Unique visitors, 30 days</CardDescription>
+            <CardDescription>Unique visitors, {days} days</CardDescription>
           </CardHeader>
           <CardContent>
-            {visits.data ? (
+            {v ? (
               <BarList
                 items={apps
                   .map(([app, a]) => ({ label: APP_LABELS[app] ?? app, value: a.visitors, hint: `${a.todayVisitors} today` }))
@@ -149,18 +161,14 @@ export function OverviewPage() {
           </CardHeader>
           <CardContent>
             {stats.data ? (
-              <AreaChart
-                height={200}
-                data={stats.data.signups}
-                keys={[{ key: "count", label: "Sign-ups", color: "var(--signal)" }]}
-              />
+              <AreaChart height={200} data={stats.data.signups} keys={[{ key: "count", label: "Sign-ups", color: "var(--signal)" }]} />
             ) : (
               <Skeleton className="h-48 w-full" />
             )}
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="md:col-span-2 lg:col-span-1">
           <CardHeader>
             <CardTitle>Latest messages</CardTitle>
             <CardDescription>From the wpseemol contact form</CardDescription>

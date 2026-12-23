@@ -1,18 +1,31 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Loader2, LogOut, ShieldAlert } from "lucide-react";
-import { type AuthUser, clearToken, fetchMe, googleLoginUrl, logout, setToken } from "@/lib/api";
+import { type AuthUser, clearToken, googleLoginUrl, logout, setToken } from "@/lib/api";
+import { useAppDispatch } from "@/store";
+import { adminApi, useAdminCheckQuery, useMeQuery } from "@/store/api";
 import { PageTransition } from "@/components/PageTransition";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { AdsPage } from "@/pages/AdsPage";
-import { AnalyticsPage } from "@/pages/AnalyticsPage";
-import { ContactsPage } from "@/pages/ContactsPage";
+import { Skeleton } from "@/components/ui/misc";
 import { OverviewPage } from "@/pages/OverviewPage";
-import { PostsPage } from "@/pages/PostsPage";
-import { UsagePage } from "@/pages/UsagePage";
-import { UsersPage } from "@/pages/UsersPage";
+
+const AnalyticsPage = lazy(() => import("@/pages/AnalyticsPage").then((m) => ({ default: m.AnalyticsPage })));
+const UsagePage = lazy(() => import("@/pages/UsagePage").then((m) => ({ default: m.UsagePage })));
+const UsersPage = lazy(() => import("@/pages/UsersPage").then((m) => ({ default: m.UsersPage })));
+const ContactsPage = lazy(() => import("@/pages/ContactsPage").then((m) => ({ default: m.ContactsPage })));
+const PostsPage = lazy(() => import("@/pages/PostsPage").then((m) => ({ default: m.PostsPage })));
+const AdsPage = lazy(() => import("@/pages/AdsPage").then((m) => ({ default: m.AdsPage })));
+
+function PageFallback() {
+  return (
+    <div className="flex flex-col gap-4">
+      <Skeleton className="h-8 w-48" />
+      <Skeleton className="h-64 w-full rounded-card" />
+    </div>
+  );
+}
 
 function CenterCard({ children }: { children: ReactNode }) {
   return (
@@ -33,14 +46,23 @@ function GoogleIcon() {
   );
 }
 
+const CALLBACK_ERRORS: Record<string, string> = {
+  email_not_verified: "Your Google email is not verified.",
+  invalid_state: "The sign-in link expired. Try again.",
+};
+
 function LoginGate({
   user,
+  isAdmin,
   loading,
+  error,
   onSignOut,
   children,
 }: {
   user: AuthUser | null;
+  isAdmin: boolean;
   loading: boolean;
+  error: string | null;
   onSignOut: () => void;
   children: ReactNode;
 }) {
@@ -61,7 +83,12 @@ function LoginGate({
           <CardTitle className="text-xl">wpseemol admin</CardTitle>
           <CardDescription>Sign in with the Google account listed in ADMIN_EMAILS.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col gap-3">
+          {error ? (
+            <p className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">
+              {CALLBACK_ERRORS[error] ?? "Sign-in failed. Try again."}
+            </p>
+          ) : null}
           <Button asChild variant="outline" size="lg" className="w-full">
             <a href={googleLoginUrl()}>
               <GoogleIcon />
@@ -72,7 +99,7 @@ function LoginGate({
       </CenterCard>
     );
   }
-  if (user.role !== "admin") {
+  if (!isAdmin) {
     return (
       <CenterCard>
         <CardHeader className="text-center">
@@ -81,7 +108,8 @@ function LoginGate({
           </span>
           <CardTitle className="text-xl">Not an admin</CardTitle>
           <CardDescription>
-            Signed in as <span className="font-medium text-body">{user.email}</span>, but this account has no admin role.
+            Signed in as <span className="font-medium text-body">{user.email}</span>. Only emails in ADMIN_EMAILS can
+            open the dashboard.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -96,49 +124,39 @@ function LoginGate({
   return <>{children}</>;
 }
 
-export function App() {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState(true);
-  const location = useLocation();
+/** OAuth callback: keep the token, then drop it from the address bar. */
+function takeCallbackToken(): string | null {
+  if (window.location.pathname !== "/login/callback") return null;
+  const params = new URLSearchParams(window.location.search);
+  const token = params.get("token");
+  if (token) setToken(token);
+  window.history.replaceState({}, "", "/");
+  return params.get("error");
+}
 
-  useEffect(() => {
-    if (location.pathname === "/login/callback") {
-      const params = new URLSearchParams(location.search);
-      const token = params.get("token");
-      if (params.get("error")) {
-        setLoading(false);
-        return;
-      }
-      if (token) {
-        setToken(token);
-        void fetchMe().then((me) => {
-          setUser(me);
-          setLoading(false);
-          window.history.replaceState({}, "", "/");
-        });
-        return;
-      }
-    }
-    void fetchMe().then((me) => {
-      setUser(me);
-      setLoading(false);
-    });
-    // Only on first load / OAuth callback — not on every route change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+export function App() {
+  const [callbackError] = useState(takeCallbackToken);
+  const location = useLocation();
+  const dispatch = useAppDispatch();
+  const me = useMeQuery();
+  const user = me.data ?? null;
+  const check = useAdminCheckQuery(undefined, { skip: !user });
+  const loading = me.isLoading || (Boolean(user) && check.isLoading);
+  const isAdmin = Boolean(user && check.data);
 
   const signOut = () =>
     void logout().then(() => {
       clearToken();
-      setUser(null);
+      dispatch(adminApi.util.resetApiState());
     });
 
   return (
-    <LoginGate user={user} loading={loading} onSignOut={signOut}>
+    <LoginGate user={user} isAdmin={isAdmin} loading={loading} error={callbackError} onSignOut={signOut}>
       {user ? (
         <AppShell user={user} onSignOut={signOut}>
           <PageTransition routeKey={location.pathname}>
             <div className="shell mx-auto w-full">
+              <Suspense fallback={<PageFallback />}>
               <Routes>
                 <Route path="/" element={<OverviewPage />} />
                 <Route path="/analytics" element={<AnalyticsPage />} />
@@ -149,6 +167,7 @@ export function App() {
                 <Route path="/ads" element={<AdsPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
+              </Suspense>
             </div>
           </PageTransition>
         </AppShell>

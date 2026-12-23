@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { AlertTriangle, Database, FolderOpen, HardDrive, RefreshCw } from "lucide-react";
-import { useApi } from "@/lib/use-api";
-import type { UsageResponse } from "@/lib/admin-types";
+import { errorMessage, useUsageQuery } from "@/store/api";
 import { formatBytes, formatNumber, percent, timeAgo } from "@/lib/format";
 import { ErrorNote, PageHeader } from "@/components/layout/AppShell";
 import { UsageMeter } from "@/components/UsageMeter";
@@ -14,7 +13,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 export function UsagePage() {
   const [fresh, setFresh] = useState(0);
-  const { data, error, loading } = useApi<UsageResponse>(fresh ? `/v1/admin/usage?fresh=1&n=${fresh}` : "/v1/admin/usage");
+  const { data, error: queryError, isFetching: loading } = useUsageQuery(fresh ? { fresh } : undefined);
+  const error = errorMessage(queryError);
 
   const dbPct = data ? percent(data.db.bytes ?? 0, data.limits.dbBytes) : 0;
   const stPct = data ? percent(data.storage.bytes, data.limits.storageBytes) : 0;
@@ -43,7 +43,7 @@ export function UsagePage() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">

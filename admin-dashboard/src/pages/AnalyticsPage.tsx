@@ -1,7 +1,9 @@
-import { useState } from "react";
 import { Eye, MousePointerClick, RefreshCw, TrendingUp, UserRound } from "lucide-react";
-import { useApi } from "@/lib/use-api";
-import type { VisitsResponse } from "@/lib/admin-types";
+import { errorMessage, useVisitsQuery } from "@/store/api";
+import { useAppSelector } from "@/store";
+import { countryFlag, countryName } from "@/lib/countries";
+import { CountryMapCard } from "@/components/CountryMapCard";
+import { RangeTabs } from "@/components/RangeTabs";
 import { APP_LABELS, formatNumber, shortDate } from "@/lib/format";
 import { ErrorNote, PageHeader } from "@/components/layout/AppShell";
 import { StatCard } from "@/components/StatCard";
@@ -11,13 +13,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/misc";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-
-const RANGES = ["7", "30", "90"] as const;
 
 export function AnalyticsPage() {
-  const [days, setDays] = useState<(typeof RANGES)[number]>("30");
-  const { data, error, loading, reload } = useApi<VisitsResponse>(`/v1/admin/visits?days=${days}`);
+  const days = useAppSelector((s) => s.ui.visitDays);
+  const { data, error: queryError, isFetching: loading, refetch } = useVisitsQuery(days);
+  const error = errorMessage(queryError);
 
   const apps = data ? Object.entries(data.apps).sort((a, b) => b[1].visitors - a[1].visitors) : [];
   const total = apps.reduce(
@@ -38,25 +38,19 @@ export function AnalyticsPage() {
         description="Anonymous page views from every production site. No cookies; bots are skipped."
         actions={
           <>
-            <Tabs value={days} onValueChange={(v) => setDays(v as typeof days)}>
-              <TabsList>
-                {RANGES.map((r) => (
-                  <TabsTrigger key={r} value={r}>
-                    {r} days
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-            <Button variant="outline" size="icon" onClick={reload} disabled={loading} title="Refresh">
+            <div className="flex w-full items-center gap-2 sm:w-auto">
+              <RangeTabs />
+              <Button variant="outline" size="icon" className="shrink-0" onClick={() => void refetch()} disabled={loading} title="Refresh">
               <RefreshCw className={loading ? "animate-spin" : undefined} />
               <span className="sr-only">Refresh</span>
-            </Button>
+              </Button>
+            </div>
           </>
         }
       />
       <ErrorNote>{error}</ErrorNote>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard label="Visitors today" icon={UserRound} loading={!data} value={formatNumber(total.todayVisitors)} />
         <StatCard label="Page views today" icon={MousePointerClick} loading={!data} value={formatNumber(total.todayViews)} />
         <StatCard
@@ -95,6 +89,48 @@ export function AnalyticsPage() {
           )}
         </CardContent>
       </Card>
+
+      <CountryMapCard className="mt-4" countries={data?.countries} apps={apps.map(([a]) => a)} days={days} />
+
+      {data && data.countries.length ? (
+        <Card className="mt-4">
+          <CardHeader>
+            <CardTitle>Countries × projects</CardTitle>
+            <CardDescription>Unique visitors per country for each project</CardDescription>
+          </CardHeader>
+          <CardContent className="px-2 sm:px-3">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="sticky left-0 bg-elev">Country</TableHead>
+                  {apps.map(([app]) => (
+                    <TableHead key={app} className="text-right">
+                      {APP_LABELS[app] ?? app}
+                    </TableHead>
+                  ))}
+                  <TableHead className="text-right">Total</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.countries.slice(0, 25).map((c) => (
+                  <TableRow key={c.country}>
+                    <TableCell className="sticky left-0 bg-elev whitespace-nowrap">
+                      <span className="mr-2 text-base leading-none">{countryFlag(c.country)}</span>
+                      {countryName(c.country)}
+                    </TableCell>
+                    {apps.map(([app]) => (
+                      <TableCell key={app} className="text-right font-mono text-xs text-muted">
+                        {c.apps[app] ? formatNumber(c.apps[app]) : "–"}
+                      </TableCell>
+                    ))}
+                    <TableCell className="text-right font-mono text-xs font-semibold">{formatNumber(c.visitors)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <div className="mt-4 grid gap-4 xl:grid-cols-5">
         <Card className="xl:col-span-3">

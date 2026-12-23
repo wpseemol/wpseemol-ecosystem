@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ChevronLeft, ChevronRight, Megaphone, Pause, Play, Plus, Search, Trash2 } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { errorMessage, useAdsQuery, useCreateAdMutation, useDeleteAdMutation, useSetAdActiveMutation } from "@/store/api";
+import type { Ad } from "@/lib/admin-types";
 import { formatNumber } from "@/lib/format";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { ErrorNote, PageHeader } from "@/components/layout/AppShell";
@@ -21,31 +22,6 @@ import { Input, Label, NativeSelect } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/misc";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-
-type Ad = {
-  id: string;
-  advertiser: string;
-  kind: string;
-  design: string;
-  label: string | null;
-  headline: string;
-  body: string;
-  cta: string;
-  url: string;
-  mediaUrl: string | null;
-  active: boolean;
-  createdAt: string;
-};
-
-type AdsResponse = {
-  ads: Ad[];
-  total: number;
-  page: number;
-  pageSize: number;
-  activeTotal: number;
-  byAdvertiser: Record<string, number>;
-  options: { advertisers: string[]; kinds: string[]; designs: string[] };
-};
 
 const EMPTY_FORM = {
   advertiser: "wpseemol",
@@ -102,77 +78,60 @@ function FieldError({ id, children }: { id: string; children?: string }) {
 
 export function AdsPage() {
   const [confirm, confirmDialog] = useConfirm();
-  const [data, setData] = useState<AdsResponse | null>(null);
   const [q, setQ] = useState("");
+  const [debouncedQ, setDebouncedQ] = useState("");
   const [advertiser, setAdvertiser] = useState("");
   const [page, setPage] = useState(1);
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [showForm, setShowForm] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
   const [formError, setFormError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const load = useCallback(async () => {
-    setError("");
-    try {
-      const params = new URLSearchParams({ page: String(page) });
-      if (q.trim()) params.set("q", q.trim());
-      if (advertiser) params.set("advertiser", advertiser);
-      setData(await apiFetch<AdsResponse>(`/v1/admin/ads?${params}`));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load ads");
-    }
-  }, [page, q, advertiser]);
-
   useEffect(() => {
-    const t = window.setTimeout(() => void load(), 250);
+    const t = window.setTimeout(() => setDebouncedQ(q), 250);
     return () => window.clearTimeout(t);
-  }, [load]);
+  }, [q]);
+
+  const { data, error: queryError } = useAdsQuery({ page, q: debouncedQ, advertiser });
+  const [createAdMutation, { isLoading: busy }] = useCreateAdMutation();
+  const [setAdActive] = useSetAdActiveMutation();
+  const [deleteAdMutation] = useDeleteAdMutation();
+  const error = actionError || errorMessage(queryError);
 
   async function createAd(e: FormEvent) {
     e.preventDefault();
     const found = checkForm(form);
     setErrors(found);
     if (Object.keys(found).length) return;
-    setBusy(true);
     setFormError("");
-    try {
-      await apiFetch("/v1/admin/ads", {
-        method: "POST",
-        body: JSON.stringify({
-          advertiser: form.advertiser,
-          kind: form.kind,
-          design: form.design,
-          active: form.active,
-          headline: clean(form.headline),
-          body: clean(form.body),
-          cta: clean(form.cta),
-          label: clean(form.label) || null,
-          url: form.url.trim(),
-          mediaUrl: form.mediaUrl.trim() || null,
-        }),
-      });
-      setForm({ ...EMPTY_FORM, advertiser: form.advertiser, kind: form.kind });
-      setShowForm(false);
-      setNotice("Ad created — it is live in every app within ~20 minutes.");
-      setPage(1);
-      await load();
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Create failed");
-    } finally {
-      setBusy(false);
+    const result = await createAdMutation({
+      advertiser: form.advertiser,
+      kind: form.kind,
+      design: form.design,
+      active: form.active,
+      headline: clean(form.headline),
+      body: clean(form.body),
+      cta: clean(form.cta),
+      label: clean(form.label) || null,
+      url: form.url.trim(),
+      mediaUrl: form.mediaUrl.trim() || null,
+    });
+    if ("error" in result) {
+      setFormError(errorMessage(result.error) || "Create failed");
+      return;
     }
+    setForm({ ...EMPTY_FORM, advertiser: form.advertiser, kind: form.kind });
+    setShowForm(false);
+    setNotice("Ad created — it is live in every app within ~20 minutes.");
+    setPage(1);
   }
 
   async function toggleActive(ad: Ad) {
-    try {
-      await apiFetch(`/v1/admin/ads/${ad.id}`, { method: "PATCH", body: JSON.stringify({ active: !ad.active }) });
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Update failed");
-    }
+    setActionError("");
+    const result = await setAdActive({ id: ad.id, active: !ad.active });
+    if ("error" in result) setActionError(errorMessage(result.error) || "Update failed");
   }
 
   async function deleteAd(ad: Ad) {
@@ -183,12 +142,9 @@ export function AdsPage() {
       danger: true,
     });
     if (!ok) return;
-    try {
-      await apiFetch(`/v1/admin/ads/${ad.id}`, { method: "DELETE" });
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Delete failed");
-    }
+    setActionError("");
+    const result = await deleteAdMutation(ad.id);
+    if ("error" in result) setActionError(errorMessage(result.error) || "Delete failed");
   }
 
   const options = data?.options;
@@ -221,7 +177,7 @@ export function AdsPage() {
         <p className="mb-4 rounded-lg border border-signal/30 bg-signal/10 px-4 py-3 text-sm text-signal">{notice}</p>
       ) : null}
 
-      <div className="mb-4 grid gap-4 sm:grid-cols-3">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <StatCard label="Active ads" icon={Play} loading={!data} value={formatNumber(data?.activeTotal)} />
         <StatCard
           label="Paused"
