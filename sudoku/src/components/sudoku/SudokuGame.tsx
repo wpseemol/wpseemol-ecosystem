@@ -11,7 +11,7 @@ import {
 import type { PublicSession } from "@/lib/game-service";
 import type { Difficulty, NotesGrid } from "@/lib/sudoku/types";
 import { emptyNotes } from "@/lib/sudoku/types";
-import { useTheme } from "@/components/ThemeProvider";
+import { SiteHeader } from "@/components/SiteHeader";
 import { GameControls } from "./GameControls";
 import { MonthlyWinnerHero } from "./MonthlyWinnerHero";
 import { NumberPad } from "./NumberPad";
@@ -29,7 +29,6 @@ function formatTime(sec: number) {
 }
 
 export function SudokuGame() {
-  const { theme, toggleTheme } = useTheme();
   const [home, setHome] = useState<HomePayload | null>(null);
   const [session, setSession] = useState<PublicSession | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -243,46 +242,7 @@ export function SudokuGame() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <Link href="/" className="font-mono text-sm font-semibold text-brand-ink">
-            › _sudoku
-          </Link>
-          <a
-            href={(
-              process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.site"
-            ).replace(/\/+$/, "")}
-            className="font-mono text-xs text-muted hover:text-brand-ink"
-          >
-            wpseemol
-          </a>
-          <a
-            href={`${(
-              process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.site"
-            ).replace(/\/+$/, "")}/tools`}
-            className="font-mono text-xs text-muted hover:text-brand-ink"
-          >
-            tools
-          </a>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="rounded-full border border-line px-3 py-1.5 text-xs text-muted hover:text-body"
-          >
-            {theme === "dark" ? "Light" : "Dark"}
-          </button>
-          {home?.me ? (
-            <Link
-              href={`/profile/${home.me.id}`}
-              className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-body hover:border-brand"
-            >
-              {home.me.displayName}
-            </Link>
-          ) : null}
-        </div>
-      </header>
+      <SiteHeader me={home?.me} />
 
       {home ? (
         <MonthlyWinnerHero

@@ -1,5 +1,5 @@
-import { SudokuGame } from "@/components/sudoku/SudokuGame";
+import { SudokuHome } from "@/components/sudoku/SudokuHome";
 
 export default function HomePage() {
-  return <SudokuGame />;
+  return <SudokuHome />;
 }
