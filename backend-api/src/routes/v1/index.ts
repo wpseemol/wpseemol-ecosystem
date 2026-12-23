@@ -7,6 +7,7 @@ import healthRouter from "@/routes/v1/health";
 import locateRouter from "@/routes/v1/locate";
 import pushRouter from "@/routes/v1/push";
 import socialRouter from "@/routes/v1/social";
+import sudokuRouter from "@/routes/v1/sudoku";
 import tictactoeRouter from "@/routes/v1/tictactoe";
 import trackRouter from "@/routes/v1/track";
 import uploadsRouter from "@/routes/v1/uploads";
@@ -23,6 +24,7 @@ v1Router.use("/track", trackRouter);
 v1Router.use("/push", pushRouter);
 v1Router.use("/tictactoe", tictactoeRouter);
 v1Router.use("/social", socialRouter);
+v1Router.use("/sudoku", sudokuRouter);
 v1Router.use("/admin-dashboard", adminDashboardRouter);
 // Old path, kept until every deployed dashboard calls /admin-dashboard.
 v1Router.use("/admin", adminDashboardRouter);
