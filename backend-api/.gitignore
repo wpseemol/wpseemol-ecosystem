@@ -2,3 +2,6 @@
 
 # Prisma client (package-local)
 src/generated/
+
+# Dev-only VAPID key pair (auto-generated when VAPID_* env is empty)
+.vapid-dev.json

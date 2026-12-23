@@ -119,6 +119,7 @@ model User {
   notificationsActed   Notification[]              @relation("NotificationActor")
   suggestionsHidden    FriendSuggestionDismissal[] @relation("DismissedBy")
   hiddenFromSuggest    FriendSuggestionDismissal[] @relation("DismissedUser")
+  pushSubscriptions    PushSubscription[]
 
   @@index([createdAt])
   @@index([role])
@@ -462,4 +463,21 @@ model FriendSuggestionDismissal {
 
   @@id([userId, dismissedUserId])
   @@index([dismissedUserId])
+}
+
+/// Browser Web Push subscription (one per browser / device) — linked to the signed-in user
+model PushSubscription {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// App whose service worker owns it (tictactoe, …)
+  app        String   @default("tictactoe") @db.VarChar(24)
+  endpoint   String   @unique @db.VarChar(1000)
+  p256dh     String   @db.VarChar(200)
+  auth       String   @db.VarChar(100)
+  userAgent  String?  @db.VarChar(300)
+  createdAt  DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+
+  @@index([userId, app])
 }

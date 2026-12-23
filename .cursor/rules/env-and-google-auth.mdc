@@ -59,7 +59,9 @@ API routes:
 - `GET /v1/auth/google?level=wpseemol`
 - `GET /v1/auth/google/callback`
 
-User defaults from Gmail: **name** + **googleImageUrl**. User may later set **username** and custom **imageUrl** via `PATCH /v1/auth/profile`.
+User defaults from Gmail: **name** + **googleImageUrl** (+ **birthDate** when `GOOGLE_BIRTHDAY_SCOPE=true` — sensitive scope `user.birthday.read` via the People API; enable it + add the scope on the consent screen first, Google verifies it for production; it only fills an empty birthDate). User may later set **username**, custom **imageUrl**, **phone**, **birthDate** and privacy switches via `PATCH /v1/auth/profile`.
+
+Profile privacy: `emailPublic`, `phonePublic`, `birthDatePublic` all default **false**. Other users only get `publicProfile()` (`src/lib/public-card.ts`) — contact fields are null unless the owner made them public. Lists / cards use `personCard()` (never contact details).
 
 ## Image uploads
 

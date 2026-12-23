@@ -106,6 +106,7 @@ const MARKERS = {
     table('FriendSuggestionDismissal'),
     column('User', 'birthDate'),
   ],
+  '20261224040000_push_subscriptions': [table('PushSubscription')],
 };
 
 async function adoptExistingDatabase() {
