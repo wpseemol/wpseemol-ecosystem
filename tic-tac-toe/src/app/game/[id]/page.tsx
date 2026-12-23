@@ -7,6 +7,7 @@ import { Board } from "@/components/Board";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
 import { InlineAd } from "@/components/InlineAd";
+import { ShareGameButton } from "@/components/record/ShareGameButton";
 import { UserAvatar } from "@/components/UserAvatar";
 import { WinMoment } from "@/components/WinMoment";
 import { apiFetch } from "@/lib/auth";
@@ -506,6 +507,7 @@ export default function GamePage() {
   else if (game.winner) winOutcome = "opponent";
 
   const canRematch = game.mode === "ai" || game.mode === "ai_channel";
+  const isPlayer = Boolean(user && (game.playerX?.id === user.id || game.playerO?.id === user.id));
   const rematchLabel =
     game.mode === "ai_channel" ? "Start new channel game" : "Start new game";
   const finished = game.status === "finished";
@@ -655,7 +657,18 @@ export default function GamePage() {
                     Change difficulty
                   </FlairButton>
                 )}
+                {isPlayer ? <ShareGameButton gameId={game.id} /> : null}
               </div>
+            </div>
+          ) : null}
+
+          {finished && !canRematch && isPlayer ? (
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-elev px-4 py-4 sm:mt-6">
+              <div>
+                <p className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">Saved to your record</p>
+                <p className="mt-1 font-display text-lg font-semibold tracking-tight">Show off this one?</p>
+              </div>
+              <ShareGameButton gameId={game.id} />
             </div>
           ) : null}
 
