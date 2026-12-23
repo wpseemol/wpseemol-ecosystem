@@ -2,7 +2,7 @@
 /**
  * Idempotent seed — runs on every deploy (scripts/db-deploy.mjs) and via `db:seed`.
  *
- * Every environment: users listed in ADMIN_EMAILS get role=admin, and the
+ * Every environment: role=admin mirrors ADMIN_EMAILS (promote + demote), and the
  * starter ad inventory (seed-ads.mjs) is inserted while the Ad table is empty.
  * Development only (APP_ENV=development, SEED_DEMO != 0): a small demo dataset
  * covering every table, with fixed ids so re-running never duplicates rows.
@@ -32,7 +32,12 @@ async function syncAdmins() {
     where: { email: { in: emails, mode: 'insensitive' }, role: { not: 'admin' } },
     data: { role: 'admin' },
   });
-  log(`Admin roles: ${count} user(s) promoted (${emails.length} listed).`);
+  // ADMIN_EMAILS is the only source of admin access; the role column mirrors it.
+  const demoted = await db.user.updateMany({
+    where: { role: 'admin', NOT: { email: { in: emails, mode: 'insensitive' } } },
+    data: { role: 'user' },
+  });
+  log(`Admin roles: ${count} promoted, ${demoted.count} demoted (${emails.length} listed).`);
 }
 
 async function seedDemo() {

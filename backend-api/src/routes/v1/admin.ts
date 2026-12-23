@@ -2,7 +2,10 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "@/db";
 import { AD_ADVERTISERS, AD_DESIGNS, AD_KINDS, adInputSchema } from "@/lib/ads";
-import { requireAuth, requireRole, type AuthedRequest } from "@/middleware/auth";
+import { requireAdmin } from "@/middleware/admin";
+import { requireAppLevel } from "@/middleware/app-level";
+import { requireAuth, type AuthedRequest } from "@/middleware/auth";
+import { adminEmails, isAdminEmail } from "@/lib/roles";
 import { rateLimit } from "@/middleware/rate-limit";
 import { cleanText, ID_RE, rejectBadId } from "@/lib/validation";
 import { databaseUsage, storageUsage, usageLimits } from "@/lib/usage";
@@ -14,12 +17,21 @@ function paramId(value: string | string[]): string {
   return Array.isArray(value) ? value[0] : value;
 }
 
-adminRouter.use(requireAuth, requireRole("admin"));
+adminRouter.use(
+  requireAppLevel("admin"),
+  rateLimit({ name: "admin", windowMs: 60_000, max: 300 }),
+  requireAuth,
+  requireAdmin,
+);
 adminRouter.param("id", rejectBadId);
 
-const patchUserSchema = z.object({
-  role: z.enum(["user", "admin"]).optional(),
-  disabled: z.boolean().optional(),
+/** Admin access comes from ADMIN_EMAILS only, so the only user switch is disable. */
+const patchUserSchema = z.object({ disabled: z.boolean() }).strict();
+
+/** GET /v1/admin/me — 200 only when the caller passes the admin gate. */
+adminRouter.get("/me", (req: AuthedRequest, res) => {
+  const u = req.auth!.user;
+  res.json({ ok: true, admin: { id: u.id, email: u.email, name: u.name, image: u.image } });
 });
 
 /** GET /v1/admin/users?q=&role= */
@@ -31,9 +43,11 @@ adminRouter.get("/users", async (req, res) => {
     const role =
       roleRaw === "user" || roleRaw === "admin" ? roleRaw : undefined;
 
+    const admins = adminEmails();
     const users = await prisma.user.findMany({
       where: {
-        ...(role ? { role } : {}),
+        ...(role === "admin" ? { email: { in: admins, mode: "insensitive" } } : {}),
+        ...(role === "user" ? { NOT: { email: { in: admins, mode: "insensitive" } } } : {}),
         ...(q
           ? {
               OR: [
@@ -67,7 +81,7 @@ adminRouter.get("/users", async (req, res) => {
         email: u.email,
         name: u.name,
         username: u.username,
-        role: u.role,
+        role: isAdminEmail(u.email) ? "admin" : "user",
         disabledAt: u.disabledAt,
         createdAt: u.createdAt,
         image: u.imageUrl || u.googleImageUrl || null,
@@ -81,7 +95,7 @@ adminRouter.get("/users", async (req, res) => {
   }
 });
 
-/** PATCH /v1/admin/users/:id — role / disable */
+/** PATCH /v1/admin/users/:id — disable / enable */
 adminRouter.patch("/users/:id", async (req: AuthedRequest, res) => {
   try {
     const parsed = patchUserSchema.safeParse(req.body);
@@ -94,20 +108,19 @@ adminRouter.patch("/users/:id", async (req: AuthedRequest, res) => {
       res.status(400).json({ ok: false, error: "Cannot disable yourself." });
       return;
     }
-    if (id === req.auth!.user.id && parsed.data.role === "user") {
-      res.status(400).json({ ok: false, error: "Cannot demote yourself." });
+    const target = await prisma.user.findUnique({ where: { id }, select: { email: true } });
+    if (!target) {
+      res.status(404).json({ ok: false, error: "User not found." });
       return;
     }
-
-    const data: { role?: "user" | "admin"; disabledAt?: Date | null } = {};
-    if (parsed.data.role) data.role = parsed.data.role;
-    if (typeof parsed.data.disabled === "boolean") {
-      data.disabledAt = parsed.data.disabled ? new Date() : null;
+    if (parsed.data.disabled && isAdminEmail(target.email)) {
+      res.status(400).json({ ok: false, error: "Remove this email from ADMIN_EMAILS before disabling it." });
+      return;
     }
 
     const user = await prisma.user.update({
       where: { id },
-      data,
+      data: { disabledAt: parsed.data.disabled ? new Date() : null },
       select: {
         id: true,
         email: true,
@@ -159,7 +172,7 @@ adminRouter.get("/stats", async (_req, res) => {
       recentContacts,
     ] = await Promise.all([
       prisma.user.count(),
-      prisma.user.count({ where: { role: "admin" } }),
+      prisma.user.count({ where: { email: { in: adminEmails(), mode: "insensitive" } } }),
       prisma.user.count({ where: { disabledAt: { not: null } } }),
       prisma.user.count({ where: { createdAt: { gte: week } } }),
       prisma.socialPost.count(),
@@ -245,7 +258,7 @@ adminRouter.get("/visits", async (req, res) => {
     since.setUTCDate(since.getUTCDate() - (days - 1));
     const today = new Date().toISOString().slice(0, 10);
 
-    const [rows, paths] = await Promise.all([
+    const [rows, paths, countryRows] = await Promise.all([
       prisma.siteVisitDay.findMany({ where: { day: { gte: since } } }),
       prisma.siteVisitPath.groupBy({
         by: ["app", "path"],
@@ -254,7 +267,22 @@ adminRouter.get("/visits", async (req, res) => {
         orderBy: { _sum: { views: "desc" } },
         take: 15,
       }),
+      prisma.siteVisitCountry.groupBy({
+        by: ["country", "app"],
+        where: { day: { gte: since } },
+        _sum: { views: true, visitors: true },
+      }),
     ]);
+
+    const byCountry = new Map<string, { country: string; views: number; visitors: number; apps: Record<string, number> }>();
+    for (const r of countryRows) {
+      const c = byCountry.get(r.country) ?? { country: r.country, views: 0, visitors: 0, apps: {} };
+      c.views += r._sum.views ?? 0;
+      c.visitors += r._sum.visitors ?? 0;
+      c.apps[r.app] = (c.apps[r.app] ?? 0) + (r._sum.visitors ?? 0);
+      byCountry.set(r.country, c);
+    }
+    const countries = [...byCountry.values()].sort((a, b) => b.visitors - a.visitors || b.views - a.views).slice(0, 60);
 
     const series = Array.from({ length: days }, (_, i) => {
       const d = new Date(since);
@@ -288,6 +316,7 @@ adminRouter.get("/visits", async (req, res) => {
       apps,
       series,
       topPages: paths.map((p) => ({ app: p.app, path: p.path, views: p._sum.views ?? 0 })),
+      countries,
     });
   } catch (err) {
     console.error("[admin/visits]", err);
