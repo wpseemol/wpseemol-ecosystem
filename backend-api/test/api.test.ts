@@ -1,0 +1,382 @@
+/**
+ * API integration tests — dev database only.
+ *
+ *   pnpm --filter backend-api test:api
+ *
+ * Boots the real Express app on a random port and calls it over HTTP. Test
+ * users / sessions / ads use fixed `apitest_` ids and are removed afterwards;
+ * analytics counters touched by the tests are restored to their exact values.
+ */
+import { after, before, describe, test } from "node:test";
+import assert from "node:assert/strict";
+import type { AddressInfo } from "node:net";
+import type { Server } from "node:http";
+import type { AppLevel } from "@prisma/client";
+
+const mode = process.env.APP_ENV || process.env.NODE_ENV;
+if (mode === "production" || mode === "pro") {
+  throw new Error("API tests write to the database — run them against the dev database only.");
+}
+
+const { createApp } = await import("@/app");
+const { prisma } = await import("@/db");
+const { expectedPublicKey } = await import("@/lib/api-keys");
+const { createLoginSession } = await import("@/lib/session");
+
+const ADMIN = { id: "apitest_admin", email: "apitest-admin@example.test", googleId: "apitest-g-admin" };
+const USER = { id: "apitest_user", email: "apitest-user@example.test", googleId: "apitest-g-user" };
+/** Admin email but no Google link (a password account squatting the address). */
+const SQUATTER = { id: "apitest_squat", email: "apitest-squat@example.test", googleId: null };
+const TEST_IDS = [ADMIN.id, USER.id, SQUATTER.id];
+
+const ORIGIN = "http://localhost:3003";
+const realAdminEmails = process.env.ADMIN_EMAILS;
+
+let server: Server;
+let base = "";
+const tokens: Record<string, string> = {};
+const createdAdIds: string[] = [];
+
+type Opts = {
+  level?: AppLevel;
+  key?: string | null;
+  token?: string;
+  method?: string;
+  body?: unknown;
+  rawBody?: string;
+  headers?: Record<string, string>;
+};
+
+async function call(path: string, opts: Opts = {}) {
+  const level = opts.level ?? "admin";
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    Origin: ORIGIN,
+    "X-App-Level": level,
+    ...opts.headers,
+  };
+  const key = opts.key === undefined ? expectedPublicKey(level) : opts.key;
+  if (key) headers["X-Api-Public-Key"] = key;
+  if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
+  let body: string | undefined;
+  if (opts.rawBody !== undefined) body = opts.rawBody;
+  else if (opts.body !== undefined) body = JSON.stringify(opts.body);
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const res = await fetch(base + path, { method: opts.method ?? (body ? "POST" : "GET"), headers, body });
+  const text = await res.text();
+  let json: Record<string, unknown> = {};
+  try {
+    json = text ? JSON.parse(text) : {};
+  } catch {
+    /* non-JSON */
+  }
+  return { status: res.status, json, text };
+}
+
+/* ── analytics snapshot so tracking tests leave no trace ───────────────────── */
+
+const TRACK_APP = "sudoku";
+const today = () => new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`);
+
+async function snapshotVisits() {
+  const day = today();
+  return {
+    day: await prisma.siteVisitDay.findMany({ where: { app: TRACK_APP, day } }),
+    country: await prisma.siteVisitCountry.findMany({ where: { app: TRACK_APP, day } }),
+    path: await prisma.siteVisitPath.findMany({ where: { app: TRACK_APP, day } }),
+    visitors: (await prisma.siteVisitor.findMany({ where: { app: TRACK_APP, day }, select: { hash: true } })).map((v) => v.hash),
+  };
+}
+type Snapshot = Awaited<ReturnType<typeof snapshotVisits>>;
+let visitSnapshot: Snapshot;
+
+async function restoreVisits(s: Snapshot) {
+  const day = today();
+  await prisma.siteVisitor.deleteMany({ where: { app: TRACK_APP, day, hash: { notIn: s.visitors } } });
+  await prisma.siteVisitDay.deleteMany({ where: { app: TRACK_APP, day } });
+  await prisma.siteVisitCountry.deleteMany({ where: { app: TRACK_APP, day } });
+  await prisma.siteVisitPath.deleteMany({ where: { app: TRACK_APP, day } });
+  if (s.day.length) await prisma.siteVisitDay.createMany({ data: s.day });
+  if (s.country.length) await prisma.siteVisitCountry.createMany({ data: s.country });
+  if (s.path.length) await prisma.siteVisitPath.createMany({ data: s.path });
+}
+
+async function cleanupFixtures() {
+  await prisma.session.deleteMany({ where: { userId: { in: TEST_IDS } } });
+  await prisma.loginEvent.deleteMany({ where: { userId: { in: TEST_IDS } } });
+  await prisma.user.deleteMany({ where: { id: { in: TEST_IDS } } });
+}
+
+before(async () => {
+  await cleanupFixtures();
+  process.env.ADMIN_EMAILS = [realAdminEmails, ADMIN.email, SQUATTER.email].filter(Boolean).join(",");
+  for (const u of [ADMIN, USER, SQUATTER]) {
+    await prisma.user.create({ data: { id: u.id, email: u.email, googleId: u.googleId, name: `API test ${u.id}` } });
+  }
+  tokens.admin = (await createLoginSession({ userId: ADMIN.id, level: "admin" })).token;
+  tokens.adminOnWpseemol = (await createLoginSession({ userId: ADMIN.id, level: "wpseemol" })).token;
+  tokens.user = (await createLoginSession({ userId: USER.id, level: "admin" })).token;
+  tokens.squatter = (await createLoginSession({ userId: SQUATTER.id, level: "admin" })).token;
+  visitSnapshot = await snapshotVisits();
+
+  server = createApp().listen(0);
+  await new Promise<void>((r) => server.once("listening", () => r()));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+after(async () => {
+  await new Promise<void>((r) => server.close(() => r()));
+  if (createdAdIds.length) await prisma.ad.deleteMany({ where: { id: { in: createdAdIds } } });
+  await restoreVisits(visitSnapshot);
+  await cleanupFixtures();
+  process.env.ADMIN_EMAILS = realAdminEmails;
+  await prisma.$disconnect();
+});
+
+/* ── tests ─────────────────────────────────────────────────────────────────── */
+
+describe("app gate (public key + app level)", () => {
+  test("health needs no key", async () => {
+    assert.equal((await call("/v1/health", { key: null })).status, 200);
+  });
+  test("missing public key → 401", async () => {
+    assert.equal((await call("/v1/ads", { key: null })).status, 401);
+  });
+  test("another app's key → 403", async () => {
+    assert.equal((await call("/v1/ads", { level: "admin", key: expectedPublicKey("locate") })).status, 403);
+  });
+  test("unknown app level → 403", async () => {
+    const r = await call("/v1/ads", { key: "x", headers: { "X-App-Level": "hacker" } });
+    assert.equal(r.status, 403);
+  });
+  test("project routes are locked to their app", async () => {
+    assert.equal((await call("/v1/social/posts", { level: "locate" })).status, 403);
+  });
+  test("JSON body over 32kb is rejected", async () => {
+    const r = await call("/v1/track", { level: "wpseemol", rawBody: JSON.stringify({ app: "sudoku", path: "x".repeat(40_000) }) });
+    assert.equal(r.status, 413);
+    assert.ok(!/at |node_modules|\.ts:/.test(r.text), "no stack trace in the error body");
+  });
+  test("malformed JSON → 400 without stack trace", async () => {
+    const r = await call("/v1/track", { level: "wpseemol", rawBody: "{bad json" });
+    assert.equal(r.status, 400);
+    assert.ok(!/at |node_modules|\.ts:/.test(r.text));
+  });
+});
+
+describe("auth", () => {
+  test("/v1/auth/me without token → 401", async () => {
+    assert.equal((await call("/v1/auth/me")).status, 401);
+  });
+  test("/v1/auth/me with a session → own user", async () => {
+    const r = await call("/v1/auth/me", { token: tokens.user });
+    assert.equal(r.status, 200);
+    assert.equal((r.json.user as { email: string }).email, USER.email);
+  });
+  test("garbage / SQL-looking bearer tokens → 401", async () => {
+    for (const token of ["fake", "' OR 1=1 --", "a".repeat(5000)]) {
+      assert.equal((await call("/v1/auth/me", { token })).status, 401, token.slice(0, 20));
+    }
+  });
+  test("password register is off unless ALLOW_PASSWORD_LOGIN", async () => {
+    if (process.env.ALLOW_PASSWORD_LOGIN === "true") return;
+    const r = await call("/v1/auth/register", { level: "wpseemol", body: { email: "x@example.test", password: "Secret123!" } });
+    assert.equal(r.status, 404);
+  });
+});
+
+describe("admin gate (/v1/admin-dashboard)", () => {
+  test("no token → 401", async () => {
+    assert.equal((await call("/v1/admin-dashboard/me")).status, 401);
+  });
+  test("admin session + ADMIN_EMAILS → 200", async () => {
+    const r = await call("/v1/admin-dashboard/me", { token: tokens.admin });
+    assert.equal(r.status, 200);
+  });
+  test("old /v1/admin path still answers", async () => {
+    assert.equal((await call("/v1/admin/me", { token: tokens.admin })).status, 200);
+  });
+  test("non-admin email → 403", async () => {
+    assert.equal((await call("/v1/admin-dashboard/stats", { token: tokens.user })).status, 403);
+  });
+  test("admin's session from another app → 403", async () => {
+    assert.equal((await call("/v1/admin-dashboard/stats", { token: tokens.adminOnWpseemol })).status, 403);
+  });
+  test("admin token sent with another app's level/key → 403", async () => {
+    assert.equal((await call("/v1/admin-dashboard/stats", { token: tokens.admin, level: "wpseemol" })).status, 403);
+  });
+  test("admin email without Google link → 403", async () => {
+    assert.equal((await call("/v1/admin-dashboard/stats", { token: tokens.squatter })).status, 403);
+  });
+  test("removing the email from ADMIN_EMAILS locks out immediately", async () => {
+    const saved = process.env.ADMIN_EMAILS;
+    process.env.ADMIN_EMAILS = realAdminEmails ?? "";
+    try {
+      assert.equal((await call("/v1/admin-dashboard/me", { token: tokens.admin })).status, 403);
+    } finally {
+      process.env.ADMIN_EMAILS = saved;
+    }
+  });
+  test("dashboard reads return their shapes", async () => {
+    const stats = await call("/v1/admin-dashboard/stats", { token: tokens.admin });
+    assert.equal(stats.status, 200);
+    assert.equal(typeof (stats.json.stats as { users: number }).users, "number");
+    const visits = await call("/v1/admin-dashboard/visits?days=7", { token: tokens.admin });
+    assert.equal(visits.status, 200);
+    assert.equal((visits.json.series as unknown[]).length, 7);
+    assert.ok(Array.isArray(visits.json.countries));
+    const odd = await call("/v1/admin-dashboard/visits?days=9999", { token: tokens.admin });
+    assert.equal((odd.json.series as unknown[]).length, 30, "unknown range falls back to 30");
+    const usage = await call("/v1/admin-dashboard/usage", { token: tokens.admin });
+    assert.equal(usage.status, 200);
+    assert.equal(typeof (usage.json.limits as { dbBytes: number }).dbBytes, "number");
+  });
+});
+
+describe("admin users", () => {
+  test("SQL injection in search is just text", async () => {
+    const q = encodeURIComponent(`'; DROP TABLE "User"; --`);
+    const r = await call(`/v1/admin-dashboard/users?q=${q}`, { token: tokens.admin });
+    assert.equal(r.status, 200);
+    assert.ok(Array.isArray(r.json.users));
+    assert.ok((await prisma.user.count()) > 0, "User table still there");
+  });
+  test("role filter comes from ADMIN_EMAILS", async () => {
+    const r = await call("/v1/admin-dashboard/users?role=admin&q=apitest", { token: tokens.admin });
+    const emails = (r.json.users as { email: string; role: string }[]).map((u) => u.email);
+    assert.ok(emails.includes(ADMIN.email));
+    assert.ok(!emails.includes(USER.email));
+  });
+  test("malformed id → 404 before any query", async () => {
+    const r = await call(`/v1/admin-dashboard/users/${encodeURIComponent("' OR 1=1")}`, { token: tokens.admin, method: "PATCH", body: { disabled: true } });
+    assert.equal(r.status, 404);
+  });
+  test("unknown id → 404", async () => {
+    const r = await call("/v1/admin-dashboard/users/apitest_nobody", { token: tokens.admin, method: "PATCH", body: { disabled: true } });
+    assert.equal(r.status, 404);
+  });
+  test("role changes are not accepted", async () => {
+    const r = await call(`/v1/admin-dashboard/users/${USER.id}`, { token: tokens.admin, method: "PATCH", body: { disabled: false, role: "admin" } });
+    assert.equal(r.status, 400);
+  });
+  test("can't disable an ADMIN_EMAILS account", async () => {
+    const r = await call(`/v1/admin-dashboard/users/${SQUATTER.id}`, { token: tokens.admin, method: "PATCH", body: { disabled: true } });
+    assert.equal(r.status, 400);
+  });
+  test("disable signs the user out, enable lets them back", async () => {
+    const off = await call(`/v1/admin-dashboard/users/${USER.id}`, { token: tokens.admin, method: "PATCH", body: { disabled: true } });
+    assert.equal(off.status, 200);
+    assert.equal((await call("/v1/auth/me", { token: tokens.user })).status, 401);
+    const on = await call(`/v1/admin-dashboard/users/${USER.id}`, { token: tokens.admin, method: "PATCH", body: { disabled: false } });
+    assert.equal(on.status, 200);
+    tokens.user = (await createLoginSession({ userId: USER.id, level: "admin" })).token;
+    assert.equal((await call("/v1/auth/me", { token: tokens.user })).status, 200);
+  });
+});
+
+describe("admin ads", () => {
+  const good = {
+    advertiser: "locate",
+    kind: "tool",
+    design: "classic",
+    headline: "API test headline",
+    body: "API test body text",
+    cta: "Open",
+    url: "/places",
+    active: false,
+  };
+
+  test("pageSize: allowed values only", async () => {
+    const r12 = await call("/v1/admin-dashboard/ads?pageSize=12", { token: tokens.admin });
+    assert.equal(r12.json.pageSize, 12);
+    assert.ok((r12.json.ads as unknown[]).length <= 12);
+    const bad = await call("/v1/admin-dashboard/ads?pageSize=100000", { token: tokens.admin });
+    assert.equal(bad.json.pageSize, 24);
+    const neg = await call("/v1/admin-dashboard/ads?page=-5", { token: tokens.admin });
+    assert.equal(neg.json.page, 1);
+  });
+  test("hostile ad input is rejected", async () => {
+    const cases: Record<string, unknown>[] = [
+      { ...good, url: "javascript:alert(1)" },
+      { ...good, url: "//evil.example" },
+      { ...good, mediaUrl: "data:image/svg+xml,<svg>" },
+      { ...good, headline: "<script>alert(1)</script>" },
+      { ...good, headline: "x".repeat(10_000) },
+      { ...good, advertiser: "evil" },
+      { ...good, active: "yes" },
+      { ...good, headline: 123 },
+    ];
+    for (const body of cases) {
+      const r = await call("/v1/admin-dashboard/ads", { token: tokens.admin, body });
+      assert.equal(r.status, 400, JSON.stringify(body).slice(0, 80));
+    }
+  });
+  test("create → pause → delete", async () => {
+    const created = await call("/v1/admin-dashboard/ads", { token: tokens.admin, body: good });
+    assert.equal(created.status, 201);
+    const id = (created.json.ad as { id: string }).id;
+    createdAdIds.push(id);
+    const patched = await call(`/v1/admin-dashboard/ads/${id}`, { token: tokens.admin, method: "PATCH", body: { active: true } });
+    assert.equal((patched.json.ad as { active: boolean }).active, true);
+    assert.equal((await call(`/v1/admin-dashboard/ads/${id}`, { token: tokens.admin, method: "DELETE" })).status, 200);
+    assert.equal((await call(`/v1/admin-dashboard/ads/${id}`, { token: tokens.admin, method: "DELETE" })).status, 404);
+  });
+  test("non-admins can't create ads", async () => {
+    assert.equal((await call("/v1/admin-dashboard/ads", { token: tokens.user, body: good })).status, 403);
+  });
+});
+
+describe("visitor tracking (/v1/track)", () => {
+  const track = (body: unknown, headers: Record<string, string> = {}) =>
+    call("/v1/track", { level: "wpseemol", body, headers: { "User-Agent": "Mozilla/5.0 apitest", ...headers } });
+
+  test("counts a view with country + normalized path", async () => {
+    const r = await track({ app: TRACK_APP, path: "/profile/12345?tab=1#x" }, { "x-vercel-ip-country": "gb" });
+    assert.equal(r.status, 204);
+    const day = today();
+    const country = await prisma.siteVisitCountry.findUnique({ where: { app_day_country: { app: TRACK_APP, day, country: "GB" } } });
+    assert.ok(country && country.views >= 1);
+    const path = await prisma.siteVisitPath.findUnique({ where: { app_day_path: { app: TRACK_APP, day, path: "/profile/:id" } } });
+    assert.ok(path && path.views >= 1);
+  });
+  test("same visitor twice = 2 views, 1 visitor", async () => {
+    const day = today();
+    const ua = { "User-Agent": `Mozilla/5.0 apitest-${Date.now()}` };
+    const beforeRow = await prisma.siteVisitDay.findUnique({ where: { app_day: { app: TRACK_APP, day } } });
+    await track({ app: TRACK_APP, path: "/a" }, ua);
+    await track({ app: TRACK_APP, path: "/b" }, ua);
+    const afterRow = await prisma.siteVisitDay.findUnique({ where: { app_day: { app: TRACK_APP, day } } });
+    assert.equal((afterRow?.views ?? 0) - (beforeRow?.views ?? 0), 2);
+    assert.equal((afterRow?.visitors ?? 0) - (beforeRow?.visitors ?? 0), 1);
+  });
+  test("bad country header becomes ZZ", async () => {
+    await track({ app: TRACK_APP, path: "/" }, { "x-vercel-ip-country": "'; DROP--" });
+    const zz = await prisma.siteVisitCountry.findUnique({ where: { app_day_country: { app: TRACK_APP, day: today(), country: "ZZ" } } });
+    assert.ok(zz);
+  });
+  test("hostile input and bots are ignored (204, nothing stored)", async () => {
+    const day = today();
+    const beforeRow = await prisma.siteVisitDay.findUnique({ where: { app_day: { app: TRACK_APP, day } } });
+    for (const body of [{ app: "sudoku'; DROP TABLE x;--", path: "/" }, { app: ["sudoku"], path: {} }, {}, null]) {
+      assert.equal((await track(body)).status, 204);
+    }
+    assert.equal((await track({ app: TRACK_APP, path: "/" }, { "User-Agent": "Googlebot/2.1" })).status, 204);
+    const afterRow = await prisma.siteVisitDay.findUnique({ where: { app_day: { app: TRACK_APP, day } } });
+    assert.equal(afterRow?.views, beforeRow?.views);
+  });
+  test("script tags in the path are stripped", async () => {
+    await track({ app: TRACK_APP, path: "/<script>alert(1)</script>" });
+    const rows = await prisma.siteVisitPath.findMany({ where: { app: TRACK_APP, day: today() } });
+    assert.ok(rows.every((r) => !/[<>]/.test(r.path)));
+  });
+});
+
+describe("contact form", () => {
+  test("rejects HTML and bad email", async () => {
+    const r = await call("/api/contact", {
+      level: "wpseemol",
+      body: { name: "<b>x</b>", email: "not-an-email", subject: "Hi", message: "Hello there friend" },
+    });
+    assert.equal(r.status, 400);
+  });
+});
