@@ -36,6 +36,14 @@ export function winnerOf(cells: Cell[]): Mark | "draw" | null {
   return null;
 }
 
+/** The three winning cells, or null (draw / unfinished). */
+export function winningLine(cells: Cell[]): [number, number, number] | null {
+  for (const [a, b, c] of LINES) {
+    if (cells[a] && cells[a] === cells[b] && cells[a] === cells[c]) return [a, b, c];
+  }
+  return null;
+}
+
 function minimax(
   cells: Cell[],
   ai: Mark,

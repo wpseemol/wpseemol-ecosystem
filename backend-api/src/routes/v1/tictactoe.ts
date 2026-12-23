@@ -17,6 +17,7 @@ import {
 import { requireAppLevel } from "@/middleware/app-level";
 import { requireAuth, type AuthedRequest } from "@/middleware/auth";
 import { rateLimit } from "@/middleware/rate-limit";
+import historyRouter from "@/routes/v1/tictactoe-history";
 import peopleRouter, { notify } from "@/routes/v1/tictactoe-people";
 
 const tttRouter: Router = Router();
@@ -58,7 +59,7 @@ function serializeMoveHistory(history: number[]): string {
   return JSON.stringify(history);
 }
 
-function publicGame(
+export function publicGame(
   game: Game & {
     playerX?: User | null;
     playerO?: User | null;
@@ -75,11 +76,12 @@ function publicGame(
     aiPlaysAs: game.aiPlaysAs,
     aiDifficulty: game.aiDifficulty ?? null,
     moveHistory,
-    canUndo: game.mode === "ai" && moveHistory.length > 0,
+    canUndo: game.mode === "ai" && game.status === "active" && moveHistory.length > 0,
     playerX: briefUser(game.playerX),
     playerO: briefUser(game.playerO),
     updatedAt: game.updatedAt,
     createdAt: game.createdAt,
+    finishedAt: game.finishedAt,
   };
 }
 
@@ -114,6 +116,7 @@ async function maybeAiMove(gameId: string) {
       turn: winner ? game.turn : ai === "X" ? "O" : "X",
       status: winner ? "finished" : "active",
       winner: winner === "draw" ? "draw" : winner,
+      ...(winner ? { finishedAt: new Date() } : {}),
       moveHistory: serializeMoveHistory(history),
     },
     include: { playerX: true, playerO: true },
@@ -796,6 +799,7 @@ tttRouter.post(
         turn: winner ? mark : mark === "X" ? "O" : "X",
         status: winner ? "finished" : "active",
         winner: winner === "draw" ? "draw" : winner,
+        ...(winner ? { finishedAt: new Date() } : {}),
         moveHistory: serializeMoveHistory(history),
       },
       include: { playerX: true, playerO: true },
@@ -828,7 +832,11 @@ tttRouter.post(
       res.status(403).json({ ok: false, error: "Not your game." });
       return;
     }
-    if (game.status !== "active" && game.status !== "finished") {
+    if (game.status === "finished") {
+      res.status(400).json({ ok: false, error: "This game is over and saved to your record. Start a rematch instead." });
+      return;
+    }
+    if (game.status !== "active") {
       res.status(400).json({ ok: false, error: "Nothing to undo." });
       return;
     }
@@ -884,6 +892,7 @@ tttRouter.get("/games", requireAuth, async (req: AuthedRequest, res) => {
   res.json({ ok: true, games: rows.map(publicGame) });
 });
 
+tttRouter.use(historyRouter);
 // Last, so /users/search above wins over /users/:userId.
 tttRouter.use(peopleRouter);
 
