@@ -17,6 +17,7 @@ import {
 import { requireAppLevel } from "@/middleware/app-level";
 import { requireAuth, type AuthedRequest } from "@/middleware/auth";
 import { rateLimit } from "@/middleware/rate-limit";
+import peopleRouter, { notify } from "@/routes/v1/tictactoe-people";
 
 const tttRouter: Router = Router();
 tttRouter.use(requireAppLevel("tictactoe"));
@@ -251,6 +252,11 @@ tttRouter.post("/friends", requireAuth, requestLimit, async (req: AuthedRequest,
     return;
   }
 
+  if (target.disabledAt) {
+    res.status(404).json({ ok: false, error: "User not found." });
+    return;
+  }
+
   const existing = await prisma.friendship.findFirst({
     where: {
       OR: [
@@ -259,7 +265,34 @@ tttRouter.post("/friends", requireAuth, requestLimit, async (req: AuthedRequest,
       ],
     },
   });
+
   if (existing) {
+    const incoming = existing.toUserId === me;
+    // They already asked you: sending yours accepts theirs.
+    if (existing.status === "pending" && incoming) {
+      const friendship = await prisma.friendship.update({
+        where: { id: existing.id },
+        data: { status: "accepted" },
+      });
+      await prisma.notification.updateMany({
+        where: { userId: me, friendshipId: existing.id, readAt: null },
+        data: { readAt: new Date() },
+      });
+      await notify({ userId: target.id, actorId: me, type: "friend_accepted", friendshipId: existing.id });
+      res.json({ ok: true, friendship, accepted: true });
+      return;
+    }
+    // Declined: you may ask again — they declined you a week ago or more, or you declined them.
+    const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+    if (existing.status === "declined" && (incoming || existing.updatedAt.getTime() < weekAgo)) {
+      const friendship = await prisma.friendship.update({
+        where: { id: existing.id },
+        data: { fromUserId: me, toUserId: target.id, status: "pending" },
+      });
+      await notify({ userId: target.id, actorId: me, type: "friend_request", friendshipId: friendship.id });
+      res.status(201).json({ ok: true, friendship });
+      return;
+    }
     res.json({ ok: true, friendship: existing, already: true });
     return;
   }
@@ -267,6 +300,7 @@ tttRouter.post("/friends", requireAuth, requestLimit, async (req: AuthedRequest,
   const friendship = await prisma.friendship.create({
     data: { fromUserId: me, toUserId: target.id, status: "pending" },
   });
+  await notify({ userId: target.id, actorId: me, type: "friend_request", friendshipId: friendship.id });
   res.status(201).json({ ok: true, friendship });
 });
 
@@ -287,6 +321,11 @@ tttRouter.post(
       where: { id: row.id },
       data: { status: "accepted" },
     });
+    await prisma.notification.updateMany({
+      where: { userId: me, friendshipId: row.id, readAt: null },
+      data: { readAt: new Date() },
+    });
+    await notify({ userId: row.fromUserId, actorId: me, type: "friend_accepted", friendshipId: row.id });
     res.json({ ok: true, friendship });
   },
 );
@@ -307,9 +346,36 @@ tttRouter.post(
       where: { id: row.id },
       data: { status: "declined" },
     });
+    await prisma.notification.updateMany({
+      where: { userId: me, friendshipId: row.id, readAt: null },
+      data: { readAt: new Date() },
+    });
     res.json({ ok: true, friendship });
   },
 );
+
+/** DELETE /v1/tictactoe/friends/:id — cancel your pending request, or unfriend. */
+tttRouter.delete("/friends/:id", requireAuth, async (req: AuthedRequest, res) => {
+  const me = req.auth!.user.id;
+  const row = await prisma.friendship.findFirst({
+    where: {
+      id: String(req.params.id),
+      OR: [
+        { fromUserId: me, status: "pending" },
+        { status: "accepted", OR: [{ fromUserId: me }, { toUserId: me }] },
+      ],
+    },
+  });
+  if (!row) {
+    res.status(404).json({ ok: false, error: "Friendship not found." });
+    return;
+  }
+  await prisma.$transaction([
+    prisma.notification.deleteMany({ where: { friendshipId: row.id } }),
+    prisma.friendship.delete({ where: { id: row.id } }),
+  ]);
+  res.json({ ok: true });
+});
 
 /** GET /v1/tictactoe/play-requests */
 tttRouter.get("/play-requests", requireAuth, async (req: AuthedRequest, res) => {
@@ -817,5 +883,8 @@ tttRouter.get("/games", requireAuth, async (req: AuthedRequest, res) => {
   });
   res.json({ ok: true, games: rows.map(publicGame) });
 });
+
+// Last, so /users/search above wins over /users/:userId.
+tttRouter.use(peopleRouter);
 
 export default tttRouter;

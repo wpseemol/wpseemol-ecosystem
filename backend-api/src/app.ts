@@ -156,7 +156,8 @@ export function createApp(): Express {
         authRegister: "POST /v1/auth/register",
         authLogin: "POST /v1/auth/login",
         authMe: "GET /v1/auth/me",
-        authProfile: "PATCH /v1/auth/profile",
+        authProfile:
+          "PATCH /v1/auth/profile { firstName, lastName, username, imageUrl, whatsapp, socialLinks, emailPublic, phone, phonePublic, birthDate: YYYY-MM-DD, birthDatePublic }",
         authLogins: "GET /v1/auth/logins",
         authLogout: "POST /v1/auth/logout",
         places: "GET|POST /v1/locate/places · PATCH|DELETE /v1/locate/places/:id",
@@ -168,6 +169,11 @@ export function createApp(): Express {
           "GET /v1/locate/places/people?q= · POST /v1/locate/places/:id/send · PATCH|DELETE /v1/locate/places/:id/send/:shareId",
         placeInbox:
           "GET /v1/locate/places/inbox · GET /v1/locate/places/inbox/count · POST /v1/locate/places/inbox/seen · DELETE /v1/locate/places/inbox/:shareId",
+        tttFriends:
+          "GET|POST /v1/tictactoe/friends · POST /v1/tictactoe/friends/:id/accept|decline · DELETE /v1/tictactoe/friends/:id (cancel / unfriend)",
+        tttPeople:
+          "GET /v1/tictactoe/friends/suggestions?limit= (people you may know + mutual friends) · POST /v1/tictactoe/friends/suggestions/:userId/dismiss · GET /v1/tictactoe/users/:userId (public profile)",
+        tttNotifications: "GET /v1/tictactoe/notifications?limit= · POST /v1/tictactoe/notifications/read { ids? }",
         ads: "GET /v1/ads?exclude=<advertiser>&limit= (random active ads for the shared ad kit)",
         track: "POST /v1/track { app, path } (anonymous page view, 204)",
         adminDashboard:

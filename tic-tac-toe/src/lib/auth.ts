@@ -15,6 +15,13 @@ export type AuthUser = {
   image: string | null;
   googleImageUrl: string | null;
   imageUrl: string | null;
+  /** Only on the signed-in user (`/v1/auth/me`) */
+  emailPublic?: boolean;
+  phone?: string | null;
+  phonePublic?: boolean;
+  /** YYYY-MM-DD */
+  birthDate?: string | null;
+  birthDatePublic?: boolean;
   createdAt: string;
 };
 
@@ -132,6 +139,11 @@ export async function updateProfile(input: {
   middleName?: string | null;
   lastName?: string;
   imageUrl?: string | null;
+  emailPublic?: boolean;
+  phone?: string | null;
+  phonePublic?: boolean;
+  birthDate?: string | null;
+  birthDatePublic?: boolean;
 }): Promise<AuthUser> {
   const data = await apiFetch<{ ok: true; user: AuthUser }>(
     "/v1/auth/profile",

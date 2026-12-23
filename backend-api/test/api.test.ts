@@ -27,7 +27,11 @@ const ADMIN = { id: "apitest_admin", email: "apitest-admin@example.test", google
 const USER = { id: "apitest_user", email: "apitest-user@example.test", googleId: "apitest-g-user" };
 /** Admin email but no Google link (a password account squatting the address). */
 const SQUATTER = { id: "apitest_squat", email: "apitest-squat@example.test", googleId: null };
-const TEST_IDS = [ADMIN.id, USER.id, SQUATTER.id];
+/** Tic-tac-toe players for the friends / notifications / profile tests. */
+const P1 = { id: "apitest_f1", email: "apitest-f1@example.test", googleId: "apitest-g-f1" };
+const P2 = { id: "apitest_f2", email: "apitest-f2@example.test", googleId: "apitest-g-f2" };
+const P3 = { id: "apitest_f3", email: "apitest-f3@example.test", googleId: "apitest-g-f3" };
+const TEST_IDS = [ADMIN.id, USER.id, SQUATTER.id, P1.id, P2.id, P3.id];
 
 const ORIGIN = "http://localhost:3003";
 const realAdminEmails = process.env.ADMIN_EMAILS;
@@ -110,13 +114,16 @@ async function cleanupFixtures() {
 before(async () => {
   await cleanupFixtures();
   process.env.ADMIN_EMAILS = [realAdminEmails, ADMIN.email, SQUATTER.email].filter(Boolean).join(",");
-  for (const u of [ADMIN, USER, SQUATTER]) {
+  for (const u of [ADMIN, USER, SQUATTER, P1, P2, P3]) {
     await prisma.user.create({ data: { id: u.id, email: u.email, googleId: u.googleId, name: `API test ${u.id}` } });
   }
   tokens.admin = (await createLoginSession({ userId: ADMIN.id, level: "admin" })).token;
   tokens.adminOnWpseemol = (await createLoginSession({ userId: ADMIN.id, level: "wpseemol" })).token;
   tokens.user = (await createLoginSession({ userId: USER.id, level: "admin" })).token;
   tokens.squatter = (await createLoginSession({ userId: SQUATTER.id, level: "admin" })).token;
+  for (const p of [P1, P2, P3]) {
+    tokens[p.id] = (await createLoginSession({ userId: p.id, level: "tictactoe" })).token;
+  }
   visitSnapshot = await snapshotVisits();
 
   server = createApp().listen(0);
@@ -392,5 +399,148 @@ describe("contact form", () => {
       body: { name: "<b>x</b>", email: "not-an-email", subject: "Hi", message: "Hello there friend" },
     });
     assert.equal(r.status, 400);
+  });
+});
+
+describe("tic-tac-toe friends, notifications, profiles", () => {
+  const as = (p: { id: string }, path: string, opts: Opts = {}) =>
+    call(`/v1/tictactoe${path}`, { level: "tictactoe", token: tokens[p.id], ...opts });
+
+  type Suggestion = { user: { id: string }; mutualCount: number; mutualPreview: { id: string }[] };
+  type Notif = { id: string; type: string; readAt: string | null; actor: { id: string } | null; friendship: { id: string; status: string } | null };
+
+  test("friend request → notification → accept → requester notified", async () => {
+    const sent = await as(P1, "/friends", { body: { userId: P2.id } });
+    assert.equal(sent.status, 201);
+    const friendshipId = (sent.json.friendship as { id: string }).id;
+
+    const inbox = await as(P2, "/notifications");
+    assert.equal(inbox.status, 200);
+    assert.ok((inbox.json.unread as number) >= 1);
+    const n = (inbox.json.notifications as Notif[]).find((x) => x.friendship?.id === friendshipId);
+    assert.equal(n?.type, "friend_request");
+    assert.equal(n?.actor?.id, P1.id);
+    assert.equal(n?.friendship?.status, "pending");
+
+    assert.equal((await as(P2, `/friends/${friendshipId}/accept`, { method: "POST" })).status, 200);
+    const after = await as(P2, "/notifications");
+    const same = (after.json.notifications as Notif[]).find((x) => x.friendship?.id === friendshipId);
+    assert.ok(same?.readAt, "accepting marks the request notification read");
+
+    const p1Inbox = await as(P1, "/notifications");
+    const accepted = (p1Inbox.json.notifications as Notif[]).find((x) => x.type === "friend_accepted");
+    assert.equal(accepted?.actor?.id, P2.id);
+  });
+
+  test("sending to someone who already asked you accepts their request", async () => {
+    const theirs = await as(P3, "/friends", { body: { userId: P2.id } });
+    assert.equal(theirs.status, 201);
+    const mine = await as(P2, "/friends", { body: { userId: P3.id } });
+    assert.equal(mine.json.accepted, true);
+  });
+
+  test("people you may know: friend-of-friend with mutual count + preview", async () => {
+    const r = await as(P1, "/friends/suggestions?limit=48");
+    assert.equal(r.status, 200);
+    const list = r.json.suggestions as Suggestion[];
+    const p3 = list.find((s) => s.user.id === P3.id);
+    assert.ok(p3, "P3 is suggested to P1 through P2");
+    assert.equal(p3.mutualCount, 1);
+    assert.equal(p3.mutualPreview[0]?.id, P2.id);
+    assert.ok(!list.some((s) => s.user.id === P2.id), "existing friends are not suggested");
+    assert.ok(!list.some((s) => s.user.id === P1.id), "never suggests yourself");
+    assert.ok(!JSON.stringify(list).includes("@example.test"), "no emails in suggestion cards");
+  });
+
+  test("Remove hides a suggestion for good", async () => {
+    assert.equal((await as(P1, `/friends/suggestions/${P3.id}/dismiss`, { method: "POST" })).status, 200);
+    const r = await as(P1, "/friends/suggestions?limit=48");
+    assert.ok(!(r.json.suggestions as Suggestion[]).some((s) => s.user.id === P3.id));
+    assert.equal((await as(P1, "/friends/suggestions/apitest_nobody/dismiss", { method: "POST" })).status, 404);
+    assert.equal((await as(P1, `/friends/suggestions/${P1.id}/dismiss`, { method: "POST" })).status, 400);
+  });
+
+  test("declined requests can't be re-sent within a week", async () => {
+    const sent = await as(P1, "/friends", { body: { userId: P3.id } });
+    const id = (sent.json.friendship as { id: string }).id;
+    assert.equal((await as(P3, `/friends/${id}/decline`, { method: "POST" })).status, 200);
+    const again = await as(P1, "/friends", { body: { userId: P3.id } });
+    assert.equal(again.json.already, true);
+    // The one who declined may still ask later.
+    const reverse = await as(P3, "/friends", { body: { userId: P1.id } });
+    assert.equal(reverse.status, 201);
+    assert.equal((await as(P1, `/friends/${id}`, { method: "DELETE" })).status, 404, "can't cancel a request you received");
+    assert.equal((await as(P3, `/friends/${id}`, { method: "DELETE" })).status, 200, "sender can cancel");
+  });
+
+  test("unfriend: only the two friends can, notifications go with it", async () => {
+    const list = await as(P1, "/friends");
+    const link = (list.json.friends as { id: string; user: { id: string } }[]).find((f) => f.user.id === P2.id)!;
+    assert.equal((await as(P3, `/friends/${link.id}`, { method: "DELETE" })).status, 404, "outsider can't");
+    assert.equal((await as(P1, `/friends/${link.id}`, { method: "DELETE" })).status, 200);
+    assert.equal(await prisma.notification.count({ where: { friendshipId: link.id } }), 0);
+  });
+
+  test("mark notifications read", async () => {
+    const r = await as(P1, "/notifications/read", { body: {} });
+    assert.equal(r.status, 200);
+    assert.equal((await as(P1, "/notifications")).json.unread, 0);
+    assert.equal((await as(P1, "/notifications/read", { body: { ids: ["' OR 1=1"] } })).status, 400);
+    assert.equal((await as(P1, "/notifications/read", { body: { all: true } })).status, 400);
+  });
+
+  test("profile privacy: email hidden by default, phone / birthday only when public", async () => {
+    const view = await as(P2, `/users/${P1.id}`);
+    assert.equal(view.status, 200);
+    const profile = view.json.profile as { email: string | null; phone: string | null; birthDate: string | null };
+    assert.equal(profile.email, null);
+    assert.equal(profile.phone, null);
+    assert.equal(profile.birthDate, null);
+
+    const patch = await call("/v1/auth/profile", {
+      level: "tictactoe",
+      token: tokens[P1.id],
+      method: "PATCH",
+      body: { phone: "+880 1712-345678", phonePublic: true, birthDate: "1998-04-21", birthDatePublic: false },
+    });
+    assert.equal(patch.status, 200);
+    const me = patch.json.user as { phone: string; birthDate: string; emailPublic: boolean };
+    assert.equal(me.phone, "+8801712345678");
+    assert.equal(me.birthDate, "1998-04-21");
+    assert.equal(me.emailPublic, false);
+
+    const after = (await as(P2, `/users/${P1.id}`)).json.profile as typeof profile;
+    assert.equal(after.phone, "+8801712345678");
+    assert.equal(after.birthDate, null, "birthday stays hidden");
+    assert.equal(after.email, null);
+
+    await call("/v1/auth/profile", { level: "tictactoe", token: tokens[P1.id], method: "PATCH", body: { emailPublic: true, birthDatePublic: true } });
+    const open = (await as(P2, `/users/${P1.id}`)).json.profile as typeof profile;
+    assert.equal(open.email, P1.email);
+    assert.equal(open.birthDate, "1998-04-21");
+  });
+
+  test("hostile profile input is rejected", async () => {
+    const bad: Record<string, unknown>[] = [
+      { phone: "<script>alert(1)</script>" },
+      { phone: "12345" },
+      { birthDate: "2001-02-30" },
+      { birthDate: "3000-01-01" },
+      { birthDate: "1800-01-01" },
+      { birthDate: "21/04/1998" },
+      { emailPublic: "yes" },
+    ];
+    for (const body of bad) {
+      const r = await call("/v1/auth/profile", { level: "tictactoe", token: tokens[P1.id], method: "PATCH", body });
+      assert.equal(r.status, 400, JSON.stringify(body));
+    }
+  });
+
+  test("gates: login, app level, bad / unknown ids", async () => {
+    assert.equal((await call("/v1/tictactoe/notifications", { level: "tictactoe" })).status, 401);
+    assert.equal((await call("/v1/tictactoe/notifications", { level: "social", token: tokens[P1.id] })).status, 403);
+    assert.equal((await as(P1, "/users/apitest_nobody")).status, 404);
+    assert.equal((await as(P1, `/users/${encodeURIComponent("' OR 1=1 --")}`)).status, 404);
+    assert.equal((await as(P1, "/users/search?q=apitest")).status, 200, "search still wins over /users/:userId");
   });
 });
