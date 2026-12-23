@@ -102,21 +102,31 @@ function SuggestionCard({
             <span className="truncate">{mutualLabel(s.mutualCount)}</span>
           </p>
         </div>
-        <div className="mt-auto grid gap-2">
+        <div className="mt-auto grid min-w-0 gap-2">
           {state === "sent" ? (
-            <button
-              type="button"
-              onClick={onCancel}
-              className="h-9 rounded-xl border border-line bg-surface text-sm font-semibold text-body transition-colors hover:border-danger/50 hover:text-danger"
-            >
-              Cancel request
-            </button>
+            <>
+              <p className="flex h-5 min-w-0 items-center justify-center gap-1 text-xs font-semibold text-signal">
+                <svg viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden>
+                  <path d="m5 12.5 4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span className="truncate">Request sent</span>
+              </p>
+              <button
+                type="button"
+                onClick={onCancel}
+                aria-label={`Cancel friend request to ${name}`}
+                className="h-9 w-full min-w-0 truncate rounded-xl border border-line bg-surface px-2 text-sm font-semibold text-body transition-colors hover:border-danger/50 hover:text-danger"
+              >
+                <span className="hidden min-[400px]:inline">Undo request</span>
+                <span className="min-[400px]:hidden">Undo</span>
+              </button>
+            </>
           ) : (
             <button
               type="button"
               onClick={onAdd}
               disabled={state === "busy"}
-              className="h-9 rounded-xl bg-brand-500 text-sm font-semibold text-white transition-colors hover:bg-brand-600 disabled:opacity-60"
+              className="h-9 w-full min-w-0 truncate rounded-xl bg-brand-500 px-2 text-sm font-semibold text-white transition-colors hover:bg-brand-600 disabled:opacity-60"
             >
               {state === "busy" ? "Sending…" : "Add friend"}
             </button>
@@ -125,7 +135,7 @@ function SuggestionCard({
             type="button"
             onClick={onRemove}
             disabled={state === "busy"}
-            className="h-9 rounded-xl border border-line bg-transparent text-sm font-semibold text-muted transition-colors hover:bg-surface hover:text-body disabled:opacity-60"
+            className="h-9 w-full min-w-0 truncate rounded-xl border border-line bg-transparent px-2 text-sm font-semibold text-muted transition-colors hover:bg-surface hover:text-body disabled:opacity-60"
           >
             Remove
           </button>

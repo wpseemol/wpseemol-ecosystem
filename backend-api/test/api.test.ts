@@ -766,3 +766,71 @@ describe("tic-tac-toe record, history, shares + admin games", () => {
     assert.equal((await call(`/v1/tictactoe/shares/${shareId}`, { level: "tictactoe" })).status, 404);
   });
 });
+
+describe("tic-tac-toe friend invite links", () => {
+  const ttt = (p: { id: string }, path: string, opts: Opts = {}) =>
+    call(`/v1/tictactoe${path}`, { level: "tictactoe", token: tokens[p.id], ...opts });
+
+  before(async () => {
+    await prisma.friendship.deleteMany({
+      where: { OR: [{ fromUserId: { in: [P1.id, P2.id, P3.id] } }, { toUserId: { in: [P1.id, P2.id, P3.id] } }] },
+    });
+  });
+  after(async () => {
+    await prisma.friendInviteLink.deleteMany({ where: { userId: { in: TEST_IDS } } });
+  });
+
+  test("my link: login required, stable, public lookup shows a card only", async () => {
+    assert.equal((await call("/v1/tictactoe/friend-link", { level: "tictactoe" })).status, 401);
+    const a = await ttt(P1, "/friend-link");
+    const b = await ttt(P1, "/friend-link");
+    const code = (a.json.link as { code: string }).code;
+    assert.match(code, /^[A-Za-z0-9_-]{8,24}$/);
+    assert.equal((b.json.link as { code: string }).code, code, "same link every time");
+
+    const pub = await call(`/v1/tictactoe/friend-link/${code}`, { level: "tictactoe" });
+    assert.equal(pub.status, 200, "no login needed to see who invited you");
+    const from = pub.json.from as Record<string, unknown>;
+    assert.equal(from.id, P1.id);
+    assert.equal(from.email, undefined);
+  });
+
+  test("accept: friends at once, owner notified, idempotent, not your own", async () => {
+    const code = ((await ttt(P1, "/friend-link")).json.link as { code: string }).code;
+    assert.equal((await ttt(P1, `/friend-link/${code}/accept`, { method: "POST" })).status, 400, "own link");
+    assert.equal((await call(`/v1/tictactoe/friend-link/${code}/accept`, { level: "tictactoe", method: "POST" })).status, 401);
+
+    const r = await ttt(P2, `/friend-link/${code}/accept`, { method: "POST" });
+    assert.equal(r.status, 201);
+    assert.equal(r.json.status, "friends");
+    const f = await prisma.friendship.findFirst({ where: { fromUserId: P1.id, toUserId: P2.id } });
+    assert.equal(f?.status, "accepted");
+    const n = await prisma.notification.findFirst({ where: { userId: P1.id, actorId: P2.id, type: "friend_accepted" } });
+    assert.ok(n, "inviter gets a notification");
+
+    const again = await ttt(P2, `/friend-link/${code}/accept`, { method: "POST" });
+    assert.equal(again.json.status, "already");
+    assert.equal(((await ttt(P1, "/friend-link")).json.link as { uses: number }).uses, 1, "counts one join");
+  });
+
+  test("a pending request between them becomes a friendship", async () => {
+    await ttt(P3, "/friends", { method: "POST", body: { userId: P1.id } });
+    const code = ((await ttt(P1, "/friend-link")).json.link as { code: string }).code;
+    assert.equal((await ttt(P3, `/friend-link/${code}/accept`, { method: "POST" })).status, 201);
+    const rows = await prisma.friendship.findMany({
+      where: { OR: [{ fromUserId: P1.id, toUserId: P3.id }, { fromUserId: P3.id, toUserId: P1.id }] },
+    });
+    assert.deepEqual(rows.map((x) => x.status), ["accepted"], "one row, accepted");
+  });
+
+  test("reset: old link stops working; bad codes are 404", async () => {
+    const old = ((await ttt(P1, "/friend-link")).json.link as { code: string }).code;
+    const fresh = ((await ttt(P1, "/friend-link/reset", { method: "POST" })).json.link as { code: string }).code;
+    assert.notEqual(fresh, old);
+    assert.equal((await call(`/v1/tictactoe/friend-link/${old}`, { level: "tictactoe" })).status, 404);
+    assert.equal((await ttt(P2, `/friend-link/${old}/accept`, { method: "POST" })).status, 404);
+    for (const bad of ["x", encodeURIComponent("<script>alert(1)</script>"), encodeURIComponent("' OR 1=1 --"), "a".repeat(80)]) {
+      assert.equal((await call(`/v1/tictactoe/friend-link/${bad}`, { level: "tictactoe" })).status, 404, bad.slice(0, 20));
+    }
+  });
+});

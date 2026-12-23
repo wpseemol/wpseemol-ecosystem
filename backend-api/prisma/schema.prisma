@@ -121,6 +121,7 @@ model User {
   hiddenFromSuggest    FriendSuggestionDismissal[] @relation("DismissedUser")
   pushSubscriptions    PushSubscription[]
   tttShares            TttShare[]
+  friendInviteLink     FriendInviteLink?
 
   @@index([createdAt])
   @@index([role])
@@ -206,6 +207,18 @@ model PlayRequest {
 }
 
 /// Email invite for someone who is not yet a user
+/// Personal "add me" link (WhatsApp / Messenger / Telegram / email). One active code per user.
+model FriendInviteLink {
+  id        String   @id @default(cuid())
+  code      String   @unique @db.VarChar(24)
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// How many people joined through it
+  uses      Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 /// A result or record the player chose to share — frozen snapshot, public by id
 model TttShare {
   id        String   @id @default(cuid())

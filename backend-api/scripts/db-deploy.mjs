@@ -108,6 +108,7 @@ const MARKERS = {
   ],
   '20261224040000_push_subscriptions': [table('PushSubscription')],
   '20261224050000_ttt_history_shares': [table('TttShare'), column('Game', 'finishedAt')],
+  '20261224060000_friend_invite_links': [table('FriendInviteLink')],
 };
 
 async function adoptExistingDatabase() {

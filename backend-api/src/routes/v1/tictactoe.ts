@@ -17,6 +17,7 @@ import {
 import { requireAppLevel } from "@/middleware/app-level";
 import { requireAuth, type AuthedRequest } from "@/middleware/auth";
 import { rateLimit } from "@/middleware/rate-limit";
+import friendLinksRouter from "@/routes/v1/tictactoe-friend-links";
 import historyRouter from "@/routes/v1/tictactoe-history";
 import peopleRouter, { notify } from "@/routes/v1/tictactoe-people";
 
@@ -893,6 +894,7 @@ tttRouter.get("/games", requireAuth, async (req: AuthedRequest, res) => {
 });
 
 tttRouter.use(historyRouter);
+tttRouter.use(friendLinksRouter);
 // Last, so /users/search above wins over /users/:userId.
 tttRouter.use(peopleRouter);
 
