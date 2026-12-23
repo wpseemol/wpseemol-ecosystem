@@ -2,17 +2,18 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import UserAvatar from "@/components/UserAvatar";
 import { headerFirstName } from "@/lib/auth";
 import { requestLocate, useLocateBusy } from "@/lib/locate-bus";
+import { wpseemolSiteUrl } from "@/lib/site";
 
-function HomeIcon() {
+function GlobeIcon() {
     return (
         <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M3 10.5 12 3l9 7.5" />
-            <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" />
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" />
         </svg>
     );
 }
@@ -49,21 +50,47 @@ export function MobileTabBar() {
     const { user } = useAuth();
     const busy = useLocateBusy();
     const barRef = useRef<HTMLElement>(null);
+    const [hidden, setHidden] = useState(false);
+    const lastY = useRef(0);
+
+    useEffect(() => {
+        lastY.current = window.scrollY;
+        let frame = 0;
+        const onScroll = () => {
+            if (frame) return;
+            frame = window.requestAnimationFrame(() => {
+                frame = 0;
+                const y = Math.max(0, window.scrollY);
+                const dy = y - lastY.current;
+                if (y < 24) setHidden(false);
+                else if (dy > 6) setHidden(true);
+                else if (dy < -6) setHidden(false);
+                lastY.current = y;
+            });
+        };
+        window.addEventListener("scroll", onScroll, { passive: true });
+        return () => {
+            window.removeEventListener("scroll", onScroll);
+            window.cancelAnimationFrame(frame);
+        };
+    }, []);
 
     useEffect(() => {
         const bar = barRef.current;
         if (!bar) return;
         const root = document.documentElement;
-        const ro = new ResizeObserver(() => {
-            const h = bar.getBoundingClientRect().height;
+        const sync = () => {
+            const h = hidden ? 0 : bar.offsetHeight;
             root.style.setProperty("--gads-bottom-offset", `${Math.ceil(h)}px`);
-        });
+        };
+        sync();
+        const ro = new ResizeObserver(sync);
         ro.observe(bar);
         return () => {
             ro.disconnect();
             root.style.removeProperty("--gads-bottom-offset");
         };
-    }, []);
+    }, [hidden]);
 
     const onTool = pathname === "/get-location";
     const accountHref = user ? "/account" : "/login";
@@ -78,17 +105,23 @@ export function MobileTabBar() {
         <nav
             ref={barRef}
             aria-label="App"
-            className="fixed inset-x-0 bottom-0 z-1000 border-t border-line bg-elev/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+            className={`fixed inset-x-0 bottom-0 z-1000 border-t border-line bg-elev/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md transition-transform duration-300 ease-(--ease-fluid) motion-reduce:transition-none lg:hidden ${
+                hidden
+                    ? "pointer-events-none translate-y-[calc(100%+2rem)]"
+                    : "translate-y-0"
+            }`}
         >
             <div className="mx-auto flex max-w-md items-end px-4">
-                <Link
-                    href="/"
-                    className={`${TAB} ${pathname === "/" ? "text-brand-ink" : "text-muted"}`}
-                    aria-current={pathname === "/" ? "page" : undefined}
+                <a
+                    href={wpseemolSiteUrl()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Open wpseemol.site"
+                    className={`${TAB} text-muted`}
                 >
-                    <HomeIcon />
-                    Home
-                </Link>
+                    <GlobeIcon />
+                    wpseemol
+                </a>
 
                 <div className="flex flex-1 flex-col items-center pb-1.5">
                     <button

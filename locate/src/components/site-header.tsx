@@ -126,7 +126,7 @@ export function SiteHeader() {
                             href={siteHref}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="hidden h-10 items-center rounded-xl border border-line bg-elev px-2.5 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:text-brand-ink sm:inline-flex sm:px-3"
+                            className="hidden h-10 items-center rounded-xl border border-line bg-elev px-3 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:text-brand-ink sm:inline-flex"
                         >
                             Site
                         </a>
