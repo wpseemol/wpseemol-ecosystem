@@ -2,14 +2,13 @@
 
 import {
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
+import { Dialog as DialogPrimitive } from "radix-ui";
 import {
   blobToFile,
   centeredAspectCrop,
@@ -273,7 +272,6 @@ export default function ImageSaveForWebModal({
     maxEdge: MAX_EDGE,
   } = preset;
   const heightFor = (w: number) => Math.round(w / ASPECT);
-  const titleId = useId();
   const [showAdjust, setShowAdjust] = useState(!preset.simple);
   const stageRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragMode | null>(null);
@@ -392,32 +390,6 @@ export default function ImageSaveForWebModal({
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
     };
   }, []);
-
-  /** Lock page scroll while open. */
-  useEffect(() => {
-    const prevOverflow = document.body.style.overflow;
-    const prevPadding = document.body.style.paddingRight;
-    const scrollbar = window.innerWidth - document.documentElement.clientWidth;
-    document.body.style.overflow = "hidden";
-    if (scrollbar > 0) {
-      document.body.style.paddingRight = `${scrollbar}px`;
-    }
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      document.body.style.paddingRight = prevPadding;
-    };
-  }, []);
-
-  useEffect(() => {
-    // Capture + stop so a sheet underneath doesn't close on the same Escape.
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.stopImmediatePropagation();
-      if (!saving) onCancel();
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [onCancel, saving]);
 
   const overLimit = estimateBytes != null && estimateBytes > MAX_BYTES;
   const shownError = sourceError || error;
@@ -593,417 +565,416 @@ export default function ImageSaveForWebModal({
       ? Math.min(100, Math.round((estimateBytes / MAX_BYTES) * 100))
       : 0;
 
-  const modal = (
-    <div
-      className="fixed inset-0 z-[1300] flex items-center justify-center overflow-y-auto overscroll-contain bg-black/70 p-4 backdrop-blur-sm"
-      role="presentation"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !saving) onCancel();
-      }}
-      onWheel={(e) => e.stopPropagation()}
-      onTouchMove={(e) => {
-        if (e.target === e.currentTarget) e.preventDefault();
+  // Radix Dialog (shadcn base): focus trap, scroll lock, and Escape only
+  // closes the top layer — a sheet underneath stays open.
+  const blockWhileSaving = (e: Event) => {
+    if (saving) e.preventDefault();
+  };
+
+  return (
+    <DialogPrimitive.Root
+      open
+      onOpenChange={(open) => {
+        if (!open && !saving) onCancel();
       }}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="my-auto flex max-h-[min(94vh,780px)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-line bg-elev text-body shadow-2xl lg:flex-row"
-      >
-        {/* Clip: the crop box's 9999px dimming shadow must not cover the side panel. */}
-        <div className="relative min-h-[260px] flex-1 overflow-hidden bg-[#0a0a0a] lg:min-h-[500px]">
-          <div
-            ref={stageRef}
-            className={`absolute inset-3 bottom-11 touch-none ${
-              mode === "preview" ? "invisible" : ""
-            }`}
-            onPointerMove={onPointerMove}
-            onPointerUp={endDrag}
-            onPointerCancel={endDrag}
-          >
-            {objectUrl && fit ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={objectUrl}
-                alt=""
-                draggable={false}
-                className="absolute select-none"
-                style={{
-                  left: fit.left,
-                  top: fit.top,
-                  width: fit.width,
-                  height: fit.height,
-                }}
-              />
-            ) : null}
-
-            {cropBox && mode === "crop" ? (
-              <>
-                <div
-                  className="absolute cursor-move border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.55)]"
-                  style={{
-                    left: cropBox.left,
-                    top: cropBox.top,
-                    width: cropBox.width,
-                    height: cropBox.height,
-                  }}
-                  onPointerDown={onMoveDown}
-                />
-                {(
-                  [
-                    ["nw", cropBox.left, cropBox.top, "cursor-nwse-resize"],
-                    [
-                      "ne",
-                      cropBox.left + cropBox.width,
-                      cropBox.top,
-                      "cursor-nesw-resize",
-                    ],
-                    [
-                      "sw",
-                      cropBox.left,
-                      cropBox.top + cropBox.height,
-                      "cursor-nesw-resize",
-                    ],
-                    [
-                      "se",
-                      cropBox.left + cropBox.width,
-                      cropBox.top + cropBox.height,
-                      "cursor-nwse-resize",
-                    ],
-                  ] as const
-                ).map(([corner, x, y, cursor]) => (
-                  <button
-                    key={corner}
-                    type="button"
-                    aria-label={`Resize crop ${corner}`}
-                    className={`absolute z-10 h-4 w-4 rounded-sm border-2 border-white bg-brand-500 shadow ${cursor}`}
-                    style={{
-                      left: x,
-                      top: y,
-                      transform: "translate(-50%, -50%)",
-                    }}
-                    onPointerDown={onResizeDown(corner)}
-                    onPointerMove={onPointerMove}
-                    onPointerUp={endDrag}
-                    onPointerCancel={endDrag}
-                  />
-                ))}
-              </>
-            ) : null}
-          </div>
-
-          {mode === "preview" ? (
-            <div className="absolute inset-0 flex items-center justify-center bg-[#0a0a0a] p-6">
-              {previewUrl ? (
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-1300 bg-black/70 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          onEscapeKeyDown={blockWhileSaving}
+          onPointerDownOutside={blockWhileSaving}
+          onInteractOutside={blockWhileSaving}
+          className="fixed top-1/2 left-1/2 z-1300 flex max-h-[min(94dvh,780px)] w-[calc(100%-2rem)] max-w-4xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line bg-elev text-body shadow-2xl outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 lg:flex-row"
+        >
+          {/* Clip: the crop box's 9999px dimming shadow must not cover the side panel. */}
+          <div className="relative min-h-[260px] flex-1 overflow-hidden bg-[#0a0a0a] lg:min-h-[500px]">
+            <div
+              ref={stageRef}
+              className={`absolute inset-3 bottom-11 touch-none ${
+                mode === "preview" ? "invisible" : ""
+              }`}
+              onPointerMove={onPointerMove}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+            >
+              {objectUrl && fit ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={previewUrl}
-                  alt="Compressed JPEG preview"
-                  className="max-h-full max-w-full object-contain shadow-lg"
+                  src={objectUrl}
+                  alt=""
+                  draggable={false}
+                  className="absolute select-none"
+                  style={{
+                    left: fit.left,
+                    top: fit.top,
+                    width: fit.width,
+                    height: fit.height,
+                  }}
                 />
-              ) : (
-                <p className="font-mono text-xs text-white/70">
-                  {estimating ? "Encoding…" : "Preview"}
-                </p>
-              )}
-            </div>
-          ) : null}
+              ) : null}
 
-          <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap gap-2 font-mono text-[11px] text-white">
-            <span className="rounded bg-black/80 px-2 py-1">
-              {mode === "preview"
-                ? "JPG preview"
-                : `${preset.aspectLabel} crop`}{" "}
-              · {outW}×{outH}
-            </span>
-            {estimateBytes != null ? (
-              <span className="rounded bg-black/80 px-2 py-1">
-                {estimating ? "…" : formatBytes(estimateBytes)}
-              </span>
-            ) : null}
-            <span className="rounded bg-black/80 px-2 py-1">
-              Q {qualityPct}%
-            </span>
-          </div>
-        </div>
-
-        <div className="flex max-h-[60vh] min-h-0 w-full shrink-0 flex-col border-t border-line lg:max-h-none lg:w-[22rem] lg:border-t-0 lg:border-l">
-          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h2
-                  id={titleId}
-                  className="font-display text-xl font-bold tracking-tight text-body"
-                >
-                  {preset.title}
-                </h2>
-                <p className="mt-0.5 text-[13px] text-body/75">
-                  {subtitle ? `${subtitle} · ` : ""}
-                  {preset.aspectLabel} JPG · max {formatBytes(MAX_BYTES)}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-surface text-body transition-colors hover:border-brand-500 hover:bg-brand-500/10 disabled:opacity-45"
-                aria-label="Close"
-                disabled={saving}
-                onClick={onCancel}
-              >
-                <Icon d={ICONS.close} />
-              </button>
-            </div>
-
-            <ul className="space-y-1.5 rounded-xl bg-surface px-3 py-2.5 text-[13px] text-body/90">
-              <li className="flex items-center gap-2">
-                <span className="text-brand-ink">
-                  <Icon d={ICONS.move} size={15} />
-                </span>
-                Drag the white box to choose what shows
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="text-brand-ink">
-                  <Icon d={ICONS.corner} size={15} />
-                </span>
-                Drag a blue corner to resize it
-              </li>
-            </ul>
-
-            {mode === "crop" ? (
-              <div className="space-y-2">
-                <SectionLabel>Crop zoom</SectionLabel>
-                <div className="grid grid-cols-2 gap-2">
-                  <ControlButton
-                    onClick={() => zoomCrop(0.1)}
-                    disabled={saving || !img}
-                    label="Zoom out — show more of the photo"
-                  >
-                    <Icon d={ICONS.zoomOut} /> Zoom out
-                  </ControlButton>
-                  <ControlButton
-                    onClick={() => zoomCrop(-0.1)}
-                    disabled={saving || !img}
-                    label="Zoom in — tighter crop"
-                  >
-                    <Icon d={ICONS.zoomIn} /> Zoom in
-                  </ControlButton>
-                </div>
-              </div>
-            ) : null}
-
-            {preset.simple ? (
-              <button
-                type="button"
-                onClick={() => setShowAdjust((v) => !v)}
-                aria-expanded={showAdjust}
-                disabled={saving}
-                className="flex w-full items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5 text-left transition-colors hover:border-brand-500 hover:bg-brand-500/10 disabled:opacity-45"
-              >
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-500/15 text-brand-ink">
-                  <Icon d={ICONS.sliders} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-body">
-                    {showAdjust
-                      ? "Hide size & quality"
-                      : "Adjust size & quality"}
-                  </span>
-                  <span className="block text-xs text-body/70">
-                    {outW}×{outH} · quality {qualityPct}%
-                    {estimateBytes != null
-                      ? ` · ${formatBytes(estimateBytes)}`
-                      : ""}
-                  </span>
-                </span>
-                <span
-                  className={`text-body/70 transition-transform ${showAdjust ? "rotate-180" : ""}`}
-                >
-                  <Icon d={ICONS.chevron} />
-                </span>
-              </button>
-            ) : null}
-
-            {showAdjust ? (
-              <div className="space-y-4">
-                <label className="block">
-                  <SectionLabel>File name</SectionLabel>
-                  <input
-                    value={name}
-                    disabled={saving}
-                    onChange={(e) => setName(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-body outline-none focus:border-brand-500"
-                  />
-                </label>
-
-                <div>
-                  <SectionLabel>Size ({preset.aspectLabel}, px)</SectionLabel>
-                  <div className="mt-1.5 flex items-center gap-2">
-                    <label className="min-w-0 flex-1">
-                      <span className="sr-only">Width</span>
-                      <input
-                        type="number"
-                        min={MIN_EDGE}
-                        max={MAX_EDGE}
-                        value={outW}
-                        disabled={saving}
-                        onChange={(e) =>
-                          setSizeLinked(Number(e.target.value) || MIN_EDGE)
-                        }
-                        className="w-full rounded-xl border border-line bg-surface px-3 py-2 font-mono text-sm text-body outline-none focus:border-brand-500"
-                      />
-                    </label>
-                    <span className="text-body/60" aria-hidden>
-                      ×
-                    </span>
-                    <label className="min-w-0 flex-1">
-                      <span className="sr-only">Height</span>
-                      <input
-                        type="number"
-                        min={heightFor(MIN_EDGE)}
-                        max={heightFor(MAX_EDGE)}
-                        value={outH}
-                        disabled={saving}
-                        onChange={(e) =>
-                          setSizeLinked(
-                            (Number(e.target.value) || heightFor(MIN_EDGE)) *
-                              ASPECT,
-                          )
-                        }
-                        className="w-full rounded-xl border border-line bg-surface px-3 py-2 font-mono text-sm text-body outline-none focus:border-brand-500"
-                      />
-                    </label>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <SectionLabel>Quality</SectionLabel>
-                    <span className="rounded-md bg-surface px-2 py-0.5 font-mono text-xs font-semibold text-body">
-                      {qualityPct}%
-                    </span>
-                  </div>
-                  <div className="mt-2 flex items-center gap-2">
-                    <ControlButton
-                      onClick={() => stepQuality(-QUALITY_STEP)}
-                      disabled={saving || qualityPct <= QUALITY_MIN}
-                      label="Lower quality (smaller file)"
-                      className="h-9 w-9 shrink-0 px-0!"
-                    >
-                      <Icon d={ICONS.minus} />
-                    </ControlButton>
-                    <input
-                      type="range"
-                      min={QUALITY_MIN}
-                      max={QUALITY_MAX}
-                      step={1}
-                      value={qualityPct}
-                      disabled={saving}
-                      aria-label="Quality"
-                      onChange={(e) => {
-                        setQualityPct(Number(e.target.value));
-                        setMode("preview");
-                      }}
-                      className="min-w-0 flex-1 accent-[var(--brand-500)]"
-                    />
-                    <ControlButton
-                      onClick={() => stepQuality(QUALITY_STEP)}
-                      disabled={saving || qualityPct >= QUALITY_MAX}
-                      label="Higher quality (bigger file)"
-                      className="h-9 w-9 shrink-0 px-0!"
-                    >
-                      <Icon d={ICONS.plus} />
-                    </ControlButton>
-                  </div>
-                  <p className="mt-1.5 text-xs text-body/70">
-                    Lower = smaller file, faster upload. Higher = sharper.
-                  </p>
-                </div>
-
-                <div>
-                  <SectionLabel>View</SectionLabel>
-                  <div className="mt-1.5 grid grid-cols-2 gap-2">
-                    <ControlButton
-                      active={mode === "crop"}
-                      onClick={() => setMode("crop")}
-                    >
-                      Crop
-                    </ControlButton>
-                    <ControlButton
-                      active={mode === "preview"}
-                      onClick={() => setMode("preview")}
-                    >
-                      Quality preview
-                    </ControlButton>
-                  </div>
-                </div>
-              </div>
-            ) : null}
-
-            {estimateBytes != null ? (
-              <div>
-                <div className="flex items-center justify-between text-xs text-body/80">
-                  <span>File size</span>
-                  <span className="font-mono">
-                    {formatBytes(estimateBytes)} / {formatBytes(MAX_BYTES)}
-                  </span>
-                </div>
-                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface">
+              {cropBox && mode === "crop" ? (
+                <>
                   <div
-                    className={`h-full rounded-full ${overLimit ? "bg-amber-500" : "bg-emerald-500"}`}
-                    style={{ width: `${budgetPct}%` }}
+                    className="absolute cursor-move border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.55)]"
+                    style={{
+                      left: cropBox.left,
+                      top: cropBox.top,
+                      width: cropBox.width,
+                      height: cropBox.height,
+                    }}
+                    onPointerDown={onMoveDown}
                   />
-                </div>
-                {overLimit ? (
-                  <p className="mt-1 text-xs text-amber-500" role="status">
-                    {preset.simple
-                      ? "A bit big — it will be compressed further when you save."
-                      : `Over ${formatBytes(MAX_BYTES)} — lower quality or size.`}
+                  {(
+                    [
+                      ["nw", cropBox.left, cropBox.top, "cursor-nwse-resize"],
+                      [
+                        "ne",
+                        cropBox.left + cropBox.width,
+                        cropBox.top,
+                        "cursor-nesw-resize",
+                      ],
+                      [
+                        "sw",
+                        cropBox.left,
+                        cropBox.top + cropBox.height,
+                        "cursor-nesw-resize",
+                      ],
+                      [
+                        "se",
+                        cropBox.left + cropBox.width,
+                        cropBox.top + cropBox.height,
+                        "cursor-nwse-resize",
+                      ],
+                    ] as const
+                  ).map(([corner, x, y, cursor]) => (
+                    <button
+                      key={corner}
+                      type="button"
+                      aria-label={`Resize crop ${corner}`}
+                      className={`absolute z-10 h-4 w-4 rounded-sm border-2 border-white bg-brand-500 shadow ${cursor}`}
+                      style={{
+                        left: x,
+                        top: y,
+                        transform: "translate(-50%, -50%)",
+                      }}
+                      onPointerDown={onResizeDown(corner)}
+                      onPointerMove={onPointerMove}
+                      onPointerUp={endDrag}
+                      onPointerCancel={endDrag}
+                    />
+                  ))}
+                </>
+              ) : null}
+            </div>
+
+            {mode === "preview" ? (
+              <div className="absolute inset-0 flex items-center justify-center bg-[#0a0a0a] p-6">
+                {previewUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={previewUrl}
+                    alt="Compressed JPEG preview"
+                    className="max-h-full max-w-full object-contain shadow-lg"
+                  />
+                ) : (
+                  <p className="font-mono text-xs text-white/70">
+                    {estimating ? "Encoding…" : "Preview"}
                   </p>
-                ) : null}
+                )}
               </div>
             ) : null}
 
-            {shownError ? (
-              <p
-                className="rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-500"
-                role="alert"
-              >
-                {shownError}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="space-y-3 border-t border-line p-4">
-            {phase ? <UploadStatus phase={phase} progress={upload} /> : null}
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={saving || !img || !crop}
-                onClick={() => void handleSave()}
-                className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-brand-600 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <Icon d={saving ? ICONS.upload : ICONS.check} />
-                {saving
-                  ? phase === "compressing"
-                    ? "Compressing…"
-                    : "Uploading…"
-                  : (preset.confirmLabel ?? "Save & upload")}
-              </button>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={onCancel}
-                className="inline-flex h-11 items-center justify-center rounded-full border border-line bg-surface px-5 text-sm font-semibold text-body transition-colors hover:border-brand-500 hover:bg-brand-500/10 disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                Cancel
-              </button>
+            <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap gap-2 font-mono text-[11px] text-white">
+              <span className="rounded bg-black/80 px-2 py-1">
+                {mode === "preview"
+                  ? "JPG preview"
+                  : `${preset.aspectLabel} crop`}{" "}
+                · {outW}×{outH}
+              </span>
+              {estimateBytes != null ? (
+                <span className="rounded bg-black/80 px-2 py-1">
+                  {estimating ? "…" : formatBytes(estimateBytes)}
+                </span>
+              ) : null}
+              <span className="rounded bg-black/80 px-2 py-1">
+                Q {qualityPct}%
+              </span>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
-  );
 
-  if (typeof document === "undefined") return null;
-  return createPortal(modal, document.body);
+          <div className="flex max-h-[60vh] min-h-0 w-full shrink-0 flex-col border-t border-line lg:max-h-none lg:w-[22rem] lg:border-t-0 lg:border-l">
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <DialogPrimitive.Title className="font-display text-xl font-bold tracking-tight text-body">
+                    {preset.title}
+                  </DialogPrimitive.Title>
+                  <p className="mt-0.5 text-[13px] text-body/75">
+                    {subtitle ? `${subtitle} · ` : ""}
+                    {preset.aspectLabel} JPG · max {formatBytes(MAX_BYTES)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-surface text-body transition-colors hover:border-brand-500 hover:bg-brand-500/10 disabled:opacity-45"
+                  aria-label="Close"
+                  disabled={saving}
+                  onClick={onCancel}
+                >
+                  <Icon d={ICONS.close} />
+                </button>
+              </div>
+
+              <ul className="space-y-1.5 rounded-xl bg-surface px-3 py-2.5 text-[13px] text-body/90">
+                <li className="flex items-center gap-2">
+                  <span className="text-brand-ink">
+                    <Icon d={ICONS.move} size={15} />
+                  </span>
+                  Drag the white box to choose what shows
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="text-brand-ink">
+                    <Icon d={ICONS.corner} size={15} />
+                  </span>
+                  Drag a blue corner to resize it
+                </li>
+              </ul>
+
+              {mode === "crop" ? (
+                <div className="space-y-2">
+                  <SectionLabel>Crop zoom</SectionLabel>
+                  <div className="grid grid-cols-2 gap-2">
+                    <ControlButton
+                      onClick={() => zoomCrop(0.1)}
+                      disabled={saving || !img}
+                      label="Zoom out — show more of the photo"
+                    >
+                      <Icon d={ICONS.zoomOut} /> Zoom out
+                    </ControlButton>
+                    <ControlButton
+                      onClick={() => zoomCrop(-0.1)}
+                      disabled={saving || !img}
+                      label="Zoom in — tighter crop"
+                    >
+                      <Icon d={ICONS.zoomIn} /> Zoom in
+                    </ControlButton>
+                  </div>
+                </div>
+              ) : null}
+
+              {preset.simple ? (
+                <button
+                  type="button"
+                  onClick={() => setShowAdjust((v) => !v)}
+                  aria-expanded={showAdjust}
+                  disabled={saving}
+                  className="flex w-full items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5 text-left transition-colors hover:border-brand-500 hover:bg-brand-500/10 disabled:opacity-45"
+                >
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-500/15 text-brand-ink">
+                    <Icon d={ICONS.sliders} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-body">
+                      {showAdjust
+                        ? "Hide size & quality"
+                        : "Adjust size & quality"}
+                    </span>
+                    <span className="block text-xs text-body/70">
+                      {outW}×{outH} · quality {qualityPct}%
+                      {estimateBytes != null
+                        ? ` · ${formatBytes(estimateBytes)}`
+                        : ""}
+                    </span>
+                  </span>
+                  <span
+                    className={`text-body/70 transition-transform ${showAdjust ? "rotate-180" : ""}`}
+                  >
+                    <Icon d={ICONS.chevron} />
+                  </span>
+                </button>
+              ) : null}
+
+              {showAdjust ? (
+                <div className="space-y-4">
+                  <label className="block">
+                    <SectionLabel>File name</SectionLabel>
+                    <input
+                      value={name}
+                      disabled={saving}
+                      onChange={(e) => setName(e.target.value)}
+                      className="mt-1.5 w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-body outline-none focus:border-brand-500"
+                    />
+                  </label>
+
+                  <div>
+                    <SectionLabel>Size ({preset.aspectLabel}, px)</SectionLabel>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <label className="min-w-0 flex-1">
+                        <span className="sr-only">Width</span>
+                        <input
+                          type="number"
+                          min={MIN_EDGE}
+                          max={MAX_EDGE}
+                          value={outW}
+                          disabled={saving}
+                          onChange={(e) =>
+                            setSizeLinked(Number(e.target.value) || MIN_EDGE)
+                          }
+                          className="w-full rounded-xl border border-line bg-surface px-3 py-2 font-mono text-sm text-body outline-none focus:border-brand-500"
+                        />
+                      </label>
+                      <span className="text-body/60" aria-hidden>
+                        ×
+                      </span>
+                      <label className="min-w-0 flex-1">
+                        <span className="sr-only">Height</span>
+                        <input
+                          type="number"
+                          min={heightFor(MIN_EDGE)}
+                          max={heightFor(MAX_EDGE)}
+                          value={outH}
+                          disabled={saving}
+                          onChange={(e) =>
+                            setSizeLinked(
+                              (Number(e.target.value) || heightFor(MIN_EDGE)) *
+                                ASPECT,
+                            )
+                          }
+                          className="w-full rounded-xl border border-line bg-surface px-3 py-2 font-mono text-sm text-body outline-none focus:border-brand-500"
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <SectionLabel>Quality</SectionLabel>
+                      <span className="rounded-md bg-surface px-2 py-0.5 font-mono text-xs font-semibold text-body">
+                        {qualityPct}%
+                      </span>
+                    </div>
+                    <div className="mt-2 flex items-center gap-2">
+                      <ControlButton
+                        onClick={() => stepQuality(-QUALITY_STEP)}
+                        disabled={saving || qualityPct <= QUALITY_MIN}
+                        label="Lower quality (smaller file)"
+                        className="h-9 w-9 shrink-0 px-0!"
+                      >
+                        <Icon d={ICONS.minus} />
+                      </ControlButton>
+                      <input
+                        type="range"
+                        min={QUALITY_MIN}
+                        max={QUALITY_MAX}
+                        step={1}
+                        value={qualityPct}
+                        disabled={saving}
+                        aria-label="Quality"
+                        onChange={(e) => {
+                          setQualityPct(Number(e.target.value));
+                          setMode("preview");
+                        }}
+                        className="min-w-0 flex-1 accent-[var(--brand-500)]"
+                      />
+                      <ControlButton
+                        onClick={() => stepQuality(QUALITY_STEP)}
+                        disabled={saving || qualityPct >= QUALITY_MAX}
+                        label="Higher quality (bigger file)"
+                        className="h-9 w-9 shrink-0 px-0!"
+                      >
+                        <Icon d={ICONS.plus} />
+                      </ControlButton>
+                    </div>
+                    <p className="mt-1.5 text-xs text-body/70">
+                      Lower = smaller file, faster upload. Higher = sharper.
+                    </p>
+                  </div>
+
+                  <div>
+                    <SectionLabel>View</SectionLabel>
+                    <div className="mt-1.5 grid grid-cols-2 gap-2">
+                      <ControlButton
+                        active={mode === "crop"}
+                        onClick={() => setMode("crop")}
+                      >
+                        Crop
+                      </ControlButton>
+                      <ControlButton
+                        active={mode === "preview"}
+                        onClick={() => setMode("preview")}
+                      >
+                        Quality preview
+                      </ControlButton>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+
+              {estimateBytes != null ? (
+                <div>
+                  <div className="flex items-center justify-between text-xs text-body/80">
+                    <span>File size</span>
+                    <span className="font-mono">
+                      {formatBytes(estimateBytes)} / {formatBytes(MAX_BYTES)}
+                    </span>
+                  </div>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface">
+                    <div
+                      className={`h-full rounded-full ${overLimit ? "bg-amber-500" : "bg-emerald-500"}`}
+                      style={{ width: `${budgetPct}%` }}
+                    />
+                  </div>
+                  {overLimit ? (
+                    <p className="mt-1 text-xs text-amber-500" role="status">
+                      {preset.simple
+                        ? "A bit big — it will be compressed further when you save."
+                        : `Over ${formatBytes(MAX_BYTES)} — lower quality or size.`}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {shownError ? (
+                <p
+                  className="rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-500"
+                  role="alert"
+                >
+                  {shownError}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="space-y-3 border-t border-line p-4">
+              {phase ? <UploadStatus phase={phase} progress={upload} /> : null}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={saving || !img || !crop}
+                  onClick={() => void handleSave()}
+                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-brand-600 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <Icon d={saving ? ICONS.upload : ICONS.check} />
+                  {saving
+                    ? phase === "compressing"
+                      ? "Compressing…"
+                      : "Uploading…"
+                    : (preset.confirmLabel ?? "Save & upload")}
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={onCancel}
+                  className="inline-flex h-11 items-center justify-center rounded-full border border-line bg-surface px-5 text-sm font-semibold text-body transition-colors hover:border-brand-500 hover:bg-brand-500/10 disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  );
 }
