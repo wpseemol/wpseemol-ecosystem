@@ -175,11 +175,13 @@ export function createApp(): Express {
           "GET /v1/tictactoe/friends/suggestions?limit= (people you may know + mutual friends) · POST /v1/tictactoe/friends/suggestions/:userId/dismiss · GET /v1/tictactoe/users/:userId (public profile)",
         push:
           "GET /v1/push/public-key · POST /v1/push/subscribe { endpoint, keys } · POST /v1/push/unsubscribe { endpoint } · GET /v1/push/status · POST /v1/push/test",
+        tttHistory:
+          "GET /v1/tictactoe/stats · GET /v1/tictactoe/history?page&pageSize&result&mode&difficulty · POST /v1/tictactoe/games/:id/share · POST /v1/tictactoe/stats/share · GET /v1/tictactoe/shares · GET /v1/tictactoe/shares/:id (public) · DELETE /v1/tictactoe/shares/:id",
         tttNotifications: "GET /v1/tictactoe/notifications?limit= · POST /v1/tictactoe/notifications/read { ids? }",
         ads: "GET /v1/ads?exclude=<advertiser>&limit= (random active ads for the shared ad kit)",
         track: "POST /v1/track { app, path } (anonymous page view, 204)",
         adminDashboard:
-          "/v1/admin-dashboard/* (admin gate: admin app key + admin session + ADMIN_EMAILS) — GET me · GET stats · GET visits?days=7|30|90 · GET usage?fresh=1 · GET users?q=&role= · PATCH users/:id { disabled } · GET contacts · GET posts · DELETE posts/:id · GET comments · DELETE comments/:id · GET ads?q=&advertiser=&page=&pageSize=12|24|48|96 · POST ads · PATCH ads/:id { active } · DELETE ads/:id",
+          "/v1/admin-dashboard/* (admin gate: admin app key + admin session + ADMIN_EMAILS) — GET me · GET stats · GET visits?days=7|30|90 · GET usage?fresh=1 · GET users?q=&role= · PATCH users/:id { disabled } · GET contacts · GET posts · DELETE posts/:id · GET comments · DELETE comments/:id · GET ads?q=&advertiser=&page=&pageSize=12|24|48|96 · POST ads · PATCH ads/:id { active } · DELETE ads/:id · GET games?page&pageSize&mode&status&difficulty&q · DELETE games/:id · POST games/bulk-delete { ids } · POST games/cleanup { olderThanDays, statuses, dryRun? }",
         uploadKinds: "GET /v1/uploads/kinds",
         uploadByKind:
           "POST /v1/uploads/:kind (user-images|blog-images|blog-category-images|project-images)",

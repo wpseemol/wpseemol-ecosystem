@@ -106,6 +106,9 @@ async function restoreVisits(s: Snapshot) {
 }
 
 async function cleanupFixtures() {
+  await prisma.game.deleteMany({
+    where: { OR: [{ playerXId: { in: TEST_IDS } }, { playerOId: { in: TEST_IDS } }] },
+  });
   await prisma.session.deleteMany({ where: { userId: { in: TEST_IDS } } });
   await prisma.loginEvent.deleteMany({ where: { userId: { in: TEST_IDS } } });
   await prisma.user.deleteMany({ where: { id: { in: TEST_IDS } } });
@@ -602,5 +605,164 @@ describe("web push (/v1/push)", () => {
     const r = await push("/test", tokens[P3.id], {});
     assert.equal(r.status, 200);
     assert.equal(r.json.sent, 0);
+  });
+});
+
+describe("tic-tac-toe record, history, shares + admin games", () => {
+  const ttt = (p: { id: string }, path: string, opts: Opts = {}) =>
+    call(`/v1/tictactoe${path}`, { level: "tictactoe", token: tokens[p.id], ...opts });
+  const ago = (min: number) => new Date(Date.now() - min * 60_000);
+  const ids: Record<string, string> = {};
+
+  before(async () => {
+    const make = (data: Parameters<typeof prisma.game.create>[0]["data"]) =>
+      prisma.game.create({ data, select: { id: true } }).then((g) => g.id);
+    // P1: win vs hard AI (5 moves), loss vs easy AI, draw vs P2 online, one active game.
+    ids.win = await make({
+      mode: "ai", status: "finished", aiPlaysAs: "O", aiDifficulty: "hard", playerXId: P1.id,
+      board: "X,O,,X,O,,X,,", winner: "X", moveHistory: "[0,1,3,4,6]", finishedAt: ago(30),
+    });
+    ids.loss = await make({
+      mode: "ai", status: "finished", aiPlaysAs: "O", aiDifficulty: "easy", playerXId: P1.id,
+      board: "X,X,,O,O,O,X,,", winner: "O", moveHistory: "[0,3,1,4,6,5]", finishedAt: ago(20),
+    });
+    ids.draw = await make({
+      mode: "pvp", status: "finished", playerXId: P1.id, playerOId: P2.id,
+      board: "X,O,X,X,O,O,O,X,X", winner: "draw", moveHistory: "[0,1,2,4,3,5,7,6,8]", finishedAt: ago(10),
+    });
+    ids.active = await make({
+      mode: "ai", status: "active", aiPlaysAs: "O", aiDifficulty: "medium", playerXId: P1.id,
+      board: "X,,,,O,,,,", moveHistory: "[0,4]",
+    });
+    ids.stale = await make({
+      mode: "ai", status: "active", aiPlaysAs: "O", aiDifficulty: "medium", playerXId: P3.id,
+      board: ",,,,,,,,", moveHistory: "[]",
+    });
+    await prisma.game.update({ where: { id: ids.stale }, data: { updatedAt: new Date(Date.now() - 400 * 24 * 3600_000) } });
+  });
+
+  test("record: wins / losses / draws by difficulty and mode, streaks", async () => {
+    const r = await ttt(P1, "/stats");
+    assert.equal(r.status, 200);
+    const rec = r.json.record as {
+      overall: { played: number; wins: number; losses: number; draws: number; winRate: number };
+      vsAi: Record<string, { played: number; wins: number; losses: number }>;
+      online: { draws: number };
+      currentStreak: { kind: string; count: number };
+      bestWinStreak: number;
+      fastestWin: number;
+      hardUnbeaten: boolean;
+      recent: string[];
+    };
+    assert.deepEqual(
+      [rec.overall.played, rec.overall.wins, rec.overall.losses, rec.overall.draws, rec.overall.winRate],
+      [3, 1, 1, 1, 33],
+    );
+    assert.equal(rec.vsAi.hard.wins, 1);
+    assert.equal(rec.vsAi.easy.losses, 1);
+    assert.equal(rec.online.draws, 1);
+    assert.deepEqual(rec.currentStreak, { kind: "draw", count: 1 });
+    assert.equal(rec.bestWinStreak, 1);
+    assert.equal(rec.fastestWin, 5);
+    assert.equal(rec.hardUnbeaten, true);
+    assert.deepEqual(rec.recent, ["draw", "loss", "win"]);
+    const p2 = (await ttt(P2, "/stats")).json.record as { overall: { played: number; draws: number } };
+    assert.deepEqual([p2.overall.played, p2.overall.draws], [1, 1]);
+  });
+
+  test("history: finished games only, filters, pagination", async () => {
+    const all = await ttt(P1, "/history");
+    assert.equal(all.json.total, 3, "active game is not history");
+    const games = all.json.games as { id: string; outcome: string; opponent: { kind: string; label: string } }[];
+    assert.deepEqual(games.map((g) => g.id), [ids.draw, ids.loss, ids.win], "newest first");
+    assert.equal(games[2].opponent.label, "AI · hard");
+    assert.equal(games[0].opponent.kind, "player");
+    assert.equal((games[0] as unknown as { opponent: { player: Record<string, unknown> } }).opponent.player.email, undefined);
+    assert.deepEqual(((await ttt(P1, "/history?result=win")).json.games as { id: string }[]).map((g) => g.id), [ids.win]);
+    assert.deepEqual(((await ttt(P1, "/history?result=loss")).json.games as { id: string }[]).map((g) => g.id), [ids.loss]);
+    assert.equal((await ttt(P1, "/history?mode=ai&difficulty=hard")).json.total, 1);
+    const paged = await ttt(P1, "/history?pageSize=2&page=2");
+    assert.deepEqual([paged.json.pages, (paged.json.games as unknown[]).length], [2, 1]);
+    for (const bad of ["result=lose", "pageSize=500", "page=0", "mode=chess", "difficulty=%3Cscript%3E"]) {
+      assert.equal((await ttt(P1, `/history?${bad}`)).status, 400, bad);
+    }
+    assert.equal((await call("/v1/tictactoe/history", { level: "tictactoe" })).status, 401);
+  });
+
+  test("finished games are final: undo refused", async () => {
+    const r = await ttt(P1, `/games/${ids.loss}/undo`, { method: "POST" });
+    assert.equal(r.status, 400);
+    const g = await prisma.game.findUnique({ where: { id: ids.loss } });
+    assert.equal(g?.winner, "O", "loss stays on the record");
+    const view = await ttt(P1, `/games/${ids.loss}`);
+    assert.equal((view.json.game as { canUndo: boolean }).canUndo, false);
+  });
+
+  test("share a result: owner only, finished only, reused, public read, unpublish", async () => {
+    assert.equal((await ttt(P1, `/games/${ids.active}/share`, { method: "POST" })).status, 400);
+    assert.equal((await ttt(P3, `/games/${ids.win}/share`, { method: "POST" })).status, 404, "not a player");
+    assert.equal((await ttt(P1, "/games/apitest_nope/share", { method: "POST" })).status, 404);
+
+    const first = await ttt(P1, `/games/${ids.win}/share`, { method: "POST" });
+    assert.equal(first.status, 201);
+    const shareId = (first.json.share as { id: string }).id;
+    const again = await ttt(P1, `/games/${ids.win}/share`, { method: "POST" });
+    assert.equal((again.json.share as { id: string }).id, shareId, "same card reused");
+
+    const pub = await call(`/v1/tictactoe/shares/${shareId}`, { level: "tictactoe" });
+    assert.equal(pub.status, 200, "public, no login");
+    const share = pub.json.share as { kind: string; data: { game: { outcome: string; aiDifficulty: string }; owner: Record<string, unknown> } };
+    assert.equal(share.kind, "game");
+    assert.equal(share.data.game.outcome, "win");
+    assert.equal(share.data.game.aiDifficulty, "hard");
+    assert.equal(share.data.owner.email, undefined, "no contact details in public cards");
+
+    assert.equal((await ttt(P2, `/shares/${shareId}`, { method: "DELETE" })).status, 404, "not yours");
+    assert.equal((await ttt(P1, `/shares/${shareId}`, { method: "DELETE" })).status, 200);
+    assert.equal((await call(`/v1/tictactoe/shares/${shareId}`, { level: "tictactoe" })).status, 404);
+    assert.equal((await call(`/v1/tictactoe/shares/${encodeURIComponent("' OR 1=1 --")}`, { level: "tictactoe" })).status, 404);
+  });
+
+  test("share my record: snapshot frozen at share time", async () => {
+    assert.equal((await ttt(P3, "/stats/share", { method: "POST" })).status, 400, "nothing played yet");
+    const r = await ttt(P1, "/stats/share", { method: "POST" });
+    assert.equal(r.status, 201);
+    const id = (r.json.share as { id: string }).id;
+    const mine = await ttt(P1, "/shares");
+    assert.ok((mine.json.shares as { id: string }[]).some((s) => s.id === id));
+    const pub = await call(`/v1/tictactoe/shares/${id}`, { level: "tictactoe" });
+    assert.equal((pub.json.share as { data: { record: { overall: { played: number } } } }).data.record.overall.played, 3);
+  });
+
+  test("admin games: gate, list + filters, delete, bulk, cleanup", async () => {
+    const admin = (path: string, opts: Opts = {}) => call(`/v1/admin-dashboard${path}`, { token: tokens.admin, ...opts });
+    assert.equal((await call("/v1/admin-dashboard/games", { token: tokens.user })).status, 403);
+    assert.equal((await call("/v1/admin-dashboard/games", { level: "tictactoe", token: tokens[P1.id] })).status, 403);
+
+    const list = await admin(`/games?q=${encodeURIComponent(P1.email)}&pageSize=100`);
+    assert.equal(list.status, 200);
+    const found = (list.json.games as { id: string; playerX: { email: string } | null }[]).map((g) => g.id);
+    for (const k of ["win", "loss", "draw", "active"]) assert.ok(found.includes(ids[k]), k);
+    assert.ok(typeof (list.json.summary as { byStatus: Record<string, number> }).byStatus.finished === "number");
+    assert.equal((await admin("/games?status=nope")).status, 400);
+    assert.equal((await admin("/games?pageSize=1000")).status, 400);
+
+    // Cleanup is only dry-run here: a real run would also hit old games in the shared dev DB.
+    const dry = await admin("/games/cleanup", { method: "POST", body: { olderThanDays: 365, statuses: ["active"], dryRun: true } });
+    assert.ok((dry.json.matched as number) >= 1);
+    assert.ok(await prisma.game.findUnique({ where: { id: ids.stale } }), "dry run keeps it");
+    assert.equal((await admin("/games/cleanup", { method: "POST", body: { olderThanDays: 0, statuses: ["active"] } })).status, 400);
+    assert.equal((await admin("/games/cleanup", { method: "POST", body: { olderThanDays: 365, statuses: ["deleted"] } })).status, 400);
+    const bulk = await admin("/games/bulk-delete", { method: "POST", body: { ids: [ids.stale, ids.active] } });
+    assert.equal(bulk.json.deleted, 2);
+    assert.equal((await admin("/games/bulk-delete", { method: "POST", body: { ids: [] } })).status, 400);
+    assert.equal((await admin("/games/bulk-delete", { method: "POST", body: { ids: ["'; DROP TABLE \"Game\"; --"] } })).status, 400);
+
+    // Shares of a deleted game go with it.
+    const share = await ttt(P1, `/games/${ids.draw}/share`, { method: "POST" });
+    const shareId = (share.json.share as { id: string }).id;
+    assert.equal((await admin(`/games/${ids.draw}`, { method: "DELETE" })).status, 200);
+    assert.equal((await admin(`/games/${ids.draw}`, { method: "DELETE" })).status, 404);
+    assert.equal((await call(`/v1/tictactoe/shares/${shareId}`, { level: "tictactoe" })).status, 404);
   });
 });

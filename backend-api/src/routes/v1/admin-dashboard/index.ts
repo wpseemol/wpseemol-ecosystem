@@ -5,6 +5,7 @@ import { requireAuth, type AuthedRequest } from "@/middleware/auth";
 import { rateLimit } from "@/middleware/rate-limit";
 import adsRouter from "@/routes/v1/admin-dashboard/ads";
 import contactsRouter from "@/routes/v1/admin-dashboard/contacts";
+import gamesRouter from "@/routes/v1/admin-dashboard/games";
 import socialRouter from "@/routes/v1/admin-dashboard/social";
 import statsRouter from "@/routes/v1/admin-dashboard/stats";
 import usageRouter from "@/routes/v1/admin-dashboard/usage";
@@ -37,5 +38,6 @@ router.use(usersRouter);
 router.use(contactsRouter);
 router.use(socialRouter);
 router.use(adsRouter);
+router.use(gamesRouter);
 
 export default router;
