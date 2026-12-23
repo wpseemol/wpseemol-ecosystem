@@ -120,6 +120,7 @@ model User {
   suggestionsHidden    FriendSuggestionDismissal[] @relation("DismissedBy")
   hiddenFromSuggest    FriendSuggestionDismissal[] @relation("DismissedUser")
   pushSubscriptions    PushSubscription[]
+  tttShares            TttShare[]
 
   @@index([createdAt])
   @@index([role])
@@ -205,6 +206,23 @@ model PlayRequest {
 }
 
 /// Email invite for someone who is not yet a user
+/// A result or record the player chose to share — frozen snapshot, public by id
+model TttShare {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "game" | "record"
+  kind      String   @db.VarChar(12)
+  gameId    String?
+  game      Game?    @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  data      Json
+  views     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([gameId])
+}
+
 model GameInvite {
   id         String    @id @default(cuid())
   email      String    @db.VarChar(200)
@@ -242,12 +260,16 @@ model Game {
   aiDifficulty AiDifficulty?
   /// JSON array of cell indexes in play order (for AI undo)
   moveHistory  String        @default("[]") @db.VarChar(128)
+  /// Set once when the game ends; finished games are final (kept until an admin deletes them)
+  finishedAt   DateTime?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   playRequests PlayRequest[]
   invites      GameInvite[]
+  shares       TttShare[]
 
   @@index([status, mode])
+  @@index([finishedAt])
   @@index([playerXId])
   @@index([playerOId])
   @@index([updatedAt])
