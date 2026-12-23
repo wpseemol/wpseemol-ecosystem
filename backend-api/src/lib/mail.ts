@@ -1,3 +1,14 @@
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
+  );
+}
+
+/** One line, no control chars — safe for a mail subject. */
+function headerText(value: string, max = 80): string {
+  return value.replace(/[\u0000-\u001F\u007F]+/g, " ").trim().slice(0, max);
+}
+
 /**
  * Optional Resend email. Without RESEND_API_KEY, logs the link (dev-friendly).
  */
@@ -11,6 +22,9 @@ export async function sendInviteEmail(opts: {
     process.env.INVITE_FROM_EMAIL?.trim() ||
     process.env.CONTACT_FROM_EMAIL?.trim() ||
     "onboarding@resend.dev";
+
+  const name = headerText(opts.fromName) || "A wpseemol player";
+  if (!/^https?:\/\//i.test(opts.inviteUrl)) return { ok: false };
 
   if (!key) {
     console.info(
@@ -28,9 +42,9 @@ export async function sendInviteEmail(opts: {
     body: JSON.stringify({
       from,
       to: [opts.to],
-      subject: `${opts.fromName} invited you to play Tic-Tac-Toe`,
-      html: `<p><strong>${opts.fromName}</strong> invited you to play Tic-Tac-Toe on wpseemol.</p>
-<p><a href="${opts.inviteUrl}">Accept & play</a></p>
+      subject: `${name} invited you to play Tic-Tac-Toe`,
+      html: `<p><strong>${escapeHtml(name)}</strong> invited you to play Tic-Tac-Toe on wpseemol.</p>
+<p><a href="${escapeHtml(opts.inviteUrl)}">Accept &amp; play</a></p>
 <p>If you do not have an account yet, sign in with Google after opening the link.</p>`,
     }),
   });
