@@ -1,8 +1,9 @@
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "@/db";
 import { personCard, personCardSelect } from "@/lib/public-card";
+import { computeRecord, historyItem, type GameWithPlayers } from "@/routes/v1/tictactoe-history";
 import { parseBoard } from "@/lib/ttt-engine";
 import { cleanText, idSchema, rejectBadId } from "@/lib/validation";
 import { paramId } from "@/routes/v1/admin-dashboard/params";
@@ -108,6 +109,155 @@ router.get("/games", async (req, res) => {
   } catch (err) {
     console.error("[admin/games]", err);
     res.status(500).json({ ok: false, error: "Could not list games." });
+  }
+});
+
+router.param("userId", rejectBadId);
+
+const playersQuery = z.object({
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+  sort: z.enum(["wins", "played", "winRate", "recent"]).default("wins"),
+  q: z.string().max(100).optional(),
+});
+
+type PlayerAggRow = {
+  id: string;
+  played: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  aiWins: number;
+  onlineWins: number;
+  lastPlayedAt: Date | null;
+};
+
+/**
+ * GET /v1/admin-dashboard/games/players?page&pageSize&sort=wins|played|winRate|recent&q
+ * Leaderboard from finished games (each human seat counts; AI seats have no player).
+ */
+router.get("/games/players", async (req, res) => {
+  const parsed = playersQuery.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ ok: false, error: parsed.error.issues[0]?.message || "Invalid filters." });
+    return;
+  }
+  const { page, pageSize, sort } = parsed.data;
+  const q = cleanText(parsed.data.q ?? "").slice(0, 100);
+  const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const search = q
+    ? Prisma.sql`WHERE u."email" ILIKE ${like} OR u."name" ILIKE ${like} OR u."username" ILIKE ${like}`
+    : Prisma.empty;
+  const order =
+    sort === "played"
+      ? Prisma.sql`"played" DESC, "wins" DESC`
+      : sort === "winRate"
+        ? Prisma.sql`("wins"::float / GREATEST("played", 1)) DESC, "played" DESC`
+        : sort === "recent"
+          ? Prisma.sql`"lastPlayedAt" DESC NULLS LAST`
+          : Prisma.sql`"wins" DESC, "played" ASC`;
+
+  const seats = Prisma.sql`
+    SELECT g."playerXId" AS uid, g."mode", (g."winner" = 'X') AS won, (g."winner" = 'O') AS lost,
+           (g."winner" = 'draw') AS drew, COALESCE(g."finishedAt", g."updatedAt") AS at
+      FROM "Game" g WHERE g."status" = 'finished' AND g."playerXId" IS NOT NULL
+    UNION ALL
+    SELECT g."playerOId", g."mode", (g."winner" = 'O'), (g."winner" = 'X'),
+           (g."winner" = 'draw'), COALESCE(g."finishedAt", g."updatedAt")
+      FROM "Game" g WHERE g."status" = 'finished' AND g."playerOId" IS NOT NULL`;
+
+  try {
+    const [rows, totals] = await Promise.all([
+      prisma.$queryRaw<PlayerAggRow[]>`
+        SELECT u."id",
+               COUNT(*)::int AS "played",
+               COUNT(*) FILTER (WHERE s.won)::int AS "wins",
+               COUNT(*) FILTER (WHERE s.lost)::int AS "losses",
+               COUNT(*) FILTER (WHERE s.drew)::int AS "draws",
+               COUNT(*) FILTER (WHERE s.won AND s."mode" = 'ai')::int AS "aiWins",
+               COUNT(*) FILTER (WHERE s.won AND s."mode" = 'pvp')::int AS "onlineWins",
+               MAX(s.at) AS "lastPlayedAt"
+          FROM (${seats}) s JOIN "User" u ON u."id" = s.uid
+          ${search}
+         GROUP BY u."id"
+         ORDER BY ${order}, u."id"
+         LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`,
+      prisma.$queryRaw<{ n: number }[]>`
+        SELECT COUNT(DISTINCT u."id")::int AS n
+          FROM (${seats}) s JOIN "User" u ON u."id" = s.uid
+          ${search}`,
+    ]);
+
+    const users = await prisma.user.findMany({
+      where: { id: { in: rows.map((r) => r.id) } },
+      select: { ...personCardSelect, email: true },
+    });
+    const byId = new Map(users.map((u) => [u.id, u]));
+    const total = totals[0]?.n ?? 0;
+
+    res.json({
+      ok: true,
+      total,
+      page,
+      pageSize,
+      pages: Math.max(1, Math.ceil(total / pageSize)),
+      players: rows.flatMap((r) => {
+        const u = byId.get(r.id);
+        if (!u) return [];
+        return [
+          {
+            player: { ...personCard(u), email: u.email },
+            played: r.played,
+            wins: r.wins,
+            losses: r.losses,
+            draws: r.draws,
+            aiWins: r.aiWins,
+            onlineWins: r.onlineWins,
+            winRate: r.played ? Math.round((r.wins / r.played) * 100) : 0,
+            lastPlayedAt: r.lastPlayedAt,
+          },
+        ];
+      }),
+    });
+  } catch (err) {
+    console.error("[admin/games/players]", err);
+    res.status(500).json({ ok: false, error: "Could not load players." });
+  }
+});
+
+/** GET /v1/admin-dashboard/games/players/:userId — full record + last 20 finished games. */
+router.get("/games/players/:userId", async (req, res) => {
+  const id = paramId(req.params.userId);
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id },
+      select: { ...personCardSelect, email: true, createdAt: true },
+    });
+    if (!user) {
+      res.status(404).json({ ok: false, error: "Player not found." });
+      return;
+    }
+    const where: Prisma.GameWhereInput = { status: "finished", OR: [{ playerXId: id }, { playerOId: id }] };
+    const [record, recent, unfinished] = await Promise.all([
+      computeRecord(id),
+      prisma.game.findMany({
+        where,
+        include: { playerX: { select: personCardSelect }, playerO: { select: personCardSelect } },
+        orderBy: [{ finishedAt: { sort: "desc", nulls: "last" } }, { updatedAt: "desc" }],
+        take: 20,
+      }),
+      prisma.game.count({ where: { status: { not: "finished" }, OR: [{ playerXId: id }, { playerOId: id }] } }),
+    ]);
+    res.json({
+      ok: true,
+      player: { ...personCard(user), email: user.email, joinedAt: user.createdAt },
+      record,
+      unfinished,
+      recent: recent.map((g) => historyItem(g as GameWithPlayers, id)),
+    });
+  } catch (err) {
+    console.error("[admin/games/player]", err);
+    res.status(500).json({ ok: false, error: "Could not load player." });
   }
 });
 

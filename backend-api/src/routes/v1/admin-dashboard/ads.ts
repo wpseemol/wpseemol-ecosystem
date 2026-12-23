@@ -1,10 +1,12 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "@/db";
-import { AD_ADVERTISERS, AD_DESIGNS, AD_KINDS, adInputSchema } from "@/lib/ads";
+import { AD_ADVERTISERS, AD_DESIGNS, AD_FORMATS, AD_KINDS, adInputSchema } from "@/lib/ads";
 import { cleanText, rejectBadId } from "@/lib/validation";
 import { rateLimit } from "@/middleware/rate-limit";
+import type { AuthedRequest } from "@/middleware/auth";
 import { paramId } from "@/routes/v1/admin-dashboard/params";
+import { runUpload } from "@/routes/v1/uploads";
 
 const router: Router = Router();
 router.param("id", rejectBadId);
@@ -13,7 +15,7 @@ router.param("id", rejectBadId);
 const PAGE_SIZES = [12, 24, 48, 96] as const;
 const DEFAULT_PAGE_SIZE = 24;
 
-/** GET /v1/admin-dashboard/ads?q=&advertiser=&page=&pageSize=12|24|48|96 */
+/** GET /v1/admin-dashboard/ads?q=&advertiser=&format=&page=&pageSize=12|24|48|96 */
 router.get("/ads", async (req, res) => {
   try {
     const q = cleanText(typeof req.query.q === "string" ? req.query.q : "").slice(0, 100);
@@ -22,12 +24,15 @@ router.get("/ads", async (req, res) => {
     const advertiser = (AD_ADVERTISERS as readonly string[]).includes(rawAdvertiser)
       ? rawAdvertiser
       : undefined;
+    const rawFormat = typeof req.query.format === "string" ? req.query.format : "";
+    const format = (AD_FORMATS as readonly string[]).includes(rawFormat) ? rawFormat : undefined;
     const page = Math.min(10_000, Math.max(1, Math.floor(Number(req.query.page)) || 1));
     const askedSize = Number(req.query.pageSize);
     const pageSize = (PAGE_SIZES as readonly number[]).includes(askedSize) ? askedSize : DEFAULT_PAGE_SIZE;
 
     const where = {
       ...(advertiser ? { advertiser } : {}),
+      ...(format ? { format } : {}),
       ...(q
         ? {
             OR: [
@@ -39,7 +44,7 @@ router.get("/ads", async (req, res) => {
         : {}),
     };
 
-    const [ads, total, active, byAdvertiser] = await Promise.all([
+    const [ads, total, active, byAdvertiser, byFormat] = await Promise.all([
       prisma.ad.findMany({
         where,
         orderBy: { createdAt: "desc" },
@@ -49,6 +54,7 @@ router.get("/ads", async (req, res) => {
       prisma.ad.count({ where }),
       prisma.ad.count({ where: { active: true } }),
       prisma.ad.groupBy({ by: ["advertiser"], _count: { _all: true } }),
+      prisma.ad.groupBy({ by: ["format"], _count: { _all: true } }),
     ]);
 
     res.json({
@@ -62,13 +68,23 @@ router.get("/ads", async (req, res) => {
       byAdvertiser: Object.fromEntries(
         byAdvertiser.map((r) => [r.advertiser, r._count._all]),
       ),
-      options: { advertisers: AD_ADVERTISERS, kinds: AD_KINDS, designs: AD_DESIGNS },
+      byFormat: Object.fromEntries(byFormat.map((r) => [r.format, r._count._all])),
+      options: { advertisers: AD_ADVERTISERS, kinds: AD_KINDS, designs: AD_DESIGNS, formats: AD_FORMATS },
     });
   } catch (err) {
     console.error("[admin/ads]", err);
     res.status(500).json({ ok: false, error: "Could not list ads." });
   }
 });
+
+/** POST /v1/admin-dashboard/ads/image — multipart `file` → ad-images folder → { url } */
+router.post(
+  "/ads/image",
+  rateLimit({ name: "admin-ads-image", windowMs: 10 * 60_000, max: 60 }),
+  (req: AuthedRequest, res) => {
+    runUpload(req, res, "ad-images");
+  },
+);
 
 /** POST /v1/admin-dashboard/ads */
 router.post(

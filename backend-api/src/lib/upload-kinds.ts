@@ -37,7 +37,15 @@ export const UPLOAD_KINDS = {
     /** Cropped 4:3 JPEG from the Locate photo editor. */
     maxBytes: 500 * 1024,
   },
+  "ad-images": {
+    folder: "ad-images",
+    label: "Ad posters and banners (admin only)",
+    maxBytes: 1536 * 1024,
+  },
 } as const;
+
+/** Kinds only the admin dashboard may upload (`POST /v1/admin-dashboard/ads/image`). */
+export const ADMIN_ONLY_UPLOAD_KINDS: readonly UploadKind[] = ["ad-images"];
 
 export type UploadKind = keyof typeof UPLOAD_KINDS;
 

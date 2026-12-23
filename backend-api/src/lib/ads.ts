@@ -50,18 +50,45 @@ const urlOrPath = z
     message: "Use an https:// URL or a path starting with /",
   });
 
-export const adInputSchema = z.object({
-  advertiser: z.enum(AD_ADVERTISERS),
-  kind: z.enum(AD_KINDS).default("tool"),
-  design: z.enum(AD_DESIGNS).default("classic"),
-  label: optionalSafeText("Label", 60),
-  headline: safeText("Headline", 120, { min: 2 }),
-  body: safeText("Body", 240, { min: 2 }),
-  cta: safeText("Button text", 40),
-  url: urlOrPath,
-  mediaUrl: urlOrPath.optional().nullable(),
-  active: z.boolean().default(true),
-});
+/**
+ * Ad layouts: `card` = text + button (+ optional image), `poster` = one image
+ * that is the link, `banner` = wide image strip + short line, `text` = text link only.
+ */
+export const AD_FORMATS = ["card", "poster", "banner", "text"] as const;
+export type AdFormat = (typeof AD_FORMATS)[number];
+
+export const adInputSchema = z
+  .object({
+    advertiser: z.enum(AD_ADVERTISERS),
+    kind: z.enum(AD_KINDS).default("tool"),
+    design: z.enum(AD_DESIGNS).default("classic"),
+    format: z.enum(AD_FORMATS).default("card"),
+    label: optionalSafeText("Label", 60),
+    headline: safeText("Headline", 120, { min: 2 }),
+    body: optionalSafeText("Body", 240),
+    cta: optionalSafeText("Button text", 40),
+    url: urlOrPath,
+    mediaUrl: urlOrPath.optional().nullable(),
+    active: z.boolean().default(true),
+  })
+  .superRefine((ad, ctx) => {
+    const needsImage = ad.format === "poster" || ad.format === "banner";
+    if (needsImage && !ad.mediaUrl) {
+      ctx.addIssue({ code: "custom", path: ["mediaUrl"], message: `A ${ad.format} ad needs an image.` });
+    }
+    if ((ad.format === "card" || ad.format === "text") && (ad.body ?? "").length < 2) {
+      ctx.addIssue({ code: "custom", path: ["body"], message: "Body needs at least 2 characters." });
+    }
+    if (ad.format === "card" && !ad.cta) {
+      ctx.addIssue({ code: "custom", path: ["cta"], message: "Button text is required." });
+    }
+  })
+  .transform((ad) => ({
+    ...ad,
+    body: ad.body ?? "",
+    cta: ad.cta || "Learn more",
+    mediaUrl: ad.format === "text" ? null : (ad.mediaUrl ?? null),
+  }));
 
 export type AdInput = z.infer<typeof adInputSchema>;
 
@@ -71,6 +98,7 @@ export const publicAdSelect = {
   advertiser: true,
   kind: true,
   design: true,
+  format: true,
   label: true,
   headline: true,
   body: true,

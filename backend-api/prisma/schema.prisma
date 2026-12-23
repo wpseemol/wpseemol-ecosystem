@@ -407,6 +407,8 @@ model Ad {
   kind       String   @default("tool") @db.VarChar(20)
   /// Visual design family (shared ad kit pattern, e.g. classic, bold, night)
   design     String   @default("classic") @db.VarChar(24)
+  /// card (text + button, optional image) | poster (image + link) | banner (wide image + link) | text (text + link only)
+  format     String   @default("card") @db.VarChar(12)
   label      String?  @db.VarChar(60)
   headline   String   @db.VarChar(120)
   body       String   @db.VarChar(240)

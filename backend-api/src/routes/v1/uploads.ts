@@ -9,6 +9,7 @@ import {
   uploadObject,
 } from "@/lib/storage";
 import {
+  ADMIN_ONLY_UPLOAD_KINDS,
   UPLOAD_KINDS,
   uploadKindMeta,
   uploadKindSchema,
@@ -153,7 +154,7 @@ async function handleTypedUpload(
   });
 }
 
-function runUpload(
+export function runUpload(
   req: AuthedRequest,
   res: import("express").Response,
   kind: UploadKind,
@@ -206,6 +207,10 @@ uploadsRouter.post("/:kind", requireAuth, uploadLimit, (req: AuthedRequest, res)
       error: "Invalid upload kind.",
       allowed: Object.keys(UPLOAD_KINDS),
     });
+    return;
+  }
+  if (ADMIN_ONLY_UPLOAD_KINDS.includes(parsed.data)) {
+    res.status(403).json({ ok: false, error: "This upload kind is admin only." });
     return;
   }
 
