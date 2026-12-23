@@ -23,7 +23,7 @@ type Outcome = "win" | "loss" | "draw";
 type Difficulty = "easy" | "medium" | "hard";
 
 type Card = ReturnType<typeof personCard>;
-type GameWithPlayers = Game & {
+export type GameWithPlayers = Game & {
   playerX: Parameters<typeof personCard>[0] | null;
   playerO: Parameters<typeof personCard>[0] | null;
 };
@@ -61,7 +61,7 @@ function opponentOf(g: GameWithPlayers, mark: "X" | "O") {
 }
 
 /** One finished game from the viewer's side. */
-function historyItem(g: GameWithPlayers, me: string) {
+export function historyItem(g: GameWithPlayers, me: string) {
   const mark = myMarkIn(g, me)!;
   const board = parseBoard(g.board);
   return {
@@ -98,7 +98,7 @@ function finishRate(b: Bucket) {
 }
 
 /** Whole record for one player, computed from their finished games. */
-async function computeRecord(me: string) {
+export async function computeRecord(me: string) {
   const rows = await prisma.game.findMany({
     where: { status: "finished", OR: [{ playerXId: me }, { playerOId: me }] },
     select: {
