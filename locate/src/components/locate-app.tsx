@@ -259,13 +259,14 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
                     </p>
                   </div>
                   <CopyButton value={latLngText} />
-                  <div className="flex w-full items-center gap-3 border-t border-line pt-2.5">
+                  <div className="flex w-full min-w-0 flex-col gap-2 border-t border-line pt-2.5">
                     <span className="font-mono text-2xs uppercase tracking-[0.12em] text-muted">
                       Send to
                     </span>
                     <ShareLocation
                       coords={coords}
                       address={address?.formatted}
+                      className="w-full justify-between"
                     />
                   </div>
                 </div>

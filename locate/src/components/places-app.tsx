@@ -344,7 +344,7 @@ function IconAction({
       onClick={onClick}
       aria-label={label}
       title={label}
-      className={`relative grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line bg-surface transition-colors hover:border-brand-500 ${
+      className={`relative grid h-9 w-8 shrink-0 place-items-center min-[360px]:w-9 rounded-lg border border-line bg-surface transition-colors hover:border-brand-500 ${
         danger ? "text-danger hover:border-danger" : "text-body"
       }`}
     >
@@ -412,13 +412,13 @@ function PlaceCard({
   );
 
   const actions = (
-    <div className="flex items-center gap-1.5">
+    <div className="flex min-w-0 items-center gap-1 min-[380px]:gap-1.5">
       <a
         href={directionsUrl(place.lat, place.lng)}
         target="_blank"
         rel="noopener noreferrer"
-        className={`inline-flex h-9 items-center justify-center rounded-lg bg-brand-600 px-3 text-[13px] font-semibold text-white hover:bg-brand-500 ${
-          list ? "" : "flex-1"
+        className={`inline-flex h-9 min-w-0 flex-1 items-center justify-center truncate rounded-lg bg-brand-600 px-2.5 text-[13px] font-semibold text-white hover:bg-brand-500 ${
+          list ? "sm:flex-none sm:px-3" : ""
         }`}
       >
         Directions
@@ -478,7 +478,7 @@ function PlaceCard({
 
   if (list) {
     return (
-      <li className="flex flex-col gap-3 rounded-card border border-line bg-elev p-3 sm:flex-row sm:items-center">
+      <li className="flex min-w-0 flex-col gap-3 rounded-card border border-line bg-elev p-3 sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           {cover}
           {details}
@@ -489,7 +489,7 @@ function PlaceCard({
   }
 
   return (
-    <li className="flex flex-col gap-3 rounded-card border border-line bg-elev p-3">
+    <li className="flex min-w-0 flex-col gap-3 rounded-card border border-line bg-elev p-3">
       {cover}
       {details}
       <div className="mt-auto">{actions}</div>
@@ -941,7 +941,7 @@ export function PlacesApp() {
                   className={
                     view === "list"
                       ? "flex flex-col gap-2.5"
-                      : "grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+                      : "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
                   }
                 >
                   <WithFeedAds
