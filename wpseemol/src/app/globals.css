@@ -508,6 +508,40 @@
   }
 }
 
+/* Phone bottom sheets (notifications, account menus). */
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes sheet-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.sheet-up {
+  animation: sheet-up 0.34s var(--ease-fluid, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+.sheet-fade {
+  animation: sheet-fade 0.25s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-up,
+  .sheet-fade {
+    animation: none;
+  }
+}
+
 /* ==========================================================================
    UTILITIES
    ========================================================================== */

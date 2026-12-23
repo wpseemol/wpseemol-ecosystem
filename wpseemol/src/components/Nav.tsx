@@ -50,7 +50,7 @@ const LINKS = [
 
 export default function Nav() {
     const pathname = usePathname();
-    const { user, loading: authLoading } = useAuth();
+    const { user, loading: authLoading, logout } = useAuth();
     const [atTop, setAtTop] = useState(true);
     const [navVisible, setNavVisible] = useState(true);
     const [open, setOpen] = useState(false);
@@ -357,24 +357,42 @@ export default function Nav() {
                                 Checking session…
                             </p>
                         ) : user ? (
-                            <Link
-                                href="/account"
-                                className="auth-slot-enter flex items-center justify-between gap-3 border-b py-3.5 text-lg font-semibold"
-                            >
-                                <span className="flex min-w-0 items-center gap-3">
+                            <div className="auth-slot-enter flex flex-col gap-2.5">
+                                <Link
+                                    href="/account"
+                                    className="flex items-center gap-3.5 rounded-2xl border bg-bg p-3.5 active:scale-[0.99]"
+                                >
                                     <UserAvatar
                                         src={user.image}
                                         name={headerFirstName(user)}
-                                        size={36}
+                                        size={52}
                                     />
-                                    <span className="truncate">
-                                        {headerFirstName(user)}
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-base font-semibold">
+                                            {headerFirstName(user)}
+                                        </span>
+                                        <span className="block truncate text-xs text-muted">
+                                            {user.email}
+                                        </span>
                                     </span>
-                                </span>
-                                <span className="font-mono text-2xs text-muted">
-                                    /account
-                                </span>
-                            </Link>
+                                    <span
+                                        aria-hidden
+                                        className="text-lg text-muted"
+                                    >
+                                        ›
+                                    </span>
+                                </Link>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setOpen(false);
+                                        void logout();
+                                    }}
+                                    className="rounded-2xl border py-3 text-sm font-semibold text-muted active:scale-[0.99]"
+                                >
+                                    Log out
+                                </button>
+                            </div>
                         ) : (
                             <Link
                                 href="/login"

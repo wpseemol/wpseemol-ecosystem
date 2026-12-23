@@ -8,8 +8,17 @@ export default function ChatFlairButton() {
   const pathname = usePathname();
   if (pathname === "/contact") return null;
 
+  // The account page has a bottom tab bar on phones — sit above it.
+  const aboveTabBar = pathname.startsWith("/account");
+
   return (
-    <div className="pointer-events-none fixed right-4 bottom-4 z-50 sm:right-6 sm:bottom-6">
+    <div
+      className={`pointer-events-none fixed right-4 z-50 sm:right-6 ${
+        aboveTabBar
+          ? "bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-6"
+          : "bottom-4 sm:bottom-6"
+      }`}
+    >
       <FlairButton
         href="/contact"
         variant="solid"

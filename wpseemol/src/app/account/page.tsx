@@ -42,6 +42,53 @@ const TABS: { id: Tab; label: string }[] = [
 
 const TAB_IDS = new Set<string>(TABS.map((t) => t.id));
 
+function TabIcon({ id }: { id: Tab }) {
+  const common = {
+    viewBox: '0 0 24 24',
+    width: 24,
+    height: 24,
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.8,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true,
+  };
+  if (id === 'overview') {
+    return (
+      <svg {...common}>
+        <rect x="3.5" y="3.5" width="7" height="7" rx="1.8" />
+        <rect x="13.5" y="3.5" width="7" height="7" rx="1.8" />
+        <rect x="3.5" y="13.5" width="7" height="7" rx="1.8" />
+        <rect x="13.5" y="13.5" width="7" height="7" rx="1.8" />
+      </svg>
+    );
+  }
+  if (id === 'profile') {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+      </svg>
+    );
+  }
+  if (id === 'photo') {
+    return (
+      <svg {...common}>
+        <rect x="3" y="5" width="18" height="14" rx="2.5" />
+        <circle cx="9" cy="10.5" r="1.8" />
+        <path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <path d="M12 3 4.5 6v5.5c0 4.5 3 8 7.5 9.5 4.5-1.5 7.5-5 7.5-9.5V6L12 3Z" />
+      <path d="m9 12 2.2 2.2L15.5 10" />
+    </svg>
+  );
+}
+
 function parseTabParam(raw: string | null): Tab | null {
   if (!raw || !TAB_IDS.has(raw)) return null;
   return raw as Tab;
@@ -196,22 +243,33 @@ export default function AccountPage() {
   };
 
   return (
-    <section className="shell pt-28 pb-16 sm:pt-36 sm:pb-24">
-      {/* Dashboard top bar */}
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b pb-6">
-        <div className="min-w-0">
-          <p className="font-mono text-2xs tracking-[0.2em] text-muted uppercase">
-            /account · dashboard
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-4xl">
-            Hello, {displayName(user)}
-          </h1>
-          <p className="mt-1.5 text-sm text-muted">
-            Manage your profile, photo, and session.
-          </p>
+    <section className="shell pt-24 pb-32 sm:pt-36 lg:pb-24">
+      {/* Dashboard top bar — phone: profile row like an app; desktop: title + actions */}
+      <header className="flex items-center justify-between gap-3 border-b pb-5 sm:pb-6">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <UserAvatar
+            src={user.image}
+            name={user.name || displayName(user)}
+            size={56}
+            className="border sm:hidden"
+          />
+          <div className="min-w-0">
+            <p className="font-mono text-2xs tracking-[0.2em] text-muted uppercase max-sm:hidden">
+              /account · dashboard
+            </p>
+            <h1 className="truncate font-display text-2xl font-bold tracking-tight sm:mt-2 sm:text-4xl">
+              Hello, {displayName(user)}
+            </h1>
+            <p className="mt-1.5 text-sm text-muted max-sm:hidden">
+              Manage your profile, photo, and session.
+            </p>
+            <p className="mt-0.5 truncate text-xs text-muted sm:hidden">
+              {user.email}
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <ThemeToggle className="h-11! w-11!" />
           <NotificationBell
             user={user}
@@ -221,7 +279,7 @@ export default function AccountPage() {
             src={user.image}
             name={user.name || displayName(user)}
             size={44}
-            className="border"
+            className="border max-sm:hidden"
           />
         </div>
       </header>
@@ -230,7 +288,7 @@ export default function AccountPage() {
         {/* Side nav */}
         <nav
           aria-label="Account sections"
-          className="flex gap-2 overflow-x-auto lg:flex-col lg:overflow-visible"
+          className="hidden gap-2 lg:flex lg:flex-col"
         >
           {TABS.map((item) => (
             <button
@@ -601,6 +659,41 @@ export default function AccountPage() {
           </Link>
         </div>
       </div>
+
+      {/* Phone / tablet: app-style bottom tab bar */}
+      <nav
+        aria-label="Account sections"
+        className="fixed inset-x-0 bottom-0 z-40 border-t bg-elev/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      >
+        <div className="mx-auto grid max-w-lg grid-cols-4">
+          {TABS.map((item) => {
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  goTab(item.id);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                aria-current={active ? 'page' : undefined}
+                className={`relative flex flex-col items-center gap-1 pt-3 pb-2 text-[11px] font-medium transition-colors ${
+                  active ? 'text-brand-ink' : 'text-muted'
+                }`}
+              >
+                {active ? (
+                  <span
+                    aria-hidden
+                    className="absolute top-0 h-0.5 w-9 rounded-b-full bg-brand-500"
+                  />
+                ) : null}
+                <TabIcon id={item.id} />
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
 
       {pendingFile ? (
         <ImageSaveForWebModal

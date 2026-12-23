@@ -1,7 +1,14 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useRef, useState } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import { createPortal } from 'react-dom';
 import { BellIcon } from '@/components/Icons';
 import type { AuthUser } from '@/lib/auth';
 
@@ -14,6 +21,7 @@ type Notice = {
 };
 
 const READ_KEY = 'wpseemol_account_notices_read';
+const PHONE_QUERY = '(max-width: 639px)';
 
 function loadReadIds(): Set<string> {
   if (typeof window === 'undefined') return new Set();
@@ -31,6 +39,20 @@ function loadReadIds(): Set<string> {
 
 function saveReadIds(ids: Set<string>) {
   localStorage.setItem(READ_KEY, JSON.stringify([...ids]));
+}
+
+function subscribePhone(cb: () => void) {
+  const mq = window.matchMedia(PHONE_QUERY);
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+}
+
+function usePhone() {
+  return useSyncExternalStore(
+    subscribePhone,
+    () => window.matchMedia(PHONE_QUERY).matches,
+    () => false,
+  );
 }
 
 export function buildAccountNotices(user: AuthUser): Notice[] {
@@ -86,6 +108,7 @@ export default function NotificationBell({
   const panelRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [readIds, setReadIds] = useState<Set<string>>(() => new Set());
+  const phone = usePhone();
 
   const notices = buildAccountNotices(user);
   const unread = notices.filter((n) => !readIds.has(n.id));
@@ -114,6 +137,16 @@ export default function NotificationBell({
     };
   }, [open]);
 
+  // Phone sheet is modal: keep the page still behind it.
+  useEffect(() => {
+    if (!open || !phone) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open, phone]);
+
   const markAllRead = () => {
     const next = new Set(readIds);
     for (const n of notices) next.add(n.id);
@@ -139,6 +172,59 @@ export default function NotificationBell({
     router.push(n.href);
   };
 
+  const header = (
+    <div className="flex items-center justify-between border-b px-4 py-3">
+      <p className="text-sm font-semibold">Notifications</p>
+      {unreadCount > 0 ? (
+        <button
+          type="button"
+          className="font-mono text-2xs text-brand-ink hover:underline"
+          onClick={markAllRead}
+        >
+          Mark all read
+        </button>
+      ) : null}
+    </div>
+  );
+
+  const list = (
+    <ul className="max-h-80 overflow-y-auto overscroll-contain max-sm:max-h-[60vh]">
+      {notices.map((n) => {
+        const unreadItem = !readIds.has(n.id);
+        return (
+          <li key={n.id} className="border-b last:border-b-0">
+            <button
+              type="button"
+              className={`block w-full px-4 py-3 text-left transition-colors hover:bg-surface max-sm:py-4 ${
+                unreadItem ? 'bg-brand-500/5' : ''
+              }`}
+              onClick={() => handleNotice(n)}
+            >
+              <span className="flex items-start gap-2.5">
+                {unreadItem ? (
+                  <span
+                    className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand-500"
+                    aria-hidden
+                  />
+                ) : (
+                  <span className="mt-1.5 h-2 w-2 shrink-0" />
+                )}
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium max-sm:text-[15px]">
+                    {n.title}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted max-sm:text-[13px]">
+                    {n.body}
+                  </span>
+                </span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
   return (
     <div className={`relative ${className}`}>
       <button
@@ -162,63 +248,58 @@ export default function NotificationBell({
         ) : null}
       </button>
 
-      {open ? (
+      {open && !phone ? (
         <div
           ref={panelRef}
           id={panelId}
           role="region"
           aria-label="Notifications"
-          className="absolute top-[calc(100%+0.5rem)] right-0 z-50 w-[min(100vw-2rem,22rem)] overflow-hidden rounded-2xl border bg-elev shadow-xl"
+          className="absolute top-[calc(100%+0.5rem)] right-0 z-50 w-88 overflow-hidden rounded-2xl border bg-elev shadow-xl"
         >
-          <div className="flex items-center justify-between border-b px-4 py-3">
-            <p className="text-sm font-semibold">Notifications</p>
-            {unreadCount > 0 ? (
-              <button
-                type="button"
-                className="font-mono text-2xs text-brand-ink hover:underline"
-                onClick={markAllRead}
-              >
-                Mark all read
-              </button>
-            ) : null}
-          </div>
-          <ul className="max-h-80 overflow-y-auto">
-            {notices.map((n) => {
-              const unreadItem = !readIds.has(n.id);
-              return (
-                <li key={n.id} className="border-b last:border-b-0">
-                  <button
-                    type="button"
-                    className={`block w-full px-4 py-3 text-left transition-colors hover:bg-surface ${
-                      unreadItem ? 'bg-brand-500/5' : ''
-                    }`}
-                    onClick={() => handleNotice(n)}
-                  >
-                    <span className="flex items-start gap-2">
-                      {unreadItem ? (
-                        <span
-                          className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500"
-                          aria-hidden
-                        />
-                      ) : (
-                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0" />
-                      )}
-                      <span className="min-w-0">
-                        <span className="block text-sm font-medium">
-                          {n.title}
-                        </span>
-                        <span className="mt-0.5 block text-xs text-muted">
-                          {n.body}
-                        </span>
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          {header}
+          {list}
         </div>
       ) : null}
+
+      {/* Phone: bottom sheet. Portalled to <body> — the site header is transformed,
+          which would otherwise pin a fixed panel to the header instead of the screen. */}
+      {open && phone
+        ? createPortal(
+            <div className="fixed inset-0 z-90">
+              <button
+                type="button"
+                aria-label="Close notifications"
+                onClick={() => setOpen(false)}
+                className="sheet-fade absolute inset-0 bg-black/60"
+              />
+              <div
+                ref={panelRef}
+                id={panelId}
+                role="dialog"
+                aria-modal="true"
+                aria-label="Notifications"
+                className="sheet-up absolute inset-x-0 bottom-0 overflow-hidden rounded-t-3xl border-t bg-elev pb-[env(safe-area-inset-bottom)] shadow-2xl"
+              >
+                <div
+                  aria-hidden
+                  className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-line"
+                />
+                {header}
+                {list}
+                <div className="p-3">
+                  <button
+                    type="button"
+                    onClick={() => setOpen(false)}
+                    className="h-12 w-full rounded-2xl border bg-surface text-[15px] font-medium text-body active:bg-line/40"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }
