@@ -162,6 +162,7 @@ export function createApp(): Express {
         placeInbox:
           "GET /v1/locate/places/inbox · GET /v1/locate/places/inbox/count · POST /v1/locate/places/inbox/seen · DELETE /v1/locate/places/inbox/:shareId",
         ads: "GET /v1/ads?exclude=<advertiser>&limit= (random active ads for the shared ad kit)",
+        adminStats: "GET /v1/admin/stats (dashboard counts + 14-day sign-ups)",
         adminAds:
           "GET /v1/admin/ads?q=&advertiser=&page= · POST /v1/admin/ads · PATCH /v1/admin/ads/:id { active } · DELETE /v1/admin/ads/:id",
         uploadKinds: "GET /v1/uploads/kinds",

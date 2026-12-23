@@ -58,8 +58,10 @@ function discoverProjects() {
     .map((dir) => {
       const pkg = readJson(join(root, dir, 'package.json'));
       if (!pkg.scripts?.dev) return null;
+      const deps = { ...pkg.dependencies, ...pkg.devDependencies };
       return {
         dir,
+        runner: deps.next ? 'next' : deps.vite ? 'vite' : 'script',
         name: pkg.name || dir,
         preferredPort: PREFERRED_PORTS[dir] ?? 3100,
         description: typeof pkg.description === 'string' ? pkg.description : '',
@@ -166,10 +168,13 @@ function runProjects(projects) {
 
   const children = projects.map((p) => {
     const env = buildEnv(p, projects);
+    // Next apps → `next dev`, Vite apps (admin-dashboard) → `vite`, others → their dev script.
     const args =
-      p.dir === 'backend-api'
-        ? ['--dir', p.dir, 'run', 'dev']
-        : ['--dir', p.dir, 'exec', 'next', 'dev', '-p', String(p.port)];
+      p.runner === 'next'
+        ? ['--dir', p.dir, 'exec', 'next', 'dev', '-p', String(p.port)]
+        : p.runner === 'vite'
+          ? ['--dir', p.dir, 'exec', 'vite', '--port', String(p.port), '--strictPort']
+          : ['--dir', p.dir, 'run', 'dev'];
 
     const child = spawn('pnpm', args, {
       cwd: root,
