@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
 import { NotificationBell } from "@/components/NotificationBell";
@@ -61,7 +61,7 @@ export function SiteHeader() {
     return () => window.removeEventListener("resize", close);
   }, []);
 
-  const hidden = useScrollHide({ disabled: menuOpen || accountOpen });
+  const hidden = useScrollHide({ disabled: accountOpen });
   const firstName = user ? headerFirstName(user) : "";
 
   return (
@@ -139,25 +139,11 @@ export function SiteHeader() {
               setMenuOpen((v) => !v);
             }}
           >
-            {menuOpen ? (
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden>
-                <path
-                  d="M6 6l12 12M18 6L6 18"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  strokeLinecap="round"
-                />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden>
-                <path
-                  d="M4 7h16M4 12h16M4 17h16"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  strokeLinecap="round"
-                />
-              </svg>
-            )}
+            <span className="burger" data-open={menuOpen || undefined} aria-hidden>
+              <span />
+              <span />
+              <span />
+            </span>
           </button>
 
           {loading ? (
@@ -267,18 +253,21 @@ export function SiteHeader() {
         </nav>
       </div>
 
-      {/* Mobile / tablet nav panel */}
-      {menuOpen ? (
-        <div
-          id={menuId}
-          className="border-t border-line bg-ink lg:hidden"
-        >
-          <div className="shell flex flex-col gap-1 py-3">
-            {navLinks.map((l) => (
+      {/* Mobile / tablet nav panel — always rendered so it can animate open / closed */}
+      <div
+        id={menuId}
+        data-open={menuOpen || undefined}
+        inert={!menuOpen}
+        className="mobile-menu lg:hidden"
+      >
+        <div className="mobile-menu-inner">
+          <div className="shell flex flex-col gap-1 border-t border-line py-3">
+            {navLinks.map((l, i) => (
               <Link
                 key={l.href}
                 href={l.href}
-                className="rounded-xl px-3 py-2.5 text-sm font-medium text-body transition-colors hover:bg-surface"
+                style={{ "--i": i } as CSSProperties}
+                className="mobile-menu-item rounded-xl px-3 py-2.5 text-sm font-medium text-body transition-colors hover:bg-surface"
                 onClick={() => setMenuOpen(false)}
               >
                 {l.label}
@@ -288,7 +277,8 @@ export function SiteHeader() {
               href={portfolioUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-xl px-3 py-2.5 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:bg-surface hover:text-brand-ink sm:hidden"
+              style={{ "--i": navLinks.length } as CSSProperties}
+              className="mobile-menu-item rounded-xl px-3 py-2.5 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:bg-surface hover:text-brand-ink sm:hidden"
               onClick={() => setMenuOpen(false)}
             >
               Portfolio site
@@ -297,14 +287,15 @@ export function SiteHeader() {
               href={`${portfolioUrl}/tools`}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-xl px-3 py-2.5 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:bg-surface hover:text-brand-ink md:hidden"
+              style={{ "--i": navLinks.length + 1 } as CSSProperties}
+              className="mobile-menu-item rounded-xl px-3 py-2.5 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:bg-surface hover:text-brand-ink md:hidden"
               onClick={() => setMenuOpen(false)}
             >
               All tools
             </a>
           </div>
         </div>
-      ) : null}
+      </div>
     </header>
   );
 }
