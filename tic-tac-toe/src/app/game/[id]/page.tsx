@@ -34,6 +34,35 @@ function formatWhen(iso: string) {
   }
 }
 
+function timeAgo(iso: string, now: number): string {
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return "—";
+  const s = Math.max(0, Math.round((now - then) / 1000));
+  if (s < 45) return "Just now";
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} hr${h === 1 ? "" : "s"} ago`;
+  const d = Math.round(h / 24);
+  if (d === 1) return "Yesterday";
+  if (d < 7) return `${d} days ago`;
+  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+/** Relative time ("5 min ago") that refreshes itself; full date on hover. */
+function TimeAgo({ iso }: { iso: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return (
+    <time dateTime={iso} title={formatWhen(iso)}>
+      {timeAgo(iso, now)}
+    </time>
+  );
+}
+
 function resultLabel(g: GameDto) {
   if (g.status === "waiting") return "Waiting";
   if (g.status === "active") return `Turn ${g.turn}`;
@@ -546,24 +575,26 @@ export default function GamePage() {
           <dl className="mt-4 grid grid-cols-3 gap-2 text-xs">
             <div className="rounded-xl border border-line bg-elev px-2.5 py-2 sm:px-3">
               <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-                Match
+                Started
               </dt>
-              <dd className="mt-0.5 truncate font-mono text-body">
-                …{game.id.slice(-8)}
+              <dd className="mt-0.5 truncate text-body">
+                <TimeAgo iso={game.createdAt} />
               </dd>
             </div>
             <div className="rounded-xl border border-line bg-elev px-2.5 py-2 sm:px-3">
               <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-                Updated
+                Last move
               </dt>
-              <dd className="mt-0.5 text-body">{formatWhen(game.updatedAt)}</dd>
+              <dd className="mt-0.5 truncate text-body">
+                {game.moveHistory?.length ? <TimeAgo iso={game.updatedAt} /> : "Not yet"}
+              </dd>
             </div>
             <div className="rounded-xl border border-line bg-elev px-2.5 py-2 sm:px-3">
               <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
                 Moves
               </dt>
-              <dd className="mt-0.5 text-body">
-                {game.moveHistory?.length ?? 0}
+              <dd className="mt-0.5 truncate text-body">
+                {game.moveHistory?.length ?? game.board.filter(Boolean).length} of 9
               </dd>
             </div>
           </dl>

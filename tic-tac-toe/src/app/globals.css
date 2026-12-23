@@ -882,6 +882,11 @@
   backdrop-filter: blur(18px) saturate(1.6);
   -webkit-backdrop-filter: blur(18px) saturate(1.6);
   box-shadow: 0 -12px 32px -24px rgb(0 0 0 / 0.45);
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.app-tabs[data-hidden] {
+  transform: translateY(calc(100% + 1px));
 }
 
 .app-tab {
@@ -961,6 +966,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .site-header,
+  .app-tabs,
   .app-tab,
   .app-tab-icon::before {
     transition: none;

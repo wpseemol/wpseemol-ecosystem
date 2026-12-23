@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { UserAvatar } from "@/components/UserAvatar";
 import { avatarSrc, headerFirstName } from "@/lib/auth";
+import { useScrollHide } from "@/lib/use-scroll-hide";
 import { cn } from "@/lib/utils";
 
 type Tab = { href: string; label: string; icon: ReactNode; match: (p: string) => boolean };
@@ -66,9 +67,10 @@ export function BottomTabs() {
   const pathname = usePathname() || "/";
   const { user, loading } = useAuth();
   const meActive = pathname.startsWith("/account") || pathname.startsWith("/login");
+  const hidden = useScrollHide();
 
   return (
-    <nav aria-label="App" className="app-tabs lg:hidden">
+    <nav aria-label="App" data-hidden={hidden || undefined} className="app-tabs lg:hidden">
       <ul className="mx-auto grid max-w-lg grid-cols-5 px-2">
         {TABS.map((t) => {
           const active = t.match(pathname);
