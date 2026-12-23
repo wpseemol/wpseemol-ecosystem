@@ -1,3 +1,4 @@
+import { useConfirm } from "@/components/ConfirmDialog";
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 
@@ -25,6 +26,7 @@ type AdminComment = {
 };
 
 export function PostsPage() {
+  const [confirm, confirmDialog] = useConfirm();
   const [posts, setPosts] = useState<AdminPost[]>([]);
   const [comments, setComments] = useState<AdminComment[]>([]);
   const [error, setError] = useState("");
@@ -48,7 +50,15 @@ export function PostsPage() {
   }, []);
 
   async function deletePost(id: string) {
-    if (!confirm("Delete this post?")) return;
+    if (
+      !(await confirm({
+        title: "Delete this post?",
+        description: "The post and its comments are removed for everyone.",
+        confirmLabel: "Delete post",
+        danger: true,
+      }))
+    )
+      return;
     try {
       await apiFetch(`/v1/admin/posts/${id}`, { method: "DELETE" });
       await load();
@@ -58,7 +68,14 @@ export function PostsPage() {
   }
 
   async function deleteComment(id: string) {
-    if (!confirm("Delete this comment?")) return;
+    if (
+      !(await confirm({
+        title: "Delete this comment?",
+        confirmLabel: "Delete comment",
+        danger: true,
+      }))
+    )
+      return;
     try {
       await apiFetch(`/v1/admin/comments/${id}`, { method: "DELETE" });
       await load();
@@ -69,6 +86,7 @@ export function PostsPage() {
 
   return (
     <div style={{ display: "grid", gap: "1rem" }}>
+      {confirmDialog}
       {error ? <p className="error">{error}</p> : null}
       <div className="card">
         <h1 style={{ marginTop: 0, fontSize: "1.35rem" }}>Social posts</h1>

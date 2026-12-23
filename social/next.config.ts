@@ -16,6 +16,15 @@ const { loadEnvFile } = require(
 ) as { loadEnvFile: (cwd?: string) => unknown };
 loadEnvFile(rootDir);
 
-const nextConfig: NextConfig = {};
+const nextConfig: NextConfig = {
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
+};
 
 export default nextConfig;

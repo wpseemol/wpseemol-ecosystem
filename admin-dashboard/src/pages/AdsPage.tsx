@@ -1,3 +1,4 @@
+import { useConfirm } from "@/components/ConfirmDialog";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { apiFetch } from "@/lib/api";
 
@@ -40,6 +41,7 @@ const EMPTY_FORM = {
 };
 
 export function AdsPage() {
+  const [confirm, confirmDialog] = useConfirm();
   const [data, setData] = useState<AdsResponse | null>(null);
   const [q, setQ] = useState("");
   const [advertiser, setAdvertiser] = useState("");
@@ -104,7 +106,15 @@ export function AdsPage() {
   }
 
   async function deleteAd(ad: Ad) {
-    if (!confirm(`Delete "${ad.headline}"?`)) return;
+    if (
+      !(await confirm({
+        title: "Delete this ad?",
+        description: `"${ad.headline}" will be removed from every app. This can't be undone.`,
+        confirmLabel: "Delete ad",
+        danger: true,
+      }))
+    )
+      return;
     try {
       await apiFetch(`/v1/admin/ads/${ad.id}`, { method: "DELETE" });
       await load();
@@ -120,6 +130,7 @@ export function AdsPage() {
 
   return (
     <div style={{ display: "grid", gap: "1rem" }}>
+      {confirmDialog}
       {error ? <p className="error">{error}</p> : null}
       {notice ? <p className="muted">{notice}</p> : null}
 

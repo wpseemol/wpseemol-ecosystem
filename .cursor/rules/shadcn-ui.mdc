@@ -5,7 +5,9 @@ alwaysApply: true
 
 # shadcn/ui with our design
 
-Tailwind apps (`wpseemol`, `locate`, `tic-tac-toe`, `online-photoshop`, `sudoku`) use shadcn/ui (Radix via the `radix-ui` package, `clsx`, `tailwind-merge`, `tw-animate-css`). Components are restyled on our tokens — `bg-elev`, `bg-surface`, `border-line`, `text-body`, `brand-*`, `font-display` — never shadcn's default neutral palette. `social` and `admin-dashboard` have no Tailwind yet.
+Every frontend uses shadcn/ui (Radix via the `radix-ui` package, `clsx`, `tailwind-merge`, `tw-animate-css`). Components are restyled on our tokens — `bg-elev`, `bg-surface`, `border-line`, `text-body`, `brand-*`, `font-display` — never shadcn's default neutral palette.
+
+`social` and `admin-dashboard` are plain-CSS apps with Tailwind added **without preflight** (`tailwindcss/theme.css` + `tailwindcss/utilities.css` layers at the top of `globals.css` / `index.css`) so their own CSS keeps its look. An `@theme inline` block there maps their tokens (`--elev`, `--bg`, `--text`, `--line`, `--accent`) onto the shared names. Tailwind loads through `@tailwindcss/turbopack` (Next, `next.config.ts` `turbopack.rules`) or `@tailwindcss/vite` (admin).
 
 ## Identical files (`tic-tac-toe` is the source of truth)
 

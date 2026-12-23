@@ -1,3 +1,24 @@
+/* Tailwind utilities + shadcn/ui (no preflight: this app's own CSS keeps its look). */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "tw-animate-css";
+
+/* Map this app's tokens onto the shared names the shadcn components use. */
+@theme inline {
+  --color-elev: var(--elev);
+  --color-surface: var(--bg);
+  --color-body: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-danger: var(--danger);
+  --color-brand-500: var(--accent);
+  --color-brand-600: var(--accent);
+  --color-brand-ink: var(--accent);
+  --font-display: var(--font);
+  --font-mono: var(--mono);
+}
+
 :root {
   color-scheme: light;
   --bg: #f7f7f5;

@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -32,7 +33,7 @@ function loadPairEnv() {
 const fileEnv = loadPairEnv();
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   resolve: {
     alias: { "@": resolve(__dirname, "src") },
   },
