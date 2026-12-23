@@ -1,0 +1,21 @@
+---
+description: Browser Web Push notifications (backend-api /v1/push + tic-tac-toe service worker and prompt)
+alwaysApply: false
+globs: backend-api/src/lib/push.ts,backend-api/src/routes/v1/push.ts,tic-tac-toe/src/lib/push.ts,tic-tac-toe/src/components/PushPrompt.tsx,tic-tac-toe/public/push-sw.js
+---
+# Web Push
+
+## backend-api
+
+- Keys: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (generate once: `npx web-push generate-vapid-keys`). Dev without them: `src/lib/push.ts` creates `.vapid-dev.json` (gitignored). Production without them: push is off (`/v1/push/public-key` → `enabled: false`, subscribe → 503). Changing keys invalidates every saved subscription.
+- `PushSubscription` table (unique `endpoint`, `app` = the session's AppLevel). Routes `/v1/push`: `public-key`, `subscribe` (login, rate limit, upsert — a browser moves to whoever signs in last), `unsubscribe` (own rows only), `status`, `test`.
+- Endpoints are allow-listed to real push services (FCM, Mozilla, Apple, Windows): the API POSTs to them, so never accept arbitrary hosts (SSRF).
+- Send with `sendPush(userId, app, { title, body, url, tag, icon })` — 404/410 deletes the subscription. Call it fire-and-forget; never let push delay or fail a request. tic-tac-toe `notify()` already pushes every friend notification.
+
+## Frontend (tic-tac-toe; copy for new apps)
+
+- `public/push-sw.js` service worker (push → `showNotification`, click → focus/open same-origin `url`, tells open tabs `ttt:push` so the bell refreshes).
+- `src/lib/push.ts`: `enablePush()` (permission must be asked from a click), `subscribePush()`, `disablePush()`.
+- `PushPrompt` (in `layout.tsx`): signed-in users with permission `default` see an in-app card on first visit / after login; the browser popup opens only on **Allow**. "Not now" hides it 7 days. Already granted → silent re-subscribe.
+- Account → Privacy has `PushSettings` (on/off per device + test). Logout calls `disablePush()` before the session is dropped.
+- iPhone: push works only after "Add to Home Screen" (manifest present).
