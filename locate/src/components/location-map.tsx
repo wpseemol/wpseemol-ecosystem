@@ -349,7 +349,6 @@ export function LocationMap({ coords, className = "", onCoordsChange }: Props) {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKey);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isFull]);
 
   function selectSize(next: MapSize) {

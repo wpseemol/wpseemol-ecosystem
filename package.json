@@ -2,7 +2,7 @@
   "name": "wpseemol-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "wpseemol — portfolio site + backend-api (Prisma)",
+  "description": "wpseemol \u2014 portfolio site + backend-api (Prisma)",
   "author": "Seemol Chakroborti <wpseemol@gmail.com>",
   "license": "MIT",
   "workspaces": [
@@ -35,6 +35,8 @@
     "build:api": "npm run build --workspace=backend-api",
     "start": "npm run start --workspace=wpseemol",
     "lint": "npm run lint --workspace=wpseemol",
+    "check:tailwind": "node scripts/tailwind-classes.mjs",
+    "fix:tailwind": "node scripts/tailwind-classes.mjs --fix",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "db:logs": "docker compose logs -f db",

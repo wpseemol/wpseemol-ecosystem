@@ -1,0 +1,24 @@
+---
+description: Write canonical Tailwind v4 classes so the editor shows no Tailwind hints
+alwaysApply: true
+---
+
+# Tailwind classes: canonical form only
+
+The editor's Tailwind CSS IntelliSense marks non-canonical classes (red file in the explorer). Write the canonical form from the start:
+
+| Don't | Do |
+|---|---|
+| `z-[1200]`, `w-[4.5rem]`, `min-h-[260px]` | `z-1200`, `w-18`, `min-h-65` (spacing scale = px / 4) |
+| `!max-w-none`, `!ring-line` | `max-w-none!`, `ring-line!` (important goes last) |
+| `aspect-[4/3]`, `ring-white/[0.04]` | `aspect-4/3`, `ring-white/4` |
+| `accent-[var(--brand-500)]` | `accent-(--brand-500)` |
+| `[scrollbar-width:none]`, `break-words` | `scrollbar-none`, `wrap-break-word` |
+| `text-[11px]`, `tracking-[0.1em]` | the theme token when the app has one (`text-2xs`, `tracking-widest`) |
+
+Theme tokens differ per app (e.g. `wpseemol`'s `text-2xs` adds letter-spacing), so a shared file (`dialog.tsx`, `ImageSaveForWebModal.tsx`, ad kit) must use a class that is canonical — and looks the same — in **every** app; otherwise use an inline `style`.
+
+After editing classes run from the repo root:
+
+- `npm run check:tailwind` — lists hints for every frontend (each against its own CSS theme)
+- `npm run fix:tailwind` — rewrites them (`scripts/tailwind-classes.mjs`); then re-check that shared files are still identical across apps.
