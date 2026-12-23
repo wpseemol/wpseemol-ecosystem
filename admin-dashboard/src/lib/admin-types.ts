@@ -26,7 +26,11 @@ export type VisitsResponse = {
   apps: Record<string, AppVisits>;
   series: { date: string; views: number; visitors: number }[];
   topPages: { app: string; path: string; views: number }[];
+  /** ISO alpha-2 ("ZZ" = unknown), sorted by visitors. */
+  countries: CountryVisits[];
 };
+
+export type CountryVisits = { country: string; views: number; visitors: number; apps: Record<string, number> };
 
 export type UsageResponse = {
   limits: { dbBytes: number; storageBytes: number };
@@ -40,4 +44,70 @@ export type UsageResponse = {
     measuredAt: string;
     error?: string;
   };
+};
+
+export type AdminUser = {
+  id: string;
+  email: string;
+  name: string | null;
+  username: string | null;
+  image?: string | null;
+  /** From ADMIN_EMAILS on the API. */
+  role: "user" | "admin";
+  disabledAt: string | null;
+  createdAt: string;
+  postCount: number;
+};
+
+export type Contact = {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  status: string;
+  createdAt: string;
+};
+
+export type AdminPost = {
+  id: string;
+  title: string | null;
+  body: string;
+  createdAt: string;
+  likeCount: number;
+  commentCount: number;
+  author: { id: string; email: string; name: string | null; username: string | null };
+};
+
+export type AdminComment = {
+  id: string;
+  body: string;
+  createdAt: string;
+  author: { email: string; name: string | null };
+  post: { id: string; title: string | null };
+};
+
+export type Ad = {
+  id: string;
+  advertiser: string;
+  kind: string;
+  design: string;
+  label: string | null;
+  headline: string;
+  body: string;
+  cta: string;
+  url: string;
+  mediaUrl: string | null;
+  active: boolean;
+  createdAt: string;
+};
+
+export type AdsResponse = {
+  ads: Ad[];
+  total: number;
+  page: number;
+  pageSize: number;
+  activeTotal: number;
+  byAdvertiser: Record<string, number>;
+  options: { advertisers: string[]; kinds: string[]; designs: string[] };
 };

@@ -1,0 +1,155 @@
+import { createApi, type BaseQueryFn } from "@reduxjs/toolkit/query/react";
+import { apiFetch, type AuthUser } from "@/lib/api";
+import type {
+  AdminComment,
+  AdminPost,
+  AdminUser,
+  AdsResponse,
+  Contact,
+  StatsResponse,
+  UsageResponse,
+  VisitsResponse,
+} from "@/lib/admin-types";
+
+type Args = { url: string; method?: string; body?: unknown };
+type ApiError = { status: number; message: string };
+
+/** RTK Query on top of `apiFetch` (X-App-Level, public key, bearer token). */
+const baseQuery: BaseQueryFn<Args | string, unknown, ApiError> = async (arg) => {
+  const { url, method, body } = typeof arg === "string" ? { url: arg } : arg;
+  try {
+    const data = await apiFetch(url, {
+      method,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { data };
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Request failed";
+    const status = Number(/\((\d{3})\)/.exec(message)?.[1] ?? 0);
+    return { error: { status, message } };
+  }
+};
+
+export const adminApi = createApi({
+  reducerPath: "adminApi",
+  baseQuery,
+  tagTypes: ["Session", "Stats", "Visits", "Usage", "Users", "Contacts", "Posts", "Comments", "Ads"],
+  keepUnusedDataFor: 120,
+  endpoints: (b) => ({
+    /** Signed-in user (any role) — null when signed out. */
+    me: b.query<AuthUser | null, void>({
+      queryFn: async (_arg, _api, _extra, fetchWithBQ) => {
+        const r = await fetchWithBQ("/v1/auth/me");
+        return { data: r.error ? null : (r.data as { user: AuthUser }).user };
+      },
+      providesTags: ["Session"],
+    }),
+    /** Passes only when the API's admin gate (ADMIN_EMAILS + admin session) accepts us. */
+    adminCheck: b.query<boolean, void>({
+      queryFn: async (_arg, _api, _extra, fetchWithBQ) => {
+        const r = await fetchWithBQ("/v1/admin/me");
+        return { data: !r.error };
+      },
+      providesTags: ["Session"],
+    }),
+
+    stats: b.query<StatsResponse, void>({ query: () => "/v1/admin/stats", providesTags: ["Stats"] }),
+    visits: b.query<VisitsResponse, number>({
+      query: (days) => `/v1/admin/visits?days=${days}`,
+      providesTags: ["Visits"],
+    }),
+    usage: b.query<UsageResponse, { fresh?: number } | void>({
+      query: (arg) => (arg?.fresh ? `/v1/admin/usage?fresh=1&n=${arg.fresh}` : "/v1/admin/usage"),
+      providesTags: ["Usage"],
+    }),
+
+    users: b.query<AdminUser[], { q: string; role: string }>({
+      query: ({ q, role }) => {
+        const p = new URLSearchParams();
+        if (q.trim()) p.set("q", q.trim());
+        if (role) p.set("role", role);
+        const qs = p.toString();
+        return `/v1/admin/users${qs ? `?${qs}` : ""}`;
+      },
+      transformResponse: (r: { users: AdminUser[] }) => r.users,
+      providesTags: ["Users"],
+    }),
+    setUserDisabled: b.mutation<unknown, { id: string; disabled: boolean }>({
+      query: ({ id, disabled }) => ({ url: `/v1/admin/users/${encodeURIComponent(id)}`, method: "PATCH", body: { disabled } }),
+      invalidatesTags: ["Users", "Stats"],
+    }),
+
+    contacts: b.query<Contact[], void>({
+      query: () => "/v1/admin/contacts",
+      transformResponse: (r: { contacts: Contact[] }) => r.contacts,
+      providesTags: ["Contacts"],
+    }),
+
+    posts: b.query<AdminPost[], void>({
+      query: () => "/v1/admin/posts",
+      transformResponse: (r: { posts: AdminPost[] }) => r.posts,
+      providesTags: ["Posts"],
+    }),
+    comments: b.query<AdminComment[], void>({
+      query: () => "/v1/admin/comments",
+      transformResponse: (r: { comments: AdminComment[] }) => r.comments,
+      providesTags: ["Comments"],
+    }),
+    deletePost: b.mutation<unknown, string>({
+      query: (id) => ({ url: `/v1/admin/posts/${encodeURIComponent(id)}`, method: "DELETE" }),
+      invalidatesTags: ["Posts", "Comments", "Stats"],
+    }),
+    deleteComment: b.mutation<unknown, string>({
+      query: (id) => ({ url: `/v1/admin/comments/${encodeURIComponent(id)}`, method: "DELETE" }),
+      invalidatesTags: ["Posts", "Comments", "Stats"],
+    }),
+
+    ads: b.query<AdsResponse, { page: number; q: string; advertiser: string }>({
+      query: ({ page, q, advertiser }) => {
+        const p = new URLSearchParams({ page: String(page) });
+        if (q.trim()) p.set("q", q.trim());
+        if (advertiser) p.set("advertiser", advertiser);
+        return `/v1/admin/ads?${p}`;
+      },
+      providesTags: ["Ads"],
+    }),
+    createAd: b.mutation<unknown, Record<string, unknown>>({
+      query: (body) => ({ url: "/v1/admin/ads", method: "POST", body }),
+      invalidatesTags: ["Ads", "Stats"],
+    }),
+    setAdActive: b.mutation<unknown, { id: string; active: boolean }>({
+      query: ({ id, active }) => ({ url: `/v1/admin/ads/${encodeURIComponent(id)}`, method: "PATCH", body: { active } }),
+      invalidatesTags: ["Ads", "Stats"],
+    }),
+    deleteAd: b.mutation<unknown, string>({
+      query: (id) => ({ url: `/v1/admin/ads/${encodeURIComponent(id)}`, method: "DELETE" }),
+      invalidatesTags: ["Ads", "Stats"],
+    }),
+  }),
+});
+
+export const {
+  useMeQuery,
+  useAdminCheckQuery,
+  useStatsQuery,
+  useVisitsQuery,
+  useUsageQuery,
+  useUsersQuery,
+  useSetUserDisabledMutation,
+  useContactsQuery,
+  usePostsQuery,
+  useCommentsQuery,
+  useDeletePostMutation,
+  useDeleteCommentMutation,
+  useAdsQuery,
+  useCreateAdMutation,
+  useSetAdActiveMutation,
+  useDeleteAdMutation,
+} = adminApi;
+
+/** Message from a query / mutation error. */
+export function errorMessage(error: unknown): string {
+  if (!error) return "";
+  if (typeof error === "object" && error && "message" in error) return String((error as ApiError).message);
+  return "Request failed";
+}
