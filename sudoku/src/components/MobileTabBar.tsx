@@ -15,9 +15,17 @@ type Tab = {
   match: (path: string, hash: string) => boolean;
 };
 
+// Next's router uses pushState for hash links, which fires no hashchange — re-read after clicks too.
 function subscribeHash(cb: () => void) {
+  const later = () => window.setTimeout(cb, 0);
   window.addEventListener("hashchange", cb);
-  return () => window.removeEventListener("hashchange", cb);
+  window.addEventListener("popstate", cb);
+  document.addEventListener("click", later);
+  return () => {
+    window.removeEventListener("hashchange", cb);
+    window.removeEventListener("popstate", cb);
+    document.removeEventListener("click", later);
+  };
 }
 
 export function MobileTabBar() {

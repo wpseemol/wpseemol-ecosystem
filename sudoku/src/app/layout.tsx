@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
+import { MobileTabBar } from "@/components/MobileTabBar";
 import { RouteTransition } from "@/components/RouteTransition";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteTracker } from "@/components/SiteTracker";
@@ -76,6 +77,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#eef2fa" },
     { media: "(prefers-color-scheme: dark)", color: "#07090f" },
@@ -106,6 +108,7 @@ export default function RootLayout({
             <SiteHeader />
             <RouteTransition>{children}</RouteTransition>
             <SiteTracker app="sudoku" level="sudoku" />
+            <MobileTabBar />
           </AuthProvider>
         </ThemeProvider>
       </body>
