@@ -1,92 +1,61 @@
 /*
  * Shared page transition — identical in every app (tic-tac-toe is the source).
- * A full-viewport surface (100vw × 100vh) behind the page squeezes its width
- * to the content container while the content fades up into it. No scaling,
- * pure CSS so it plays on the server-rendered HTML before hydration.
+ * The page's real content container starts at full viewport width (100vw)
+ * and narrows to its normal width. Content reflows — nothing is scaled and
+ * there is no overlay. Pure CSS, so it plays on the server-rendered HTML.
  *
- * Per-app overrides (set on :root in globals.css, optional):
- *   --pt-container  content max width (default --container-shell / 100rem)
- *   --pt-bg         surface colour    (default app elevated surface)
+ * `--pt-t` animates 1 → 0. Widths follow it:
+ *   .pt-page        breaks out of a narrow parent to the full viewport
+ *   .pt-page .shell grows from its max width to 100%
+ * App-specific page containers (e.g. sudoku max-w-6xl) use the same
+ * formula in the app's globals:  max-width: calc(N + (100% - N) * var(--pt-t));
  */
-:root {
-  --pt-container-w: var(--pt-container, var(--container-shell, 100rem));
-  --pt-pad: 0.75rem;
-  --pt-gutter: calc(max(0px, (100vw - var(--pt-container-w)) / 2) + var(--pt-pad));
-  --pt-brand: var(--brand-500, var(--brand, #1b63ff));
-  --pt-surface: var(
-    --pt-bg,
-    color-mix(in srgb, var(--pt-brand) 7%, var(--c-elev, var(--elev, #0c1018)))
-  );
-  --pt-radius: var(--radius-card, 1.25rem);
-  --pt-duration: 950ms;
+@property --pt-t {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
 }
 
-@media (min-width: 640px) {
-  :root {
-    --pt-pad: 1.5rem;
-  }
-}
-
-@media (min-width: 1280px) {
-  :root {
-    --pt-pad: 2.5rem;
-  }
-}
-
-.pt-stage {
-  position: relative;
-  isolation: isolate;
+html {
+  overflow-x: clip;
 }
 
 .pt-stage.h-full > .pt-page {
   height: 100%;
 }
 
-.pt-stage.pt-run::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: var(--pt-surface);
-  animation: pt-width var(--pt-duration) cubic-bezier(0.76, 0, 0.24, 1) forwards;
+.pt-page {
+  margin-inline: calc((100% - 100vw) / 2 * var(--pt-t));
 }
 
-/* backwards fill only: once done, the page keeps no transform/opacity */
+.pt-page .shell {
+  max-width: calc(
+    var(--container-shell, 100rem) + (100% - var(--container-shell, 100rem)) * var(--pt-t)
+  );
+}
+
+/* backwards fill only: once done, --pt-t is 0 and widths are normal again */
 .pt-stage.pt-run > .pt-page {
-  animation: pt-content var(--pt-duration) cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: pt-fit 650ms linear backwards;
 }
 
-@keyframes pt-width {
+@keyframes pt-fit {
   0% {
-    clip-path: inset(0 0 0 0 round 0);
-    opacity: 1;
-  }
-  62% {
-    clip-path: inset(0 var(--pt-gutter) 0 var(--pt-gutter) round var(--pt-radius));
-    opacity: 1;
-  }
-  100% {
-    clip-path: inset(0 var(--pt-gutter) 0 var(--pt-gutter) round var(--pt-radius));
+    --pt-t: 1;
     opacity: 0;
   }
-}
-
-@keyframes pt-content {
-  0%,
-  12% {
-    opacity: 0;
-    translate: 0 14px;
-  }
-  70%,
-  100% {
+  10% {
+    --pt-t: 1;
     opacity: 1;
-    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  100% {
+    --pt-t: 0;
+    opacity: 1;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pt-stage.pt-run::before,
   .pt-stage.pt-run > .pt-page {
     animation: none;
   }

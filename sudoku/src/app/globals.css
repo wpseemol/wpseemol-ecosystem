@@ -4,7 +4,6 @@
 
 :root {
   color-scheme: light;
-  --pt-container: 72rem;
 
   --font-display: "Bricolage Grotesque";
   --font-body: "Manrope";
@@ -92,4 +91,13 @@
   .font-display {
     font-family: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
   }
+}
+
+/* page transition: page containers widen from 100% to their max width */
+.pt-page .max-w-6xl {
+  max-width: calc(72rem + (100% - 72rem) * var(--pt-t));
+}
+
+.pt-page .max-w-3xl {
+  max-width: calc(48rem + (100% - 48rem) * var(--pt-t));
 }
