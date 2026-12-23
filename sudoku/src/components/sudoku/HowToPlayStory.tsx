@@ -116,6 +116,7 @@ export function HowToPlayStory() {
           const n = Number((entry.target as HTMLElement).dataset.step);
           setStep(n);
           setPick(null);
+          setNote(null);
         }
       },
       { rootMargin: wide ? "-48% 0px -48% 0px" : "-68% 0px -28% 0px" },
@@ -139,6 +140,7 @@ export function HowToPlayStory() {
   const goTo = (n: number) => {
     setStep(n);
     setPick(null);
+    setNote(null);
     stepRefs.current[n]?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
@@ -234,7 +236,11 @@ export function HowToPlayStory() {
       setNote("Three mistakes: run destroyed. The demo board has been reset.");
     } else {
       setUserMistakes(next);
-      setNote(`${digit} fits the rules but isn't the answer here. Mistake ${next}/3.`);
+      setNote(
+        candidates(grid, pick).includes(digit)
+          ? `${digit} fits for now but isn't the answer here. Mistake ${next}/3.`
+          : `${digit} is already in this row, column or box. Mistake ${next}/3.`,
+      );
     }
   };
 
@@ -297,7 +303,9 @@ export function HowToPlayStory() {
                     className={`relative grid place-items-center font-mono text-xs font-semibold transition-colors duration-300 sm:text-sm lg:text-lg ${
                       c === 2 || c === 5 ? "border-r-2 border-r-body/60" : c < 8 ? "border-r border-r-line" : ""
                     } ${r === 2 || r === 5 ? "border-b-2 border-b-body/60" : r < 8 ? "border-b border-b-line" : ""} ${
-                      cell.focus
+                      cell.focus && cell.tone === "wrong"
+                        ? "z-1 ring-2 ring-danger ring-inset"
+                        : cell.focus
                         ? "z-1 bg-brand-500/30 ring-2 ring-brand-500 ring-inset"
                         : cell.conflict
                           ? "bg-danger/20 ring-2 ring-danger ring-inset"
@@ -331,7 +339,10 @@ export function HowToPlayStory() {
                         {cell.value}
                       </span>
                     ) : cell.notes.length ? (
-                      <span className="sd-rise grid size-full grid-cols-3 p-px text-brand-ink" style={{ fontSize: "0.5rem", lineHeight: 1 }}>
+                      <span
+                        className="sd-rise absolute inset-0 grid grid-cols-3 p-0.5 text-brand-ink"
+                        style={{ fontSize: "clamp(0.45rem, 1.3vw, 0.7rem)", lineHeight: 1 }}
+                      >
                         {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
                           <span key={n} className="grid place-items-center">
                             {cell.notes.includes(n) ? n : ""}
@@ -415,7 +426,7 @@ export function HowToPlayStory() {
                   stepRefs.current[i] = el;
                 }}
                 data-step={i}
-                className="relative flex min-h-[55vh] gap-5 lg:min-h-[70vh] lg:items-center"
+                className="relative flex min-h-[55vh] items-start gap-5 lg:min-h-[70vh] lg:items-center"
               >
                 <button
                   type="button"
