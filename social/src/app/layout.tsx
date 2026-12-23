@@ -41,11 +41,12 @@ export default function RootLayout({
         <AuthProvider>
           <div className="shell">
             <SiteHeader />
-            <main>{children}</main>
+            <main>
+              <RouteTransition>{children}</RouteTransition>
+            </main>
           </div>
           <PageAds />
         </AuthProvider>
-        <RouteTransition />
       </body>
     </html>
   );

@@ -194,7 +194,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <div className="relative">
               {/* main z-1 covers fixed footer mark until the reveal hole opens */}
               <main id="main" className="relative z-1 bg-ink">
-                {children}
+                <RouteTransition>{children}</RouteTransition>
               </main>
               <Footer />
             </div>
@@ -202,7 +202,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <ChatFlairButton />
           </AuthProvider>
         </ThemeProvider>
-        <RouteTransition />
       </body>
     </html>
   );

@@ -140,15 +140,19 @@ export function App() {
             </button>
           </nav>
         </header>
-        <Routes>
-          <Route path="/" element={<UsersPage />} />
-          <Route path="/contacts" element={<ContactsPage />} />
-          <Route path="/posts" element={<PostsPage />} />
-          <Route path="/login/callback" element={<p className="muted">…</p>} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <PageTransition routeKey={location.pathname}>
+          <Routes>
+            <Route path="/" element={<UsersPage />} />
+            <Route path="/contacts" element={<ContactsPage />} />
+            <Route path="/posts" element={<PostsPage />} />
+            <Route
+              path="/login/callback"
+              element={<p className="muted">…</p>}
+            />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </PageTransition>
       </LoginGate>
-      <PageTransition routeKey={location.pathname} />
     </div>
   );
 }

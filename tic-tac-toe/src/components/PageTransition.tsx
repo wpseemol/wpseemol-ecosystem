@@ -1,27 +1,39 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 /**
  * Shared page-enter animation (identical in every app — tic-tac-toe is the
- * source). A full-width panel closes in from the left and right to the page
- * container, then fades away. Runs on first load and whenever `routeKey`
- * changes. Styles: page-transition.css.
+ * source). The page content starts zoomed to fill the viewport, then squeezes
+ * into its container. Runs on first load (pure CSS, before hydration) and
+ * replays whenever `routeKey` changes. Styles: page-transition.css.
  */
-export function PageTransition({ routeKey }: { routeKey: string }) {
-    const [doneKey, setDoneKey] = useState<string | null>(null);
-    if (doneKey === routeKey) return null;
+export function PageTransition({
+    routeKey,
+    className,
+    children,
+}: {
+    routeKey: string;
+    className?: string;
+    children: ReactNode;
+}) {
+    const pageRef = useRef<HTMLDivElement>(null);
+    const lastKey = useRef(routeKey);
+
+    useEffect(() => {
+        const el = pageRef.current;
+        if (!el || lastKey.current === routeKey) return;
+        lastKey.current = routeKey;
+        el.style.animation = "none";
+        void el.offsetWidth;
+        el.style.animation = "";
+    }, [routeKey]);
 
     return (
-        <div
-            key={routeKey}
-            className="pt-overlay"
-            aria-hidden
-            onAnimationEnd={(e) => {
-                if (e.target === e.currentTarget) setDoneKey(routeKey);
-            }}
-        >
-            <span className="pt-overlay__mark">&gt;_</span>
+        <div className={className ? `pt-stage ${className}` : "pt-stage"}>
+            <div ref={pageRef} className="pt-page">
+                {children}
+            </div>
         </div>
     );
 }

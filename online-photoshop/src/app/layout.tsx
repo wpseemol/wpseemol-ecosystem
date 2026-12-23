@@ -68,11 +68,10 @@ export default function RootLayout({
       <body className="h-full overflow-hidden bg-ink font-sans text-body">
         <ThemeProvider>
           <AuthProvider>
-            {children}
+            <RouteTransition className="h-full">{children}</RouteTransition>
             <PageAds />
           </AuthProvider>
         </ThemeProvider>
-        <RouteTransition />
       </body>
     </html>
   );

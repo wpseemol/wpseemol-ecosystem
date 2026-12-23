@@ -202,11 +202,12 @@ export default function RootLayout({
         <ThemeProvider>
           <AuthProvider>
             <SiteHeader />
-            <main className="flex-1 pb-28 lg:pb-8">{children}</main>
+            <main className="flex-1 pb-28 lg:pb-8">
+              <RouteTransition>{children}</RouteTransition>
+            </main>
             <PageAds />
           </AuthProvider>
         </ThemeProvider>
-        <RouteTransition />
       </body>
     </html>
   );

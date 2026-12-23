@@ -209,7 +209,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeProvider>
           <AuthProvider>
             <SiteHeader />
-            {children}
+            <RouteTransition>{children}</RouteTransition>
             <div
               aria-hidden
               className="h-[calc(4.25rem+env(safe-area-inset-bottom))] shrink-0 lg:hidden"
@@ -218,7 +218,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <PageAds hideOn={["/", "/get-location", "/places"]} />
           </AuthProvider>
         </ThemeProvider>
-        <RouteTransition />
       </body>
     </html>
   );

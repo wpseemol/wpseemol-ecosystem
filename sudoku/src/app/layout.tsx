@@ -62,10 +62,9 @@ export default function RootLayout({
       </head>
       <body className="min-h-full bg-ink font-sans text-body">
         <ThemeProvider>
-          {children}
+          <RouteTransition>{children}</RouteTransition>
           <PageAds hideOn={["/"]} />
         </ThemeProvider>
-        <RouteTransition />
       </body>
     </html>
   );
