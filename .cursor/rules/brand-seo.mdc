@@ -1,0 +1,28 @@
+---
+description: Creator SEO / GEO shared by every app (name spellings, hire keywords, Person JSON-LD, llms.txt)
+alwaysApply: true
+---
+
+# Creator SEO / GEO (every app)
+
+Every project ranks for its own product terms **and** points at one person — Seemol Chakroborti (wpseemol) — so name searches (including misspellings like Semol, Seemol Chakraborty, Chakrobroit) and "hire a developer" searches from the US / UK / Europe end on `https://www.wpseemol.site`.
+
+## Shared file (identical copies — `tic-tac-toe` is the source of truth)
+
+`src/lib/brand-seo.ts` in `tic-tac-toe`, `locate`, `social`, `sudoku`, `online-photoshop`:
+
+- `NAME_SPELLINGS`, `HIRE_KEYWORDS`, `BRAND_KEYWORDS` → add to the app's `metadata.keywords` after its own product keywords.
+- `creatorPersonLd()` → the only Person node in JSON-LD (same `@id` as the portfolio: `${PORTFOLIO_URL}/#person`), with `areaServed` US / UK / CA / AU / EU and `makesOffer` → `/contact`.
+- `appJsonLd({ url, name, description, category })` → WebSite + WebApplication + Person graph for apps without their own JSON-LD.
+- `ECOSYSTEM` (internal links between the apps), `CREATOR_FACTS` (short quotable Q&A for AI answer engines).
+
+`wpseemol` keeps its own data-driven SEO (`data/seo.json` keyword groups, `data/site.json` FAQ / alternate names) — add new spellings / client keywords there too.
+
+## Per app
+
+- `metadata`: `keywords`, `authors: [{ name: CREATOR_NAME, url: PORTFOLIO_URL }]`, `creator`, `publisher`, canonical.
+- `public/llms.txt`: what the app is, who made it (all spellings), "Hiring Seemol" section, links to the other apps.
+- Home pages may show a creator / "more tools" block (portfolio + hire links, `ECOSYSTEM`) — that is not an ad, so it is allowed on ad-free home pages.
+- Content targets real searches: US + UK names for the same thing (tic-tac-toe / noughts and crosses), "how to" answers in plain sentences (FAQ + `FAQPage` JSON-LD). Keep text in server-rendered HTML.
+
+When adding a spelling, client keyword or new app, edit `tic-tac-toe/src/lib/brand-seo.ts` and copy it to every app.

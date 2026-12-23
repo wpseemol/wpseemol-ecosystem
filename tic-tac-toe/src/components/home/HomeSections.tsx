@@ -181,7 +181,7 @@ export function CreatorCard() {
                 </div>
             </div>
 
-            <div className="grid content-start gap-3">
+            <div className="grid min-w-0 grid-cols-1 content-start gap-3">
                 <p className="font-mono text-2xs uppercase tracking-widest text-muted">
                     More free tools by wpseemol
                 </p>

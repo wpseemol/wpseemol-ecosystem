@@ -3,6 +3,7 @@ import { SiteTracker } from "@/components/SiteTracker";
 import type { Metadata } from "next";
 import { AuthProvider } from "@/components/AuthProvider";
 import { SiteHeader } from "@/components/SiteHeader";
+import { BRAND_KEYWORDS, CREATOR_NAME, PORTFOLIO_URL, appJsonLd } from "@/lib/brand-seo";
 import "./globals.css";
 import "./ads.css";
 import "./page-transition.css";
@@ -11,6 +12,14 @@ const site = (
   process.env.NEXT_PUBLIC_SITE_URL || "https://social.wpseemol.site"
 ).replace(/\/+$/, "");
 
+const jsonLd = appJsonLd({
+  url: site,
+  name: "Social by wpseemol",
+  description: "A small, fast social network: share posts, like and comment. Built by Seemol Chakroborti (wpseemol).",
+  category: "SocialNetworkingApplication",
+  alternateName: ["Seemol Social", "wpseemol Social"],
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL(site),
   title: {
@@ -18,6 +27,11 @@ export const metadata: Metadata = {
     template: "%s | Social",
   },
   description: "Posts, likes, and comments — chat and calls coming later.",
+  keywords: [...["social network", "share posts", "small social network", "Next.js social app", "Seemol social", "wpseemol social", "social.wpseemol.site"], ...BRAND_KEYWORDS],
+  authors: [{ name: CREATOR_NAME, url: PORTFOLIO_URL }],
+  creator: CREATOR_NAME,
+  publisher: CREATOR_NAME,
+  alternates: { canonical: "/" },
 };
 
 export default function RootLayout({
@@ -26,6 +40,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"

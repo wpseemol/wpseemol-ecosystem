@@ -1,6 +1,5 @@
 {
   "$comment": "EDIT THIS FILE to change SEO anywhere on the site. Nothing else needs to change. Titles, descriptions, keywords, sitemap priorities and structured data are all generated from here. Brand colours live in src/app/globals.css — themeColor below must be kept in step with --c-bg.",
-
   "site": {
     "domain": "wpseemol.site",
     "url": "https://www.wpseemol.site",
@@ -18,7 +17,6 @@
     "bingSiteVerification": "",
     "yandexVerification": ""
   },
-
   "keywords": {
     "primary": [
       "Seemol",
@@ -96,7 +94,18 @@
       "Seemol tic-tac-toe game",
       "wpseemol tic tac toe",
       "Seemol locate",
-      "wpseemol location search"
+      "wpseemol location search",
+      "Seemol Chakrobroit",
+      "Seemol Chakrobrty",
+      "Seemol Chokroborti",
+      "Seemol Chakrobhorti",
+      "Semol Chakraborty",
+      "Semol Chakrobroti",
+      "Seemool Chakroborti",
+      "Shemol Chakroborti",
+      "wp semol",
+      "wpseemol site",
+      "www.wpseemol.site"
     ],
     "developer": [
       "web developer",
@@ -106,15 +115,28 @@
       "react developer",
       "laravel developer",
       "full stack developer Bangladesh",
-      "freelance web developer Bangladesh"
+      "freelance web developer Bangladesh",
+      "hire full stack developer",
+      "hire Next.js developer",
+      "hire React developer remotely",
+      "hire Laravel developer",
+      "Shopify developer for hire",
+      "freelance full stack web developer",
+      "remote web developer for US startups",
+      "freelance web developer UK",
+      "offshore web developer",
+      "MVP developer for startups",
+      "SaaS web app developer",
+      "custom web application developer",
+      "web developer for small business",
+      "Next.js SEO website developer"
     ]
   },
-
   "pages": {
     "home": {
       "path": "/",
       "title": "Seemol Chakroborti (wpseemol) | Full-Stack Web Developer",
-      "description": "Seemol Chakroborti (wpseemol) is a full-stack web developer specializing in React, Next.js, Laravel, Node.js, Shopify, and custom web applications. Available for freelance and remote work.",
+      "description": "Seemol Chakroborti (wpseemol) is a full-stack web developer building React, Next.js, Laravel, Node.js and Shopify web apps for startups and businesses in the US, UK, Europe and worldwide. Available for remote freelance work.",
       "keywords": [
         "Seemol Chakroborti",
         "wpseemol",
@@ -122,7 +144,9 @@
         "Next.js developer",
         "Laravel developer",
         "hire Seemol Chakroborti",
-        "wpseemol.site"
+        "wpseemol.site",
+        "hire Next.js developer",
+        "remote web developer US UK"
       ],
       "priority": 1.0,
       "changeFrequency": "weekly"
@@ -201,7 +225,6 @@
       "changeFrequency": "monthly"
     }
   },
-
   "openGraph": {
     "image": "/images/og-seemol-chakroborti.png",
     "imageWidth": 1561,
@@ -209,7 +232,6 @@
     "imageAlt": "Seemol Chakroborti (Seemol / wpseemol) — Full-Stack Web Developer specialising in Next.js, React, Laravel and Shopify",
     "type": "website"
   },
-
   "person": {
     "jobTitle": "Full-Stack Web Developer",
     "worksFor": "Independent / Freelance",
@@ -245,9 +267,12 @@
       "https://linkedin.com/in/wpseemolme",
       "https://facebook.com/wpseemol"
     ],
-    "seeks": ["Freelance web development contracts", "Full-time developer roles", "Technical consulting"]
+    "seeks": [
+      "Freelance web development contracts",
+      "Full-time developer roles",
+      "Technical consulting"
+    ]
   },
-
   "aiSearch": {
     "$comment": "Controls how AI assistants (ChatGPT, Gemini, Claude, Perplexity, DeepSeek, Copilot) are allowed to read and summarise this site.",
     "allowTraining": true,
@@ -290,6 +315,8 @@
       "Slackbot",
       "Discordbot"
     ],
-    "disallowedPaths": ["/api/"]
+    "disallowedPaths": [
+      "/api/"
+    ]
   }
 }

@@ -198,7 +198,15 @@ export function servicesSchema() {
     description: s.summary,
     serviceType: s.title,
     provider: { '@id': PERSON_ID },
-    areaServed: { '@type': 'Place', name: 'Worldwide' },
+    areaServed: [
+      { '@type': 'Country', name: 'United States' },
+      { '@type': 'Country', name: 'United Kingdom' },
+      { '@type': 'Country', name: 'Canada' },
+      { '@type': 'Country', name: 'Australia' },
+      { '@type': 'Country', name: 'Germany' },
+      { '@type': 'Country', name: 'Netherlands' },
+      { '@type': 'Place', name: 'Worldwide (remote)' },
+    ],
     availableChannel: {
       '@type': 'ServiceChannel',
       serviceUrl: `${BASE_URL}/contact`,

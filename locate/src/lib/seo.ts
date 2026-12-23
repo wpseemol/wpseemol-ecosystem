@@ -1,56 +1,16 @@
+import { BRAND_KEYWORDS } from "@/lib/brand-seo";
+
 export const LOCATE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL || "https://locate.wpseemol.site"
 ).replace(/\/+$/, "");
 
-export const PORTFOLIO_URL = (
-  process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.site"
-).replace(/\/+$/, "");
-
-/** Same @id the portfolio uses, so Google merges every site into one Person. */
-export const PERSON_ID = `${PORTFOLIO_URL}/#person`;
+export { NAME_SPELLINGS, PERSON_ID, PORTFOLIO_URL } from "@/lib/brand-seo";
 
 export const SITE_NAME = "Locate by wpSeemol";
 export const DEFAULT_TITLE =
   "Find My Current Location — GPS Lat Long & Address | Locate by Seemol (wpseemol)";
 export const DEFAULT_DESCRIPTION =
   "Free location finder by Seemol Chakroborti (wpseemol): see where you are on the map, get GPS latitude and longitude, and copy your full address for checkout and delivery forms.";
-
-/** Spellings people type for Seemol Chakroborti; all point to the same person. */
-export const NAME_SPELLINGS = [
-  "Seemol",
-  "Semol",
-  "Seemul",
-  "Simol",
-  "Simul",
-  "Shimul",
-  "Shemol",
-  "Seamol",
-  "wpseemol",
-  "wpSeemol",
-  "wp seemol",
-  "wp-seemol",
-  "wpsemol",
-  "wpseemul",
-  "Seemol Chakroborti",
-  "Seemol Chakrobortty",
-  "Seemol Chakrabortty",
-  "Seemol Chakrobrtty",
-  "Seemol Chakraborty",
-  "Seemol Chakraborti",
-  "Seemol Chakroborty",
-  "Seemol Chakrabarti",
-  "Seemol Chakrabarty",
-  "Seemol Chakrobarti",
-  "Seemol Chakrborti",
-  "Seemol Chakrobrti",
-  "Seemol Chakrobroti",
-  "Seemol Chakrobhrti",
-  "Seemol Chakravorty",
-  "Semol Chakroborti",
-  "Simul Chakraborty",
-  "Shimul Chakroborti",
-  "Shimul Chakraborty",
-];
 
 export const KEYWORDS = [
   "find my location",
@@ -93,9 +53,8 @@ export const KEYWORDS = [
   "locate.wpseemol.site",
   "Seemol tools",
   "wpseemol tools",
-  "Seemol web developer",
   "Seemol Chakroborti projects",
-  ...NAME_SPELLINGS,
+  ...BRAND_KEYWORDS,
 ];
 
 export const FAQ = [

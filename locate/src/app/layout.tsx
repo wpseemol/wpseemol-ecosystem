@@ -11,11 +11,11 @@ import {
   DEFAULT_TITLE,
   KEYWORDS,
   LOCATE_URL,
-  NAME_SPELLINGS,
   PERSON_ID,
   PORTFOLIO_URL,
   SITE_NAME,
 } from "@/lib/seo";
+import { creatorPersonLd } from "@/lib/brand-seo";
 import "./globals.css";
 import "./ads.css";
 import "./page-transition.css";
@@ -165,24 +165,7 @@ const jsonLd = {
       author: { "@id": PERSON_ID },
       creator: { "@id": PERSON_ID },
     },
-    {
-      "@type": "Person",
-      "@id": PERSON_ID,
-      name: "Seemol Chakroborti",
-      alternateName: NAME_SPELLINGS.filter((n) => n !== "Seemol Chakroborti"),
-      jobTitle: "Full-Stack Web Developer",
-      address: {
-        "@type": "PostalAddress",
-        addressLocality: "Khulna",
-        addressCountry: "BD",
-      },
-      url: PORTFOLIO_URL,
-      sameAs: [
-        "https://github.com/wpseemol",
-        "https://linkedin.com/in/wpseemolme",
-        "https://facebook.com/wpseemol",
-      ],
-    },
+    creatorPersonLd(),
   ],
 };
 

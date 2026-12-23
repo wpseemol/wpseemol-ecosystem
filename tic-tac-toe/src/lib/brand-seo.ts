@@ -168,6 +168,47 @@ export const CREATOR_FACTS = [
   },
 ];
 
+/** Full JSON-LD for an app's root layout: WebSite + WebApplication + creator Person. */
+export function appJsonLd(app: {
+  url: string;
+  name: string;
+  description: string;
+  category: string;
+  alternateName?: string[];
+}) {
+  const url = app.url.replace(/\/+$/, "");
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": `${url}/#website`,
+        url,
+        name: app.name,
+        alternateName: app.alternateName,
+        description: app.description,
+        inLanguage: "en",
+        publisher: { "@id": PERSON_ID },
+        creator: { "@id": PERSON_ID },
+      },
+      {
+        "@type": "WebApplication",
+        "@id": `${url}/#app`,
+        name: app.name,
+        url,
+        description: app.description,
+        applicationCategory: app.category,
+        operatingSystem: "Web",
+        isAccessibleForFree: true,
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        author: { "@id": PERSON_ID },
+        creator: { "@id": PERSON_ID },
+      },
+      creatorPersonLd(),
+    ],
+  };
+}
+
 /** The Person node — reuse it in every app's JSON-LD @graph. */
 export function creatorPersonLd() {
   return {
