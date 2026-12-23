@@ -4,9 +4,10 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 /**
  * Shared page-enter animation (identical in every app — tic-tac-toe is the
- * source). The page content starts zoomed to fill the viewport, then squeezes
- * into its container. Runs on first load (pure CSS, before hydration) and
- * replays whenever `routeKey` changes. Styles: page-transition.css.
+ * source). A full-viewport surface squeezes its width to the content
+ * container while the page fades up. Plays on first load from the
+ * server-rendered HTML (pure CSS) and replays whenever `routeKey` changes.
+ * Styles: page-transition.css.
  */
 export function PageTransition({
     routeKey,
@@ -17,23 +18,24 @@ export function PageTransition({
     className?: string;
     children: ReactNode;
 }) {
-    const pageRef = useRef<HTMLDivElement>(null);
+    const stageRef = useRef<HTMLDivElement>(null);
     const lastKey = useRef(routeKey);
 
     useEffect(() => {
-        const el = pageRef.current;
+        const el = stageRef.current;
         if (!el || lastKey.current === routeKey) return;
         lastKey.current = routeKey;
-        el.style.animation = "none";
+        el.classList.remove("pt-run");
         void el.offsetWidth;
-        el.style.animation = "";
+        el.classList.add("pt-run");
     }, [routeKey]);
 
     return (
-        <div className={className ? `pt-stage ${className}` : "pt-stage"}>
-            <div ref={pageRef} className="pt-page">
-                {children}
-            </div>
+        <div
+            ref={stageRef}
+            className={className ? `pt-stage pt-run ${className}` : "pt-stage pt-run"}
+        >
+            <div className="pt-page">{children}</div>
         </div>
     );
 }

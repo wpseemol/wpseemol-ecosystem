@@ -4,6 +4,7 @@
 
 :root {
   color-scheme: light;
+  --pt-container: 72rem;
 
   --font-display: "Bricolage Grotesque";
   --font-body: "Manrope";

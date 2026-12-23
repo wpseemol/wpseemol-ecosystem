@@ -5,22 +5,26 @@ alwaysApply: true
 
 # Shared page transition
 
-Every frontend (including `wpseemol` and `admin-dashboard`) plays the **same** page-enter animation on first load and on every route change: the **page content itself** starts zoomed to fill the viewport (100vw × 100vh), fades in from a slight blur, then squeezes into its container. Header / nav stay still — only the routed content animates. No overlay panels.
+Every frontend (including `wpseemol` and `admin-dashboard`) plays the **same** page-enter animation on first load and on every route change: a full-viewport surface (100vw × 100vh) **behind the page content** squeezes its **width** to the content container, while the content fades up into it. The content itself is never scaled. Header / nav stay outside and don't animate.
+
+## SSR first (SEO / GEO)
+
+Pure CSS keyframes — the animation plays on the server-rendered HTML before hydration, and content is always in the HTML. Don't switch to JS-driven entrance animation (e.g. framer-motion `initial={{ opacity: 0 }}`), which hides SSR content until JS loads.
 
 ## Files (identical copies — `tic-tac-toe` is the source of truth)
 
 | File | Purpose |
 |---|---|
-| `src/components/PageTransition.tsx` | `<PageTransition routeKey>{children}</PageTransition>` — wraps content in `.pt-stage > .pt-page`; restarts the CSS animation when `routeKey` changes (no remount) |
+| `src/components/PageTransition.tsx` | `<PageTransition routeKey>{children}</PageTransition>` → `.pt-stage.pt-run > .pt-page`; re-adds `pt-run` when `routeKey` changes (no remount) |
 | `src/components/RouteTransition.tsx` | Next.js only: feeds `usePathname()` into `PageTransition` |
-| `src/app/page-transition.css` (Vite: `src/page-transition.css`) | `pt-squeeze` keyframes; disabled under `prefers-reduced-motion` |
+| `src/app/page-transition.css` (Vite: `src/page-transition.css`) | `pt-width` (surface) + `pt-content` keyframes; off under `prefers-reduced-motion` |
 
 ## Wiring
 
-- Next apps: `import "./page-transition.css";` after `globals.css` / `ads.css` in `src/app/layout.tsx`, and wrap the routed content: `<RouteTransition>{children}</RouteTransition>` (inside `<main>` when the layout has one; header, ads, tab bars stay outside).
-- Full-height apps (`online-photoshop`) pass `className="h-full"` so the wrapper keeps 100% height.
+- Next apps: `import "./page-transition.css";` after `globals.css` / `ads.css` in `src/app/layout.tsx`, and wrap the routed content: `<RouteTransition>{children}</RouteTransition>` (inside `<main>` when there is one; header, ads, tab bars stay outside).
+- Full-height apps (`online-photoshop`) pass `className="h-full"`.
 - `admin-dashboard`: import the CSS in `src/main.tsx` after `index.css`; wrap `<Routes>` in `<PageTransition routeKey={location.pathname}>`.
-- The animation uses `backwards` fill only, so no transform remains afterwards (fixed modals / sheets inside pages keep working). Don't change it to `forwards` / `both`.
-- Optional `--pt-scale` on `:root` overrides the starting zoom (default 1.06 phones → 1.24 wide screens).
+- The surface stops at the app's container: set `--pt-container` on `:root` when it isn't `--container-shell` / `100rem` (social `40rem`, sudoku `72rem`, admin `72rem`). Optional `--pt-bg` overrides the surface colour.
+- Content uses `backwards` fill only, so nothing remains on `.pt-page` afterwards (fixed modals / sheets keep working). Don't change it to `forwards` / `both`.
 
 When changing the animation, edit `tic-tac-toe` and copy the same files to every app so they stay identical. New apps get the same files + wiring.
