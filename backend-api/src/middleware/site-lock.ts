@@ -45,8 +45,8 @@ function isPublicPath(method: string, path: string): boolean {
     // Browser-openable: API landing + health
     if (normalized === "/") return true;
     if (normalized === "/v1/health" || normalized === "/health") return true;
-    // Google OAuth redirect lands here without a site Origin
-    if (normalized === "/v1/auth/google/callback") return true;
+    // Google OAuth start + callback are top-level browser navigations (no Origin header)
+    if (normalized === "/v1/auth/google" || normalized === "/v1/auth/google/callback") return true;
     // Email invite peek (token in path) before the invitee has a site session
     if (/^\/v1\/tictactoe\/invites\/[^/]+$/.test(normalized)) return true;
     // "Add me" invite landing page renders server-side (who invited you)

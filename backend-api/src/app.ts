@@ -171,6 +171,8 @@ export function createApp(): Express {
           "GET /v1/locate/places/inbox · GET /v1/locate/places/inbox/count · POST /v1/locate/places/inbox/seen · DELETE /v1/locate/places/inbox/:shareId",
         tttFriends:
           "GET|POST /v1/tictactoe/friends · POST /v1/tictactoe/friends/:id/accept|decline · DELETE /v1/tictactoe/friends/:id (cancel / unfriend)",
+        tttGames:
+          "GET|POST /v1/tictactoe/games · GET /v1/tictactoe/games/:id · POST /v1/tictactoe/games/:id/move|undo|resign · GET|POST /v1/tictactoe/play-requests · POST /v1/tictactoe/play-requests/:id/accept|decline · DELETE /v1/tictactoe/play-requests/:id · POST /v1/tictactoe/invites · GET /v1/tictactoe/invites/:token · POST /v1/tictactoe/invites/:token/accept",
         tttPeople:
           "GET /v1/tictactoe/friends/suggestions?limit= (people you may know + mutual friends) · POST /v1/tictactoe/friends/suggestions/:userId/dismiss · GET /v1/tictactoe/users/:userId (public profile)",
         push:
