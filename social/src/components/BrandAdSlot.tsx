@@ -13,6 +13,8 @@ type Props = {
   className?: string;
   allowEmpty?: boolean;
   preferKind?: BrandCreative["kind"];
+  /** `hide`: close empties the slot for 90s. `next`: close swaps in another ad (for reserved ad space). */
+  closeMode?: "hide" | "next";
 };
 
 const SLOT_CLOSE_MS = 90_000;
@@ -42,6 +44,7 @@ export function BrandAdSlot({
   format = "box",
   className = "",
   allowEmpty = true,
+  closeMode = "hide",
 }: Props) {
   const { photo, name } = useAdUser();
 
@@ -123,6 +126,18 @@ export function BrandAdSlot({
   }, [allowEmpty, photo, name]);
 
   function closeThisSlot() {
+    if (closeMode === "next") {
+      const next = pickNextCreative(lastRef.current, {
+        self: AD_SELF_PROJECT,
+        userPhoto: photo,
+        userName: name,
+        preferMedia: Math.random() < 0.45,
+      });
+      lastRef.current = next;
+      setCreative(next);
+      setFilled(true);
+      return;
+    }
     closedRef.current = true;
     setSlotClosed(true);
     setFilled(false);

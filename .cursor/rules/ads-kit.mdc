@@ -33,7 +33,9 @@ Only **`src/lib/ad-user.ts`** differs per app:
 - No fixed sidebar ad columns that leave empty space — ads size to their content.
 - Ads never cover page content. Each `PageAds` placement (bottom banner, left rail, right rail) pads `<body>` by its own size, so content shifts inward instead of sitting under an ad. Rails and banner are always filled (creatives rotate, no empty blinks).
 - Landing / home pages stay ad-free: pass `<PageAds hideOn={["/"]} />` and put no inline `BrandAdSlot` there. Ads show only on the service pages (e.g. `locate` `/get-location`, `sudoku` `/play`).
-- Apps with their own fixed bottom bar set `--gads-bottom-offset` on `<html>` (bar height) so the banner sits above it — see `locate` `locate-app.tsx`.
+- Apps with their own fixed bottom bar set `--gads-bottom-offset` on `<html>` (bar height) so the banner sits above it.
+- Service pages may design ads into the layout instead (W3Schools-style): `locate` `/get-location` uses `src/components/ad-column.tsx` — a sticky right column of mixed formats (`box`, `responsive`, `box`) plus a top `banner` slot on desktop, one inline banner on phones — and lists that path in `PageAds` `hideOn`.
+- Ads in reserved space use `allowEmpty={false}` + `closeMode="next"` so closing one swaps in another instead of leaving a gap.
 
 ## Wiring a new app
 
