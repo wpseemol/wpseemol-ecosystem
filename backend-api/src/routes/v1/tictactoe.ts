@@ -33,6 +33,7 @@ const searchLimit = rateLimit({ name: "ttt-search", windowMs: 60_000, max: 40 })
 const requestLimit = rateLimit({ name: "ttt-requests", windowMs: 10 * 60_000, max: 40 });
 const inviteLimit = rateLimit({ name: "ttt-invites", windowMs: 60 * 60_000, max: 10 });
 const gameLimit = rateLimit({ name: "ttt-games", windowMs: 10 * 60_000, max: 120 });
+const moveLimit = rateLimit({ name: "ttt-moves", windowMs: 10 * 60_000, max: 300 });
 
 function tttSiteBase(): string {
   return (
