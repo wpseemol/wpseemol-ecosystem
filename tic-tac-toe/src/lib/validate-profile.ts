@@ -67,12 +67,15 @@ export function validateNamePart(
   label: string,
   opts: { required: boolean },
 ): { ok: boolean; value: string | null; error?: string } {
-  const value = raw.trim();
+  const value = raw.replace(/[\u0000-\u001F\u007F]+/g, " ").replace(/\s+/g, " ").trim();
   if (!value) {
     if (opts.required) {
       return { ok: false, value: null, error: `${label} is required.` };
     }
     return { ok: true, value: null };
+  }
+  if (/[<>]/.test(value)) {
+    return { ok: false, value: null, error: `${label} cannot contain < or >.` };
   }
   if (value.length > 60) {
     return { ok: false, value: null, error: `${label} is too long.` };

@@ -294,16 +294,15 @@ function summarizeShare(kind: string, raw: unknown): string {
     return "Player record";
   }
   const g = obj.game as {
-    result?: string;
+    outcome?: string | null;
     mode?: string;
     aiDifficulty?: string | null;
-    opponent?: { kind?: string; user?: { name?: string | null; username?: string | null } | null };
+    opponent?: { kind?: string; label?: string };
   } | undefined;
   if (!g) return "Match result";
-  const outcome = g.result === "win" ? "Won" : g.result === "loss" ? "Lost" : "Draw";
-  if (g.opponent?.kind === "human") {
-    const who = g.opponent.user?.name || (g.opponent.user?.username ? `@${g.opponent.user.username}` : "opponent");
-    return `${outcome} vs ${who}`;
+  const outcome = g.outcome === "win" ? "Won" : g.outcome === "loss" ? "Lost" : "Draw";
+  if (g.opponent?.kind === "player") {
+    return `${outcome} vs ${g.opponent.label || "Player"}`;
   }
   if (g.mode === "ai_channel") return `${outcome} vs channel AI`;
   const lvl = g.aiDifficulty ? ` (${g.aiDifficulty})` : "";

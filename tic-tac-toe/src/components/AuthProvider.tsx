@@ -52,6 +52,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Re-sync when returning to this tab or when another tab signs in / out.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "tictactoe_auth_token" || e.key === null) void refresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [refresh]);
+
   const logout = useCallback(async () => {
     await disablePush().catch(() => {});
     await apiLogout();

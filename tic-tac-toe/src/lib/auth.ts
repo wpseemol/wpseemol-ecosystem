@@ -60,18 +60,36 @@ export function displayName(user: AuthUser): string {
   return user.username || full || user.name || user.email || "Player";
 }
 
+export class ApiError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+/** Messenger / Facebook / Instagram / LINE web views — Google blocks OAuth there. */
+export function detectInAppBrowser(): "android" | "other" | null {
+  if (typeof navigator === "undefined") return null;
+  const ua = navigator.userAgent;
+  if (!/FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|Line\//i.test(ua)) return null;
+  return /Android/i.test(ua) ? "android" : "other";
+}
+
 /** Short label for header chip — prefer first name. */
-export function headerFirstName(user: AuthUser): string {
+export function headerFirstName(user: Partial<AuthUser>): string {
   const first = (user.firstName || "").trim();
   if (first) return first;
   const fromName = (user.name || "").trim().split(/\s+/)[0];
   if (fromName) return fromName;
-  const local = user.email.split("@")[0] || "";
+  if (user.username) return user.username;
+  const local = (user.email || "").split("@")[0] || "";
   return local || "Player";
 }
 
 /** Best available avatar URL from auth payload. */
-export function avatarSrc(user: AuthUser): string | null {
+export function avatarSrc(user: Partial<AuthUser>): string | null {
   return user.image || user.imageUrl || user.googleImageUrl || null;
 }
 
@@ -106,11 +124,11 @@ export async function apiFetch<T>(
   };
   if (!res.ok) {
     const msg = (data as { error?: string }).error;
-    if (msg) throw new Error(msg);
+    if (msg) throw new ApiError(msg, res.status);
     if (res.status >= 500) {
-      throw new Error(`Server error (${res.status}). Try again shortly.`);
+      throw new ApiError(`Server error (${res.status}). Try again shortly.`, res.status);
     }
-    throw new Error(`Request failed (${res.status})`);
+    throw new ApiError(`Request failed (${res.status})`, res.status);
   }
   return data;
 }
@@ -119,7 +137,17 @@ export async function fetchMe(): Promise<AuthUser | null> {
   try {
     const data = await apiFetch<{ ok: boolean; user: AuthUser }>("/v1/auth/me");
     return data.user;
-  } catch {
+  } catch (err) {
+    // If an expired Bearer token shadowed a valid ecosystem cookie, drop it and retry once.
+    if (err instanceof ApiError && err.status === 401 && getToken()) {
+      clearToken();
+      try {
+        const retry = await apiFetch<{ ok: boolean; user: AuthUser }>("/v1/auth/me");
+        return retry.user;
+      } catch {
+        return null;
+      }
+    }
     return null;
   }
 }
