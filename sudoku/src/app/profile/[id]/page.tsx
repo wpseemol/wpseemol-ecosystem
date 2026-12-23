@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/components/AuthProvider";
+import { FlairButton } from "@/components/FlairButton";
 import { InlineAd } from "@/components/InlineAd";
-import { fetchProfile, patchMe } from "@/lib/api-client";
-
-type Profile = Awaited<ReturnType<typeof fetchProfile>>;
+import { UserAvatar } from "@/components/UserAvatar";
+import { fetchSudokuProfile, type ProfilePayload } from "@/lib/api-client";
 
 function formatTime(sec: number) {
   const m = Math.floor(sec / 60);
@@ -17,50 +18,28 @@ function formatTime(sec: number) {
 export default function ProfilePage() {
   const params = useParams();
   const id = String(params.id ?? "");
-  const [data, setData] = useState<Profile | null>(null);
+  const { user: me } = useAuth();
+  const [data, setData] = useState<ProfilePayload | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
-  const [name, setName] = useState("");
-  const [username, setUsername] = useState("");
-  const [isMe, setIsMe] = useState(false);
 
   useEffect(() => {
     if (!id) return;
     void (async () => {
       try {
-        const [profile, me] = await Promise.all([
-          fetchProfile(id),
-          fetchProfile().catch(() => null),
-        ]);
+        const profile = await fetchSudokuProfile(id);
         setData(profile);
-        setName(profile.user.displayName);
-        setUsername(profile.user.username ?? "");
-        setIsMe(me?.user.id === profile.user.id);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to load");
+        setError(e instanceof Error ? e.message : "Failed to load profile.");
       }
     })();
   }, [id]);
-
-  const save = async () => {
-    try {
-      const updated = (await patchMe({
-        displayName: name,
-        username: username || null,
-      })) as Profile;
-      setData(updated);
-      setEditing(false);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Save failed");
-    }
-  };
 
   if (error && !data) {
     return (
       <main className="shell py-16 text-center">
         <p className="text-danger">{error}</p>
-        <Link href="/" className="mt-4 inline-block text-brand-ink">
-          ← Back to Sudoku
+        <Link href="/play" className="mt-4 inline-block text-brand-ink">
+          ← Back to Playground
         </Link>
       </main>
     );
@@ -69,95 +48,77 @@ export default function ProfilePage() {
   if (!data) {
     return (
       <main className="shell py-16">
-        <div className="h-40 animate-pulse rounded-2xl bg-surface" />
+        <div className="h-44 animate-pulse rounded-2xl bg-surface" />
       </main>
     );
   }
 
-  const { user, stats, firstSolvedPatterns, recentGames } = data;
+  const { user, stats, awards, firstSolvedPatterns, recentGames } = data;
+  const isMe = me?.id === user.id;
 
   return (
     <main className="shell flex flex-col gap-8 py-8 sm:py-10">
-      <div className="flex items-center justify-between">
-        <Link href="/" className="font-mono text-sm text-brand-ink">
-          ← Sudoku
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link href="/play" className="font-mono text-sm text-brand-ink">
+          ← Playground
         </Link>
+        {isMe ? (
+          <FlairButton
+            href="/account"
+            variant="stroke"
+            className="px-4! py-2! text-xs!"
+          >
+            Edit Account &amp; Winner Ad
+          </FlairButton>
+        ) : null}
       </div>
 
       <section className="rounded-2xl border border-line bg-elev p-6">
-        <div className="flex flex-wrap items-start gap-4">
-          <div className="grid h-20 w-20 place-items-center rounded-2xl bg-brand font-display text-2xl font-bold text-white">
-            {user.displayName.slice(0, 2).toUpperCase()}
-          </div>
+        <div className="flex flex-wrap items-center gap-4">
+          <UserAvatar src={user.avatarUrl} name={user.displayName} size={76} />
           <div className="min-w-0 flex-1">
-            {editing ? (
-              <div className="space-y-2">
-                <input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm"
-                  placeholder="Display name"
-              maxLength={40}
-                />
-                <input
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm"
-                  placeholder="username"
-              maxLength={24}
-                />
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void save()}
-                    className="rounded-full bg-brand px-4 py-1.5 text-xs font-semibold text-white"
+            <h1 className="font-display text-3xl font-bold text-body">
+              {user.displayName}
+            </h1>
+            {user.username ? (
+              <p className="font-mono text-sm text-muted">@{user.username}</p>
+            ) : null}
+            {awards.length > 0 ? (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {awards.map((a) => (
+                  <span
+                    key={`${a.periodType}-${a.periodKey}`}
+                    className="rounded-full bg-brand/15 px-2.5 py-0.5 font-mono text-2xs font-semibold text-brand-ink uppercase"
                   >
-                    Save
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditing(false)}
-                    className="rounded-full border border-line px-4 py-1.5 text-xs"
-                  >
-                    Cancel
-                  </button>
-                </div>
+                    {a.periodType === "yearly"
+                      ? `${a.periodKey} Yearly Champion`
+                      : `${a.periodKey} Monthly Champion`}
+                  </span>
+                ))}
               </div>
-            ) : (
-              <>
-                <h1 className="font-display text-3xl font-bold">{user.displayName}</h1>
-                {user.username ? (
-                  <p className="font-mono text-sm text-muted">@{user.username}</p>
-                ) : null}
-                {isMe ? (
-                  <button
-                    type="button"
-                    onClick={() => setEditing(true)}
-                    className="mt-2 text-xs font-semibold text-brand-ink hover:underline"
-                  >
-                    Edit profile
-                  </button>
-                ) : null}
-              </>
-            )}
+            ) : null}
           </div>
         </div>
 
-        <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {[
             ["Played", stats.gamesPlayed],
             ["Solved", stats.totalSolved],
-            ["Streak", stats.currentStreak],
-            ["This month", stats.solvesThisMonth],
+            ["Disqualified", stats.totalDisqualified],
+            ["Total Points", stats.totalPoints.toLocaleString()],
+            ["This Month", stats.solvesThisMonth],
+            ["This Year", stats.solvesThisYear],
           ].map(([label, value]) => (
             <div
               key={String(label)}
               className="rounded-xl border border-line bg-surface p-3"
             >
-              <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+              <dt className="font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
                 {label}
               </dt>
-              <dd className="mt-1 font-display text-2xl font-bold">{value}</dd>
+              <dd className="mt-1 font-display text-2xl font-bold text-body">
+                {value}
+              </dd>
             </div>
           ))}
         </dl>
@@ -166,14 +127,16 @@ export default function ProfilePage() {
       <InlineAd pool={["banner", "responsive"]} />
 
       <section>
-        <h2 className="font-display text-xl font-bold">First-solved patterns</h2>
+        <h2 className="font-display text-xl font-bold text-body">
+          First-solved patterns
+        </h2>
         <p className="mt-1 text-sm text-muted">
-          Puzzle patterns this player claimed first.
+          Verified server puzzle patterns claimed first by this player.
         </p>
         {firstSolvedPatterns.length === 0 ? (
-          <p className="mt-4 text-sm text-muted">No first-solves yet.</p>
+          <p className="mt-4 text-sm text-muted">No first-solves claimed yet.</p>
         ) : (
-          <ul className="mt-4 space-y-2">
+          <ul className="mt-4 grid gap-2 sm:grid-cols-2">
             {firstSolvedPatterns.map((p) => (
               <li
                 key={p.id}
@@ -183,7 +146,9 @@ export default function ProfilePage() {
                   <span className="rounded-full bg-brand/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-brand-ink">
                     {p.badge}
                   </span>
-                  <span className="ml-2 text-sm font-semibold">{p.difficulty}</span>
+                  <span className="ml-2 text-sm font-semibold capitalize text-body">
+                    {p.difficulty}
+                  </span>
                   <p className="mt-1 font-mono text-[10px] text-muted">
                     rating {p.challengeRating}
                     {p.firstSolvedAt
@@ -198,33 +163,44 @@ export default function ProfilePage() {
       </section>
 
       <section>
-        <h2 className="font-display text-xl font-bold">Recent games</h2>
-        <ul className="mt-4 space-y-2">
-          {recentGames.map((g) => (
-            <li
-              key={g.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-elev px-4 py-3 text-sm"
-            >
-              <span>
-                <span
-                  className={`mr-2 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
-                    g.status === "SOLVED"
-                      ? "bg-signal/20 text-signal"
-                      : g.status === "DESTROYED"
-                        ? "bg-danger/15 text-danger"
-                        : "bg-brand/15 text-brand-ink"
-                  }`}
-                >
-                  {g.status}
+        <h2 className="font-display text-xl font-bold text-body">Recent games</h2>
+        {recentGames.length === 0 ? (
+          <p className="mt-4 text-sm text-muted">No games recorded yet.</p>
+        ) : (
+          <ul className="mt-4 space-y-2">
+            {recentGames.map((g) => (
+              <li
+                key={g.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-elev px-4 py-3 text-sm"
+              >
+                <span className="flex items-center gap-2">
+                  <span
+                    className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
+                      g.status === "solved"
+                        ? "bg-signal/20 text-signal"
+                        : g.status === "disqualified"
+                          ? "bg-danger/15 text-danger"
+                          : "bg-brand/15 text-brand-ink"
+                    }`}
+                  >
+                    {g.status}
+                  </span>
+                  <span className="font-semibold capitalize text-body">
+                    {g.difficulty}
+                  </span>
+                  {g.pointsAwarded > 0 ? (
+                    <span className="font-mono text-xs text-brand-ink">
+                      +{g.pointsAwarded} pts
+                    </span>
+                  ) : null}
                 </span>
-                {g.difficulty}
-              </span>
-              <span className="font-mono text-xs text-muted">
-                {g.mistakes}/3 · {formatTime(g.elapsedSeconds)}
-              </span>
-            </li>
-          ))}
-        </ul>
+                <span className="font-mono text-xs text-muted">
+                  {g.mistakes}/3 mistakes · {formatTime(g.elapsedSeconds)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </main>
   );
