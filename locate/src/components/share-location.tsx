@@ -1,10 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
 import {
   buildShareMessage,
   locatePinUrl,
-  sharePreviewImagePath,
+  sharePhotoUrl,
   shareTitle,
   type ShareTarget,
 } from "@/lib/share";
@@ -109,43 +115,114 @@ export function ShareLocation({
   const url = locatePinUrl(target);
   const title = shareTitle(target);
   const text = encodeURIComponent(message);
-  const imagePath = sharePreviewImagePath(target);
-  const [imageFile, setImageFile] = useState<File | null>(null);
+  const photoUrl = sharePhotoUrl(target);
+  const imagePath = photoUrl ? new URL(photoUrl).pathname : null;
+  const [photo, setPhoto] = useState<{ blob: Blob; file: File | null } | null>(
+    null,
+  );
+  const noteTimer = useRef<number | undefined>(undefined);
 
-  // Fetched ahead of the tap: the share sheet must open inside the click.
+  // Fetched ahead of the tap: share sheets and clipboard writes must start inside the click.
   useEffect(() => {
-    if (!imagePath || !canNativeShare) return;
+    if (!imagePath) return;
     let alive = true;
     fetch(imagePath)
       .then((res) => (res.ok ? res.blob() : null))
       .then((blob) => {
         if (!alive || !blob) return;
-        const file = new File([blob], "place.png", { type: "image/png" });
-        if (navigator.canShare?.({ files: [file] })) setImageFile(file);
+        const type = blob.type || "image/jpeg";
+        const ext =
+          type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg";
+        const file = new File([blob], `place-photo.${ext}`, { type });
+        setPhoto({
+          blob,
+          file: navigator.canShare?.({ files: [file] }) ? file : null,
+        });
       })
       .catch(() => {});
     return () => {
       alive = false;
-      setImageFile(null);
+      setPhoto(null);
     };
-  }, [imagePath, canNativeShare]);
+  }, [imagePath]);
+
+  function showNote(text: string, ms = 2800) {
+    window.clearTimeout(noteTimer.current);
+    setNote(text);
+    noteTimer.current = window.setTimeout(() => setNote(null), ms);
+  }
 
   async function copyMessage(label: string) {
     try {
       await navigator.clipboard.writeText(message);
-      setNote(label);
-      window.setTimeout(() => setNote(null), 2800);
+      showNote(label);
     } catch {
       setNote(null);
     }
+  }
+
+  /** Clipboard images must be PNG; the item takes a promise so the write stays inside the click. */
+  function copyPhoto(withText = false): Promise<boolean> {
+    if (!photo || typeof ClipboardItem === "undefined")
+      return Promise.resolve(false);
+    const blob = photo.blob;
+    const png = (async () => {
+      if (blob.type === "image/png") return blob;
+      const bitmap = await createImageBitmap(blob);
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
+      return new Promise<Blob>((resolve, reject) =>
+        canvas.toBlob(
+          (b) => (b ? resolve(b) : reject(new Error("png"))),
+          "image/png",
+        ),
+      );
+    })();
+    const item: Record<string, Promise<Blob> | Blob> = { "image/png": png };
+    if (withText)
+      item["text/plain"] = new Blob([message], { type: "text/plain" });
+    return navigator.clipboard
+      .write([new ClipboardItem(item)])
+      .then(() => true)
+      .catch(() => false);
+  }
+
+  /**
+   * Chat links carry text only. With the photo included: phones open the share
+   * sheet with the photo attached; desktops copy the photo to paste in the chat.
+   */
+  function sendWithPhoto(
+    e: ReactMouseEvent<HTMLAnchorElement>,
+    app: string,
+    opts: { withText?: boolean } = {},
+  ) {
+    if (!photo) return false;
+    if (isTouch && photo.file && canNativeShare) {
+      e.preventDefault();
+      void navigator
+        .share({ title, text: message, files: [photo.file] })
+        .catch(() => {});
+      return true;
+    }
+    void copyPhoto(opts.withText).then((ok) =>
+      showNote(
+        ok
+          ? `Photo copied — press Ctrl+V (⌘V on Mac) in ${app} to attach it.`
+          : `Couldn't copy the photo — the Photo link in the message still opens it.`,
+        7000,
+      ),
+    );
+    return true;
   }
 
   async function onMore() {
     if (canNativeShare) {
       try {
         await navigator.share(
-          imageFile
-            ? { title, text: message, files: [imageFile] }
+          photo?.file
+            ? { title, text: message, files: [photo.file] }
             : { title, text: message },
         );
       } catch {
@@ -169,6 +246,7 @@ export function ShareLocation({
         href={`https://wa.me/?text=${text}`}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={(e) => sendWithPhoto(e, "WhatsApp")}
         className={`${BTN} bg-[#25D366]`}
         aria-label="Send my location on WhatsApp"
         title="WhatsApp"
@@ -180,8 +258,9 @@ export function ShareLocation({
         href={messengerHref}
         target={isTouch ? undefined : "_blank"}
         rel="noopener noreferrer"
-        onClick={() => {
+        onClick={(e) => {
           // Desktop Messenger can't be pre-filled: copy, then paste there.
+          if (sendWithPhoto(e, "Messenger", { withText: true })) return;
           if (!isTouch)
             void copyMessage("Message copied — paste it in Messenger");
         }}
@@ -198,6 +277,7 @@ export function ShareLocation({
         )}`}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={(e) => sendWithPhoto(e, "Telegram")}
         className={`${BTN} bg-[#26A5E4]`}
         aria-label="Send my location on Telegram"
         title="Telegram"
@@ -207,6 +287,7 @@ export function ShareLocation({
 
       <a
         href={`sms:?&body=${text}`}
+        onClick={(e) => sendWithPhoto(e, "your messages app")}
         className={`${BTN} bg-[#34C759]`}
         aria-label="Send my location by text message"
         title="Message (SMS)"
@@ -254,12 +335,31 @@ export function ShareLocation({
           <a
             role="menuitem"
             href={`mailto:?subject=${encodeURIComponent(title)}&body=${text}`}
-            onClick={() => setMoreOpen(false)}
+            onClick={(e) => {
+              setMoreOpen(false);
+              sendWithPhoto(e, "the email");
+            }}
             className={MENU_ITEM}
           >
             <span aria-hidden>📧</span>
             Email
           </a>
+          {photo ? (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMoreOpen(false);
+                void copyPhoto().then((ok) =>
+                  showNote(ok ? "Photo copied" : "Couldn't copy the photo"),
+                );
+              }}
+              className={MENU_ITEM}
+            >
+              <span aria-hidden>🖼️</span>
+              Copy photo
+            </button>
+          ) : null}
           <button
             type="button"
             role="menuitem"

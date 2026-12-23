@@ -377,7 +377,7 @@ function VisibilityBadge({ place }: { place: SavedPlace }) {
 }
 
 /** Compact saved-place card — `grid` (3 per row on desktop) or `list` row. */
-export function PlaceCard({
+function PlaceCard({
   place,
   view,
   onOpen,
@@ -510,17 +510,27 @@ function PlaceShareSheet({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const link = place.shareSlug ? publicLink(place.shareSlug) : null;
+  const cover = place.photosPublic ? place.photos[0] : undefined;
+  const [withPhoto, setWithPhoto] = useState(Boolean(cover && link));
+  const sendPhoto = Boolean(cover && link && withPhoto);
 
   async function run(fn: () => Promise<SavedPlace>) {
     setBusy(true);
     setError(null);
     try {
       onChange(await fn());
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
+      return false;
     } finally {
       setBusy(false);
     }
+  }
+
+  async function addPhoto() {
+    if (!link && !(await run(() => sharePlace(place.id)))) return;
+    setWithPhoto(true);
   }
 
   return (
@@ -530,6 +540,53 @@ function PlaceShareSheet({
       onClose={onClose}
     >
       <div className="flex flex-col gap-4">
+        {cover ? (
+          <div className="flex items-center gap-3 rounded-xl border border-line bg-surface p-2.5">
+            {sendPhoto ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={cover.url}
+                alt=""
+                className="h-14 w-[4.5rem] shrink-0 rounded-lg object-cover"
+              />
+            ) : (
+              <span className="grid h-14 w-[4.5rem] shrink-0 place-items-center rounded-lg border border-dashed border-line text-muted">
+                <Icon name="photos" size={20} />
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="text-[14px] font-medium text-body">
+                {sendPhoto ? "Photo included" : "Photo not included"}
+              </p>
+              <p className="text-[12px] text-body/80">
+                {sendPhoto
+                  ? "Shows in the chat preview and is attached on phones."
+                  : link
+                    ? "Only the pin and address are sent."
+                    : "Adding it turns on the public link so the photo can show."}
+              </p>
+            </div>
+            {sendPhoto ? (
+              <button
+                type="button"
+                onClick={() => setWithPhoto(false)}
+                className="shrink-0 rounded-lg border border-line px-3 py-1.5 text-[13px] text-body hover:border-danger hover:text-danger"
+              >
+                Remove
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void addPhoto()}
+                className="shrink-0 rounded-lg border border-brand-500/60 px-3 py-1.5 text-[13px] font-semibold text-brand-ink disabled:opacity-60"
+              >
+                Add photo
+              </button>
+            )}
+          </div>
+        ) : null}
+
         <div>
           <p className="mb-2 text-[13px] font-medium text-body">Send with</p>
           <ShareLocation
@@ -542,8 +599,9 @@ function PlaceShareSheet({
             place={{
               name: place.name,
               landmark: place.landmark,
-              shareUrl: link,
-              shareImage: place.photosPublic && place.photos.length > 0,
+              // A /p link previews the cover photo, so without the photo send the short /at link.
+              shareUrl: cover && !sendPhoto ? null : link,
+              shareImage: sendPhoto,
             }}
           />
         </div>
@@ -630,11 +688,11 @@ function DeletePlaceSheet({
       description="The pin and its photos are removed and its links stop working. This can't be undone."
       onClose={onClose}
       footer={
-        <div className="flex gap-2">
+        <div className="flex w-full gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="h-11 flex-1 rounded-xl border border-line bg-surface text-[14px] text-body"
+            className="h-11 flex-1 rounded-xl border border-line bg-surface px-4 text-[14px] whitespace-nowrap text-body hover:border-brand-500"
           >
             Cancel
           </button>
@@ -642,7 +700,7 @@ function DeletePlaceSheet({
             type="button"
             disabled={busy}
             onClick={() => void confirmDelete()}
-            className="h-11 flex-1 rounded-xl bg-danger text-[14px] font-semibold text-white disabled:opacity-70"
+            className="h-11 flex-1 rounded-xl bg-danger px-4 text-[14px] font-semibold whitespace-nowrap text-white disabled:opacity-70"
           >
             {busy ? "Deleting…" : "Delete place"}
           </button>
@@ -681,7 +739,7 @@ function usePlacesView(): [PlacesView, (v: PlacesView) => void] {
   return [view, setView];
 }
 
-export function ViewToggle({
+function ViewToggle({
   view,
   onChange,
 }: {

@@ -11,7 +11,7 @@ export type ShareTarget = {
   landmark?: string | null;
   /** Public /p/<slug> link of a shared saved place */
   shareUrl?: string | null;
-  /** Attach the place's preview card (with its public cover photo) on native share. */
+  /** Send the public cover photo: a Photo link in the text + the file on native share. */
   shareImage?: boolean;
 };
 
@@ -33,14 +33,10 @@ export function locatePinUrl(t: ShareTarget) {
   return new URL(`/at/${encodePin(t.lat, t.lng)}`, locateSiteUrl()).toString();
 }
 
-/** Same-origin preview card of a shared place (includes the public cover photo). */
-export function sharePreviewImagePath(t: ShareTarget): string | null {
+/** Absolute URL of the shared place's public cover photo (`/p/<slug>/photo`). */
+export function sharePhotoUrl(t: ShareTarget): string | null {
   if (!t.shareUrl || !t.shareImage) return null;
-  try {
-    return `${new URL(t.shareUrl).pathname.replace(/\/$/, "")}/opengraph-image`;
-  } catch {
-    return null;
-  }
+  return `${t.shareUrl.replace(/\/$/, "")}/photo`;
 }
 
 export function shareTitle(t: ShareTarget) {
@@ -58,6 +54,8 @@ export function buildShareMessage(t: ShareTarget) {
   lines.push(`Coordinates: ${formatCoord(t.lat)}, ${formatCoord(t.lng)}`);
   lines.push("");
   lines.push(`View pin: ${locatePinUrl(t)}`);
+  const photo = sharePhotoUrl(t);
+  if (photo) lines.push(`Photo: ${photo}`);
   lines.push(`Directions: ${directionsUrl(t.lat, t.lng)}`);
   lines.push("");
   lines.push("Shared with Locate by wpseemol");
