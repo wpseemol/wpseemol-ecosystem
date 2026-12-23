@@ -1,22 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import type { HomePayload } from "@/lib/api-client";
+import { UserAvatar } from "@/components/UserAvatar";
+import type { ArenaPayload, ChampionCard, LeaderboardEntry } from "@/lib/api-client";
 import type { Difficulty } from "@/lib/sudoku/types";
 
 type Props = {
-  monthKey: string;
-  activeDifficulty: Difficulty;
-  priorityOrder: Difficulty[];
-  winner: HomePayload["monthlyWinner"];
+  arena: ArenaPayload;
+  onOpenRules: () => void;
 };
 
-export function MonthlyWinnerHero({
-  monthKey,
-  activeDifficulty,
-  priorityOrder,
-  winner,
-}: Props) {
+const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"];
+
+export function MonthlyWinnerHero({ arena, onOpenRules }: Props) {
+  const monthLeader = arena.monthlyWinner;
+  const yearLeader = arena.yearlyWinner;
+
   return (
     <section className="relative overflow-hidden rounded-2xl border border-line bg-elev">
       <div
@@ -28,102 +27,135 @@ export function MonthlyWinnerHero({
         }}
       />
 
-      <div className="relative grid gap-6 p-5 sm:p-7 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+      <div className="relative grid gap-6 p-5 sm:p-7 xl:grid-cols-[1.08fr_0.92fr] xl:items-center">
         <div>
-          <p className="font-mono text-2xs tracking-[0.16em] text-brand-ink uppercase">
-            Sudoku · {monthKey}
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-extrabold tracking-[-0.03em] text-body sm:text-4xl">
-            Play. Solve. Claim patterns.
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-2xs tracking-[0.16em] text-brand-ink uppercase">
+              Championship Playground · {arena.monthKey}
+            </span>
+            <span className="rounded-full border border-brand/35 bg-brand/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-brand-ink">
+              {arena.rewardMode === "winner_ad"
+                ? "Reward: 30-Day Free Winner Ad"
+                : arena.rewardMode === "prize_bond"
+                  ? "Reward: Prize Bond + Winner Ad"
+                  : "Reward: Cash Prize + Winner Ad"}
+            </span>
+          </div>
+
+          <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-body sm:text-4xl">
+            Ranked Sudoku Playground
           </h1>
-          <p className="mt-2 max-w-md text-sm text-muted sm:text-[15px]">
-            Three mistakes ends the run. Solve to climb Easy → Medium → Hard.
-            First solver of each pattern gets permanent profile credit.
+          <p className="mt-2 max-w-xl text-sm text-muted sm:text-[15px]">
+            Every Easy, Medium, and Hard puzzle is verified on the server. Keep
+            under <strong className="font-semibold text-body">3 mistakes</strong>{" "}
+            to avoid disqualification, earn Championship points, and claim the
+            Monthly or Yearly title.
           </p>
 
-          <div className="mt-4 flex flex-wrap gap-2">
-            {priorityOrder.map((d) => (
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {DIFFICULTIES.map((d) => (
               <span
                 key={d}
                 className={`rounded-full px-3 py-1 font-mono text-[10px] font-semibold tracking-widest uppercase ${
-                  d === activeDifficulty
+                  d === arena.featuredDifficulty
                     ? "bg-brand text-white"
                     : "border border-line bg-surface text-muted"
                 }`}
               >
-                {d === activeDifficulty ? `Featured · ${d}` : d}
+                {d === arena.featuredDifficulty ? `Featured · ${d}` : d} (
+                {arena.puzzleCounts[d]})
               </span>
             ))}
+            <button
+              type="button"
+              onClick={onOpenRules}
+              className="rounded-full border border-brand/40 bg-brand/10 px-3 py-1 font-mono text-[10px] font-semibold tracking-wider text-brand-ink uppercase transition-colors hover:bg-brand hover:text-white"
+            >
+              Rules &amp; Disqualification
+            </button>
           </div>
         </div>
 
-        <div className="rounded-xl border border-line bg-surface/90 p-4 backdrop-blur sm:p-5">
-          <p className="font-mono text-2xs tracking-[0.14em] text-muted uppercase">
-            Monthly Winner
-          </p>
-          {winner ? (
-            <div className="mt-3 flex items-center gap-4">
-              <Avatar name={winner.displayName} src={winner.avatarUrl} />
-              <div className="min-w-0 flex-1">
-                <Link
-                  href={`/profile/${winner.id}`}
-                  className="block truncate font-display text-xl font-bold text-body transition hover:text-brand-ink"
-                >
-                  {winner.displayName}
-                </Link>
-                {winner.username ? (
-                  <p className="font-mono text-xs text-muted">@{winner.username}</p>
-                ) : null}
-                <p className="mt-1 text-xs text-brand-ink">
-                  {winner.pointsHint ?? "Top verified solver this month"}
-                </p>
-                <span className="mt-2 inline-flex rounded-full bg-brand/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-[0.12em] text-brand-ink uppercase">
-                  {monthKey} champion
-                </span>
-              </div>
-            </div>
-          ) : (
-            <div className="mt-3 flex items-center gap-4">
-              <div className="grid h-16 w-16 place-items-center rounded-2xl border border-dashed border-line bg-elev font-mono text-xs text-muted">
-                TBD
-              </div>
-              <div>
-                <p className="font-display text-lg font-bold text-body">
-                  No winner yet
-                </p>
-                <p className="mt-1 text-sm text-muted">
-                  Be the first verified solver this month — your avatar lands
-                  here.
-                </p>
-              </div>
-            </div>
-          )}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <SpotCard
+            badge={`${arena.monthKey} Monthly #1`}
+            emptyTitle="Month is wide open"
+            emptyHint="Finish one clean ranked board to take #1 and win next month's Free Ecosystem Ad."
+            spot={monthLeader}
+          />
+          <SpotCard
+            badge={`${arena.yearKey} Yearly #1`}
+            emptyTitle="Yearly race open"
+            emptyHint="Cumulative ranked points across all 12 months decide the Yearly Champion."
+            spot={yearLeader}
+          />
         </div>
       </div>
     </section>
   );
 }
 
-function Avatar({ name, src }: { name: string; src: string | null }) {
-  if (src) {
-    // eslint-disable-next-line @next/next/no-img-element
+function SpotCard({
+  badge,
+  emptyTitle,
+  emptyHint,
+  spot,
+}: {
+  badge: string;
+  emptyTitle: string;
+  emptyHint: string;
+  spot: ChampionCard | LeaderboardEntry | null;
+}) {
+  if (!spot) {
     return (
-      <img
-        src={src}
-        alt=""
-        className="h-16 w-16 rounded-2xl border border-line object-cover"
-      />
+      <div className="rounded-xl border border-line bg-surface/90 p-4 backdrop-blur">
+        <p className="font-mono text-2xs tracking-[0.12em] text-brand-ink uppercase">
+          {badge}
+        </p>
+        <div className="mt-3 flex items-center gap-3">
+          <div className="grid size-12 shrink-0 place-items-center rounded-2xl border border-dashed border-line bg-elev font-mono text-xs text-muted">
+            #1
+          </div>
+          <div className="min-w-0">
+            <p className="font-display text-base font-bold text-body">{emptyTitle}</p>
+            <p className="mt-0.5 text-xs text-muted">{emptyHint}</p>
+          </div>
+        </div>
+      </div>
     );
   }
-  const initials = name
-    .split(/\s+/)
-    .map((p) => p[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+
+  const isAward = "periodType" in spot;
+  const solvedCount = isAward ? spot.solvedCount : spot.solved;
+
   return (
-    <div className="grid h-16 w-16 place-items-center rounded-2xl bg-brand font-display text-lg font-bold text-white">
-      {initials || "?"}
+    <div className="rounded-xl border border-line bg-surface/90 p-4 backdrop-blur">
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-mono text-2xs tracking-[0.12em] text-brand-ink uppercase">
+          {badge}
+        </p>
+        <span className="rounded-full bg-brand/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-brand-ink">
+          {isAward ? "Declared" : "Live Leader"}
+        </span>
+      </div>
+      <div className="mt-3 flex items-center gap-3">
+        <UserAvatar
+          src={spot.user.avatarUrl}
+          name={spot.user.displayName}
+          size={48}
+        />
+        <div className="min-w-0 flex-1">
+          <Link
+            href={`/profile/${spot.user.id}`}
+            className="block truncate font-display text-base font-bold text-body transition hover:text-brand-ink"
+          >
+            {spot.user.displayName}
+          </Link>
+          <p className="font-mono text-xs text-brand-ink">
+            {spot.points.toLocaleString()} pts · {solvedCount} solved
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

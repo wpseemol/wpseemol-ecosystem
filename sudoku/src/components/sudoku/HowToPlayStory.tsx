@@ -1,10 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { FlairButton } from "@/components/FlairButton";
 
-const PUZZLE = "530070000600195000098000060800060003400803001700020006060000280000419005000080079";
-const SOLUTION = "534678912672195348198342567859761423426853791713924856961537284287419635345286179";
+const PUZZLE =
+  "530070000600195000098000060800060003400803001700020006060000280000419005000080079";
+const SOLUTION =
+  "534678912672195348198342567859761423426853791713924856961537284287419635345286179";
 
 const CENTER = 40;
 const NOTE_CELLS: Record<number, number[]> = { 2: [1, 2, 4], 18: [1, 2] };
@@ -15,34 +17,40 @@ const UNIT_CYCLE = ["row", "column", "box"] as const;
 
 const STEPS = [
   {
-    title: "Meet the board",
-    body: "A sudoku is a 9×9 grid split into nine 3×3 boxes. Every row, every column and every box must end up holding the digits 1 to 9 exactly once.",
-    tip: "Watch the board light up a row, a column, then a box.",
+    tag: "Rule 01 · The 9×9 Grid",
+    title: "Every row, column & 3×3 box holds 1–9 once",
+    body: "A Sudoku board has nine rows, nine columns, and nine 3×3 boxes. No digit can repeat inside any of those three units.",
+    tip: "Watching the board cycle through a row, column, and 3×3 box.",
   },
   {
-    title: "Look at one empty cell",
-    body: "Pick an empty square and scan its row, its column and its box. Every digit you can already see there is ruled out for that square.",
-    tip: "The centre cell already sees 1, 2, 3, 4, 6, 7, 8 and 9.",
+    tag: "Rule 02 · Scan Peers",
+    title: "Eliminate digits already visible",
+    body: "Tap an empty cell and check its row, column, and box. Every number already present there is ruled out immediately.",
+    tip: "Centre cell (R5, C5) already sees 1, 2, 3, 4, 6, 7, 8, and 9.",
   },
   {
-    title: "Place the only fit",
-    body: "When just one digit is left, that's the answer. Tap the cell, then the number. Every matching digit lights up so you can spot the next move.",
-    tip: "Only 5 fits the centre, so it goes in.",
+    tag: "Rule 03 · Place Singles",
+    title: "Lock in the only digit that fits",
+    body: "Only 5 is missing for the centre cell, so 5 goes in! Matching digits highlight across the board to reveal your next move.",
+    tip: "5 pops into the centre cell and highlights peer 5s.",
   },
   {
-    title: "Pencil in notes",
-    body: "Not sure yet? Turn on Notes (or press N) and jot the possible digits in small print. Notes never count as mistakes, so use them freely.",
-    tip: "Two cells now show their candidates as notes.",
+    tag: "Rule 04 · Pencil Notes",
+    title: "Use Notes freely with zero mistake risk",
+    body: "When 2 or 3 digits could fit, toggle Notes (or press N) to pencil in candidates. Notes never count as mistakes.",
+    tip: "Two cells show small candidate notes (1,2,4 and 1,2).",
   },
   {
-    title: "Three mistakes and it's over",
-    body: "Every wrong number is counted. Here an 8 can't go in row 5 because the row already has one. Make three mistakes and the run is destroyed.",
-    tip: "Wrong digits flash red and fill a mistake dot.",
+    tag: "Rule 05 · Disqualification",
+    title: "3 mistakes disqualify the run",
+    body: "Every wrong placement is tracked on the server. Reach 3 mistakes and the run is disqualified (0 Championship points).",
+    tip: "Placing 8 in R5,C2 clashes with R5,C4 and triggers a mistake.",
   },
   {
-    title: "Solve it, claim it",
-    body: "Fill all 81 cells to win. The next puzzle gets harder (Easy → Medium → Hard), and if you're the first to solve a pattern, it's credited to your profile for good.",
-    tip: "Solved: the pattern is yours.",
+    tag: "Rule 06 · Win & Claim",
+    title: "Climb Easy → Medium → Hard & win monthly rewards",
+    body: "Verified solves earn Championship points toward Monthly & Yearly titles, First-Solver credit, and a 30-day Free Winner Ad.",
+    tip: "All 81 cells solved — Championship points & pattern claimed!",
   },
 ];
 
@@ -69,7 +77,9 @@ function unitCells(kind: (typeof UNIT_CYCLE)[number], index: number): Set<number
   for (let i = 0; i < 9; i++) {
     if (kind === "row") set.add(r * 9 + i);
     if (kind === "column") set.add(i * 9 + c);
-    if (kind === "box") set.add((r - (r % 3) + Math.floor(i / 3)) * 9 + c - (c % 3) + (i % 3));
+    if (kind === "box") {
+      set.add((r - (r % 3) + Math.floor(i / 3)) * 9 + c - (c % 3) + (i % 3));
+    }
   }
   return set;
 }
@@ -99,37 +109,30 @@ type Cell = {
 
 export function HowToPlayStory() {
   const [step, setStep] = useState(0);
+  const [autoPlay, setAutoPlay] = useState(true);
   const [tick, setTick] = useState(0);
   const [pick, setPick] = useState<number | null>(null);
   const [userGrid, setUserGrid] = useState<Record<number, string>>({});
   const [userMistakes, setUserMistakes] = useState(0);
   const [flash, setFlash] = useState<{ cell: number; digit: string } | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const stepRefs = useRef<(HTMLElement | null)[]>([]);
 
-  useEffect(() => {
-    const wide = window.matchMedia("(min-width: 64rem)").matches;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          const n = Number((entry.target as HTMLElement).dataset.step);
-          setStep(n);
-          setPick(null);
-          setNote(null);
-        }
-      },
-      { rootMargin: wide ? "-48% 0px -48% 0px" : "-68% 0px -28% 0px" },
-    );
-    for (const el of stepRefs.current) if (el) observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
+  // Cycle unit highlight on Scene 1
   useEffect(() => {
     if (step !== 0) return;
-    const id = window.setInterval(() => setTick((t) => t + 1), 1500);
+    const id = window.setInterval(() => setTick((t) => t + 1), 1400);
     return () => window.clearInterval(id);
   }, [step]);
+
+  // Smooth auto-story advance when user isn't actively picking a cell
+  useEffect(() => {
+    if (!autoPlay || pick != null) return;
+    const id = window.setInterval(() => {
+      setStep((s) => (s + 1) % STEPS.length);
+      setNote(null);
+    }, 4800);
+    return () => window.clearInterval(id);
+  }, [autoPlay, pick]);
 
   useEffect(() => {
     if (!flash) return;
@@ -137,17 +140,19 @@ export function HowToPlayStory() {
     return () => window.clearTimeout(id);
   }, [flash]);
 
-  const goTo = (n: number) => {
+  const goTo = (n: number, pauseAuto = true) => {
+    if (pauseAuto) setAutoPlay(false);
     setStep(n);
     setPick(null);
     setNote(null);
-    stepRefs.current[n]?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
   const solved = step === 5;
   let grid = step >= 2 ? withDigit(PUZZLE, CENTER, "5") : PUZZLE;
   if (!solved) {
-    for (const [i, d] of Object.entries(userGrid)) grid = withDigit(grid, Number(i), d);
+    for (const [i, d] of Object.entries(userGrid)) {
+      grid = withDigit(grid, Number(i), d);
+    }
   }
 
   const storyFocus = step === 1 || step === 2 ? CENTER : step === 4 ? WRONG_CELL : null;
@@ -175,7 +180,7 @@ export function HowToPlayStory() {
 
     if (solved && !clue) {
       animate = "fill";
-      delay = (Math.floor(i / 9) + (i % 9)) * 45;
+      delay = (Math.floor(i / 9) + (i % 9)) * 35;
     }
     if (step === 2 && i === CENTER && pick == null) animate = "pop";
     if (!solved && userGrid[i] && pick === i) animate = "pop";
@@ -207,7 +212,8 @@ export function HowToPlayStory() {
 
   const pickOpen = pick != null && grid[pick] === "0" && !solved;
   const pickOptions = pickOpen ? candidates(grid, pick) : [];
-  const mistakes = pick != null || userMistakes > 0 ? userMistakes : step >= 4 && !solved ? 1 : 0;
+  const mistakes =
+    pick != null || userMistakes > 0 ? userMistakes : step >= 4 && !solved ? 1 : 0;
 
   let caption: string;
   if (note) caption = note;
@@ -215,16 +221,20 @@ export function HowToPlayStory() {
     const r = Math.floor(pick / 9) + 1;
     const c = (pick % 9) + 1;
     caption = pickOpen
-      ? `Row ${r}, column ${c} can be ${pickOptions.join(", ") || "nothing — undo a guess"}.`
-      : `Row ${r}, column ${c} is already ${grid[pick]}. Tap an empty cell.`;
-  } else if (step === 0) caption = `Highlighted: one ${unitKind}. It needs 1–9, once each.`;
-  else caption = STEPS[step].tip;
+      ? `Row ${r}, Col ${c} — legal digits: ${pickOptions.join(", ") || "none"}. Tap a number below to test!`
+      : `Row ${r}, Col ${c} already holds ${grid[pick]}. Tap any empty cell to try a move.`;
+  } else if (step === 0) {
+    caption = `Highlighting one ${unitKind} — must contain 1 through 9 once each.`;
+  } else {
+    caption = STEPS[step].tip;
+  }
 
   const choose = (digit: string) => {
     if (pick == null) return;
+    setAutoPlay(false);
     if (SOLUTION[pick] === digit) {
       setUserGrid((g) => ({ ...g, [pick]: digit }));
-      setNote(`Nice — ${digit} is right.`);
+      setNote(`Correct! ${digit} belongs in that cell.`);
       return;
     }
     const next = userMistakes + 1;
@@ -233,79 +243,227 @@ export function HowToPlayStory() {
       setUserMistakes(0);
       setUserGrid({});
       setPick(null);
-      setNote("Three mistakes: run destroyed. The demo board has been reset.");
+      setNote("3 mistakes reached — Disqualified! Demo board reset so you can keep trying.");
     } else {
       setUserMistakes(next);
       setNote(
         candidates(grid, pick).includes(digit)
-          ? `${digit} fits for now but isn't the answer here. Mistake ${next}/3.`
-          : `${digit} is already in this row, column or box. Mistake ${next}/3.`,
+          ? `${digit} isn't the true solution here — Mistake ${next}/3.`
+          : `${digit} already exists in this row, column, or box — Mistake ${next}/3.`,
       );
     }
   };
 
   const select = (i: number) => {
+    setAutoPlay(false);
     setNote(null);
     setPick((p) => (p === i ? null : i));
   };
 
   return (
-    <section id="how-to-play" aria-labelledby="how-to-play-title" className="scroll-mt-20">
-      <div className="max-w-2xl">
-        <p className="font-mono text-2xs tracking-widest text-brand-ink uppercase">How to play</p>
-        <h2
-          id="how-to-play-title"
-          className="mt-2 font-display text-3xl font-extrabold tracking-tight text-body sm:text-4xl"
-        >
-          Learn Sudoku in six short scenes
-        </h2>
-        <p className="mt-3 text-sm text-muted sm:text-base">
-          Scroll through the story and the board follows along. Tap any empty
-          cell on the board to try a move yourself.
-        </p>
+    <section
+      id="how-to-play"
+      aria-labelledby="how-to-play-title"
+      className="scroll-mt-20 rounded-3xl border border-line bg-elev p-5 sm:p-8 lg:p-10"
+    >
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
+        <div className="max-w-2xl">
+          <p className="font-mono text-2xs tracking-widest text-brand-ink uppercase">
+            Interactive Story Guide
+          </p>
+          <h2
+            id="how-to-play-title"
+            className="mt-1.5 font-display text-2xl font-extrabold tracking-tight text-body sm:text-4xl"
+          >
+            How Sudoku works — click any scene or cell
+          </h2>
+          <p className="mt-2 text-sm text-muted sm:text-base">
+            Pick a chapter on the left to watch the anatomy animate on the right, or click
+            any empty square on the board to place numbers yourself.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setAutoPlay((v) => !v)}
+            className={`inline-flex h-9 items-center gap-2 rounded-full border px-3.5 font-mono text-2xs font-semibold tracking-wider uppercase transition-colors ${
+              autoPlay
+                ? "border-brand/50 bg-brand/15 text-brand-ink"
+                : "border-line bg-surface text-muted hover:text-body"
+            }`}
+          >
+            <span
+              className={`size-2 rounded-full ${autoPlay ? "animate-pulse bg-brand" : "bg-muted"}`}
+            />
+            {autoPlay ? "Auto story: On" : "Auto story: Paused"}
+          </button>
+          <button
+            type="button"
+            onClick={() => goTo((step - 1 + STEPS.length) % STEPS.length)}
+            aria-label="Previous scene"
+            className="grid size-9 place-items-center rounded-full border border-line bg-surface text-body transition-colors hover:border-brand"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            onClick={() => goTo((step + 1) % STEPS.length)}
+            aria-label="Next scene"
+            className="grid size-9 place-items-center rounded-full border border-line bg-surface text-body transition-colors hover:border-brand"
+          >
+            ›
+          </button>
+        </div>
       </div>
 
-      <div className="mt-8 grid gap-6 lg:mt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-14 xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]">
-        <div className="sticky top-16 z-10 order-1 self-start lg:top-24 lg:order-2">
-          <div className="rounded-2xl border border-line bg-elev/90 p-3 shadow-2xl shadow-black/20 backdrop-blur-md sm:p-4 lg:p-5">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <span className="font-mono text-2xs tracking-widest text-muted uppercase">
-                Scene {step + 1}/6
-              </span>
-              <span className="flex items-center gap-1.5" aria-label={`Mistakes ${mistakes} of 3`}>
-                <span className="font-mono text-2xs text-muted">Mistakes</span>
-                {[0, 1, 2].map((m) => (
-                  <span
-                    key={m}
-                    className={`size-2.5 rounded-full transition-colors ${
-                      m < mistakes ? "bg-danger" : "bg-line"
-                    }`}
-                  />
-                ))}
-              </span>
-            </div>
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-start lg:gap-8">
+        {/* Left: Compact zero-dead-space interactive story chapters */}
+        <ol className="grid gap-2.5">
+          {STEPS.map((s, i) => {
+            const active = i === step;
+            return (
+              <li key={s.title}>
+                <button
+                  type="button"
+                  onClick={() => goTo(i)}
+                  aria-current={active ? "step" : undefined}
+                  className={`group w-full rounded-2xl border p-4 text-left transition-all duration-300 sm:p-5 ${
+                    active
+                      ? "border-brand/50 bg-surface shadow-[0_16px_38px_-24px_rgb(27_99_255/0.55)]"
+                      : "border-line bg-ink/40 hover:border-brand/30 hover:bg-surface/60"
+                  }`}
+                >
+                  <div className="flex items-start gap-3.5">
+                    <span
+                      className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl font-mono text-xs font-bold transition-colors ${
+                        active
+                          ? "bg-brand text-white shadow-md shadow-brand/30"
+                          : i < step
+                            ? "border border-brand/40 bg-brand/10 text-brand-ink"
+                            : "border border-line bg-elev text-muted group-hover:text-body"
+                      }`}
+                    >
+                      {i + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-2xs tracking-widest text-brand-ink uppercase">
+                          {s.tag}
+                        </span>
+                        {active ? (
+                          <span className="rounded-full bg-brand/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-brand-ink">
+                            Active scene
+                          </span>
+                        ) : null}
+                      </div>
+                      <h3 className="mt-1 font-display text-base font-bold text-body sm:text-lg">
+                        {s.title}
+                      </h3>
+                      <p
+                        className={`mt-1 text-sm leading-relaxed transition-colors ${
+                          active ? "text-body/90" : "text-muted"
+                        }`}
+                      >
+                        {s.body}
+                      </p>
+                    </div>
+                  </div>
+                </button>
+              </li>
+            );
+          })}
 
-            <div
-              role="group"
-              aria-label="Interactive sudoku demo"
-              className="relative mx-auto grid aspect-square w-full max-w-60 grid-cols-9 overflow-hidden rounded-xl border-2 border-body/60 bg-surface sm:max-w-72 lg:max-w-none"
+          <li className="pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5 sm:px-5">
+              <div>
+                <p className="font-display text-sm font-bold text-body">
+                  Ready to try a verified server puzzle?
+                </p>
+                <p className="text-xs text-muted">
+                  Every run is saved on the server and counts toward Monthly &amp; Yearly titles.
+                </p>
+              </div>
+              <FlairButton
+                href="/play"
+                variant="primary"
+                className="px-5! py-2.5! text-sm!"
+              >
+                Open Playground
+              </FlairButton>
+            </div>
+          </li>
+        </ol>
+
+        {/* Right: Live interactive 9x9 Sudoku anatomy stage */}
+        <div className="rounded-2xl border border-line bg-surface p-4 sm:p-6">
+          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-brand/15 px-3 py-1 font-mono text-2xs font-semibold tracking-wider text-brand-ink uppercase">
+                Scene {step + 1} / {STEPS.length}
+              </span>
+              {pick != null ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPick(null);
+                    setNote(null);
+                  }}
+                  className="rounded-full border border-line bg-elev px-2.5 py-1 font-mono text-2xs text-muted hover:text-body"
+                >
+                  Reset focus
+                </button>
+              ) : null}
+            </div>
+            <span
+              className="flex items-center gap-1.5"
+              aria-label={`Mistakes ${mistakes} of 3`}
             >
-              {cells.map((cell, i) => {
-                const r = Math.floor(i / 9);
-                const c = i % 9;
-                return (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => select(i)}
-                    aria-label={`Row ${r + 1}, column ${c + 1}${cell.value ? `, ${cell.value}` : ", empty"}`}
-                    aria-pressed={pick === i}
-                    className={`relative grid place-items-center font-mono text-xs font-semibold transition-colors duration-300 sm:text-sm lg:text-lg ${
-                      c === 2 || c === 5 ? "border-r-2 border-r-body/60" : c < 8 ? "border-r border-r-line" : ""
-                    } ${r === 2 || r === 5 ? "border-b-2 border-b-body/60" : r < 8 ? "border-b border-b-line" : ""} ${
-                      cell.focus && cell.tone === "wrong"
-                        ? "z-1 ring-2 ring-danger ring-inset"
-                        : cell.focus
+              <span className="font-mono text-2xs text-muted">Mistakes</span>
+              {[0, 1, 2].map((m) => (
+                <span
+                  key={m}
+                  className={`size-2.5 rounded-full transition-colors ${
+                    m < mistakes ? "bg-danger" : "bg-line"
+                  }`}
+                />
+              ))}
+            </span>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Interactive sudoku demo"
+            className="relative mx-auto grid aspect-square w-full max-w-md grid-cols-9 overflow-hidden rounded-xl border-2 border-body/60 bg-elev shadow-xl shadow-black/20"
+          >
+            {cells.map((cell, i) => {
+              const r = Math.floor(i / 9);
+              const c = i % 9;
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => select(i)}
+                  aria-label={`Row ${r + 1}, column ${c + 1}${
+                    cell.value ? `, ${cell.value}` : ", empty"
+                  }`}
+                  aria-pressed={pick === i}
+                  className={`relative grid place-items-center font-mono text-sm font-semibold transition-colors duration-200 sm:text-base lg:text-lg ${
+                    c === 2 || c === 5
+                      ? "border-r-2 border-r-body/60"
+                      : c < 8
+                        ? "border-r border-r-line"
+                        : ""
+                  } ${
+                    r === 2 || r === 5
+                      ? "border-b-2 border-b-body/60"
+                      : r < 8
+                        ? "border-b border-b-line"
+                        : ""
+                  } ${
+                    cell.focus && cell.tone === "wrong"
+                      ? "z-1 ring-2 ring-danger ring-inset"
+                      : cell.focus
                         ? "z-1 bg-brand-500/30 ring-2 ring-brand-500 ring-inset"
                         : cell.conflict
                           ? "bg-danger/20 ring-2 ring-danger ring-inset"
@@ -314,161 +472,119 @@ export function HowToPlayStory() {
                             : cell.unit
                               ? "bg-brand-500/10"
                               : "hover:bg-brand-500/10"
-                    } ${
-                      cell.tone === "wrong"
-                        ? "text-danger"
-                        : cell.tone === "placed"
+                  } ${
+                    cell.tone === "wrong"
+                      ? "text-danger"
+                      : cell.tone === "placed"
+                        ? "text-brand-ink"
+                        : cell.used || cell.same
                           ? "text-brand-ink"
-                          : cell.used || cell.same
-                            ? "text-brand-ink"
-                            : "text-body"
-                    } ${cell.tone === "wrong" ? "bg-danger/15" : ""}`}
-                  >
-                    {cell.value ? (
-                      <span
-                        key={`${step}-${cell.value}-${cell.tone}`}
-                        className={
-                          cell.animate === "pop" || cell.animate === "fill"
-                            ? "sd-pop"
-                            : cell.animate === "shake"
-                              ? "sd-shake"
-                              : undefined
-                        }
-                        style={cell.delay ? { animationDelay: `${cell.delay}ms` } : undefined}
-                      >
-                        {cell.value}
-                      </span>
-                    ) : cell.notes.length ? (
-                      <span
-                        className="sd-rise absolute inset-0 grid grid-cols-3 p-0.5 text-brand-ink"
-                        style={{ fontSize: "clamp(0.45rem, 1.3vw, 0.7rem)", lineHeight: 1 }}
-                      >
-                        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
-                          <span key={n} className="grid place-items-center">
-                            {cell.notes.includes(n) ? n : ""}
-                          </span>
-                        ))}
-                      </span>
-                    ) : null}
-                  </button>
-                );
-              })}
+                          : "text-body"
+                  } ${cell.tone === "wrong" ? "bg-danger/15" : ""}`}
+                >
+                  {cell.value ? (
+                    <span
+                      key={`${step}-${cell.value}-${cell.tone}`}
+                      className={
+                        cell.animate === "pop" || cell.animate === "fill"
+                          ? "sd-pop"
+                          : cell.animate === "shake"
+                            ? "sd-shake"
+                            : undefined
+                      }
+                      style={
+                        cell.delay ? { animationDelay: `${cell.delay}ms` } : undefined
+                      }
+                    >
+                      {cell.value}
+                    </span>
+                  ) : cell.notes.length ? (
+                    <span
+                      className="sd-rise absolute inset-0 grid grid-cols-3 p-0.5 text-brand-ink"
+                      style={{
+                        fontSize: "clamp(0.45rem, 1.1vw, 0.68rem)",
+                        lineHeight: 1,
+                      }}
+                    >
+                      {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+                        <span key={n} className="grid place-items-center">
+                          {cell.notes.includes(n) ? n : ""}
+                        </span>
+                      ))}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
 
-              {solved ? (
-                <div className="pointer-events-none absolute inset-0 grid place-items-center">
-                  <span
-                    className="sd-pop rounded-full bg-brand px-4 py-2 font-display text-sm font-bold text-white shadow-xl shadow-brand/40 sm:text-base"
-                    style={{ animationDelay: "900ms" }}
-                  >
-                    Solved · first-solver credit
-                  </span>
-                </div>
-              ) : null}
-            </div>
-
-            <p
-              key={caption}
-              aria-live="polite"
-              className="sd-rise mt-3 min-h-10 text-center text-xs text-body sm:text-sm"
-            >
-              {caption}
-            </p>
-
-            {pickOpen ? (
-              <div className="mt-2 grid grid-cols-9 gap-1">
-                {"123456789".split("").map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => choose(d)}
-                    className={`rounded-md border py-1.5 font-mono text-xs font-semibold transition-colors sm:text-sm ${
-                      pickOptions.includes(d)
-                        ? "border-brand/50 bg-brand/10 text-brand-ink hover:bg-brand hover:text-white"
-                        : "border-line text-muted hover:border-danger hover:text-danger"
-                    }`}
-                  >
-                    {d}
-                  </button>
-                ))}
+            {solved ? (
+              <div className="pointer-events-none absolute inset-0 grid place-items-center bg-ink/25 backdrop-blur-[1px]">
+                <span
+                  className="sd-pop rounded-full bg-brand px-5 py-2.5 font-display text-sm font-bold text-white shadow-xl shadow-brand/40 sm:text-base"
+                  style={{ animationDelay: "700ms" }}
+                >
+                  Solved · Championship Points Earned
+                </span>
               </div>
             ) : null}
+          </div>
 
-            <div className="mt-3 flex items-center justify-center gap-1.5">
-              {STEPS.map((s, i) => (
+          <p
+            key={caption}
+            aria-live="polite"
+            className="sd-rise mt-4 rounded-xl border border-line bg-elev px-3.5 py-2.5 text-center text-xs font-medium text-body sm:text-sm"
+          >
+            {caption}
+          </p>
+
+          {pickOpen ? (
+            <div className="mt-3 grid grid-cols-9 gap-1.5">
+              {"123456789".split("").map((d) => (
                 <button
-                  key={s.title}
+                  key={d}
                   type="button"
-                  onClick={() => goTo(i)}
-                  aria-label={`Scene ${i + 1}: ${s.title}`}
-                  aria-current={i === step ? "step" : undefined}
-                  className={`h-1.5 rounded-full transition-all duration-300 ${
-                    i === step ? "w-6 bg-brand" : "w-1.5 bg-line hover:bg-muted"
+                  onClick={() => choose(d)}
+                  className={`h-10 rounded-lg border font-mono text-sm font-semibold transition-colors ${
+                    pickOptions.includes(d)
+                      ? "border-brand/50 bg-brand/15 text-brand-ink hover:bg-brand hover:text-white"
+                      : "border-line bg-elev text-muted hover:border-danger hover:text-danger"
                   }`}
-                />
+                >
+                  {d}
+                </button>
               ))}
             </div>
+          ) : (
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl border border-line bg-elev px-2.5 py-2">
+                <p className="font-mono text-2xs text-brand-ink uppercase">Easy</p>
+                <p className="text-xs font-semibold text-body">100+ pts</p>
+              </div>
+              <div className="rounded-xl border border-line bg-elev px-2.5 py-2">
+                <p className="font-mono text-2xs text-brand-ink uppercase">Medium</p>
+                <p className="text-xs font-semibold text-body">220+ pts</p>
+              </div>
+              <div className="rounded-xl border border-line bg-elev px-2.5 py-2">
+                <p className="font-mono text-2xs text-brand-ink uppercase">Hard</p>
+                <p className="text-xs font-semibold text-body">400+ pts</p>
+              </div>
+            </div>
+          )}
+
+          <div className="mt-4 flex items-center justify-center gap-1.5">
+            {STEPS.map((s, i) => (
+              <button
+                key={s.title}
+                type="button"
+                onClick={() => goTo(i)}
+                aria-label={`Scene ${i + 1}: ${s.title}`}
+                className={`h-1.5 rounded-full transition-all duration-300 ${
+                  i === step ? "w-7 bg-brand" : "w-2 bg-line hover:bg-muted"
+                }`}
+              />
+            ))}
           </div>
         </div>
-
-        <ol className="relative order-2 lg:order-1">
-          <span aria-hidden className="absolute top-2 bottom-2 left-4 w-px bg-line" />
-          <span
-            aria-hidden
-            className="absolute top-2 left-4 w-px bg-brand transition-all duration-500"
-            style={{ height: `calc(${(step / (STEPS.length - 1)) * 100}% - 1rem)` }}
-          />
-          {STEPS.map((s, i) => {
-            const active = i === step;
-            return (
-              <li
-                key={s.title}
-                ref={(el) => {
-                  stepRefs.current[i] = el;
-                }}
-                data-step={i}
-                className="relative flex min-h-[55vh] items-start gap-5 lg:min-h-[70vh] lg:items-center"
-              >
-                <button
-                  type="button"
-                  onClick={() => goTo(i)}
-                  aria-label={`Show scene ${i + 1}`}
-                  className={`relative z-1 grid size-8 shrink-0 place-items-center rounded-full border font-mono text-xs font-bold transition-all duration-300 ${
-                    active
-                      ? "scale-110 border-brand bg-brand text-white shadow-lg shadow-brand/40"
-                      : i < step
-                        ? "border-brand/60 bg-elev text-brand-ink"
-                        : "border-line bg-elev text-muted"
-                  }`}
-                >
-                  {i + 1}
-                </button>
-                <article
-                  className={`max-w-xl rounded-2xl border p-5 transition-all duration-500 sm:p-6 ${
-                    active
-                      ? "border-brand/40 bg-elev opacity-100 shadow-xl shadow-brand/10"
-                      : "border-transparent opacity-55"
-                  }`}
-                >
-                  <p className="font-mono text-2xs tracking-widest text-brand-ink uppercase">
-                    Scene {i + 1}
-                  </p>
-                  <h3 className="mt-1.5 font-display text-xl font-bold text-body sm:text-2xl">
-                    {s.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-body sm:text-base">{s.body}</p>
-                  {i === STEPS.length - 1 ? (
-                    <Link
-                      href="/play"
-                      className="mt-5 inline-flex rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-brand/25 hover:bg-brand-600"
-                    >
-                      Start your first puzzle
-                    </Link>
-                  ) : null}
-                </article>
-              </li>
-            );
-          })}
-        </ol>
       </div>
     </section>
   );

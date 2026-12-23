@@ -1,388 +1,759 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import {
-  fetchHome,
-  postMove,
-  startGame,
-  type HomePayload,
-} from "@/lib/api-client";
-import type { PublicSession } from "@/lib/game-service";
-import type { Difficulty, NotesGrid } from "@/lib/sudoku/types";
-import { emptyNotes } from "@/lib/sudoku/types";
-import { GameControls } from "./GameControls";
+import { useCallback, useEffect, useState } from "react";
+import { useAuth } from "@/components/AuthProvider";
+import { FlairButton } from "@/components/FlairButton";
 import { InlineAd } from "@/components/InlineAd";
-import { MonthlyWinnerHero } from "./MonthlyWinnerHero";
-import { NumberPad } from "./NumberPad";
-import { SudokuBoard } from "./SudokuBoard";
+import { UserAvatar } from "@/components/UserAvatar";
+import { FirstTimeRulesDialog } from "@/components/sudoku/FirstTimeRulesDialog";
+import { MonthlyWinnerHero } from "@/components/sudoku/MonthlyWinnerHero";
+import { SudokuBoard } from "@/components/sudoku/SudokuBoard";
+import {
+  ackSudokuRules,
+  fetchArena,
+  resignSudokuGame,
+  sendSudokuMove,
+  startSudokuGame,
+  type ActiveGame,
+  type ArenaPayload,
+  type LeaderboardEntry,
+} from "@/lib/api-client";
+import type { Difficulty } from "@/lib/sudoku/types";
 
-type HistoryEntry = {
-  currentGrid: string;
-  notesGrid: NotesGrid;
-};
+const DIFFICULTIES: { id: Difficulty; label: string; pts: string }[] = [
+  { id: "easy", label: "Easy", pts: "100+ pts" },
+  { id: "medium", label: "Medium", pts: "220+ pts" },
+  { id: "hard", label: "Hard", pts: "400+ pts" },
+];
 
-function formatTime(sec: number) {
+const DEMO_PREVIEW =
+  "530070000600195000098000060800060003400803001700020006060000280000419005000080079";
+
+function formatClock(sec: number): string {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
 export function SudokuGame() {
-  const [home, setHome] = useState<HomePayload | null>(null);
-  const [session, setSession] = useState<PublicSession | null>(null);
+  const { user, loading: authLoading } = useAuth();
+  const [arena, setArena] = useState<ArenaPayload | null>(null);
+  const [game, setGame] = useState<ActiveGame | null>(null);
+  const [difficulty, setDifficulty] = useState<Difficulty>("easy");
   const [selected, setSelected] = useState<number | null>(null);
-  const [notesMode, setNotesMode] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
+  const [noteMode, setNoteMode] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [banner, setBanner] = useState<{
+    tone: "ok" | "err" | "info";
+    text: string;
+  } | null>(null);
   const [flashWrong, setFlashWrong] = useState<number | null>(null);
-  const [pickDiff, setPickDiff] = useState<Difficulty>("MEDIUM");
-  const historyRef = useRef<HistoryEntry[]>([]);
-  const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000));
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [boardTab, setBoardTab] = useState<"monthly" | "yearly" | "champions">(
+    "monthly",
+  );
 
-  const locked = session?.status === "DESTROYED" || session?.status === "SOLVED";
-
-  const load = useCallback(async () => {
-    const data = await fetchHome();
-    setHome(data);
-    if (data.activeSession) {
-      setSession(data.activeSession);
-      setElapsed(data.activeSession.elapsedSeconds);
-      setPickDiff(data.activeSession.difficulty);
-    }
-    if (data.activeDifficulty) setPickDiff(data.activeDifficulty);
-  }, []);
-
-  useEffect(() => {
-    void load().catch((e) => setMessage(e instanceof Error ? e.message : "Load failed"));
-  }, [load]);
-
-  useEffect(() => {
-    if (tickRef.current) clearInterval(tickRef.current);
-    if (!session || session.status !== "ACTIVE") return;
-    tickRef.current = setInterval(() => setElapsed((e) => e + 1), 1000);
-    return () => {
-      if (tickRef.current) clearInterval(tickRef.current);
-    };
-  }, [session?.id, session?.status]);
-
-  const pushHistory = () => {
-    if (!session) return;
-    historyRef.current.push({
-      currentGrid: session.currentGrid,
-      notesGrid: session.notesGrid.map((n) => [...n]),
-    });
-    if (historyRef.current.length > 80) historyRef.current.shift();
-  };
-
-  const begin = async (difficulty?: Difficulty, usePriority = false) => {
-    setBusy(true);
-    setMessage(null);
-    historyRef.current = [];
-    try {
-      const { session: next } = await startGame({
-        difficulty: usePriority ? undefined : difficulty ?? pickDiff,
-        useMonthlyPriority: usePriority,
-      });
-      setSession(next);
-      setElapsed(0);
-      setSelected(null);
-      setNotesMode(false);
-      setPickDiff(next.difficulty);
-      await load();
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Could not start");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const applyLocalOptimistic = (
-    next: PublicSession,
-    opts?: { incorrect?: boolean; cell?: number },
-  ) => {
-    setSession(next);
-    if (next.message) setMessage(next.message);
-    if (opts?.incorrect && opts.cell != null) {
-      setFlashWrong(opts.cell);
-      window.setTimeout(() => setFlashWrong(null), 450);
-    }
-    if (next.status === "SOLVED" && next.nextSession) {
-      window.setTimeout(() => {
-        setSession(next.nextSession!);
-        setElapsed(0);
-        setSelected(null);
-        historyRef.current = [];
-        setMessage(
-          next.isFirstSolveClaim
-            ? "First-solver claimed! Harder puzzle loaded."
-            : "Solved! Harder puzzle loaded.",
-        );
-        void load();
-      }, 900);
-    }
-  };
-
-  const sendMove = async (payload: {
-    cellIndex: number;
-    value: number;
-    notesMode?: boolean;
-    notes?: number[];
-  }) => {
-    if (!session || session.status !== "ACTIVE" || busy) return;
-    setBusy(true);
-    try {
-      pushHistory();
-      const res = await postMove(session.id, {
-        ...payload,
-        elapsedSeconds: elapsed,
-      });
-      applyLocalOptimistic(res.session, {
-        incorrect: res.incorrect,
-        cell: payload.cellIndex,
-      });
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Move failed");
-      // reload authoritative
-      void load();
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const onDigit = (n: number) => {
-    if (selected == null || !session || locked) return;
-    if (session.initialGrid[selected] !== "0") return;
-
-    if (notesMode) {
-      const cur = new Set(session.notesGrid[selected] ?? []);
-      if (cur.has(n)) cur.delete(n);
-      else cur.add(n);
-      void sendMove({
-        cellIndex: selected,
-        value: 0,
-        notesMode: true,
-        notes: [...cur].sort((a, b) => a - b),
-      });
-      return;
-    }
-    void sendMove({ cellIndex: selected, value: n });
-  };
-
-  const onErase = () => {
-    if (selected == null || !session || locked) return;
-    if (session.initialGrid[selected] !== "0") return;
-    void sendMove({ cellIndex: selected, value: 0 });
-  };
-
-  const onUndo = () => {
-    const prev = historyRef.current.pop();
-    if (!prev || !session || locked) return;
-    // Client-only undo of last local optimistic — re-sync via clear+reapply not available;
-    // restore visually then server will catch up on next move. For authority, send current as notes-clear noop.
-    setSession({
-      ...session,
-      currentGrid: prev.currentGrid,
-      notesGrid: prev.notesGrid,
-    });
-  };
-
-  const onHint = () => {
-    if (!session || locked || selected == null) return;
-    if (session.initialGrid[selected] !== "0") return;
-    if (session.currentGrid[selected] !== "0") return;
-    void (async () => {
+  const loadArenaAndGame = useCallback(
+    async (preferredDifficulty?: Difficulty) => {
       setBusy(true);
       try {
-        pushHistory();
-        const res = await postMove(session.id, {
-          cellIndex: selected,
-          hint: true,
-          elapsedSeconds: elapsed,
-        });
-        applyLocalOptimistic(res.session);
-        setMessage("Hint placed");
+        const data = await fetchArena();
+        setArena(data);
+        const chosen = preferredDifficulty ?? data.featuredDifficulty;
+        setDifficulty(chosen);
+
+        if (data.myStanding && !data.myStanding.rulesSeenAt) {
+          setRulesOpen(true);
+        }
+
+        if (user) {
+          const started = await startSudokuGame(chosen);
+          setGame(started.game);
+          setDifficulty(started.game.difficulty);
+        } else {
+          setGame(null);
+        }
       } catch (e) {
-        setMessage(e instanceof Error ? e.message : "Hint failed");
+        setBanner({
+          tone: "err",
+          text: e instanceof Error ? e.message : "Could not load Sudoku Playground.",
+        });
       } finally {
         setBusy(false);
       }
-    })();
-  };
+    },
+    [user],
+  );
+
+  useEffect(() => {
+    if (authLoading) return;
+    void loadArenaAndGame();
+  }, [authLoading, loadArenaAndGame]);
+
+  // Pure interval clock so we never call setState synchronously inside an effect body
+  useEffect(() => {
+    if (!game || game.status !== "active") return;
+    const id = window.setInterval(() => {
+      setNowSec(Math.floor(Date.now() / 1000));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [game]);
+
+  const startFresh = useCallback(
+    async (diff: Difficulty, forceNew = false) => {
+      if (!user) return;
+      setBusy(true);
+      setBanner(null);
+      setSelected(null);
+      try {
+        if (forceNew && game && game.status === "active") {
+          await resignSudokuGame(game.id);
+        }
+        const { game: g } = await startSudokuGame(diff);
+        setGame(g);
+        setDifficulty(g.difficulty);
+        setNowSec(Math.floor(Date.now() / 1000));
+      } catch (e) {
+        setBanner({
+          tone: "err",
+          text: e instanceof Error ? e.message : "Failed to start puzzle.",
+        });
+      } finally {
+        setBusy(false);
+      }
+    },
+    [user, game],
+  );
+
+  const act = useCallback(
+    async (body: Parameters<typeof sendSudokuMove>[1]) => {
+      if (!game || game.status !== "active" || busy) return;
+      setBusy(true);
+      try {
+        const res = await sendSudokuMove(game.id, body);
+        setGame(res.game);
+
+        if (res.outcome === "wrong" || res.outcome === "disqualified") {
+          setFlashWrong(body.cell);
+          window.setTimeout(() => setFlashWrong(null), 650);
+        }
+
+        if (res.outcome === "disqualified") {
+          setBanner({
+            tone: "err",
+            text: "Disqualified — 3 mistakes reached! This board awards 0 Championship points.",
+          });
+          const refreshed = await fetchArena();
+          setArena(refreshed);
+        } else if (res.outcome === "solved") {
+          const crown = res.firstSolverAwarded
+            ? " · First Solver of this pattern!"
+            : "";
+          const pts =
+            res.game.pointsAwarded > 0
+              ? `+${res.game.pointsAwarded} Championship points`
+              : res.game.disqualifyReason === "repeat_pattern"
+                ? "0 pts (pattern already solved earlier)"
+                : res.game.hintsUsed > 0
+                  ? "0 pts (unranked practice — hint used)"
+                  : "0 pts (unranked speed check)";
+          setBanner({
+            tone: "ok",
+            text: `Puzzle Solved! ${pts}${crown}`,
+          });
+          const refreshed = await fetchArena();
+          setArena(refreshed);
+        }
+      } catch (e) {
+        setBanner({
+          tone: "err",
+          text: e instanceof Error ? e.message : "Move failed.",
+        });
+      } finally {
+        setBusy(false);
+      }
+    },
+    [game, busy],
+  );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!session || locked) return;
+      if (!game || game.status !== "active" || rulesOpen) return;
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+      if (e.key === "n" || e.key === "N") {
+        setNoteMode((v) => !v);
+        return;
+      }
+      if (selected == null) return;
       if (e.key >= "1" && e.key <= "9") {
-        e.preventDefault();
-        onDigit(Number(e.key));
+        const d = Number(e.key);
+        void act(
+          noteMode
+            ? { action: "note", cell: selected, value: d }
+            : { action: "place", cell: selected, value: d },
+        );
       } else if (e.key === "Backspace" || e.key === "Delete" || e.key === "0") {
-        e.preventDefault();
-        onErase();
-      } else if (e.key === "n" || e.key === "N") {
-        setNotesMode((v) => !v);
-      } else if (e.key.startsWith("Arrow") && selected != null) {
-        e.preventDefault();
-        const r = Math.floor(selected / 9);
-        const c = selected % 9;
-        let nr = r;
-        let nc = c;
-        if (e.key === "ArrowUp") nr = Math.max(0, r - 1);
-        if (e.key === "ArrowDown") nr = Math.min(8, r + 1);
-        if (e.key === "ArrowLeft") nc = Math.max(0, c - 1);
-        if (e.key === "ArrowRight") nc = Math.min(8, c + 1);
-        setSelected(nr * 9 + nc);
+        void act({ action: "erase", cell: selected });
+      } else if (e.key === "ArrowUp" && selected >= 9) {
+        setSelected(selected - 9);
+      } else if (e.key === "ArrowDown" && selected < 72) {
+        setSelected(selected + 9);
+      } else if (e.key === "ArrowLeft" && selected % 9 > 0) {
+        setSelected(selected - 1);
+      } else if (e.key === "ArrowRight" && selected % 9 < 8) {
+        setSelected(selected + 1);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session, selected, notesMode, locked, busy, elapsed]);
+  }, [game, selected, noteMode, act, rulesOpen]);
+
+  const handleAckRules = async () => {
+    if (user) {
+      await ackSudokuRules().catch(() => null);
+      setArena((prev) =>
+        prev && prev.myStanding
+          ? {
+              ...prev,
+              myStanding: {
+                ...prev.myStanding,
+                rulesSeenAt: new Date().toISOString(),
+              },
+            }
+          : prev,
+      );
+    }
+  };
+
+  const locked = !game || game.status !== "active";
+  const elapsedSeconds = game
+    ? game.status === "active"
+      ? Math.max(
+          game.elapsedSeconds,
+          Math.floor(nowSec - new Date(game.startedAt).getTime() / 1000),
+        )
+      : game.elapsedSeconds
+    : 0;
+
+  const isFirstTimePlayer = Boolean(
+    user && arena?.myStanding && !arena.myStanding.rulesSeenAt,
+  );
+  const eligibleAward = arena?.myStanding?.eligibleWinnerAward ?? null;
 
   return (
-    <div className="shell flex flex-col gap-6 py-6">
-      {home?.me ? (
-        <div className="flex justify-end">
-          <Link
-            href={`/profile/${home.me.id}`}
-            className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-body hover:border-brand"
+    <main className="shell flex flex-col gap-8 py-6 sm:py-10">
+      {arena ? (
+        <MonthlyWinnerHero
+          arena={arena}
+          onOpenRules={() => setRulesOpen(true)}
+        />
+      ) : (
+        <div className="h-44 animate-pulse rounded-2xl border border-line bg-elev" />
+      )}
+
+      {eligibleAward ? (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand/45 bg-brand/10 p-4 sm:p-5">
+          <div>
+            <p className="font-mono text-2xs font-semibold tracking-wider text-brand-ink uppercase">
+              Champion Reward Unlocked · {eligibleAward.periodKey}
+            </p>
+            <h2 className="mt-1 font-display text-lg font-bold text-body">
+              You won a 30-Day Free Winner Ad across the wpseemol ecosystem!
+            </h2>
+            <p className="mt-0.5 text-sm text-body/80">
+              Publish or update your custom ad card so players on Locate,
+              Tic-Tac-Toe, and Social see your brand or link.
+            </p>
+          </div>
+          <FlairButton
+            href="/account?tab=winner-ad"
+            variant="primary"
+            className="px-5! py-2.5! text-sm!"
           >
-            {home.me.displayName} · profile
-          </Link>
+            Manage Winner Ad
+          </FlairButton>
+        </section>
+      ) : null}
+
+      {banner ? (
+        <div
+          role={banner.tone === "err" ? "alert" : "status"}
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-sm font-medium ${
+            banner.tone === "err"
+              ? "border-danger/45 bg-danger/10 text-danger"
+              : banner.tone === "ok"
+                ? "border-signal/45 bg-signal/15 text-body"
+                : "border-brand/40 bg-brand/10 text-body"
+          }`}
+        >
+          <span>{banner.text}</span>
+          {user && game && game.status !== "active" ? (
+            <FlairButton
+              type="button"
+              variant="primary"
+              className="px-4! py-2! text-xs!"
+              onClick={() => void startFresh(difficulty, false)}
+            >
+              Play next {difficulty} board
+            </FlairButton>
+          ) : null}
         </div>
       ) : null}
 
-      {home ? (
-        <MonthlyWinnerHero
-          monthKey={home.monthKey}
-          activeDifficulty={home.activeDifficulty}
-          priorityOrder={home.priorityOrder}
-          winner={home.monthlyWinner}
-        />
-      ) : (
-        <div className="h-40 animate-pulse rounded-2xl bg-surface" />
-      )}
+      {user ? (
+        <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+          <div>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {DIFFICULTIES.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void startFresh(d.id, false)}
+                    className={`rounded-full px-3.5 py-1.5 font-mono text-2xs font-semibold tracking-wider uppercase transition ${
+                      difficulty === d.id
+                        ? "bg-brand text-white shadow-sm"
+                        : "border border-line bg-elev text-muted hover:text-body"
+                    }`}
+                  >
+                    {d.label} · {d.pts}
+                  </button>
+                ))}
+              </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-brand/15 px-3 py-1 font-mono text-[10px] font-semibold tracking-[0.12em] text-brand-ink uppercase">
-                {session?.difficulty ?? pickDiff}
-              </span>
-              <span
-                className={`font-mono text-sm font-semibold ${
-                  (session?.mistakes ?? 0) >= 2 ? "text-danger" : "text-muted"
+              <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
+                {game ? (
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-2xs font-semibold uppercase ${
+                      game.status === "disqualified"
+                        ? "bg-danger/15 text-danger"
+                        : game.ranked
+                          ? "bg-brand/15 text-brand-ink"
+                          : "border border-line bg-surface text-muted"
+                    }`}
+                  >
+                    {game.status === "disqualified"
+                      ? "Disqualified"
+                      : game.ranked
+                        ? "Ranked Run"
+                        : "Practice (0 pts)"}
+                  </span>
+                ) : null}
+                <span
+                  className={
+                    game && game.mistakes >= 2
+                      ? "font-semibold text-danger"
+                      : "text-muted"
+                  }
+                >
+                  Mistakes{" "}
+                  <strong className="text-body">{game?.mistakes ?? 0}</strong>/3
+                </span>
+                <span className="text-muted">
+                  Time{" "}
+                  <strong className="text-body">
+                    {formatClock(elapsedSeconds)}
+                  </strong>
+                </span>
+              </div>
+            </div>
+
+            {game ? (
+              <div className="relative">
+                <SudokuBoard
+                  initialGrid={game.initialGrid}
+                  currentGrid={game.currentGrid}
+                  notesGrid={game.notes}
+                  selected={selected}
+                  locked={locked}
+                  flashWrong={flashWrong}
+                  onSelect={setSelected}
+                />
+
+                {game.status === "disqualified" ? (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-danger/45 bg-danger/10 p-4">
+                    <div>
+                      <p className="font-display text-base font-bold text-danger">
+                        Run Disqualified (3/3 Mistakes)
+                      </p>
+                      <p className="text-xs text-body/80">
+                        Championship rules disqualify any board with 3 wrong
+                        numbers. Start a fresh verified board to keep climbing!
+                      </p>
+                    </div>
+                    <FlairButton
+                      type="button"
+                      variant="primary"
+                      className="px-4! py-2! text-xs!"
+                      onClick={() => void startFresh(difficulty, false)}
+                    >
+                      New {difficulty} board
+                    </FlairButton>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <div className="mx-auto aspect-square w-full max-w-130 animate-pulse rounded-xl border border-line bg-surface" />
+            )}
+          </div>
+
+          <aside className="flex flex-col gap-4 rounded-2xl border border-line bg-elev p-5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-mono text-2xs tracking-[0.14em] text-muted uppercase">
+                Controls
+              </p>
+              <button
+                type="button"
+                onClick={() => setRulesOpen(true)}
+                className="font-mono text-2xs font-semibold text-brand-ink hover:opacity-80"
+              >
+                Rules &amp; Scoring
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  disabled={locked || selected == null || busy}
+                  onClick={() =>
+                    selected != null &&
+                    void act(
+                      noteMode
+                        ? { action: "note", cell: selected, value: d }
+                        : { action: "place", cell: selected, value: d },
+                    )
+                  }
+                  className="h-12 rounded-xl border border-line bg-surface font-display text-xl font-bold text-body transition hover:border-brand hover:text-brand-ink disabled:opacity-40"
+                >
+                  {d}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setNoteMode((v) => !v)}
+                className={`h-10 rounded-xl border transition ${
+                  noteMode
+                    ? "border-brand bg-brand text-white"
+                    : "border-line bg-surface text-body hover:border-brand/50"
                 }`}
               >
-                Mistakes {session?.mistakes ?? 0}/{session?.maxMistakes ?? 3}
-              </span>
+                Notes {noteMode ? "ON" : "OFF"}
+              </button>
+              <button
+                type="button"
+                disabled={locked || selected == null || busy}
+                onClick={() =>
+                  selected != null && void act({ action: "erase", cell: selected })
+                }
+                className="h-10 rounded-xl border border-line bg-surface text-body transition hover:border-brand/50 disabled:opacity-40"
+              >
+                Erase
+              </button>
+              <button
+                type="button"
+                disabled={locked || selected == null || busy}
+                title="Hint switches this board to Unranked Practice (0 pts)"
+                onClick={() =>
+                  selected != null && void act({ action: "hint", cell: selected })
+                }
+                className="h-10 rounded-xl border border-line bg-surface text-body transition hover:border-brand/50 disabled:opacity-40"
+              >
+                Hint (0pt)
+              </button>
             </div>
-            <div className="font-mono text-lg font-semibold tabular-nums text-body">
-              {formatTime(elapsed)}
+
+            <FlairButton
+              type="button"
+              variant="stroke"
+              disabled={busy}
+              onClick={() => void startFresh(difficulty, true)}
+              className="w-full py-2.5! text-xs!"
+            >
+              {game && game.status === "active"
+                ? `Resign & deal new ${difficulty} board`
+                : `Deal new ${difficulty} board`}
+            </FlairButton>
+
+            {arena?.myStanding ? (
+              <div className="rounded-xl border border-line bg-surface p-3.5 text-xs">
+                <p className="font-mono text-2xs tracking-wider text-brand-ink uppercase">
+                  Your Live Standing
+                </p>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <div>
+                    <p className="text-muted">Month ({arena.monthKey})</p>
+                    <p className="mt-0.5 font-display text-base font-bold text-body">
+                      {arena.myStanding.monthlyRank
+                        ? `#${arena.myStanding.monthlyRank}`
+                        : "Unranked"}{" "}
+                      <span className="font-mono text-xs font-normal text-brand-ink">
+                        ({arena.myStanding.monthlyPoints} pts)
+                      </span>
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-muted">Year ({arena.yearKey})</p>
+                    <p className="mt-0.5 font-display text-base font-bold text-body">
+                      {arena.myStanding.yearlyRank
+                        ? `#${arena.myStanding.yearlyRank}`
+                        : "Unranked"}{" "}
+                      <span className="font-mono text-xs font-normal text-brand-ink">
+                        ({arena.myStanding.yearlyPoints} pts)
+                      </span>
+                    </p>
+                  </div>
+                </div>
+                <p className="mt-2 text-[11px] text-muted">
+                  Disqualifications this month:{" "}
+                  <strong className="text-body">
+                    {arena.myStanding.monthlyDisqualified}
+                  </strong>
+                </p>
+              </div>
+            ) : null}
+
+            <p className="text-xs leading-relaxed text-muted">
+              Keyboard: 1–9 place · N notes · Backspace erase · Arrows move.
+              3 mistakes disqualify the board.
+            </p>
+          </aside>
+        </section>
+      ) : (
+        <section className="grid gap-6 rounded-2xl border border-line bg-elev p-5 sm:p-8 lg:grid-cols-[1fr_1.05fr] lg:items-center">
+          <div>
+            <span className="rounded-full bg-brand/15 px-3 py-1 font-mono text-2xs font-semibold tracking-wider text-brand-ink uppercase">
+              Server-Authenticated Championship
+            </span>
+            <h2 className="mt-3 font-display text-2xl font-extrabold text-body sm:text-3xl">
+              Sign in with Google to play ranked Sudoku
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted sm:text-base">
+              Every puzzle, move, mistake counter, and Championship score is stored
+              on our shared <code className="font-mono text-xs text-body">backend-api</code>{" "}
+              account — the same login used across wpseemol, Locate, and Tic-Tac-Toe.
+            </p>
+            <ul className="mt-4 space-y-2 text-sm text-body/85">
+              <li>• Verified Easy, Medium &amp; Hard server puzzle tables</li>
+              <li>• 3 mistakes = immediate Disqualification (fair-play guard)</li>
+              <li>
+                • Monthly #1 wins a 30-day Free Winner Ad across ecosystem sites
+              </li>
+            </ul>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <FlairButton href="/login?next=%2Fplay" variant="primary">
+                Sign in &amp; Play Ranked
+              </FlairButton>
+              <FlairButton
+                type="button"
+                variant="stroke"
+                onClick={() => setRulesOpen(true)}
+              >
+                Read Rules &amp; Scoring
+              </FlairButton>
             </div>
           </div>
 
-          {session ? (
+          <div className="pointer-events-none opacity-85">
             <SudokuBoard
-              initialGrid={session.initialGrid}
-              currentGrid={session.currentGrid}
-              notesGrid={session.notesGrid?.length === 81 ? session.notesGrid : emptyNotes()}
-              selected={selected}
-              locked={!!locked}
-              flashWrong={flashWrong}
-              onSelect={setSelected}
+              initialGrid={DEMO_PREVIEW}
+              currentGrid={DEMO_PREVIEW}
+              notesGrid={Array.from({ length: 81 }, () => [])}
+              selected={40}
+              locked
+              flashWrong={null}
+              onSelect={() => {}}
             />
-          ) : (
-            <div className="mx-auto aspect-square w-full max-w-130 animate-pulse rounded-xl bg-surface" />
-          )}
+          </div>
+        </section>
+      )}
 
-          {session?.status === "DESTROYED" ? (
-            <div className="rounded-xl border border-danger/40 bg-danger/10 p-4 text-center">
-              <p className="font-display text-lg font-bold text-danger">
-                Game Over — 3 Mistakes Reached
-              </p>
-              <p className="mt-1 text-sm text-muted">
-                This run is destroyed. Start a new game to continue.
-              </p>
-            </div>
-          ) : null}
+      <InlineAd pool={["banner", "responsive"]} />
 
-          {message ? (
-            <p className="text-center text-sm text-brand-ink">{message}</p>
-          ) : null}
-        </div>
+      {/* Monthly Winner, Yearly Winner & Declared Champions Playground Standings */}
+      <section className="rounded-2xl border border-line bg-elev p-5 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
+          <div>
+            <p className="font-mono text-2xs tracking-widest text-brand-ink uppercase">
+              Playground Standings
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-bold text-body">
+              Monthly &amp; Yearly Championship Table
+            </h2>
+          </div>
 
-        <aside className="flex flex-col gap-4 rounded-2xl border border-line bg-elev p-4">
-          <div className="flex flex-wrap gap-1.5">
-            {(["EASY", "MEDIUM", "HARD"] as Difficulty[]).map((d) => (
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ["monthly", `Month (${arena?.monthKey ?? "Current"})`],
+                ["yearly", `Year (${arena?.yearKey ?? "Current"})`],
+                ["champions", "Declared Winners"],
+              ] as const
+            ).map(([id, label]) => (
               <button
-                key={d}
+                key={id}
                 type="button"
-                onClick={() => setPickDiff(d)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                  pickDiff === d
+                onClick={() => setBoardTab(id)}
+                className={`rounded-full px-3.5 py-1.5 font-mono text-2xs font-semibold tracking-wider uppercase transition ${
+                  boardTab === id
                     ? "bg-brand text-white"
-                    : "border border-line text-muted"
+                    : "border border-line bg-surface text-muted hover:text-body"
                 }`}
               >
-                {d}
+                {label}
               </button>
             ))}
           </div>
+        </div>
 
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void begin(pickDiff, false)}
-            className="w-full rounded-full bg-brand py-2.5 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-50"
-          >
-            New Game
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void begin(undefined, true)}
-            className="w-full rounded-full border border-line py-2 text-xs font-semibold text-muted hover:border-brand hover:text-brand-ink"
-          >
-            Play featured ({home?.activeDifficulty ?? "…"})
-          </button>
-
-          <GameControls
-            notesMode={notesMode}
-            disabled={!session || !!locked || busy}
-            onUndo={onUndo}
-            onErase={onErase}
-            onToggleNotes={() => setNotesMode((v) => !v)}
-            onHint={onHint}
+        {boardTab === "monthly" ? (
+          <LeaderboardList
+            rows={arena?.monthlyLeaderboard ?? []}
+            emptyText="No ranked solves recorded this month yet — solve one verified board under 3 mistakes to claim #1!"
           />
-
-          <NumberPad
-            disabled={!session || !!locked || busy || selected == null}
-            notesMode={notesMode}
-            onDigit={onDigit}
+        ) : boardTab === "yearly" ? (
+          <LeaderboardList
+            rows={arena?.yearlyLeaderboard ?? []}
+            emptyText="No ranked solves recorded this year yet — start the Yearly Championship race!"
           />
+        ) : (
+          <div className="mt-4">
+            {!arena || arena.recentChampions.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-line bg-surface p-6 text-center text-sm text-muted">
+                Completed Monthly &amp; Yearly Champions are automatically crowned
+                and archived here on the 1st of each new period.
+              </p>
+            ) : (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {arena.recentChampions.map((c) => (
+                  <li
+                    key={c.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <UserAvatar
+                        src={c.user.avatarUrl}
+                        name={c.user.displayName}
+                        size={44}
+                      />
+                      <div className="min-w-0">
+                        <span className="rounded-full bg-brand/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-brand-ink uppercase">
+                          {c.periodType === "yearly"
+                            ? `${c.periodKey} Yearly Winner`
+                            : `${c.periodKey} Monthly Winner`}
+                        </span>
+                        <Link
+                          href={`/profile/${c.user.id}`}
+                          className="mt-1 block truncate font-display text-base font-bold text-body hover:text-brand-ink"
+                        >
+                          {c.user.displayName}
+                        </Link>
+                      </div>
+                    </div>
+                    <div className="text-right font-mono text-xs">
+                      <p className="font-bold text-brand-ink">
+                        {c.points.toLocaleString()} pts
+                      </p>
+                      <p className="text-muted">{c.solvedCount} solved</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </section>
 
-          {session?.firstSolver ? (
-            <p className="text-xs text-muted">
-              First solver of this pattern:{" "}
-              <Link
-                href={`/profile/${session.firstSolver.id}`}
-                className="font-semibold text-brand-ink hover:underline"
-              >
-                {session.firstSolver.displayName}
-              </Link>
-            </p>
-          ) : session ? (
-            <p className="text-xs text-muted">
-              Unclaimed pattern — solve first to earn profile credit.
-            </p>
-          ) : null}
-        </aside>
-      </div>
+      <FirstTimeRulesDialog
+        open={rulesOpen}
+        onOpenChange={setRulesOpen}
+        isFirstTime={isFirstTimePlayer}
+        rewardMode={arena?.rewardMode ?? "winner_ad"}
+        onAcknowledge={handleAckRules}
+      />
+    </main>
+  );
+}
 
-      <InlineAd pool={["banner", "responsive"]} />
+function LeaderboardList({
+  rows,
+  emptyText,
+}: {
+  rows: LeaderboardEntry[];
+  emptyText: string;
+}) {
+  if (rows.length === 0) {
+    return (
+      <p className="mt-4 rounded-xl border border-dashed border-line bg-surface p-6 text-center text-sm text-muted">
+        {emptyText}
+      </p>
+    );
+  }
+
+  return (
+    <div className="mt-4 overflow-x-auto">
+      <table className="w-full min-w-140 text-left text-sm">
+        <thead>
+          <tr className="border-b border-line font-mono text-2xs tracking-wider text-muted uppercase">
+            <th className="py-2.5 pr-3">Rank</th>
+            <th className="py-2.5 pr-3">Player</th>
+            <th className="py-2.5 pr-3">Points</th>
+            <th className="py-2.5 pr-3">Solved (H/M/E)</th>
+            <th className="py-2.5 pr-3">Clean</th>
+            <th className="py-2.5 pr-3">Disqualified</th>
+            <th className="py-2.5 text-right">Best Time</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {rows.map((r) => (
+            <tr key={r.user.id} className="hover:bg-surface/60">
+              <td className="py-3 pr-3 font-mono font-bold text-brand-ink">
+                #{r.rank}
+              </td>
+              <td className="py-3 pr-3">
+                <Link
+                  href={`/profile/${r.user.id}`}
+                  className="flex items-center gap-2.5 font-semibold text-body hover:text-brand-ink"
+                >
+                  <UserAvatar
+                    src={r.user.avatarUrl}
+                    name={r.user.displayName}
+                    size={30}
+                  />
+                  <span className="truncate">{r.user.displayName}</span>
+                </Link>
+              </td>
+              <td className="py-3 pr-3 font-mono font-bold text-body">
+                {r.points.toLocaleString()}
+              </td>
+              <td className="py-3 pr-3 font-mono text-xs text-muted">
+                {r.solved} ({r.hardSolved}/{r.mediumSolved}/{r.easySolved})
+              </td>
+              <td className="py-3 pr-3 font-mono text-xs text-body">
+                {r.cleanSolves}
+              </td>
+              <td className="py-3 pr-3 font-mono text-xs text-danger">
+                {r.disqualified}
+              </td>
+              <td className="py-3 text-right font-mono text-xs text-muted">
+                {r.bestSeconds != null ? formatClock(r.bestSeconds) : "—"}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
