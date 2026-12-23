@@ -3,6 +3,7 @@ import { RouteTransition } from "@/components/RouteTransition";
 import { SiteTracker } from "@/components/SiteTracker";
 import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
+import { BottomTabs } from "@/components/BottomTabs";
 import { PushPrompt } from "@/components/PushPrompt";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -148,6 +149,7 @@ export const viewport: Viewport = {
   ],
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 const themeBoot = `(function(){try{var k='tictactoe-theme';var t=localStorage.getItem(k);if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}var r=document.documentElement;r.classList.toggle('dark',t==='dark');r.style.colorScheme=t}catch(e){}})();`;
@@ -178,10 +180,11 @@ export default function RootLayout({
         <ThemeProvider>
           <AuthProvider>
             <SiteHeader />
-            <main className="flex-1 pb-28 lg:pb-8">
+            <main className="app-main flex-1 lg:pb-8">
               <RouteTransition>{children}</RouteTransition>
               <SiteTracker app="tictactoe" level="tictactoe" />
             </main>
+            <BottomTabs />
             <PushPrompt />
           </AuthProvider>
         </ThemeProvider>

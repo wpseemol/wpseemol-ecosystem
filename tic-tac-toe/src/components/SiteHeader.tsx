@@ -9,6 +9,7 @@ import { NotificationBell } from "@/components/NotificationBell";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { UserAvatar } from "@/components/UserAvatar";
 import { avatarSrc, headerFirstName } from "@/lib/auth";
+import { useScrollHide } from "@/lib/use-scroll-hide";
 
 const portfolioUrl = (
   process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.site"
@@ -60,12 +61,14 @@ export function SiteHeader() {
     return () => window.removeEventListener("resize", close);
   }, []);
 
+  const hidden = useScrollHide({ disabled: menuOpen || accountOpen });
   const firstName = user ? headerFirstName(user) : "";
 
   return (
     <header
       ref={headerRef}
-      className="relative z-30 border-b border-line bg-ink/85 backdrop-blur-md"
+      data-hidden={hidden || undefined}
+      className="site-header sticky top-0 z-30 border-b border-line bg-ink/85 backdrop-blur-md"
     >
       <div className="shell flex h-14 items-center justify-between gap-3 sm:h-16 sm:gap-4">
         <Link
@@ -165,7 +168,7 @@ export function SiteHeader() {
           ) : user ? (
             <>
             <NotificationBell />
-            <div className="relative">
+            <div className="relative hidden lg:block">
               <button
                 type="button"
                 className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-elev py-1 pr-2.5 pl-1 transition-colors hover:bg-surface sm:pr-3"
@@ -251,13 +254,15 @@ export function SiteHeader() {
             </div>
             </>
           ) : (
-            <FlairButton
-              href="/login"
-              variant="primary"
-              className="h-10! min-w-23 px-4! py-2! text-sm!"
-            >
-              Sign in
-            </FlairButton>
+            <span className="hidden lg:block">
+              <FlairButton
+                href="/login"
+                variant="primary"
+                className="h-10! min-w-23 px-4! py-2! text-sm!"
+              >
+                Sign in
+              </FlairButton>
+            </span>
           )}
         </nav>
       </div>

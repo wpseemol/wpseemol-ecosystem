@@ -841,3 +841,131 @@
     transform: none !important;
   }
 }
+
+/* ── Mobile app shell ─────────────────────────────────────────────── */
+
+/* Header: slides away while scrolling down, back on scroll up. */
+.site-header {
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s ease;
+  will-change: transform;
+}
+.site-header[data-hidden] {
+  transform: translateY(calc(-100% - 1px));
+  box-shadow: none;
+}
+@media (max-width: 1023.98px) {
+  .site-header {
+    padding-top: env(safe-area-inset-top);
+  }
+}
+
+/* Room for the tab bar + home indicator on phones / tablets. */
+.app-main {
+  padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 1024px) {
+  .app-main {
+    padding-bottom: 2rem;
+  }
+}
+
+.app-tabs {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 40;
+  padding: 0.4rem 0 calc(0.4rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--c-line);
+  background: color-mix(in srgb, var(--c-bg) 94%, transparent);
+  backdrop-filter: blur(18px) saturate(1.6);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: 0 -12px 32px -24px rgb(0 0 0 / 0.45);
+}
+
+.app-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.3rem 0 0.15rem;
+  color: var(--c-muted);
+  border-radius: 1rem;
+  transition: color 0.2s ease, transform 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.app-tab:active {
+  transform: scale(0.92);
+}
+.app-tab[data-active] {
+  color: var(--brand-500);
+}
+.dark .app-tab[data-active] {
+  color: var(--brand-300);
+}
+
+.app-tab-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 2rem;
+  border-radius: 999px;
+}
+.app-tab-icon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--brand-500) 16%, transparent);
+  transform: scaleX(0.4);
+  opacity: 0;
+  transition:
+    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.2s ease;
+}
+.app-tab[data-active] .app-tab-icon::before {
+  transform: scaleX(1);
+  opacity: 1;
+}
+.app-tab-icon > * {
+  position: relative;
+}
+.app-tab[data-active] .app-tab-icon svg {
+  animation: app-tab-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.app-tab-label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
+@keyframes app-tab-pop {
+  0% { transform: scale(0.8); }
+  60% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+/* Native-feeling taps on touch screens. */
+@media (pointer: coarse) {
+  a,
+  button,
+  [role="button"] {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header,
+  .app-tab,
+  .app-tab-icon::before {
+    transition: none;
+  }
+  .app-tab[data-active] .app-tab-icon svg {
+    animation: none;
+  }
+}

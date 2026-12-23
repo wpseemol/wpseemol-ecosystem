@@ -86,7 +86,7 @@ export function PushPrompt() {
       role="dialog"
       aria-labelledby="push-prompt-title"
       aria-describedby="push-prompt-text"
-      className="fixed inset-x-3 bottom-24 z-1100 mx-auto max-w-sm rounded-2xl border border-line bg-elev p-4 shadow-2xl sm:right-5 sm:bottom-5 sm:left-auto sm:mx-0"
+      className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-1100 mx-auto max-w-sm rounded-2xl border border-line bg-elev p-4 shadow-2xl sm:right-5 sm:bottom-5 sm:left-auto sm:mx-0"
     >
       <div className="flex gap-3">
         <span
