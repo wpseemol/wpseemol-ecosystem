@@ -19,6 +19,7 @@ import { uploadKindMeta } from "@/lib/upload-kinds";
 import { validateUploadedImage } from "@/lib/validate-image";
 import type { AuthedRequest } from "@/middleware/auth";
 import { rateLimit } from "@/middleware/rate-limit";
+import { idSchema, rejectBadId } from "@/lib/validation";
 
 const KIND = "place-images" as const;
 
@@ -33,11 +34,13 @@ const dimsSchema = z.object({
 });
 
 const orderSchema = z.object({
-  ids: z.array(z.string().min(1).max(40)).min(1).max(MAX_PHOTOS_PER_PLACE),
+  ids: z.array(idSchema).min(1).max(MAX_PHOTOS_PER_PLACE),
 });
 
 /** Mounted inside placesRouter after requireAuth — /v1/locate/places/:id/photos… */
 const placePhotosRouter: Router = Router();
+placePhotosRouter.param("id", rejectBadId);
+placePhotosRouter.param("photoId", rejectBadId);
 
 function tooBig(res: Response) {
   res.status(400).json({

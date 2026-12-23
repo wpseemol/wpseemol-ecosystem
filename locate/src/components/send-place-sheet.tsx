@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { FieldError } from "./field-error";
 import { PhotoPrivacySwitch } from "./photo-privacy-switch";
 import { Sheet } from "./sheet";
 import UserAvatar from "./UserAvatar";
@@ -10,6 +11,7 @@ import {
     setRecipientPhotos,
     unsendPlace,
 } from "@/lib/place-friends";
+import { checkText, LIMITS } from "@/lib/form-validation";
 import type { PersonCard, SavedPlace } from "@/lib/places";
 
 type Props = {
@@ -91,14 +93,18 @@ export function SendPlaceSheet({ place, onChange, onClose }: Props) {
         }
     }
 
-    const send = (person: PersonCard) =>
-        run(person.id, () =>
+    const noteCheck = checkText("Note", note, LIMITS.note);
+
+    const send = (person: PersonCard) => {
+        if (noteCheck.error) return;
+        return run(person.id, () =>
             sendPlace(place.id, {
                 toUserId: person.id,
                 showPhotos: hasPhotos && showPhotos,
-                note: note.trim() || null,
+                note: noteCheck.value,
             }),
         );
+    };
 
     const sendButton = (person: PersonCard) =>
         sentIds.has(person.id) ? (
@@ -108,7 +114,7 @@ export function SendPlaceSheet({ place, onChange, onClose }: Props) {
         ) : (
             <button
                 type="button"
-                disabled={busyId != null}
+                disabled={busyId != null || Boolean(noteCheck.error)}
                 onClick={() => void send(person)}
                 className="rounded-lg bg-brand-600 px-3.5 py-1.5 text-[13px] font-semibold text-white disabled:opacity-60"
             >
@@ -136,19 +142,25 @@ export function SendPlaceSheet({ place, onChange, onClose }: Props) {
                     />
                 ) : null}
 
-                <input
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    maxLength={200}
-                    placeholder="Add a note (optional) — e.g. Come at 7pm"
-                    className={INPUT}
-                />
+                <div>
+                    <input
+                        value={note}
+                        onChange={(e) => setNote(e.target.value)}
+                        maxLength={LIMITS.note}
+                        placeholder="Add a note (optional) — e.g. Come at 7pm"
+                        className={`${INPUT} ${noteCheck.error ? "border-danger" : ""}`}
+                        aria-invalid={Boolean(noteCheck.error)}
+                        aria-describedby={noteCheck.error ? "send-note-error" : undefined}
+                    />
+                    <FieldError id="send-note-error" error={noteCheck.error} />
+                </div>
 
                 <div>
                     <input
                         type="search"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
+                        maxLength={60}
                         placeholder="Search by username or email"
                         className={INPUT}
                         autoComplete="off"

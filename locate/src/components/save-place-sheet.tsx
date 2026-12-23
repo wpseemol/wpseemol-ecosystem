@@ -6,7 +6,9 @@ import { useAuth } from "./AuthProvider";
 import type { SavedImageMeta } from "./ImageSaveForWebModal";
 import { PhotoVisibilityChoice } from "./photo-visibility-choice";
 import { PlacePhotosEditor } from "./place-photos-editor";
+import { FieldError } from "./field-error";
 import { Sheet } from "./sheet";
+import { checkPlaceFields, LIMITS, type PlaceFieldErrors } from "@/lib/form-validation";
 import { uploadPlacePhoto } from "@/lib/place-photos";
 import {
   createPlace,
@@ -51,6 +53,7 @@ export function SavePlaceSheet({ coords, address, onClose, onSaved }: Props) {
   const [addr, setAddr] = useState(address ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<PlaceFieldErrors>({});
   const [saved, setSaved] = useState<SavedPlace | null>(null);
   const [photos, setPhotos] = useState<PendingPhoto[]>([]);
   const [photoPct, setPhotoPct] = useState<Record<string, number>>({});
@@ -98,19 +101,18 @@ export function SavePlaceSheet({ coords, address, onClose, onSaved }: Props) {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!name.trim()) {
-      setError("Give the place a name, e.g. “Home” or “My school”.");
-      return;
-    }
+    const checked = checkPlaceFields({ name, landmark, address: addr });
+    setFieldErrors(checked.errors);
+    if (!checked.ok) return;
     setSaving(true);
     setError(null);
     let place: SavedPlace;
     try {
       place = await createPlace({
-        name: name.trim(),
+        name: checked.values.name,
         category,
-        landmark: landmark.trim() || null,
-        address: addr.trim() || null,
+        landmark: checked.values.landmark,
+        address: checked.values.address,
         lat: coords.lat,
         lng: coords.lng,
         accuracyM: coords.accuracy ?? null,
@@ -244,6 +246,7 @@ export function SavePlaceSheet({ coords, address, onClose, onSaved }: Props) {
     <Sheet
       title="Save this place"
       description="Pin, landmark and photos — share it any time."
+      size="lg"
       onClose={onClose}
       footer={
         <button
@@ -258,6 +261,7 @@ export function SavePlaceSheet({ coords, address, onClose, onSaved }: Props) {
     >
       <form
         id="save-place-form"
+        noValidate
         onSubmit={onSubmit}
         className="flex flex-col gap-4"
       >
@@ -291,41 +295,61 @@ export function SavePlaceSheet({ coords, address, onClose, onSaved }: Props) {
           <span className={LABEL}>Name</span>
           <input
             value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={80}
+            onChange={(e) => {
+              setName(e.target.value);
+              setFieldErrors((f) => ({ ...f, name: undefined }));
+            }}
+            maxLength={LIMITS.placeName}
             placeholder="e.g. My home, Rahim's school"
-            className={INPUT}
+            className={`${INPUT} ${fieldErrors.name ? "border-danger" : ""}`}
+            aria-invalid={Boolean(fieldErrors.name)}
+            aria-describedby={fieldErrors.name ? "save-name-error" : undefined}
             required
           />
+          <FieldError id="save-name-error" error={fieldErrors.name} />
         </label>
 
-        <label className="block">
-          <span className={LABEL}>
-            Landmark{" "}
-            <span className="font-normal text-muted">
-              (helps people find you)
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className={LABEL}>
+              Landmark{" "}
+              <span className="font-normal text-muted">
+                (helps people find you)
+              </span>
             </span>
-          </span>
-          <textarea
-            value={landmark}
-            onChange={(e) => setLandmark(e.target.value)}
-            maxLength={300}
-            rows={2}
-            placeholder="e.g. Blue gate, opposite Sonadanga mosque, 3rd floor"
-            className={`${INPUT} resize-none`}
-          />
-        </label>
+            <textarea
+              value={landmark}
+              onChange={(e) => {
+                setLandmark(e.target.value);
+                setFieldErrors((f) => ({ ...f, landmark: undefined }));
+              }}
+              maxLength={LIMITS.landmark}
+              rows={3}
+              placeholder="e.g. Blue gate, opposite Sonadanga mosque, 3rd floor"
+              className={`${INPUT} resize-none ${fieldErrors.landmark ? "border-danger" : ""}`}
+              aria-invalid={Boolean(fieldErrors.landmark)}
+              aria-describedby={fieldErrors.landmark ? "save-landmark-error" : undefined}
+            />
+            <FieldError id="save-landmark-error" error={fieldErrors.landmark} />
+          </label>
 
-        <label className="block">
-          <span className={LABEL}>Address</span>
-          <textarea
-            value={addr}
-            onChange={(e) => setAddr(e.target.value)}
-            maxLength={500}
-            rows={2}
-            className={`${INPUT} resize-none`}
-          />
-        </label>
+          <label className="block">
+            <span className={LABEL}>Address</span>
+            <textarea
+              value={addr}
+              onChange={(e) => {
+                setAddr(e.target.value);
+                setFieldErrors((f) => ({ ...f, address: undefined }));
+              }}
+              maxLength={LIMITS.address}
+              rows={3}
+              className={`${INPUT} resize-none ${fieldErrors.address ? "border-danger" : ""}`}
+              aria-invalid={Boolean(fieldErrors.address)}
+              aria-describedby={fieldErrors.address ? "save-address-error" : undefined}
+            />
+            <FieldError id="save-address-error" error={fieldErrors.address} />
+          </label>
+        </div>
 
         <div>
           <span className={LABEL}>

@@ -12,20 +12,20 @@ import {
 } from "@/routes/v1/locate/place-views";
 import type { AuthedRequest } from "@/middleware/auth";
 import { rateLimit } from "@/middleware/rate-limit";
+import { cleanText, idSchema, optionalSafeText, rejectBadId } from "@/lib/validation";
 
 const MAX_RECIPIENTS_PER_PLACE = 50;
 
 const sendSchema = z.object({
-  toUserId: z.string().min(1).max(40),
+  toUserId: idSchema,
   showPhotos: z.boolean().default(false),
-  note: z.preprocess(
-    (v) => (typeof v === "string" && v.trim() === "" ? null : v),
-    z.string().trim().max(200).nullable().optional(),
-  ),
+  note: optionalSafeText("Note", 200),
 });
 
 /** Mounted inside placesRouter after requireAuth — people, send, inbox. */
 const placeFriendsRouter: Router = Router();
+placeFriendsRouter.param("id", rejectBadId);
+placeFriendsRouter.param("shareId", rejectBadId);
 
 /**
  * GET /v1/locate/places/people?q= — accepted friends + username / exact-email search.
@@ -36,7 +36,9 @@ placeFriendsRouter.get(
   rateLimit({ name: "locate-people", windowMs: 60_000, max: 60 }),
   async (req: AuthedRequest, res) => {
   const me = req.auth!.user.id;
-  const q = String(req.query.q ?? "").trim().replace(/^@/, "").slice(0, 60);
+  const q = cleanText(typeof req.query.q === "string" ? req.query.q : "")
+    .replace(/^@/, "")
+    .slice(0, 60);
   try {
     const friendships = await prisma.friendship.findMany({
       where: { status: "accepted", OR: [{ fromUserId: me }, { toUserId: me }] },

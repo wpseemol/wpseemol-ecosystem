@@ -14,6 +14,7 @@ import {
 import { deleteObject } from "@/lib/storage";
 import { requireAuth, type AuthedRequest } from "@/middleware/auth";
 import { rateLimit } from "@/middleware/rate-limit";
+import { optionalSafeText, rejectBadId, safeText } from "@/lib/validation";
 import placeFriendsRouter from "@/routes/v1/locate/place-friends";
 import placePhotosRouter from "@/routes/v1/locate/place-photos";
 
@@ -21,17 +22,11 @@ const MAX_PLACES_PER_USER = 100;
 
 const CATEGORIES = ["home", "school", "work", "shop", "other"] as const;
 
-const optionalText = (max: number) =>
-  z.preprocess(
-    (v) => (typeof v === "string" && v.trim() === "" ? null : v),
-    z.string().trim().max(max).nullable().optional(),
-  );
-
 const createSchema = z.object({
-  name: z.string().trim().min(1, "Give the place a name.").max(80),
+  name: safeText("Name", 80),
   category: z.enum(CATEGORIES).default("other"),
-  landmark: optionalText(300),
-  address: optionalText(500),
+  landmark: optionalSafeText("Landmark", 300, { multiline: true }),
+  address: optionalSafeText("Address", 500, { multiline: true }),
   lat: z.number().finite().min(-90).max(90),
   lng: z.number().finite().min(-180).max(180),
   accuracyM: z.number().finite().min(0).max(100000).nullable().optional(),
@@ -40,10 +35,10 @@ const createSchema = z.object({
 
 const updateSchema = z
   .object({
-    name: z.string().trim().min(1).max(80).optional(),
+    name: safeText("Name", 80).optional(),
     category: z.enum(CATEGORIES).optional(),
-    landmark: optionalText(300),
-    address: optionalText(500),
+    landmark: optionalSafeText("Landmark", 300, { multiline: true }),
+    address: optionalSafeText("Address", 500, { multiline: true }),
     lat: z.number().finite().min(-90).max(90).optional(),
     lng: z.number().finite().min(-180).max(180).optional(),
     photosPublic: z.boolean().optional(),
@@ -56,6 +51,7 @@ function newShareSlug(): string {
 }
 
 const placesRouter: Router = Router();
+placesRouter.param("id", rejectBadId);
 
 /** GET /v1/locate/places/shared/:slug — public view of a place its owner chose to share. */
 placesRouter.get("/shared/:slug", async (req, res) => {

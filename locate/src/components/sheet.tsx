@@ -18,6 +18,8 @@ type Props = {
   children: ReactNode;
   /** Pinned under the scrolling body (main action stays visible). */
   footer?: ReactNode;
+  /** Card width from `sm` up (default sm). */
+  size?: "sm" | "md" | "lg";
 };
 
 /**
@@ -30,6 +32,7 @@ export function Sheet({
   onClose,
   children,
   footer,
+  size,
 }: Props) {
   return (
     <Dialog
@@ -39,6 +42,7 @@ export function Sheet({
       }}
     >
       <DialogContent
+        size={size}
         {...(description ? {} : { "aria-describedby": undefined })}
       >
         <DialogHeader>

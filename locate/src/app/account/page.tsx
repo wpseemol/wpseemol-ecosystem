@@ -168,6 +168,7 @@ export default function AccountPage() {
     setUsernameError(checked.ok ? null : checked.error || null);
     setFirstNameError(first.ok ? null : first.error || null);
     setLastNameError(last.ok ? null : last.error || null);
+    if (!middle.ok) setStatus(middle.error || "Check the middle name.");
     if (!checked.ok || !first.ok || !middle.ok || !last.ok) return;
     setSaving(true);
     try {

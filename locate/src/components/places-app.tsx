@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "./AuthProvider";
 import { CopyButton } from "./copy-button";
+import { FieldError } from "./field-error";
 import { PhotoGallery } from "./photo-gallery";
 import { PlacePhotosSheet } from "./place-photos-sheet";
 import { SendPlaceSheet } from "./send-place-sheet";
@@ -23,6 +24,7 @@ import {
     type PlaceCategory,
     type SavedPlace,
 } from "@/lib/places";
+import { checkPlaceFields, LIMITS, type PlaceFieldErrors } from "@/lib/form-validation";
 import { directionsUrl } from "@/lib/share";
 import { locateSiteUrl } from "@/lib/site";
 
@@ -99,18 +101,22 @@ function EditPlaceSheet({
     const [address, setAddress] = useState(place.address ?? "");
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [fieldErrors, setFieldErrors] = useState<PlaceFieldErrors>({});
 
     async function onSubmit(e: FormEvent) {
         e.preventDefault();
+        const checked = checkPlaceFields({ name, landmark, address });
+        setFieldErrors(checked.errors);
+        if (!checked.ok) return;
         setSaving(true);
         setError(null);
         try {
             onSaved(
                 await updatePlace(place.id, {
-                    name: name.trim(),
+                    name: checked.values.name,
                     category,
-                    landmark: landmark.trim() || null,
-                    address: address.trim() || null,
+                    landmark: checked.values.landmark,
+                    address: checked.values.address,
                 }),
             );
         } catch (err) {
@@ -120,8 +126,23 @@ function EditPlaceSheet({
     }
 
     return (
-        <Sheet title="Edit place" onClose={onClose}>
-            <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        <Sheet
+            title="Edit place"
+            description="Change the name, type, landmark or address."
+            size="md"
+            onClose={onClose}
+            footer={
+                <button
+                    type="submit"
+                    form="edit-place-form"
+                    disabled={saving}
+                    className="h-12 w-full rounded-xl bg-brand-600 text-[15px] font-semibold text-white disabled:opacity-70"
+                >
+                    {saving ? "Saving…" : "Save changes"}
+                </button>
+            }
+        >
+            <form id="edit-place-form" onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
                 <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Place type">
                     {PLACE_CATEGORIES.map((c) => (
                         <button
@@ -133,7 +154,7 @@ function EditPlaceSheet({
                             className={`rounded-full border px-3.5 py-1.5 text-sm ${
                                 category === c.id
                                     ? "border-brand-500 bg-brand-500 text-white"
-                                    : "border-line bg-surface text-muted"
+                                    : "border-line bg-surface text-body hover:border-brand-500"
                             }`}
                         >
                             {c.label}
@@ -142,20 +163,55 @@ function EditPlaceSheet({
                 </div>
                 <label className="block">
                     <span className="mb-1.5 block text-[13px] font-medium">Name</span>
-                    <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required className={INPUT} />
+                    <input
+                        value={name}
+                        onChange={(e) => {
+                            setName(e.target.value);
+                            setFieldErrors((f) => ({ ...f, name: undefined }));
+                        }}
+                        maxLength={LIMITS.placeName}
+                        required
+                        className={`${INPUT} ${fieldErrors.name ? "border-danger" : ""}`}
+                        aria-invalid={Boolean(fieldErrors.name)}
+                        aria-describedby={fieldErrors.name ? "edit-name-error" : undefined}
+                    />
+                    <FieldError id="edit-name-error" error={fieldErrors.name} />
                 </label>
-                <label className="block">
-                    <span className="mb-1.5 block text-[13px] font-medium">Landmark</span>
-                    <textarea value={landmark} onChange={(e) => setLandmark(e.target.value)} maxLength={300} rows={2} className={`${INPUT} resize-none`} />
-                </label>
-                <label className="block">
-                    <span className="mb-1.5 block text-[13px] font-medium">Address</span>
-                    <textarea value={address} onChange={(e) => setAddress(e.target.value)} maxLength={500} rows={2} className={`${INPUT} resize-none`} />
-                </label>
+                <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="block">
+                        <span className="mb-1.5 block text-[13px] font-medium">Landmark</span>
+                        <textarea
+                            value={landmark}
+                            onChange={(e) => {
+                                setLandmark(e.target.value);
+                                setFieldErrors((f) => ({ ...f, landmark: undefined }));
+                            }}
+                            maxLength={LIMITS.landmark}
+                            rows={3}
+                            className={`${INPUT} resize-none ${fieldErrors.landmark ? "border-danger" : ""}`}
+                            aria-invalid={Boolean(fieldErrors.landmark)}
+                            aria-describedby={fieldErrors.landmark ? "edit-landmark-error" : undefined}
+                        />
+                        <FieldError id="edit-landmark-error" error={fieldErrors.landmark} />
+                    </label>
+                    <label className="block">
+                        <span className="mb-1.5 block text-[13px] font-medium">Address</span>
+                        <textarea
+                            value={address}
+                            onChange={(e) => {
+                                setAddress(e.target.value);
+                                setFieldErrors((f) => ({ ...f, address: undefined }));
+                            }}
+                            maxLength={LIMITS.address}
+                            rows={3}
+                            className={`${INPUT} resize-none ${fieldErrors.address ? "border-danger" : ""}`}
+                            aria-invalid={Boolean(fieldErrors.address)}
+                            aria-describedby={fieldErrors.address ? "edit-address-error" : undefined}
+                        />
+                        <FieldError id="edit-address-error" error={fieldErrors.address} />
+                    </label>
+                </div>
                 {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
-                <button type="submit" disabled={saving} className="h-12 rounded-xl bg-brand-600 text-[15px] font-semibold text-white disabled:opacity-70">
-                    {saving ? "Saving…" : "Save changes"}
-                </button>
             </form>
         </Sheet>
     );

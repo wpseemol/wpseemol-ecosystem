@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { cn } from "@/lib/utils";
 
@@ -62,13 +62,22 @@ function CloseIcon() {
   );
 }
 
+const SIZES = {
+  sm: "sm:max-w-md",
+  md: "sm:max-w-xl",
+  lg: "sm:max-w-2xl",
+} as const;
+
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  size = "sm",
   ...props
 }: ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
+  /** Card width from `sm` up: sm 28rem · md 36rem · lg 42rem. */
+  size?: keyof typeof SIZES;
 }) {
   return (
     <DialogPortal>
@@ -78,8 +87,9 @@ function DialogContent({
         className={cn(
           // Phone: bottom sheet. sm+: centered card.
           "fixed inset-x-0 bottom-0 z-1200 flex max-h-[92dvh] flex-col overflow-hidden rounded-t-3xl",
-          "sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:w-[calc(100%-2rem)] sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:max-h-[min(88dvh,780px)] sm:rounded-3xl",
+          "sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:w-[calc(100%-2rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:max-h-[min(88dvh,780px)] sm:rounded-3xl",
           // Premium surface: hairline ring, brand glow on top, deep shadow.
+          SIZES[size],
           "border border-line bg-elev text-body shadow-[0_32px_80px_-24px_rgba(0,0,0,0.7)] ring-1 ring-white/[0.04]",
           "before:pointer-events-none before:absolute before:inset-x-10 before:top-0 before:h-px before:bg-linear-to-r before:from-transparent before:via-brand-500/70 before:to-transparent",
           "outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-8 sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=open]:zoom-in-95",
@@ -120,17 +130,92 @@ function DialogHeader({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
-/** The only part that scrolls — header and footer stay visible. */
-function DialogBody({ className, ...props }: ComponentProps<"div">) {
+function ChevronDownIcon() {
   return (
-    <div
-      data-slot="dialog-body"
-      className={cn(
-        "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-1 pb-5 sm:px-6",
-        className,
-      )}
-      {...props}
-    />
+    <svg
+      viewBox="0 0 24 24"
+      width={18}
+      height={18}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
+/**
+ * The only part that scrolls — header and footer stay visible. No visible
+ * scrollbar: while more content is below, a fade + "more below" button shows;
+ * each click scrolls further.
+ */
+function DialogBody({ className, children, ...props }: ComponentProps<"div">) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [moreBelow, setMoreBelow] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () =>
+      setMoreBelow(el.scrollHeight - el.scrollTop - el.clientHeight > 8);
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    for (const child of Array.from(el.children)) ro.observe(child);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, []);
+
+  const scrollMore = () => {
+    const el = ref.current;
+    if (!el) return;
+    el.scrollBy({ top: Math.max(120, el.clientHeight * 0.7), behavior: "smooth" });
+  };
+
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        ref={ref}
+        data-slot="dialog-body"
+        className={cn(
+          "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-1 pb-5 [scrollbar-width:none] sm:px-6 [&::-webkit-scrollbar]:hidden",
+          className,
+        )}
+        {...props}
+      >
+        <div>{children}</div>
+      </div>
+      <div
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-elev to-transparent transition-opacity duration-200",
+          moreBelow ? "opacity-100" : "opacity-0",
+        )}
+      />
+      <button
+        type="button"
+        onClick={scrollMore}
+        aria-label="Scroll down for more"
+        tabIndex={moreBelow ? 0 : -1}
+        className={cn(
+          "absolute bottom-2.5 left-1/2 grid h-9 w-9 -translate-x-1/2 place-items-center rounded-full border border-line bg-surface text-body shadow-lg transition-all duration-200 hover:border-brand-500 hover:bg-brand-500/15",
+          moreBelow
+            ? "translate-y-0 opacity-100"
+            : "pointer-events-none translate-y-2 opacity-0",
+        )}
+      >
+        <span className="animate-bounce [animation-duration:1.6s]">
+          <ChevronDownIcon />
+        </span>
+      </button>
+    </div>
   );
 }
 

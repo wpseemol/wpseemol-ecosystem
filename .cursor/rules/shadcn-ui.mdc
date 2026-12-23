@@ -1,5 +1,5 @@
 ---
-description: shadcn/ui on the wpseemol design — popups / dialogs in every Tailwind app
+description: shadcn/ui on the wpseemol design — popups / dialogs in every frontend
 alwaysApply: true
 ---
 
@@ -23,7 +23,10 @@ Every frontend uses shadcn/ui (Radix via the `radix-ui` package, `clsx`, `tailwi
 
 - Every popup / modal is a shadcn `Dialog` (no hand-made `createPortal` overlays). Radix gives focus trap, scroll lock, and Escape closing only the top layer — a non-Radix overlay opened above a Dialog can't be clicked.
 - Layout: `DialogHeader` (title + short `DialogDescription`) and `DialogFooter` stay put; only `DialogBody` scrolls. Put the main action in the footer (`<button form="…">` when the form is in the body).
+- `DialogBody` hides its scrollbar. When more content is below, it shows a bottom fade + a round chevron button that scrolls ~70% per click and disappears at the end. Don't add visible scrollbars or `overflow-y-auto` wrappers inside popups.
+- Width: `DialogContent size="sm" | "md" | "lg"` (28 / 36 / 42rem from `sm` up). Long forms use `lg` with paired short fields side by side (`grid gap-4 sm:grid-cols-2`); phones stay a single-column bottom sheet.
 - Always render a `DialogTitle`; without a description pass `aria-describedby={undefined}`.
 - z-index: dialogs `z-1200`, the image crop popup `z-1300` (stacks over a dialog).
 - `locate` wraps it as `Sheet` (`title`, `description`, `footer`); `ImageSaveForWebModal` uses the Radix primitives directly.
-- After adding a shadcn component, restyle it to our tokens in `tic-tac-toe` and copy it to every Tailwind app.
+- No `window.confirm` / `alert`: `admin-dashboard` uses `useConfirm()` (`src/components/ConfirmDialog.tsx`) — `if (!(await confirm({ title, description, danger: true }))) return;`.
+- After adding a shadcn component, restyle it to our tokens in `tic-tac-toe` and copy it to every app.

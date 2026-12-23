@@ -8,6 +8,7 @@ import {
     type SocialKey,
     type SocialLinks,
 } from "@/lib/auth";
+import { LIMITS, linkError } from "@/lib/form-validation";
 
 const INPUT =
     "mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm outline-none focus:border-brand-500";
@@ -24,18 +25,6 @@ function phoneError(v: string): string | null {
         : "Use international format, e.g. +8801712345678.";
 }
 
-function linkError(v: string): string | null {
-    const s = v.trim();
-    if (!s) return null;
-    try {
-        const u = new URL(s);
-        return u.protocol === "https:" || u.protocol === "http:"
-            ? null
-            : "Use a link starting with https://";
-    } catch {
-        return "Enter a full link starting with https://";
-    }
-}
 
 /** WhatsApp number + social profile links (shared across every wpseemol app). */
 export function ContactLinksForm() {
@@ -123,7 +112,7 @@ export function ContactLinksForm() {
                                 setLinks((l) => ({ ...l, [f.key]: e.target.value }))
                             }
                             placeholder={f.placeholder}
-                            maxLength={300}
+                            maxLength={LIMITS.link}
                             className={`${INPUT} ${errors[f.key] ? "border-danger" : ""}`}
                             aria-invalid={Boolean(errors[f.key])}
                         />

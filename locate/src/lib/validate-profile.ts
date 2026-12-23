@@ -1,5 +1,7 @@
 /** Client-side profile + avatar validation (mirrors backend rules). */
 
+import { checkText, LIMITS } from "./form-validation";
+
 export const PROFILE_SOURCE = {
   /** Raw pick from disk/camera before Save for web. */
   maxBytes: 8 * 1024 * 1024,
@@ -48,21 +50,8 @@ export function validateNamePart(
   label: string,
   opts: { required: boolean },
 ): { ok: boolean; value: string | null; error?: string } {
-  const value = raw.trim();
-  if (!value) {
-    if (opts.required) {
-      return { ok: false, value: null, error: `${label} is required.` };
-    }
-    return { ok: true, value: null };
-  }
-  if (value.length > 60) {
-    return {
-      ok: false,
-      value: null,
-      error: `${label} must be at most 60 characters.`,
-    };
-  }
-  return { ok: true, value };
+  const { value, error } = checkText(label, raw, LIMITS.namePart, opts);
+  return error ? { ok: false, value: null, error } : { ok: true, value };
 }
 
 export function validateUsername(raw: string): {

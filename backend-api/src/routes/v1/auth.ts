@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { httpUrl, optionalSafeText, safeText } from "@/lib/validation";
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "@/db";
@@ -58,25 +59,13 @@ const usernameSchema = z
     "Username: letters, numbers, and underscore only.",
   );
 
-const namePartSchema = z
-  .string()
-  .trim()
-  .min(1, "Required.")
-  .max(60, "Max 60 characters.");
+const namePartSchema = (label: string) => safeText(label, 60);
 
-const optionalMiddleSchema = z.preprocess(
-  (v) => (typeof v === "string" && v.trim() === "" ? null : v),
-  z.string().trim().max(60, "Max 60 characters.").nullable().optional(),
-);
+const optionalMiddleSchema = optionalSafeText("Middle name", 60);
 
 const socialUrlSchema = z
   .union([
-    z
-      .string()
-      .trim()
-      .url("Enter a full link starting with https://")
-      .max(300)
-      .refine((u) => /^https?:\/\//i.test(u), "Use an http(s) link."),
+    httpUrl(300),
     z.literal(""),
     z.null(),
   ])
@@ -87,13 +76,13 @@ const profileSchema = z.object({
     (v) => (typeof v === "string" && v.trim() === "" ? null : v),
     usernameSchema.nullable().optional(),
   ),
-  firstName: namePartSchema.optional(),
+  firstName: namePartSchema("First name").optional(),
   /** Optional — user may skip */
   middleName: optionalMiddleSchema,
-  lastName: namePartSchema.optional(),
+  lastName: namePartSchema("Last name").optional(),
   /** Custom image URL — null / "" clears it so Gmail (or letter) avatar shows again */
   imageUrl: z
-    .union([z.string().trim().url().max(2000), z.literal(""), z.null()])
+    .union([httpUrl(2000), z.literal(""), z.null()])
     .optional(),
   /** International format; "" / null clears it */
   whatsapp: z.preprocess(
@@ -468,7 +457,7 @@ authRouter.patch("/profile", requireAuth, async (req: AuthedRequest, res) => {
   if (!parsed.success) {
     res.status(400).json({
       ok: false,
-      error: "Validation failed.",
+      error: parsed.error.issues[0]?.message || "Validation failed.",
       issues: parsed.error.flatten().fieldErrors,
     });
     return;
