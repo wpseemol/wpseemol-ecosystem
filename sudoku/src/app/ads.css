@@ -85,12 +85,20 @@
   right: 0.75rem;
 }
 
+/* Bottom banner: PageAds pads <body> by its height so it never hides content.
+ * Apps with their own fixed bottom bar set --gads-bottom-offset to sit above it. */
 .gads-pos--bottom {
   display: block;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: var(--gads-bottom-offset, 0px);
   padding: 0 0.75rem max(0.65rem, env(safe-area-inset-bottom));
+}
+
+.gads-pos--bottom:has(.gads) {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--gads-line);
+  background: var(--c-bg, var(--bg, var(--gads-surface)));
 }
 
 .gads-pos--bottom .gads-pos__inner {
@@ -102,10 +110,6 @@
 @media (min-width: 1024px) {
   .gads-pos {
     display: block;
-  }
-
-  .gads-pos--bottom {
-    display: none;
   }
 }
 

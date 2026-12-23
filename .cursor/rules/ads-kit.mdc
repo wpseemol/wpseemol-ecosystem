@@ -14,7 +14,7 @@ Every frontend in this ecosystem shows the **same** sponsored ads as `tic-tac-to
 | File | Purpose |
 |------|---------|
 | `src/components/BrandAdSlot.tsx` | One ad unit (`format`: `box` / `banner` / `sky` / `responsive`) |
-| `src/components/PageAds.tsx` | Floating 1–3 ads on desktop corners/centers, bottom banner on mobile |
+| `src/components/PageAds.tsx` | 1–3 floating ads in the free side gutters when they fit, otherwise a docked bottom banner |
 | `src/lib/ad-catalog.ts` | Advertisers: ecosystem apps + partner sites (KhulnaWash, Devjoo, Sellylo) |
 | `src/lib/ad-factory.ts` | Builds ~600 unique creatives per app, dealt from a shuffled per-browser deck |
 | `src/app/ads.css` | All ad styling — plain CSS, works with or without Tailwind |
@@ -31,6 +31,8 @@ Only **`src/lib/ad-user.ts`** differs per app:
 - Media (images / SVG) belongs to its own advertiser only — never show one product's image under another product's copy.
 - Partner sites (`kind: "partner"`) have no env host and get `utm_source=wpseemol&utm_medium=ad&utm_campaign=<self>` on links. Write their copy from the real site, not guesses.
 - No fixed sidebar ad columns that leave empty space — ads size to their content.
+- Ads never cover page content. `PageAds` measures the empty gutters beside the content and only places side ads where a 260px unit fits; otherwise it docks one bottom banner and pads `<body>` by its height.
+- Apps with their own fixed bottom bar set `--gads-bottom-offset` on `<html>` (bar height) so the banner sits above it — see `locate` `locate-app.tsx`.
 
 ## Wiring a new app
 

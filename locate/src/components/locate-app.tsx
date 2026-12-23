@@ -1,7 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import {
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+    type ReactNode,
+} from "react";
 import { formatCoord, reverseGeocode } from "@/lib/geocode";
 import type { AddressParts, Coords, LocateState } from "@/lib/types";
 import { AddressFields } from "./address-fields";
@@ -45,6 +51,23 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
     const [copyBlock, setCopyBlock] = useState("");
     const requestId = useRef(0);
     const abortRef = useRef<AbortController | null>(null);
+    const actionBarRef = useRef<HTMLDivElement>(null);
+
+    // Lift the shared bottom ad banner above the phone action bar.
+    useEffect(() => {
+        const bar = actionBarRef.current;
+        if (!bar) return;
+        const root = document.documentElement;
+        const ro = new ResizeObserver(() => {
+            const h = bar.getBoundingClientRect().height;
+            root.style.setProperty("--gads-bottom-offset", `${Math.ceil(h)}px`);
+        });
+        ro.observe(bar);
+        return () => {
+            ro.disconnect();
+            root.style.removeProperty("--gads-bottom-offset");
+        };
+    }, []);
 
     const resolveAddress = useCallback(async (coords: Coords) => {
         abortRef.current?.abort();
@@ -265,7 +288,9 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
             <SiteFooter />
 
             {/* Phone sticky action bar */}
-            <div className="fixed inset-x-0 bottom-0 z-1000 border-t border-line bg-ink/95 px-3 pt-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
+            <div
+                ref={actionBarRef}
+                className="fixed inset-x-0 bottom-0 z-1000 border-t border-line bg-ink/95 px-3 pt-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
                 <div className="mx-auto flex max-w-lg gap-2">
                     <FlairButton
                         type="button"
