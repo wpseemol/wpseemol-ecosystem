@@ -9,6 +9,7 @@ import {
   setToken,
 } from "@/lib/api";
 import { PageTransition } from "@/components/PageTransition";
+import { AdsPage } from "@/pages/AdsPage";
 import { ContactsPage } from "@/pages/ContactsPage";
 import { PostsPage } from "@/pages/PostsPage";
 import { UsersPage } from "@/pages/UsersPage";
@@ -125,6 +126,12 @@ export function App() {
             >
               Posts
             </Link>
+            <Link
+              to="/ads"
+              className={location.pathname === "/ads" ? "active" : undefined}
+            >
+              Ads
+            </Link>
             <span className="muted">{user?.email}</span>
             <button
               type="button"
@@ -145,6 +152,7 @@ export function App() {
             <Route path="/" element={<UsersPage />} />
             <Route path="/contacts" element={<ContactsPage />} />
             <Route path="/posts" element={<PostsPage />} />
+            <Route path="/ads" element={<AdsPage />} />
             <Route
               path="/login/callback"
               element={<p className="muted">…</p>}

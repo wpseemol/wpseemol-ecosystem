@@ -11,6 +11,7 @@ import {
 import { formatCoord, reverseGeocode } from "@/lib/geocode";
 import { registerLocateHandler, setLocateBusy } from "@/lib/locate-bus";
 import type { AddressParts, Coords, LocateState } from "@/lib/types";
+import { AdColumn } from "./ad-column";
 import { InlineAd } from "./InlineAd";
 import { AddressFields } from "./address-fields";
 import { BrandPanel } from "./brand-panel";
@@ -151,7 +152,7 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
 
     return (
         <div className="flex min-h-full flex-1 flex-col">
-            <main className="shell grid flex-1 items-start gap-3 px-3 pb-3 sm:gap-5 sm:px-6 sm:py-6 xl:px-10">
+            <main className="shell grid flex-1 items-start gap-3 px-3 pb-3 sm:gap-5 sm:px-6 sm:py-6 lg:grid-cols-[minmax(0,1fr)_18.75rem] xl:px-10">
                 <div className="flex min-w-0 flex-col gap-3 sm:gap-5">
                     {/* Phone: bottom-sheet card under the full-bleed map. Desktop: hero card. */}
                     <section className="relative z-10 -mt-8 rounded-t-3xl rounded-b-card border border-line bg-elev p-4 shadow-[0_-12px_30px_rgba(0,0,0,0.18)] sm:mt-0 sm:rounded-card sm:p-5 sm:shadow-none">
@@ -298,7 +299,9 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
                         />
                     </div>
 
-                    <InlineAd pool={["banner", "responsive"]} />
+                    <div className="lg:hidden">
+                        <InlineAd pool={["banner", "responsive"]} />
+                    </div>
 
                     <div id="checkout-fields">
                         <AddressFields
@@ -315,8 +318,12 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
                         />
                     </div>
 
-                    <BrandPanel />
+                    <div className="lg:hidden">
+                        <BrandPanel />
+                    </div>
                 </div>
+
+                <AdColumn />
             </main>
 
             {faq}

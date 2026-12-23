@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AD_SELF_PROJECT, useAdUser } from "@/lib/ad-user";
+import { ensureAdFeed } from "@/lib/ad-feed";
 import {
   adInventorySize,
   pickNextCreative,
@@ -58,68 +59,78 @@ export function BrandAdSlot({
   const inventory = adInventorySize(AD_SELF_PROJECT);
 
   useEffect(() => {
-    const opts = {
-      self: AD_SELF_PROJECT,
-      userPhoto: photo,
-      userName: name,
-      preferMedia: Math.random() < 0.42,
-    };
-    const first = pickNextCreative(null, opts);
-    lastRef.current = first;
-    setCreative(first);
-    const startFilled = allowEmpty ? Math.random() > 0.18 : true;
-    setFilled(startFilled);
-    setReady(true);
-
-    const reduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (reduced) return;
-
+    let cancelled = false;
     let timer = 0;
-    let isFilled = startFilled;
+    let isFilled = false;
 
-    const schedule = () => {
-      timer = window.setTimeout(() => {
-        if (closedRef.current) {
-          schedule();
-          return;
-        }
-        if (!allowEmpty) {
-          const next = pickNextCreative(lastRef.current, {
-            self: AD_SELF_PROJECT,
-            userPhoto: photo,
-            userName: name,
-            preferMedia: Math.random() < 0.4,
-          });
-          lastRef.current = next;
-          setCreative(next);
-          setFilled(true);
-          isFilled = true;
-          schedule();
-          return;
-        }
+    const start = () => {
+      const opts = {
+        self: AD_SELF_PROJECT,
+        userPhoto: photo,
+        userName: name,
+        preferMedia: Math.random() < 0.42,
+      };
+      const first = pickNextCreative(null, opts);
+      lastRef.current = first;
+      setCreative(first);
+      const startFilled = allowEmpty ? Math.random() > 0.18 : true;
+      setFilled(startFilled);
+      setReady(true);
 
-        if (isFilled) {
-          isFilled = false;
-          setFilled(false);
-        } else {
-          const next = pickNextCreative(lastRef.current, {
-            self: AD_SELF_PROJECT,
-            userPhoto: photo,
-            userName: name,
-            preferMedia: Math.random() < 0.45,
-          });
-          lastRef.current = next;
-          setCreative(next);
-          isFilled = true;
-          setFilled(true);
-        }
-        schedule();
-      }, nextCycleMs(isFilled));
+      const reduced = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      if (reduced) return;
+
+      isFilled = startFilled;
+
+      const schedule = () => {
+        timer = window.setTimeout(() => {
+          if (closedRef.current) {
+            schedule();
+            return;
+          }
+          if (!allowEmpty) {
+            const next = pickNextCreative(lastRef.current, {
+              self: AD_SELF_PROJECT,
+              userPhoto: photo,
+              userName: name,
+              preferMedia: Math.random() < 0.4,
+            });
+            lastRef.current = next;
+            setCreative(next);
+            setFilled(true);
+            isFilled = true;
+            schedule();
+            return;
+          }
+
+          if (isFilled) {
+            isFilled = false;
+            setFilled(false);
+          } else {
+            const next = pickNextCreative(lastRef.current, {
+              self: AD_SELF_PROJECT,
+              userPhoto: photo,
+              userName: name,
+              preferMedia: Math.random() < 0.45,
+            });
+            lastRef.current = next;
+            setCreative(next);
+            isFilled = true;
+            setFilled(true);
+          }
+          schedule();
+        }, nextCycleMs(isFilled));
+      };
+      schedule();
     };
-    schedule();
+
+    void ensureAdFeed().then(() => {
+      if (!cancelled) start();
+    });
     return () => {
+      cancelled = true;
       window.clearTimeout(timer);
       window.clearTimeout(closedTimer.current);
     };

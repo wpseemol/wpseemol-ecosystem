@@ -8,6 +8,7 @@ import {
   type AdProjectId,
   type AdTone,
 } from "@/lib/ad-catalog";
+import { remoteAdPool } from "@/lib/ad-feed";
 
 export type BrandCreative = {
   id: string;
@@ -89,14 +90,21 @@ function toneHeadline(tone: AdTone, hook: string, name: string): string {
   }
 }
 
-function patternLabel(pattern: AdPattern, project: AdProject, hasMedia: boolean): string {
+function patternLabel(
+  pattern: AdPattern,
+  project: AdProject,
+  hasMedia: boolean,
+): string {
   if (hasMedia) return `Sponsored · ${project.name}`;
   if (pattern === "portrait") return "Ad · photo";
   if (pattern === "price") return "Ad · package";
   return `Ad · ${project.name}`;
 }
 
-function patternKind(pattern: AdPattern, project: AdProject): BrandCreative["kind"] {
+function patternKind(
+  pattern: AdPattern,
+  project: AdProject,
+): BrandCreative["kind"] {
   if (project.kind === "partner") return "partner";
   if (pattern === "portrait" || pattern === "invite") return "hire";
   if (pattern === "price" || project.id === "api") return "package";
@@ -110,7 +118,11 @@ function envSite() {
   );
 }
 
-function buildHref(project: AdProject, path: string, self: AdProjectId | null): string {
+function buildHref(
+  project: AdProject,
+  path: string,
+  self: AdProjectId | null,
+): string {
   if (project.id === "api") return `${envSite()}/contact?package=api-starter`;
   const base = projectBaseUrl(project);
   const url = path === "/" ? `${base}/` : `${base}${path}`;
@@ -140,16 +152,27 @@ function materializeCreative(
 
   const ownMedia = project.media?.length ? pick(rng, project.media) : null;
   // Media only ever comes from the advertiser itself; without it, a "gif" slot is a text ad.
-  const wantsMedia = pattern === "gif" || pattern === "split" || pattern === "night" || rng() < 0.15;
+  const wantsMedia =
+    pattern === "gif" ||
+    pattern === "split" ||
+    pattern === "night" ||
+    rng() < 0.15;
   const media =
     ownMedia && wantsMedia
-      ? { type: ownMedia.endsWith(".svg") ? ("gif" as const) : ("image" as const), src: ownMedia, alt: `${project.name} ad` }
+      ? {
+          type: ownMedia.endsWith(".svg")
+            ? ("gif" as const)
+            : ("image" as const),
+          src: ownMedia,
+          alt: `${project.name} ad`,
+        }
       : undefined;
   if (pattern === "gif" && !media) pattern = "classic";
 
   let headline = toneHeadline(tone, hook, project.name);
   let adBody = body;
-  if (pattern === "question" && !headline.endsWith("?")) headline = `${headline}?`;
+  if (pattern === "question" && !headline.endsWith("?"))
+    headline = `${headline}?`;
   if (pattern === "urgency") adBody = `Limited slots · ${body}`;
   if (pattern === "metric") adBody = `Live in production · ${body}`;
   if (pattern === "portrait") headline = `Built by Seemol · ${project.name}`;
@@ -178,8 +201,14 @@ function materializeCreative(
 
 const pools = new Map<string, BrandCreative[]>();
 
-/** Deterministic, de-duplicated creative pool for one app (excludes `self`). */
+/**
+ * Creative pool for one app (excludes `self`): the admin-managed ads from
+ * backend-api when loaded (lib/ad-feed.ts), else the built-in generated set.
+ */
 function poolFor(self: AdProjectId | null): BrandCreative[] {
+  const fromApi = remoteAdPool();
+  if (fromApi?.length) return fromApi;
+
   const key = self || "none";
   const cached = pools.get(key);
   if (cached) return cached;
@@ -192,8 +221,18 @@ function poolFor(self: AdProjectId | null): BrandCreative[] {
     const seen = new Set<string>();
     const base = hashStr(project.id);
     for (let i = 0; seen.size < perProject && i < perProject * 40; i++) {
-      const c = materializeCreative(project, (base ^ Math.imul(i + 1, 2654435761)) >>> 0, self);
-      const text = [c.headline, c.body, c.cta, c.pattern, c.media?.src ?? ""].join("|");
+      const c = materializeCreative(
+        project,
+        (base ^ Math.imul(i + 1, 2654435761)) >>> 0,
+        self,
+      );
+      const text = [
+        c.headline,
+        c.body,
+        c.cta,
+        c.pattern,
+        c.media?.src ?? "",
+      ].join("|");
       if (seen.has(text)) continue;
       seen.add(text);
       pool.push(c);
@@ -233,9 +272,11 @@ function deckFor(self: AdProjectId | null, size: number): Deck {
 
   let deck: Deck | null = null;
   try {
-    const raw = typeof localStorage !== "undefined" ? localStorage.getItem(key) : null;
+    const raw =
+      typeof localStorage !== "undefined" ? localStorage.getItem(key) : null;
     const parsed = raw ? (JSON.parse(raw) as Deck) : null;
-    if (parsed && parsed.size === size && parsed.order?.length === size) deck = parsed;
+    if (parsed && parsed.size === size && parsed.order?.length === size)
+      deck = parsed;
   } catch {
     /* storage blocked — in-memory deck only */
   }
@@ -246,15 +287,20 @@ function deckFor(self: AdProjectId | null, size: number): Deck {
 
 function saveDeck(self: AdProjectId | null, deck: Deck) {
   try {
-    localStorage.setItem(`wpseemol-ad-deck:${self || "none"}`, JSON.stringify(deck));
+    localStorage.setItem(
+      `wpseemol-ad-deck:${self || "none"}`,
+      JSON.stringify(deck),
+    );
   } catch {
     /* ignore */
   }
 }
 
 function personalize(c: BrandCreative, opts: AdPickOptions): BrandCreative {
-  if (!opts.userPhoto || (c.pattern !== "portrait" && c.pattern !== "invite")) return c;
-  const name = adProjects().find((p) => p.id === c.projectId)?.name ?? "wpseemol";
+  if (!opts.userPhoto || (c.pattern !== "portrait" && c.pattern !== "invite"))
+    return c;
+  const name =
+    adProjects().find((p) => p.id === c.projectId)?.name ?? "wpseemol";
   return {
     ...c,
     portraitSrc: opts.userPhoto,
@@ -292,7 +338,10 @@ export function pickNextCreative(
   }
 
   const i = deck.pos + chosen;
-  [deck.order[deck.pos], deck.order[i]] = [deck.order[i]!, deck.order[deck.pos]!];
+  [deck.order[deck.pos], deck.order[i]] = [
+    deck.order[i]!,
+    deck.order[deck.pos]!,
+  ];
   const creative = pool[deck.order[deck.pos]!]!;
   deck.pos += 1;
   saveDeck(self, deck);
