@@ -290,12 +290,12 @@ function DesktopSkillBook() {
 
         <div
           ref={stageRef}
-          className="relative mx-auto w-full max-w-[720px] px-4 sm:px-6"
+          className="relative mx-auto w-full max-w-180 px-4 sm:px-6"
           style={{ perspective: "1400px", perspectiveOrigin: "50% 50%" }}
         >
           <div
             aria-hidden
-            className="pointer-events-none absolute -inset-8 rounded-[32px] opacity-25 blur-3xl"
+            className="pointer-events-none absolute -inset-8 rounded-4xl opacity-25 blur-3xl"
             style={{
               background:
                 theme === "dark"
@@ -355,7 +355,7 @@ function DesktopSkillBook() {
 
               <div
                 aria-hidden
-                className="book-binding absolute inset-y-[2%] left-1/2 z-40 w-[3px] -translate-x-1/2 rounded-full"
+                className="book-binding absolute inset-y-[2%] left-1/2 z-40 w-0.75 -translate-x-1/2 rounded-full"
               />
 
               <div className="book-page absolute inset-y-0 left-1/2 z-1 w-1/2 overflow-hidden rounded-r-2xl border border-l-0">
@@ -396,7 +396,7 @@ function DesktopSkillBook() {
                 sizes="(max-width: 720px) 90vw, 720px"
                 priority
               />
-              <div className="absolute inset-0 bg-gradient-to-tr from-black/35 via-transparent to-white/5" />
+              <div className="absolute inset-0 bg-linear-to-tr from-black/35 via-transparent to-white/5" />
               <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
                 <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/70">
                   {meta.eyebrow}

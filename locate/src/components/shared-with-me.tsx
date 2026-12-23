@@ -59,7 +59,7 @@ function InboxCard({
                     · {timeAgo(share.sentAt)}
                 </p>
                 {!share.seenAt ? (
-                    <span className="rounded-full bg-brand-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                    <span className="rounded-full bg-brand-600 px-2 py-0.5 text-2xs font-semibold text-white">
                         New
                     </span>
                 ) : null}

@@ -28,7 +28,7 @@ export default function ProjectsPageClient({
 
       {/* Scroll progress — tactile page chrome */}
       <div
-        className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[2px] bg-transparent"
+        className="pointer-events-none fixed inset-x-0 top-0 z-40 h-0.5 bg-transparent"
         aria-hidden
       >
         <span

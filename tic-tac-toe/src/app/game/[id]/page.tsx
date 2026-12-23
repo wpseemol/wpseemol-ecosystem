@@ -162,7 +162,7 @@ function PlayerChip({
           </span>
           {label}
         </p>
-        <p className="truncate font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+        <p className="truncate font-mono text-[10px] uppercase tracking-widest text-muted">
           {handle}
         </p>
       </div>
@@ -686,7 +686,7 @@ export default function GamePage() {
               <span className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
                 Match note
               </span>
-              <span className="text-[11px] text-muted">
+              <span className="text-2xs text-muted">
                 {noteSaved ? "Saved on device" : "Saving…"}
               </span>
             </span>

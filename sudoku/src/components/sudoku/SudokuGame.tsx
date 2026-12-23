@@ -287,7 +287,7 @@ export function SudokuGame() {
               onSelect={setSelected}
             />
           ) : (
-            <div className="mx-auto aspect-square w-full max-w-[520px] animate-pulse rounded-xl bg-surface" />
+            <div className="mx-auto aspect-square w-full max-w-130 animate-pulse rounded-xl bg-surface" />
           )}
 
           {session?.status === "DESTROYED" ? (

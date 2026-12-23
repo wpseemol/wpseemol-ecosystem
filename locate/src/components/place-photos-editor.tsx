@@ -90,7 +90,7 @@ export function PlacePhotosEditor({
         {photos.map((p, i) => (
           <li
             key={p.key}
-            className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-line bg-surface"
+            className="group relative aspect-4/3 overflow-hidden rounded-xl border border-line bg-surface"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -157,7 +157,7 @@ export function PlacePhotosEditor({
               type="button"
               disabled={disabled}
               onClick={() => inputRef.current?.click()}
-              className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-line bg-surface text-muted transition-colors hover:border-brand-500 hover:text-brand-ink disabled:opacity-60"
+              className="flex aspect-4/3 w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-line bg-surface text-muted transition-colors hover:border-brand-500 hover:text-brand-ink disabled:opacity-60"
             >
               <CameraIcon />
               <span className="text-[12px] font-medium">

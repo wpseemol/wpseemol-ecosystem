@@ -90,7 +90,7 @@ function DialogContent({
           "sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:w-[calc(100%-2rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:max-h-[min(88dvh,780px)] sm:rounded-3xl",
           // Premium surface: hairline ring, brand glow on top, deep shadow.
           SIZES[size],
-          "border border-line bg-elev text-body shadow-[0_32px_80px_-24px_rgba(0,0,0,0.7)] ring-1 ring-white/[0.04]",
+          "border border-line bg-elev text-body shadow-[0_32px_80px_-24px_rgba(0,0,0,0.7)] ring-1 ring-white/4",
           "before:pointer-events-none before:absolute before:inset-x-10 before:top-0 before:h-px before:bg-linear-to-r before:from-transparent before:via-brand-500/70 before:to-transparent",
           "outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-8 sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=open]:zoom-in-95",
           "data-[state=closed]:animate-out data-[state=closed]:fade-out-0",
@@ -185,7 +185,7 @@ function DialogBody({ className, children, ...props }: ComponentProps<"div">) {
         ref={ref}
         data-slot="dialog-body"
         className={cn(
-          "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-1 pb-5 [scrollbar-width:none] sm:px-6 [&::-webkit-scrollbar]:hidden",
+          "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-1 pb-5 scrollbar-none sm:px-6 [&::-webkit-scrollbar]:hidden",
           className,
         )}
         {...props}
@@ -211,7 +211,7 @@ function DialogBody({ className, children, ...props }: ComponentProps<"div">) {
             : "pointer-events-none translate-y-2 opacity-0",
         )}
       >
-        <span className="animate-bounce [animation-duration:1.6s]">
+        <span className="animate-bounce animation-duration-[1.6s]">
           <ChevronDownIcon />
         </span>
       </button>

@@ -275,13 +275,13 @@ export function AddressFields({
               <p className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
                 Nearby — tap to fill
               </p>
-              <div className="mt-2 flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible">
+              <div className="mt-2 flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] scrollbar-none [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible">
                 {nearby.map((hint) => (
                   <button
                     key={`${hint.kind}-${hint.name}-${hint.distanceM}`}
                     type="button"
                     onClick={() => applyNearby(hint)}
-                    className="min-w-[8.5rem] shrink-0 rounded-xl border border-line bg-surface px-3 py-2.5 text-left transition-colors active:border-brand-400 sm:min-w-0"
+                    className="min-w-34 shrink-0 rounded-xl border border-line bg-surface px-3 py-2.5 text-left transition-colors active:border-brand-400 sm:min-w-0"
                   >
                     <span className="block text-[13px] text-body">
                       {hintLabel(hint)}
@@ -322,7 +322,7 @@ export function AddressFields({
                       className="mt-1.5 w-full rounded-xl border border-line bg-elev px-3 py-2.5 font-mono text-base text-body outline-none placeholder:text-muted/70 focus:border-brand-400 sm:rounded-lg sm:px-2.5 sm:py-2 sm:text-sm"
                     />
                   ) : (
-                    <p className="mt-1 break-words font-mono text-[13px] leading-relaxed text-body sm:text-sm">
+                    <p className="mt-1 wrap-break-word font-mono text-[13px] leading-relaxed text-body sm:text-sm">
                       {field.value || <span className="text-muted">—</span>}
                     </p>
                   )}

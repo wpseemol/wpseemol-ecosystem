@@ -30,27 +30,27 @@ const VIEWS: { id: MapView; label: string }[] = [
 ];
 
 const SIZES: { id: MapSize; label: string; className: string }[] = [
-  { id: "s", label: "S", className: "h-[180px] sm:h-[220px]" },
+  { id: "s", label: "S", className: "h-45 sm:h-55" },
   {
     id: "m",
     label: "M",
-    className: "h-[38vh] min-h-[240px] sm:h-[320px]",
+    className: "h-[38vh] min-h-60 sm:h-80",
   },
   {
     id: "l",
     label: "L",
-    className: "h-[52vh] min-h-[300px] sm:min-h-[340px] sm:h-[420px]",
+    className: "h-[52vh] min-h-75 sm:min-h-85 sm:h-105",
   },
   {
     id: "xl",
     label: "XL",
-    className: "h-[68vh] min-h-[380px] sm:min-h-[420px] sm:h-[560px]",
+    className: "h-[68vh] min-h-95 sm:min-h-105 sm:h-140",
   },
   {
     id: "full",
     label: "Full",
     // Placeholder only — Full uses a fixed viewport overlay
-    className: "h-[52vh] min-h-[300px]",
+    className: "h-[52vh] min-h-75",
   },
 ];
 
@@ -371,14 +371,14 @@ export function LocationMap({ coords, className = "", onCoordsChange }: Props) {
       {isFull ? (
         <div className={`flex flex-col gap-2 ${className}`} aria-hidden>
           <div className="h-9" />
-          <div className="h-[52vh] min-h-[300px]" />
+          <div className="h-[52vh] min-h-75" />
         </div>
       ) : null}
 
       <div
         className={
           isFull
-            ? "fixed inset-0 z-[1200] flex flex-col bg-ink"
+            ? "fixed inset-0 z-1200 flex flex-col bg-ink"
             : `relative flex flex-col gap-2 ${className}`
         }
         role={isFull ? "dialog" : undefined}
@@ -442,12 +442,12 @@ export function LocationMap({ coords, className = "", onCoordsChange }: Props) {
           className={
             isFull
               ? `relative min-h-0 flex-1 overflow-hidden shadow-[inset_0_0_100px_rgba(0,0,0,0.35)]`
-              : `relative z-0 isolate overflow-hidden border-y border-line bg-surface sm:rounded-card sm:border-x shadow-[inset_0_0_70px_rgba(0,0,0,0.2)] transition-[height] duration-300 ease-[var(--ease-fluid)] ${sizeClass}`
+              : `relative z-0 isolate overflow-hidden border-y border-line bg-surface sm:rounded-card sm:border-x shadow-[inset_0_0_70px_rgba(0,0,0,0.2)] transition-[height] duration-300 ease-(--ease-fluid) ${sizeClass}`
           }
         >
           <div
             ref={containerRef}
-            className="h-full min-h-[180px] w-full touch-manipulation"
+            className="h-full min-h-45 w-full touch-manipulation"
           />
 
           <div className="absolute left-2 top-2 z-10 max-w-[calc(100%-4.5rem)] sm:left-3 sm:top-3 sm:max-w-[calc(100%-5.5rem)]">
@@ -474,7 +474,7 @@ export function LocationMap({ coords, className = "", onCoordsChange }: Props) {
           </div>
 
           {!isFull ? (
-            <p className="pointer-events-none absolute bottom-11 left-2 right-2 z-10 sm:bottom-2 rounded-lg bg-elev/90 px-2 py-1 text-center font-mono text-2xs uppercase tracking-[0.1em] text-muted backdrop-blur-sm">
+            <p className="pointer-events-none absolute bottom-11 left-2 right-2 z-10 sm:bottom-2 rounded-lg bg-elev/90 px-2 py-1 text-center font-mono text-2xs uppercase tracking-widest text-muted backdrop-blur-sm">
               <span className="sm:hidden">Tap map or drag pin</span>
               <span className="hidden sm:inline">
                 Drag pin or tap map · right-drag to rotate in 3D

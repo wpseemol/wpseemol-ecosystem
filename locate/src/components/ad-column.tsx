@@ -28,7 +28,7 @@ export function AdColumn() {
           format={format}
           allowEmpty={false}
           closeMode="next"
-          className="!max-w-none"
+          className="max-w-none!"
         />
       ))}
     </aside>

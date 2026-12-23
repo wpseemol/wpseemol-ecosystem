@@ -232,7 +232,7 @@ function FeatureCard({ f }: { f: Feature }) {
                     <I size={24} />
                 </span>
                 {f.badge ? (
-                    <span className="rounded-full bg-brand-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                    <span className="rounded-full bg-brand-600 px-2 py-0.5 text-2xs font-semibold text-white">
                         {f.badge}
                     </span>
                 ) : null}
@@ -280,7 +280,7 @@ function Steps() {
                     <li key={title} className="relative flex gap-4 rounded-card border border-line bg-elev p-4 sm:flex-col sm:items-center sm:border-0 sm:bg-transparent sm:p-0 sm:text-center">
                         <span className="relative grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-brand-500 to-brand-700 text-white shadow-[0_12px_30px_-10px_rgba(27,99,255,0.7)]">
                             <I size={28} />
-                            <span className="absolute -top-2 -right-2 grid h-6 w-6 place-items-center rounded-full border-2 border-elev bg-emerald-500 text-[11px] font-bold text-white">
+                            <span className="absolute -top-2 -right-2 grid h-6 w-6 place-items-center rounded-full border-2 border-elev bg-emerald-500 text-2xs font-bold text-white">
                                 {i + 1}
                             </span>
                         </span>
@@ -300,7 +300,7 @@ function Steps() {
 function SavedPlaceMock() {
     return (
         <div className="relative mx-auto w-full max-w-sm">
-            <div aria-hidden className="absolute -inset-6 -z-10 rounded-[2rem] bg-linear-to-br from-rose-500/15 via-brand-500/10 to-cyan-500/15 blur-2xl" />
+            <div aria-hidden className="absolute -inset-6 -z-10 rounded-4xl bg-linear-to-br from-rose-500/15 via-brand-500/10 to-cyan-500/15 blur-2xl" />
             <div className="rounded-card border border-line bg-elev p-4 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.5)]">
                 <div className="relative aspect-4/3 overflow-hidden rounded-xl bg-linear-to-br from-brand-600 via-brand-800 to-brand-950">
                     <DotGrid />
@@ -309,7 +309,7 @@ function SavedPlaceMock() {
                             <MapPinIcon size={28} />
                         </span>
                     </div>
-                    <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-black/60 px-2 py-1 text-[11px] text-white">
+                    <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-black/60 px-2 py-1 text-2xs text-white">
                         <CameraIcon size={13} /> 3 photos
                     </span>
                 </div>

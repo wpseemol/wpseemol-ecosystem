@@ -95,7 +95,7 @@ export function StartHub() {
 
   return (
     <div className="flex min-h-0 flex-1 overflow-hidden">
-      <aside className="flex w-[220px] shrink-0 flex-col border-r border-line bg-elev">
+      <aside className="flex w-55 shrink-0 flex-col border-r border-line bg-elev">
         <nav className="flex flex-1 flex-col gap-0.5 p-2">
           {navItems.map((item) => (
             <button

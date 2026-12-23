@@ -588,7 +588,7 @@ export default function ImageSaveForWebModal({
           className="fixed top-1/2 left-1/2 z-1300 flex max-h-[min(94dvh,780px)] w-[calc(100%-2rem)] max-w-4xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line bg-elev text-body shadow-2xl outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 lg:flex-row"
         >
           {/* Clip: the crop box's 9999px dimming shadow must not cover the side panel. */}
-          <div className="relative min-h-[260px] flex-1 overflow-hidden bg-[#0a0a0a] lg:min-h-[500px]">
+          <div className="relative min-h-65 flex-1 overflow-hidden bg-[#0a0a0a] lg:min-h-125">
             <div
               ref={stageRef}
               className={`absolute inset-3 bottom-11 touch-none ${
@@ -686,7 +686,10 @@ export default function ImageSaveForWebModal({
               </div>
             ) : null}
 
-            <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap gap-2 font-mono text-[11px] text-white">
+            <div
+              className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap gap-2 font-mono text-white"
+              style={{ fontSize: "11px" }}
+            >
               <span className="rounded bg-black/80 px-2 py-1">
                 {mode === "preview"
                   ? "JPG preview"
@@ -704,7 +707,7 @@ export default function ImageSaveForWebModal({
             </div>
           </div>
 
-          <div className="flex max-h-[60vh] min-h-0 w-full shrink-0 flex-col border-t border-line lg:max-h-none lg:w-[22rem] lg:border-t-0 lg:border-l">
+          <div className="flex max-h-[60vh] min-h-0 w-full shrink-0 flex-col border-t border-line lg:max-h-none lg:w-88 lg:border-t-0 lg:border-l">
             <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -876,7 +879,7 @@ export default function ImageSaveForWebModal({
                           setQualityPct(Number(e.target.value));
                           setMode("preview");
                         }}
-                        className="min-w-0 flex-1 accent-[var(--brand-500)]"
+                        className="min-w-0 flex-1 accent-(--brand-500)"
                       />
                       <ControlButton
                         onClick={() => stepQuality(QUALITY_STEP)}

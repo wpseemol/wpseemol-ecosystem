@@ -13,9 +13,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  */
 
 const SIZES = {
-  sm: { text: 'text-[15px]', chevron: 11, caret: 'h-[2px] w-[8px]', gap: 'gap-[3px]' },
-  md: { text: 'text-[19px]', chevron: 13, caret: 'h-[2px] w-[10px]', gap: 'gap-[4px]' },
-  lg: { text: 'text-[26px]', chevron: 18, caret: 'h-[3px] w-[14px]', gap: 'gap-[5px]' },
+  sm: { text: 'text-[15px]', chevron: 11, caret: 'h-0.5 w-2', gap: 'gap-0.75' },
+  md: { text: 'text-[19px]', chevron: 13, caret: 'h-0.5 w-2.5', gap: 'gap-1' },
+  lg: { text: 'text-[26px]', chevron: 18, caret: 'h-0.75 w-3.5', gap: 'gap-1.25' },
 } as const;
 
 const WORD = 'wpseemol';

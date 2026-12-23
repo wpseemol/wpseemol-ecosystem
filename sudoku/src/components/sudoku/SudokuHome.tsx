@@ -74,7 +74,7 @@ export function SudokuHome() {
 
           <div
             aria-hidden
-            className="mx-auto grid aspect-square w-full max-w-[300px] grid-cols-9 overflow-hidden rounded-xl border-2 border-body/70 bg-surface"
+            className="mx-auto grid aspect-square w-full max-w-75 grid-cols-9 overflow-hidden rounded-xl border-2 border-body/70 bg-surface"
           >
             {PREVIEW.split("").map((d, i) => {
               const r = Math.floor(i / 9);
@@ -113,7 +113,7 @@ export function SudokuHome() {
         <ol className="mt-4 space-y-3">
           {RULES.map((rule, i) => (
             <li key={rule} className="flex gap-3 text-sm text-muted sm:text-[15px]">
-              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand/15 font-mono text-[11px] font-semibold text-brand-ink">
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand/15 font-mono text-2xs font-semibold text-brand-ink">
                 {i + 1}
               </span>
               {rule}

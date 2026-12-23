@@ -51,7 +51,7 @@ function CrosshairIcon() {
 }
 
 const TAB =
-    "flex flex-1 flex-col items-center justify-center gap-1 pt-2 pb-1.5 text-[11px] font-medium transition-colors";
+    "flex flex-1 flex-col items-center justify-center gap-1 pt-2 pb-1.5 text-2xs font-medium transition-colors";
 
 /**
  * App-style bottom navigation for phones: Home · Locate (raised action) · Account.
@@ -162,7 +162,7 @@ export function MobileTabBar() {
                             <CrosshairIcon />
                         )}
                     </button>
-                    <span className={`mt-1 text-[11px] font-medium ${onTool ? "text-brand-ink" : "text-muted"}`}>
+                    <span className={`mt-1 text-2xs font-medium ${onTool ? "text-brand-ink" : "text-muted"}`}>
                         {busy ? "Finding…" : "Locate"}
                     </span>
                 </div>

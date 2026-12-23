@@ -92,7 +92,7 @@ export default function AiChannelPage() {
           </p>
         </div>
         <dl className="grid grid-cols-2 gap-2 text-center text-xs sm:gap-3">
-          <div className="min-w-[4.5rem] rounded-xl border border-line bg-elev px-3 py-2">
+          <div className="min-w-18 rounded-xl border border-line bg-elev px-3 py-2">
             <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
               Your tables
             </dt>
@@ -100,7 +100,7 @@ export default function AiChannelPage() {
               {openTables.length}
             </dd>
           </div>
-          <div className="min-w-[4.5rem] rounded-xl border border-line bg-elev px-3 py-2">
+          <div className="min-w-18 rounded-xl border border-line bg-elev px-3 py-2">
             <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
               Host
             </dt>
@@ -127,7 +127,7 @@ export default function AiChannelPage() {
             className="rounded-card border border-line bg-elev p-5 sm:p-6"
           >
             <div className="grid gap-6 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] sm:items-center">
-              <div className="mx-auto w-full max-w-[12rem] opacity-90">
+              <div className="mx-auto w-full max-w-48 opacity-90">
                 <Board board={DEMO} disabled />
               </div>
               <div>

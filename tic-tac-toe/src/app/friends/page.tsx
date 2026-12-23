@@ -176,7 +176,7 @@ export default function FriendsPage() {
           </p>
         </div>
         <dl className="grid grid-cols-3 gap-2 text-center text-xs sm:gap-3">
-          <div className="min-w-[4.5rem] rounded-xl border border-line bg-elev px-3 py-2">
+          <div className="min-w-18 rounded-xl border border-line bg-elev px-3 py-2">
             <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
               Friends
             </dt>
@@ -184,7 +184,7 @@ export default function FriendsPage() {
               {accepted.length}
             </dd>
           </div>
-          <div className="min-w-[4.5rem] rounded-xl border border-line bg-elev px-3 py-2">
+          <div className="min-w-18 rounded-xl border border-line bg-elev px-3 py-2">
             <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
               Incoming
             </dt>
@@ -192,7 +192,7 @@ export default function FriendsPage() {
               {incoming.length}
             </dd>
           </div>
-          <div className="min-w-[4.5rem] rounded-xl border border-line bg-elev px-3 py-2">
+          <div className="min-w-18 rounded-xl border border-line bg-elev px-3 py-2">
             <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
               Pending
             </dt>

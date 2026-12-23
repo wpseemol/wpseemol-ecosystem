@@ -69,7 +69,7 @@ export default function TerminalPane({
   }
 
   return (
-    <div className="flex h-[9.5rem] shrink-0 flex-col border-t border-white/10 bg-[#0a101a] sm:h-44">
+    <div className="flex h-38 shrink-0 flex-col border-t border-white/10 bg-[#0a101a] sm:h-44">
       <div className="flex shrink-0 items-center border-b border-white/5 px-3 py-1.5">
         <span className="font-mono text-[10px] uppercase tracking-wider text-slate-600">
           terminal

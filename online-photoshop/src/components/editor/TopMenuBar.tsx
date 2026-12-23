@@ -191,7 +191,7 @@ export function TopMenuBar() {
             {menu.key}
           </button>
           {open === menu.key && (
-            <div className="absolute left-0 top-full mt-0.5 min-w-[220px] rounded-lg border border-line bg-elev py-1 shadow-lg">
+            <div className="absolute left-0 top-full mt-0.5 min-w-55 rounded-lg border border-line bg-elev py-1 shadow-lg">
               {menu.items.map((item) => (
                 <button
                   key={item.label}
@@ -241,7 +241,7 @@ export function TopMenuBar() {
 
         {user ? (
           <div className="flex items-center gap-2 pl-1">
-            <span className="hidden max-w-[120px] truncate text-xs text-muted sm:inline">
+            <span className="hidden max-w-30 truncate text-xs text-muted sm:inline">
               {label}
             </span>
             <button

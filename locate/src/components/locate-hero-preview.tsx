@@ -537,7 +537,7 @@ export function LocateHeroPreview() {
 
                 {/* Floating bottom hint inside map */}
                 <div className="pointer-events-none absolute inset-x-2 bottom-2 z-20 flex items-center justify-between gap-2">
-                    <span className="truncate whitespace-nowrap rounded-md border border-line bg-elev/90 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted backdrop-blur-sm">
+                    <span className="truncate whitespace-nowrap rounded-md border border-line bg-elev/90 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-muted backdrop-blur-sm">
                         <span className="sm:hidden">Tap or drag pin</span>
                         <span className="max-sm:hidden">
                             Drag pin or tap anywhere
@@ -551,7 +551,7 @@ export function LocateHeroPreview() {
 
             {/* Quick preset spot selector pills */}
             <div
-                className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] scrollbar-none [&::-webkit-scrollbar]:hidden"
                 role="group"
                 aria-label="Sample locations"
             >
@@ -623,7 +623,7 @@ export function LocateHeroPreview() {
 
                     <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12px]">
                         <div className="col-span-2 flex items-baseline justify-between gap-2 border-b border-line pb-1.5">
-                            <dt className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+                            <dt className="font-mono text-[10px] uppercase tracking-widest text-muted">
                                 Street
                             </dt>
                             <dd className="truncate font-medium text-body">
@@ -631,7 +631,7 @@ export function LocateHeroPreview() {
                             </dd>
                         </div>
                         <div className="min-w-0 pt-0.5">
-                            <dt className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+                            <dt className="font-mono text-[10px] uppercase tracking-widest text-muted">
                                 Area &amp; city
                             </dt>
                             <dd className="truncate font-medium text-body">
@@ -639,7 +639,7 @@ export function LocateHeroPreview() {
                             </dd>
                         </div>
                         <div className="min-w-0 pt-0.5 text-right">
-                            <dt className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+                            <dt className="font-mono text-[10px] uppercase tracking-widest text-muted">
                                 Postcode
                                 <span className="max-sm:hidden"> · Country</span>
                             </dt>

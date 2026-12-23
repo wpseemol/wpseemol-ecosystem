@@ -31,7 +31,7 @@ export function AdSidebar() {
   }
 
   return (
-    <aside className="hidden w-[300px] shrink-0 flex-col border-l border-line bg-elev lg:flex">
+    <aside className="hidden w-75 shrink-0 flex-col border-l border-line bg-elev lg:flex">
       <div className="flex h-9 items-center justify-between border-b border-line px-3">
         <span className="text-2xs font-semibold uppercase tracking-[0.14em] text-muted">
           Ad Space
@@ -47,7 +47,7 @@ export function AdSidebar() {
         </button>
       </div>
       <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-3">
-        <div className="flex min-h-[250px] flex-col items-center justify-center rounded-xl border border-dashed border-line bg-surface px-4 text-center">
+        <div className="flex min-h-62.5 flex-col items-center justify-center rounded-xl border border-dashed border-line bg-surface px-4 text-center">
           <p className="font-display text-sm text-body">300 × 250</p>
           <p className="mt-1 text-xs text-muted">
             Reserved for ad units / house promos
@@ -83,7 +83,7 @@ export function AdSidebar() {
             </a>
           </div>
         </div>
-        <div className="flex min-h-[100px] items-center justify-center rounded-xl border border-dashed border-line bg-surface text-xs text-muted">
+        <div className="flex min-h-25 items-center justify-center rounded-xl border border-dashed border-line bg-surface text-xs text-muted">
           300 × 100 promo
         </div>
       </div>

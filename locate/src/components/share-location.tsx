@@ -306,7 +306,7 @@ export function ShareLocation({
         onClick={() => void onMore()}
         aria-haspopup={canNativeShare ? undefined : "menu"}
         aria-expanded={canNativeShare ? undefined : moreOpen}
-        className={`${BTN} bg-elev text-body !ring-line`}
+        className={`${BTN} bg-elev text-body ring-line!`}
         aria-label="More ways to share"
         title="More"
       >

@@ -89,7 +89,7 @@ export function NewProjectModal() {
         className="flex h-[min(720px,90vh)] w-full max-w-6xl overflow-hidden rounded-2xl border border-line bg-elev shadow-2xl"
       >
         {/* Templates */}
-        <div className="flex w-[280px] shrink-0 flex-col border-r border-line bg-surface">
+        <div className="flex w-70 shrink-0 flex-col border-r border-line bg-surface">
           <div className="border-b border-line p-3">
             <p className="mb-2 font-display text-sm font-semibold">Templates</p>
             <input
@@ -199,7 +199,7 @@ export function NewProjectModal() {
         </div>
 
         {/* Settings */}
-        <div className="flex w-[260px] shrink-0 flex-col border-l border-line bg-surface p-4">
+        <div className="flex w-65 shrink-0 flex-col border-l border-line bg-surface p-4">
           <p className="mb-3 font-display text-sm font-semibold">Document</p>
           <label className="mb-3 block text-xs text-muted">
             Name

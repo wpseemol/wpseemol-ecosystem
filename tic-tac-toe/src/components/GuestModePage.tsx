@@ -57,7 +57,7 @@ function GuestAi() {
               (t) => (
                 <span
                   key={t}
-                  className="rounded-full border border-line bg-elev px-3 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-muted"
+                  className="rounded-full border border-line bg-elev px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-muted"
                 >
                   {t}
                 </span>
@@ -341,7 +341,7 @@ function GuestFriends() {
             format="box"
             preferKind="hire"
             allowEmpty
-            className="!max-w-none"
+            className="max-w-none!"
           />
         </div>
       </div>

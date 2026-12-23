@@ -292,7 +292,7 @@ export default function WorkingProjectStage({
     >
       <div
         ref={pinRef}
-        className="flex h-[100svh] max-h-[100svh] flex-col overflow-hidden"
+        className="flex h-svh max-h-svh flex-col overflow-hidden"
       >
         {/* Demand bar — unique to projects, not used on tools */}
         <div className="shell shrink-0 pt-5 sm:pt-6">
@@ -329,9 +329,9 @@ export default function WorkingProjectStage({
         <div className="shell grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-4 py-4 sm:gap-5 sm:py-5 lg:grid-rows-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.85fr)_auto] lg:items-center lg:gap-8 xl:gap-10">
           <div
             ref={previewRef}
-            className="relative order-1 flex min-h-0 min-w-0 flex-col will-change-transform lg:order-none lg:h-full lg:justify-center"
+            className="relative order-1 flex min-h-0 min-w-0 flex-col will-change-transform lg:order-0 lg:h-full lg:justify-center"
           >
-            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-line bg-elev shadow-[0_24px_60px_-30px_rgb(0_0_0_/0.55)] sm:rounded-2xl lg:aspect-auto lg:h-[min(56vh,26rem)] lg:max-h-full">
+            <div className="relative aspect-16/10 w-full overflow-hidden rounded-xl border border-line bg-elev shadow-[0_24px_60px_-30px_rgb(0_0_0_/0.55)] sm:rounded-2xl lg:aspect-auto lg:h-[min(56vh,26rem)] lg:max-h-full">
               <div className="absolute inset-0">
                 <ProjectPagePreview
                   key={project.slug}
@@ -339,7 +339,7 @@ export default function WorkingProjectStage({
                   alt={`${project.name} website screenshot`}
                   live={isLive}
                   priority={active === 0}
-                  className="!aspect-auto !h-full !min-h-full w-full border-0"
+                  className="aspect-auto! h-full! min-h-full! w-full border-0"
                 />
               </div>
             </div>
@@ -350,7 +350,7 @@ export default function WorkingProjectStage({
 
           <div
             ref={copyRef}
-            className="order-2 flex min-h-0 min-w-0 flex-col justify-center will-change-transform lg:order-none"
+            className="order-2 flex min-h-0 min-w-0 flex-col justify-center will-change-transform lg:order-0"
           >
             <p
               className="font-mono text-2xs uppercase tracking-[0.18em] text-brand-ink"
@@ -434,7 +434,7 @@ export default function WorkingProjectStage({
           {/* Vertical index — different from tools’ horizontal dots */}
           {total > 1 ? (
             <nav
-              className="order-3 hidden max-h-[min(56vh,26rem)] flex-col justify-center gap-1 overflow-y-auto lg:order-none lg:flex"
+              className="order-3 hidden max-h-[min(56vh,26rem)] flex-col justify-center gap-1 overflow-y-auto lg:order-0 lg:flex"
               aria-label="Projects in this demand"
             >
               {filtered.map((p, i) => (

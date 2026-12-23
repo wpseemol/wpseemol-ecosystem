@@ -116,7 +116,7 @@ export function UserTable({ caption, empty, rows }: Props) {
 
       {/* Desktop table */}
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[36rem] text-left text-sm">
+        <table className="w-full min-w-xl text-left text-sm">
           <thead className="border-b border-line bg-surface/80 font-mono text-2xs uppercase tracking-[0.12em] text-muted">
             <tr>
               <th className="px-4 py-3 font-medium">Player</th>

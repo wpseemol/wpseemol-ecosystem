@@ -256,7 +256,7 @@ export default function HeroConsole() {
       ref={cardRef}
       role="region"
       aria-label="Code editor and terminal"
-      className="flex h-[min(30rem,62vh)] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border border-[#1e2a44] bg-[#070b12] shadow-[0_0_0_1px_rgba(125,162,255,0.12),0_24px_60px_rgba(0,0,0,0.45)] sm:h-[32rem]"
+      className="flex h-[min(30rem,62vh)] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border border-[#1e2a44] bg-[#070b12] shadow-[0_0_0_1px_rgba(125,162,255,0.12),0_24px_60px_rgba(0,0,0,0.45)] sm:h-128"
       style={{ transformStyle: "preserve-3d", perspective: 900 }}
     >
       <TitleBar

@@ -58,7 +58,7 @@ export function RightPanels() {
   const active = doc?.layers.find((l) => l.id === doc.activeLayerId);
 
   return (
-    <div className="flex w-[280px] shrink-0 flex-col overflow-hidden border-l border-line bg-elev">
+    <div className="flex w-70 shrink-0 flex-col overflow-hidden border-l border-line bg-elev">
       <Panel
         title="History"
         collapsed={collapsed.history}

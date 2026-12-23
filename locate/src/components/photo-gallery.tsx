@@ -169,7 +169,7 @@ export function PhotoGallery({
         <div className={`relative overflow-hidden rounded-xl ${className}`}>
           {tile(photos[0], 0, "absolute inset-0 block h-full w-full")}
           {photos.length > 1 ? (
-            <span className="pointer-events-none absolute right-1.5 bottom-1.5 rounded-md bg-black/70 px-1.5 py-0.5 text-[11px] font-medium text-white">
+            <span className="pointer-events-none absolute right-1.5 bottom-1.5 rounded-md bg-black/70 px-1.5 py-0.5 text-2xs font-medium text-white">
               1 / {photos.length}
             </span>
           ) : null}
@@ -177,7 +177,7 @@ export function PhotoGallery({
       ) : variant === "hero" ? (
         <div className="flex flex-col gap-2">
           <div className="relative">
-            {tile(photos[0], 0, "block aspect-[4/3] w-full")}
+            {tile(photos[0], 0, "block aspect-4/3 w-full")}
             {photos.length > 1 ? (
               <span className="pointer-events-none absolute right-2 bottom-2 rounded-md bg-black/70 px-2 py-1 text-[12px] font-medium text-white">
                 1 / {photos.length} · tap to view
@@ -186,14 +186,14 @@ export function PhotoGallery({
           </div>
           {photos.length > 1 ? (
             <div className="grid grid-cols-5 gap-2">
-              {photos.slice(1).map((p, i) => tile(p, i + 1, "aspect-[4/3]"))}
+              {photos.slice(1).map((p, i) => tile(p, i + 1, "aspect-4/3"))}
             </div>
           ) : null}
         </div>
       ) : (
-        <div className="-mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+        <div className="-mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1 scrollbar-none">
           {photos.map((p, i) =>
-            tile(p, i, "aspect-[4/3] w-[72%] shrink-0 snap-start sm:w-[46%]"),
+            tile(p, i, "aspect-4/3 w-[72%] shrink-0 snap-start sm:w-[46%]"),
           )}
         </div>
       )}

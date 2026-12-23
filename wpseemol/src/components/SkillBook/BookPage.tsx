@@ -228,7 +228,7 @@ function SkillFace({
                 className="book-body flex gap-2 text-[10px] leading-snug sm:text-[11px]"
               >
                 <span
-                  className="mt-[5px] h-1 w-1 shrink-0 rounded-full"
+                  className="mt-1.25 h-1 w-1 shrink-0 rounded-full"
                   style={{ background: accent }}
                 />
                 <span className="line-clamp-1">{item}</span>

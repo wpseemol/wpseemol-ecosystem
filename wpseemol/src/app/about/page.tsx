@@ -60,7 +60,7 @@ export default function AboutPage() {
             <section className="relative shell pt-32 sm:pt-40">
                 <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 -z-0 overflow-hidden"
+                    className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
                 >
                     <FloatingBadge
                         className="absolute left-0 top-24 opacity-25 hidden sm:block"

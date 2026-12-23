@@ -268,7 +268,7 @@ export function ServiceCard({
                 <FlairButton
                     href={`/contact?service=${service.slug}`}
                     variant="ghost"
-                    className="!px-4 !py-2 !text-sm"
+                    className="px-4! py-2! text-sm!"
                 >
                     Enquire about this
                     <ArrowIcon width={15} height={15} />

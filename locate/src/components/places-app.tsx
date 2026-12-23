@@ -388,8 +388,8 @@ function PlaceCard({
 }) {
   const list = view === "list";
   const coverSize = list
-    ? "h-16 w-20 shrink-0 sm:h-[4.5rem] sm:w-24"
-    : "aspect-[2/1] w-full";
+    ? "h-16 w-20 shrink-0 sm:h-18 sm:w-24"
+    : "aspect-2/1 w-full";
   const cover = place.photos.length ? (
     <PhotoGallery
       photos={place.photos}
@@ -547,10 +547,10 @@ function PlaceShareSheet({
               <img
                 src={cover.url}
                 alt=""
-                className="h-14 w-[4.5rem] shrink-0 rounded-lg object-cover"
+                className="h-14 w-18 shrink-0 rounded-lg object-cover"
               />
             ) : (
-              <span className="grid h-14 w-[4.5rem] shrink-0 place-items-center rounded-lg border border-dashed border-line text-muted">
+              <span className="grid h-14 w-18 shrink-0 place-items-center rounded-lg border border-dashed border-line text-muted">
                 <Icon name="photos" size={20} />
               </span>
             )}
@@ -885,7 +885,7 @@ export function PlacesApp() {
                 >
                   {label}
                   {id === "shared" && unseen > 0 ? (
-                    <span className="min-w-5 rounded-full bg-brand-600 px-1.5 text-[11px] leading-5 font-semibold text-white">
+                    <span className="min-w-5 rounded-full bg-brand-600 px-1.5 text-2xs leading-5 font-semibold text-white">
                       {unseen}
                     </span>
                   ) : null}

@@ -179,7 +179,7 @@ export function SiteHeader() {
                   name={firstName}
                   size={28}
                 />
-                <span className="hidden max-w-[7.5rem] truncate text-sm font-medium text-body sm:inline">
+                <span className="hidden max-w-30 truncate text-sm font-medium text-body sm:inline">
                   {firstName}
                 </span>
                 <svg
@@ -204,7 +204,7 @@ export function SiteHeader() {
                 <div
                   id={accountId}
                   role="menu"
-                  className="absolute top-[calc(100%+0.5rem)] right-0 z-40 min-w-[12rem] overflow-hidden rounded-card border border-line bg-elev shadow-[0_16px_40px_-20px_rgb(0_0_0_/_0.45)]"
+                  className="absolute top-[calc(100%+0.5rem)] right-0 z-40 min-w-48 overflow-hidden rounded-card border border-line bg-elev shadow-[0_16px_40px_-20px_rgb(0_0_0/0.45)]"
                 >
                   <div className="border-b border-line px-3.5 py-3">
                     <p className="truncate text-sm font-medium text-body">
@@ -250,7 +250,7 @@ export function SiteHeader() {
             <FlairButton
               href="/login"
               variant="primary"
-              className="h-10! min-w-[5.75rem] px-4! py-2! text-sm!"
+              className="h-10! min-w-23 px-4! py-2! text-sm!"
             >
               Sign in
             </FlairButton>

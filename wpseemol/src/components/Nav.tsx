@@ -24,7 +24,7 @@ function AuthSlotSkeleton({ expectUser }: { expectUser: boolean }) {
                 <span className="grid h-10 w-10 place-items-center rounded-full border bg-elev">
                     <span className="h-4 w-4 rounded-sm bg-line/80" />
                 </span>
-                <span className="hidden h-9 w-[7.5rem] items-center gap-2 rounded-full border bg-elev py-1 pr-3 pl-1 sm:inline-flex">
+                <span className="hidden h-9 w-30 items-center gap-2 rounded-full border bg-elev py-1 pr-3 pl-1 sm:inline-flex">
                     <span className="h-7 w-7 rounded-full bg-line/80" />
                     <span className="h-2.5 flex-1 rounded bg-line/70" />
                 </span>
@@ -33,7 +33,7 @@ function AuthSlotSkeleton({ expectUser }: { expectUser: boolean }) {
     }
     return (
         <span
-            className="hidden h-10 w-[4.75rem] rounded-full border bg-elev sm:inline-block"
+            className="hidden h-10 w-19 rounded-full border bg-elev sm:inline-block"
             aria-hidden
             aria-busy="true"
         />

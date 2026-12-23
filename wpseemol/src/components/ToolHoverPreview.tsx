@@ -30,7 +30,7 @@ function ToolMockScrollBody({ tool }: { tool: Tool }) {
     return (
       <div className="bg-ink text-body">
         <div
-          className="relative h-[26rem] w-full"
+          className="relative h-104 w-full"
           style={{
             background:
               "radial-gradient(circle at 42% 40%, color-mix(in srgb, var(--brand-500) 40%, #1a2338), #070913 72%)",
@@ -157,7 +157,7 @@ function ToolMockScrollBody({ tool }: { tool: Tool }) {
             ))}
           </div>
           <div
-            className="relative min-h-[16rem]"
+            className="relative min-h-64"
             style={{
               background:
                 "linear-gradient(135deg, color-mix(in srgb, var(--brand-500) 28%, #121826), #07090f 70%)",
@@ -605,14 +605,14 @@ export default function ToolHoverPreview({
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-brand-ink transition-colors hover:text-accent-500"
+              className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-widest text-brand-ink transition-colors hover:text-accent-500"
             >
               Open live tool
               <ArrowUpRightIcon width={12} height={12} />
             </a>
           </div>
 
-          <div data-preview-body className="relative aspect-[16/10] w-full">
+          <div data-preview-body className="relative aspect-16/10 w-full">
             <div className="absolute inset-0">
               <PreviewScroller key={tool.slug} tool={tool} href={href} />
             </div>

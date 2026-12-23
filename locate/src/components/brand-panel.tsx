@@ -9,7 +9,7 @@ export function BrandPanel() {
             format="banner"
             allowEmpty={false}
             closeMode="next"
-            className="!max-w-none"
+            className="max-w-none!"
         />
     );
 }

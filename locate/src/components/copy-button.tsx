@@ -30,7 +30,7 @@ export function CopyButton({ value, label = "Copy", className = "" }: Props) {
       onClick={handleCopy}
       disabled={disabled}
       variant="ghost"
-      className={`h-11 min-w-[4.5rem] shrink-0 px-3! py-0! font-mono text-2xs! uppercase tracking-[0.14em] sm:h-9 sm:min-w-0 sm:px-2.5! ${className}`}
+      className={`h-11 min-w-18 shrink-0 px-3! py-0! font-mono text-2xs! uppercase tracking-[0.14em] sm:h-9 sm:min-w-0 sm:px-2.5! ${className}`}
     >
       {copied ? <span className="text-signal">Copied</span> : <span>{label}</span>}
     </FlairButton>

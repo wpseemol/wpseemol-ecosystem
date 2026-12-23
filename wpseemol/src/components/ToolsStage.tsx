@@ -102,7 +102,7 @@ export default function ToolsStage({ tools }: Props) {
     >
       <div
         ref={pinRef}
-        className="flex h-[100svh] max-h-[100svh] flex-col justify-center overflow-hidden py-4 sm:py-5"
+        className="flex h-svh max-h-svh flex-col justify-center overflow-hidden py-4 sm:py-5"
       >
         <div className="shell flex h-full max-h-full w-full flex-col justify-center gap-5 lg:grid lg:max-h-[min(100%,42rem)] lg:grid-cols-[minmax(15rem,0.8fr)_minmax(0,1.3fr)] lg:items-stretch lg:gap-8 xl:gap-10">
           <div className="flex min-w-0 flex-col justify-center lg:py-1">
@@ -195,13 +195,13 @@ export default function ToolsStage({ tools }: Props) {
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col lg:h-full">
             <div
               aria-hidden
-              className="pointer-events-none absolute -inset-6 -z-10 rounded-[2rem] opacity-60 blur-2xl"
+              className="pointer-events-none absolute -inset-6 -z-10 rounded-4xl opacity-60 blur-2xl"
               style={{
                 background:
                   "radial-gradient(ellipse at 50% 40%, color-mix(in oklab, var(--brand-500) 32%, transparent), transparent 65%)",
               }}
             />
-            <div className="relative min-h-[14rem] w-full flex-1 sm:min-h-[18rem] lg:min-h-0">
+            <div className="relative min-h-56 w-full flex-1 sm:min-h-72 lg:min-h-0">
               {tools.map((t, i) => (
                 <ToolScreenshot
                   key={t.slug}

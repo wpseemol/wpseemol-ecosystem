@@ -83,7 +83,7 @@ export default function Hero() {
 
     return (
         <section
-            className="relative isolate min-h-[100svh] overflow-hidden bg-ink pt-32 pb-16 sm:pt-40 sm:pb-20"
+            className="relative isolate min-h-svh overflow-hidden bg-ink pt-32 pb-16 sm:pt-40 sm:pb-20"
             aria-labelledby="hero-heading"
         >
             {/* Opaque plate — hides global sky / glyph field; rain is the only atmosphere */}

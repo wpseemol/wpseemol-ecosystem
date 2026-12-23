@@ -25,7 +25,7 @@ export default function ChatFlairButton() {
         variant="solid"
         flairColor="#0a0a0a"
         aria-label="Start a conversation — contact Seemol"
-        className="pointer-events-auto !h-14 !w-14 !min-h-14 !min-w-14 !rounded-full !px-0 !py-0 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.55)]"
+        className="pointer-events-auto h-14! w-14! min-h-14! min-w-14! rounded-full! px-0! py-0! shadow-[0_10px_30px_-12px_rgb(0_0_0/0.55)]"
       >
         <span className="sr-only">Chat / contact</span>
         <svg

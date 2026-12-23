@@ -221,7 +221,7 @@ export function SavePlaceSheet({ coords, address, onClose, onSaved }: Props) {
                 key={p.id}
                 src={p.url}
                 alt=""
-                className="aspect-[4/3] w-full rounded-lg object-cover"
+                className="aspect-4/3 w-full rounded-lg object-cover"
               />
             ))}
           </div>

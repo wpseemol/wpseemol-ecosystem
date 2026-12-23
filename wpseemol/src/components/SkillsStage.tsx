@@ -316,7 +316,7 @@ export default function SkillsStage() {
 
               <ul
                 ref={listRef}
-                className="mt-3 flex gap-2 overflow-x-auto overscroll-x-contain pb-1 [-ms-overflow-style:none] [scrollbar-width:none] snap-x snap-mandatory lg:mt-4 lg:max-h-[min(52vh,22rem)] lg:flex-col lg:gap-1 lg:overflow-y-auto lg:overflow-x-visible lg:pb-0 lg:pr-1 lg:snap-none [&::-webkit-scrollbar]:hidden"
+                className="mt-3 flex gap-2 overflow-x-auto overscroll-x-contain pb-1 [-ms-overflow-style:none] scrollbar-none snap-x snap-mandatory lg:mt-4 lg:max-h-[min(52vh,22rem)] lg:flex-col lg:gap-1 lg:overflow-y-auto lg:overflow-x-visible lg:pb-0 lg:pr-1 lg:snap-none [&::-webkit-scrollbar]:hidden"
                 role="listbox"
                 aria-label="Skills"
               >
@@ -365,7 +365,7 @@ export default function SkillsStage() {
                         </span>
                       ) : null}
                     </div>
-                    <span className="rounded-full border bg-surface px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-muted sm:text-[11px]">
+                    <span className="rounded-full border bg-surface px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest text-muted sm:text-[11px]">
                       {skill.group}
                     </span>
                   </div>

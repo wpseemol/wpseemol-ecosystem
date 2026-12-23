@@ -321,7 +321,7 @@ function PreviewCanvas({
     return (
       <div className={`bg-ink text-body ${tall ? "min-h-[36rem]" : "h-full min-h-[12rem]"}`}>
         <div
-          className="relative h-[22rem] w-full"
+          className="relative h-88 w-full"
           style={{
             background:
               "radial-gradient(circle at 40% 45%, color-mix(in srgb, var(--brand-500) 35%, #1a2338), #0b1020 70%)",
@@ -368,7 +368,7 @@ function PreviewCanvas({
             Live
           </span>
         </div>
-        <div className="mx-auto grid aspect-square w-full max-w-[15rem] grid-cols-3 gap-2">
+        <div className="mx-auto grid aspect-square w-full max-w-60 grid-cols-3 gap-2">
           {["X", "O", "X", "", "O", "", "", "", "X"].map((c, i) => (
             <div
               key={i}
@@ -436,7 +436,7 @@ function PreviewCanvas({
             Studio
           </span>
         </div>
-        <div className="grid min-h-[11rem] grid-cols-[2.25rem_1fr_4.75rem]">
+        <div className="grid min-h-44 grid-cols-[2.25rem_1fr_4.75rem]">
           <div className="flex flex-col gap-1 border-r border-line bg-elev p-1">
             {["✥", "⬚", "✎", "▣"].map((icon) => (
               <span
@@ -500,7 +500,7 @@ function PreviewCanvas({
             0/3
           </span>
         </div>
-        <div className="mx-auto grid aspect-square w-full max-w-[14rem] grid-cols-9 gap-px rounded-md border-2 border-line bg-line p-px">
+        <div className="mx-auto grid aspect-square w-full max-w-56 grid-cols-9 gap-px rounded-md border-2 border-line bg-line p-px">
           {cells.map((n, i) => (
             <div
               key={i}
