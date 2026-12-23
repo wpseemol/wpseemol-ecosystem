@@ -1,16 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { useInboxUnseen } from "@/components/use-inbox-unseen";
 import { FlairButton } from "@/components/flair-button";
 import NotificationBell from "@/components/NotificationBell";
 import UserAvatar from "@/components/UserAvatar";
+import { DrawerLink, MobileDrawer, drawerItemClass, drawerItemStyle } from "@/components/ui/drawer";
 import { getToken, headerFirstName } from "@/lib/auth";
 import { wpseemolSiteUrl } from "@/lib/site";
 import { ThemeToggle } from "./theme-toggle";
 import { WpseemolMark } from "./wpseemol-mark";
+
+const icon = (d: ReactNode) => (
+    <svg viewBox="0 0 24 24" className="size-4.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        {d}
+    </svg>
+);
+
+const NAV = [
+    { href: "/", label: "Home", hint: "What Locate does", icon: icon(<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" />) },
+    { href: "/get-location", label: "Locate me", hint: "GPS, address and share link", icon: icon(<><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /><circle cx="12" cy="12" r="7" /></>) },
+    { href: "/places", label: "Saved places", hint: "Your pins and shared places", icon: icon(<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" />) },
+    { href: "/account", label: "Account", hint: "Profile, privacy, friends", icon: icon(<><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>) },
+] as const;
 
 function subscribeNoop() {
     return () => {};
@@ -44,7 +59,9 @@ function AuthSlotSkeleton({ expectUser }: { expectUser: boolean }) {
 }
 
 export function SiteHeader() {
-    const { user, loading: authLoading } = useAuth();
+    const { user, loading: authLoading, logout } = useAuth();
+    const pathname = usePathname();
+    const [menuOpen, setMenuOpen] = useState(false);
     const unseen = useInboxUnseen();
     const [hidden, setHidden] = useState(false);
     // Client token for skeleton shape; server snapshot stays false (no hydration mismatch)
@@ -84,6 +101,8 @@ export function SiteHeader() {
         window.addEventListener("scroll", onScroll, { passive: true });
         return () => window.removeEventListener("scroll", onScroll);
     }, []);
+
+    useEffect(() => setMenuOpen(false), [pathname]);
 
     return (
         <>
@@ -197,9 +216,100 @@ export function SiteHeader() {
                                 </FlairButton>
                             </span>
                         )}
+                        <button
+                            type="button"
+                            onClick={() => setMenuOpen(true)}
+                            aria-expanded={menuOpen}
+                            aria-haspopup="dialog"
+                            aria-label="Open menu"
+                            className="grid h-10 w-10 place-items-center rounded-xl border border-line bg-elev text-body transition-colors hover:bg-surface lg:hidden"
+                        >
+                            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden>
+                                <path d="M4 7h16M4 12h16M4 17h10" />
+                            </svg>
+                        </button>
                     </div>
                 </div>
             </header>
+
+            <MobileDrawer
+                open={menuOpen}
+                onOpenChange={setMenuOpen}
+                brand={
+                    <span className="flex items-center gap-2.5">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src="/icons/icon-192.png" alt="" width={32} height={32} className="size-8 rounded-[0.6rem]" />
+                        <span className="min-w-0">
+                            <span className="block font-mono text-2xs uppercase tracking-[0.16em] text-muted">wpSeemol</span>
+                            <span className="block truncate font-display text-base leading-none text-body">Locate</span>
+                        </span>
+                    </span>
+                }
+                footer={
+                    authLoading ? (
+                        <span className="block h-14 animate-pulse rounded-2xl bg-surface" aria-hidden />
+                    ) : user ? (
+                        <div className={`grid gap-2 ${drawerItemClass}`} style={drawerItemStyle(NAV.length + 2)}>
+                            <Link
+                                href="/account"
+                                onClick={() => setMenuOpen(false)}
+                                className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 transition-colors hover:border-brand-500/50"
+                            >
+                                <UserAvatar src={user.image} name={headerFirstName(user)} size={44} />
+                                <span className="min-w-0 flex-1">
+                                    <span className="block truncate text-sm font-semibold text-body">{headerFirstName(user)}</span>
+                                    <span className="block truncate text-xs text-muted">{user.email}</span>
+                                </span>
+                                <span className="text-xs font-semibold text-brand-ink">Account</span>
+                            </Link>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setMenuOpen(false);
+                                    void logout();
+                                }}
+                                className="h-11 rounded-xl border border-line text-sm font-semibold text-danger transition-colors hover:bg-surface"
+                            >
+                                Log out
+                            </button>
+                        </div>
+                    ) : (
+                        <div className={drawerItemClass} style={drawerItemStyle(NAV.length + 2)}>
+                            <FlairButton href="/login" variant="primary" className="w-full">
+                                Sign in with Google
+                            </FlairButton>
+                        </div>
+                    )
+                }
+            >
+                <p className="px-3 pb-2 font-mono text-2xs uppercase tracking-[0.16em] text-muted">Locate</p>
+                <div className="grid gap-1">
+                    {NAV.map((l, i) => (
+                        <DrawerLink
+                            key={l.href}
+                            href={l.href}
+                            label={l.label}
+                            hint={l.hint}
+                            icon={l.icon}
+                            index={i}
+                            active={l.href === "/" ? pathname === "/" : pathname === l.href || pathname.startsWith(`${l.href}/`)}
+                            badge={
+                                l.href === "/places" && unseen > 0 ? (
+                                    <span className="rounded-full bg-danger px-1.5 text-2xs leading-4 font-bold text-white">
+                                        {unseen > 9 ? "9+" : unseen}
+                                    </span>
+                                ) : undefined
+                            }
+                            onNavigate={() => setMenuOpen(false)}
+                        />
+                    ))}
+                </div>
+                <p className="mt-5 px-3 pb-2 font-mono text-2xs uppercase tracking-[0.16em] text-muted">wpseemol</p>
+                <div className="grid gap-1">
+                    <DrawerLink href={siteHref} label="Portfolio site" hint="Seemol Chakroborti" index={NAV.length} external />
+                    <DrawerLink href={`${siteHref}/tools`} label="All tools" hint="Tic-Tac-Toe, Sudoku, Photoshop…" index={NAV.length + 1} external />
+                </div>
+            </MobileDrawer>
         </>
     );
 }

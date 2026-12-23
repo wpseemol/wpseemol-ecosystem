@@ -2,12 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
 import { NotificationBell } from "@/components/NotificationBell";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { UserAvatar } from "@/components/UserAvatar";
+import { DrawerLink, MobileDrawer, drawerItemClass, drawerItemStyle } from "@/components/ui/drawer";
 import { avatarSrc, headerFirstName } from "@/lib/auth";
 import { useScrollHide } from "@/lib/use-scroll-hide";
 
@@ -16,33 +18,39 @@ const portfolioUrl = (
 ).replace(/\/+$/, "");
 
 const navLinks = [
-  { href: "/play/ai", label: "vs AI" },
-  { href: "/play/online", label: "Online" },
-  { href: "/play/ai-channel", label: "AI Channel" },
-  { href: "/friends", label: "Friends" },
+  { href: "/play/ai", label: "vs AI", hint: "Easy, medium or unbeatable" },
+  { href: "/play/online", label: "Online", hint: "Challenge a friend" },
+  { href: "/play/ai-channel", label: "AI Channel", hint: "Shared table vs the arena AI" },
+  { href: "/friends", label: "Friends", hint: "Requests, invites, people" },
 ] as const;
+
+const icon = (d: ReactNode) => (
+  <svg viewBox="0 0 24 24" className="size-4.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    {d}
+  </svg>
+);
+
+const NAV_ICONS: Record<string, ReactNode> = {
+  "/play/ai": icon(<><rect x="5" y="8" width="14" height="11" rx="3" /><path d="M12 4v4M9 13h.01M15 13h.01" /></>),
+  "/play/online": icon(<><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></>),
+  "/play/ai-channel": icon(<><path d="M4 6h16v10H8l-4 4z" /><path d="M9 11h6" /></>),
+  "/friends": icon(<><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5" /></>),
+};
 
 export function SiteHeader() {
   const { user, loading, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const menuId = useId();
   const accountId = useId();
   const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (!menuOpen && !accountOpen) return;
+    if (!accountOpen) return;
     const onPointer = (e: MouseEvent) => {
-      if (!headerRef.current?.contains(e.target as Node)) {
-        setMenuOpen(false);
-        setAccountOpen(false);
-      }
+      if (!headerRef.current?.contains(e.target as Node)) setAccountOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setMenuOpen(false);
-        setAccountOpen(false);
-      }
+      if (e.key === "Escape") setAccountOpen(false);
     };
     document.addEventListener("mousedown", onPointer);
     document.addEventListener("keydown", onKey);
@@ -50,7 +58,7 @@ export function SiteHeader() {
       document.removeEventListener("mousedown", onPointer);
       document.removeEventListener("keydown", onKey);
     };
-  }, [menuOpen, accountOpen]);
+  }, [accountOpen]);
 
   useEffect(() => {
     const close = () => {
@@ -61,7 +69,10 @@ export function SiteHeader() {
     return () => window.removeEventListener("resize", close);
   }, []);
 
-  const hidden = useScrollHide({ disabled: accountOpen });
+  const pathname = usePathname();
+  useEffect(() => setMenuOpen(false), [pathname]);
+
+  const hidden = useScrollHide({ disabled: accountOpen || menuOpen });
   const firstName = user ? headerFirstName(user) : "";
 
   return (
@@ -132,11 +143,11 @@ export function SiteHeader() {
             type="button"
             className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-elev text-body transition-colors hover:bg-surface lg:hidden"
             aria-expanded={menuOpen}
-            aria-controls={menuId}
-            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-haspopup="dialog"
+            aria-label="Open menu"
             onClick={() => {
               setAccountOpen(false);
-              setMenuOpen((v) => !v);
+              setMenuOpen(true);
             }}
           >
             <span className="burger" data-open={menuOpen || undefined} aria-hidden>
@@ -253,49 +264,76 @@ export function SiteHeader() {
         </nav>
       </div>
 
-      {/* Mobile / tablet nav panel — always rendered so it can animate open / closed */}
-      <div
-        id={menuId}
-        data-open={menuOpen || undefined}
-        inert={!menuOpen}
-        className="mobile-menu lg:hidden"
-      >
-        <div className="mobile-menu-inner">
-          <div className="shell flex flex-col gap-1 border-t border-line py-3">
-            {navLinks.map((l, i) => (
+      <MobileDrawer
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
+        brand={
+          <span className="flex items-center gap-2.5">
+            <Image src="/icon-192.png" alt="" width={32} height={32} className="size-8 rounded-[0.6rem]" />
+            <span className="min-w-0">
+              <span className="block font-mono text-2xs uppercase tracking-[0.16em] text-muted">wpSeemol</span>
+              <span className="block truncate font-display text-base leading-none text-body">Tic-Tac-Toe</span>
+            </span>
+          </span>
+        }
+        footer={
+          loading ? (
+            <span className="block h-14 animate-pulse rounded-2xl bg-surface" aria-hidden />
+          ) : user ? (
+            <div className={`grid gap-2 ${drawerItemClass}`} style={drawerItemStyle(navLinks.length + 2)}>
               <Link
-                key={l.href}
-                href={l.href}
-                style={{ "--i": i } as CSSProperties}
-                className="mobile-menu-item rounded-xl px-3 py-2.5 text-sm font-medium text-body transition-colors hover:bg-surface"
+                href="/account"
                 onClick={() => setMenuOpen(false)}
+                className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 transition-colors hover:border-brand-500/50"
               >
-                {l.label}
+                <UserAvatar src={avatarSrc(user)} name={firstName} size={44} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-body">{firstName}</span>
+                  <span className="block truncate text-xs text-muted">{user.email}</span>
+                </span>
+                <span className="text-xs font-semibold text-brand-ink">Account</span>
               </Link>
-            ))}
-            <a
-              href={portfolioUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ "--i": navLinks.length } as CSSProperties}
-              className="mobile-menu-item rounded-xl px-3 py-2.5 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:bg-surface hover:text-brand-ink sm:hidden"
-              onClick={() => setMenuOpen(false)}
-            >
-              Portfolio site
-            </a>
-            <a
-              href={`${portfolioUrl}/tools`}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ "--i": navLinks.length + 1 } as CSSProperties}
-              className="mobile-menu-item rounded-xl px-3 py-2.5 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:bg-surface hover:text-brand-ink md:hidden"
-              onClick={() => setMenuOpen(false)}
-            >
-              All tools
-            </a>
-          </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  void logout();
+                }}
+                className="h-11 rounded-xl border border-line text-sm font-semibold text-danger transition-colors hover:bg-surface"
+              >
+                Log out
+              </button>
+            </div>
+          ) : (
+            <div className={drawerItemClass} style={drawerItemStyle(navLinks.length + 2)}>
+              <FlairButton href="/login" variant="primary" className="w-full">
+                Sign in with Google
+              </FlairButton>
+            </div>
+          )
+        }
+      >
+        <p className="px-3 pb-2 font-mono text-2xs uppercase tracking-[0.16em] text-muted">Play</p>
+        <div className="grid gap-1">
+          {navLinks.map((l, i) => (
+            <DrawerLink
+              key={l.href}
+              href={l.href}
+              label={l.label}
+              hint={l.hint}
+              icon={NAV_ICONS[l.href]}
+              index={i}
+              active={pathname === l.href || pathname.startsWith(`${l.href}/`)}
+              onNavigate={() => setMenuOpen(false)}
+            />
+          ))}
         </div>
-      </div>
+        <p className="mt-5 px-3 pb-2 font-mono text-2xs uppercase tracking-[0.16em] text-muted">wpseemol</p>
+        <div className="grid gap-1">
+          <DrawerLink href={portfolioUrl} label="Portfolio site" hint="Seemol Chakroborti" index={navLinks.length} external />
+          <DrawerLink href={`${portfolioUrl}/tools`} label="All tools" hint="Locate, Sudoku, Photoshop…" index={navLinks.length + 1} external />
+        </div>
+      </MobileDrawer>
     </header>
   );
 }

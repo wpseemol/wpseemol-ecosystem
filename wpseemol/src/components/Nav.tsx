@@ -10,7 +10,8 @@ import FlairButton from "./FlairButton";
 import NotificationBell from "./NotificationBell";
 import UserAvatar from "./UserAvatar";
 import { useAuth } from "./AuthProvider";
-import { CloseIcon, MenuIcon } from "./Icons";
+import { MenuIcon } from "./Icons";
+import { DrawerLink, MobileDrawer, drawerItemClass, drawerItemStyle } from "./ui/drawer";
 import { getToken, headerFirstName } from "@/lib/auth";
 
 function AuthSlotSkeleton({ expectUser }: { expectUser: boolean }) {
@@ -41,12 +42,56 @@ function AuthSlotSkeleton({ expectUser }: { expectUser: boolean }) {
 }
 
 const LINKS = [
-    { href: "/tools", label: "Tools", route: "/tools" },
-    { href: "/about", label: "About", route: "/about" },
-    { href: "/services", label: "Services", route: "/services" },
-    { href: "/projects", label: "Projects", route: "/projects" },
-    { href: "/contact", label: "Contact", route: "/contact" },
+    { href: "/tools", label: "Tools", route: "/tools", hint: "Free apps I built" },
+    { href: "/about", label: "About", route: "/about", hint: "Who I am, how I work" },
+    { href: "/services", label: "Services", route: "/services", hint: "Web apps, SaaS, Shopify" },
+    { href: "/projects", label: "Projects", route: "/projects", hint: "Case studies and work" },
+    { href: "/contact", label: "Contact", route: "/contact", hint: "Start a project" },
 ];
+
+const drawerIcon = (d: React.ReactNode) => (
+    <svg
+        viewBox="0 0 24 24"
+        className="size-4.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+    >
+        {d}
+    </svg>
+);
+
+const LINK_ICONS: Record<string, React.ReactNode> = {
+    "/tools": drawerIcon(
+        <>
+            <rect x="4" y="4" width="7" height="7" rx="1.5" />
+            <rect x="13" y="4" width="7" height="7" rx="1.5" />
+            <rect x="4" y="13" width="7" height="7" rx="1.5" />
+            <rect x="13" y="13" width="7" height="7" rx="1.5" />
+        </>,
+    ),
+    "/about": drawerIcon(
+        <>
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21a8 8 0 0 1 16 0" />
+        </>,
+    ),
+    "/services": drawerIcon(<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z" />),
+    "/projects": drawerIcon(
+        <>
+            <path d="M3 7h18v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
+            <path d="M8 7V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+        </>,
+    ),
+    "/contact": drawerIcon(
+        <>
+            <rect x="3" y="5" width="18" height="14" rx="2.5" />
+            <path d="m4 7 8 6 8-6" />
+        </>,
+    ),
+};
 
 export default function Nav() {
     const pathname = usePathname();
@@ -132,46 +177,6 @@ export default function Nav() {
 
     useEffect(() => setOpen(false), [pathname]);
 
-    useEffect(() => {
-        document.body.style.overflow = open ? "hidden" : "";
-        return () => {
-            document.body.style.overflow = "";
-        };
-    }, [open]);
-
-    useEffect(() => {
-        const onKey = (e: KeyboardEvent) =>
-            e.key === "Escape" && setOpen(false);
-        window.addEventListener("keydown", onKey);
-        return () => window.removeEventListener("keydown", onKey);
-    }, []);
-
-    // Drawer links come in on a stagger rather than a shared CSS delay, so the
-    // list reads top-to-bottom instead of arriving as one slab.
-    const drawerRef = useRef<HTMLElement>(null);
-    useEffect(() => {
-        const el = drawerRef.current;
-        if (!el || !open) return;
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-            return;
-
-        const ctx = gsap.context(() => {
-            gsap.fromTo(
-                "[data-drawer-item]",
-                { autoAlpha: 0, x: -14 },
-                {
-                    autoAlpha: 1,
-                    x: 0,
-                    duration: 0.5,
-                    ease: "expo.out",
-                    stagger: 0.05,
-                    delay: 0.06,
-                },
-            );
-        }, el);
-
-        return () => ctx.revert();
-    }, [open]);
 
     return (
         <>
@@ -295,13 +300,13 @@ export default function Nav() {
                         </span>
                         <button
                             type="button"
-                            onClick={() => setOpen((v) => !v)}
+                            onClick={() => setOpen(true)}
                             aria-expanded={open}
-                            aria-controls="mobile-menu"
-                            aria-label={open ? "Close menu" : "Open menu"}
+                            aria-haspopup="dialog"
+                            aria-label="Open menu"
                             className="grid h-10 w-10 place-items-center rounded-full border bg-elev md:hidden"
                         >
-                            {open ? <CloseIcon /> : <MenuIcon />}
+                            <MenuIcon />
                         </button>
                     </div>
                 </nav>
@@ -314,72 +319,39 @@ export default function Nav() {
                 />
             </header>
 
-            {/* Mobile drawer */}
-            <div
-                id="mobile-menu"
-                className={`fixed inset-0 z-40 md:hidden ${open ? "" : "pointer-events-none"}`}
-                aria-hidden={!open}
-            >
-                <div
-                    onClick={() => setOpen(false)}
-                    className={`absolute inset-0 bg-ink/80 transition-opacity duration-300 ${
-                        open ? "opacity-100" : "opacity-0"
-                    }`}
-                />
-                <nav
-                    ref={drawerRef}
-                    className={`absolute inset-x-0 top-17 border-b bg-elev px-5 pt-4 pb-7 shadow-lg transition-all duration-500 ${
-                        open
-                            ? "translate-y-0 opacity-100"
-                            : "-translate-y-4 opacity-0"
-                    }`}
-                    style={{ transitionTimingFunction: "var(--ease-fluid)" }}
-                    aria-label="Mobile"
-                >
-                    <ul className="flex flex-col">
-                        {LINKS.map((l) => (
-                            <li key={l.href} data-drawer-item>
-                                <Link
-                                    href={l.href}
-                                    className="flex items-center justify-between border-b py-3.5 text-lg font-semibold last:border-0"
-                                >
-                                    {l.label}
-                                    <span className="font-mono text-2xs text-muted">
-                                        {l.route}
-                                    </span>
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                    <div className="mt-4" data-drawer-item>
+            <MobileDrawer
+                open={open}
+                onOpenChange={setOpen}
+                brand={<Logo size="sm" withName />}
+                footer={
+                    <div
+                        className={`grid gap-2.5 ${drawerItemClass}`}
+                        style={drawerItemStyle(LINKS.length + 1)}
+                    >
                         {authLoading ? (
-                            <p className="border-b py-3.5 text-sm text-muted">
-                                Checking session…
-                            </p>
+                            <span
+                                className="block h-14 animate-pulse rounded-2xl bg-surface"
+                                aria-hidden
+                            />
                         ) : user ? (
-                            <div className="auth-slot-enter flex flex-col gap-2.5">
+                            <div className="flex items-center gap-2">
                                 <Link
                                     href="/account"
-                                    className="flex items-center gap-3.5 rounded-2xl border bg-bg p-3.5 active:scale-[0.99]"
+                                    onClick={() => setOpen(false)}
+                                    className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border bg-surface p-2.5 transition-colors hover:border-brand-500/50"
                                 >
                                     <UserAvatar
                                         src={user.image}
                                         name={headerFirstName(user)}
-                                        size={52}
+                                        size={40}
                                     />
                                     <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-base font-semibold">
+                                        <span className="block truncate text-sm font-semibold">
                                             {headerFirstName(user)}
                                         </span>
                                         <span className="block truncate text-xs text-muted">
                                             {user.email}
                                         </span>
-                                    </span>
-                                    <span
-                                        aria-hidden
-                                        className="text-lg text-muted"
-                                    >
-                                        ›
                                     </span>
                                 </Link>
                                 <button
@@ -388,7 +360,7 @@ export default function Nav() {
                                         setOpen(false);
                                         void logout();
                                     }}
-                                    className="rounded-2xl border py-3 text-sm font-semibold text-muted active:scale-[0.99]"
+                                    className="h-12 shrink-0 rounded-2xl border px-3.5 text-sm font-semibold text-danger transition-colors hover:bg-surface"
                                 >
                                     Log out
                                 </button>
@@ -396,25 +368,52 @@ export default function Nav() {
                         ) : (
                             <Link
                                 href="/login"
-                                className="auth-slot-enter flex items-center justify-between border-b py-3.5 text-lg font-semibold"
+                                onClick={() => setOpen(false)}
+                                className="flex h-12 items-center justify-center rounded-2xl border text-sm font-semibold transition-colors hover:bg-surface"
                             >
                                 Login
-                                <span className="font-mono text-2xs text-muted">
-                                    /login
-                                </span>
                             </Link>
                         )}
+                        <FlairButton
+                            href="/contact"
+                            variant="primary"
+                            className="w-full"
+                        >
+                            Hire me
+                        </FlairButton>
                     </div>
-                    <FlairButton
-                        href="/contact"
-                        variant="primary"
-                        className="mt-6 w-full"
-                        data-drawer-item
+                }
+            >
+                <p className="px-3 pb-2 font-mono text-2xs uppercase text-muted">
+                    Menu
+                </p>
+                <div className="grid gap-1">
+                    {LINKS.map((l, i) => (
+                        <DrawerLink
+                            key={l.href}
+                            href={l.href}
+                            label={l.label}
+                            hint={l.hint}
+                            icon={LINK_ICONS[l.href]}
+                            index={i}
+                            active={
+                                pathname === l.href ||
+                                pathname.startsWith(`${l.href}/`)
+                            }
+                            onNavigate={() => setOpen(false)}
+                        />
+                    ))}
+                </div>
+                {!authLoading && user ? null : (
+                    <div
+                        className={`mt-5 flex items-center justify-between rounded-xl border px-3 py-2.5 ${drawerItemClass}`}
+                        style={drawerItemStyle(LINKS.length)}
                     >
-                        Hire me
-                    </FlairButton>
-                </nav>
-            </div>
+                        <span className="text-sm text-muted">Theme</span>
+                        <ThemeToggle />
+                    </div>
+                )}
+            </MobileDrawer>
         </>
     );
 }
