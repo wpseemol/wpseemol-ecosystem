@@ -1054,3 +1054,65 @@
     transition: none;
   }
 }
+
+/* ── Record + shared result cards ─────────────────────────────────── */
+.share-card::before {
+  content: "";
+  position: absolute;
+  inset: -40% -20% auto auto;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--share-glow, var(--brand-500)), transparent);
+  opacity: 0.22;
+  pointer-events: none;
+  animation: share-glow 9s ease-in-out infinite alternate;
+}
+.share-card[data-outcome="win"] { --share-glow: var(--signal); }
+.share-card[data-outcome="loss"] { --share-glow: var(--danger); }
+.share-card[data-outcome="draw"] { --share-glow: var(--brand-300); }
+
+.share-outcome {
+  background: linear-gradient(100deg, var(--c-text) 10%, var(--share-glow, var(--brand-500)) 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.mini-win {
+  animation: mini-win 1.6s ease-in-out infinite;
+}
+
+.record-ring {
+  animation: record-ring 1.1s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.record-bar {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  animation: record-bar 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes share-glow {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(-18%, 22%) scale(1.15); }
+}
+@keyframes mini-win {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-500) 0%, transparent); }
+  50% { box-shadow: 0 0 18px 2px color-mix(in srgb, var(--brand-500) 45%, transparent); }
+}
+@keyframes record-ring {
+  from { stroke-dasharray: 0 999; }
+}
+@keyframes record-bar {
+  from { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .share-card::before,
+  .mini-win,
+  .record-ring,
+  .record-bar {
+    animation: none;
+  }
+}
