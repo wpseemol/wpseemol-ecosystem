@@ -14,6 +14,7 @@ export type AdRow = {
   advertiser: string;
   kind: string;
   design: string;
+  format?: string;
   label: string | null;
   headline: string;
   body: string;
@@ -50,13 +51,15 @@ const KINDS: BrandCreative["kind"][] = [
   "partner",
 ];
 
+const LAYOUTS = ["card", "poster", "banner", "text"] as const;
+
 let remote: BrandCreative[] | null = null;
 let loading: Promise<void> | null = null;
 let failedAt = 0;
 let display: AdDisplay = DEFAULT_DISPLAY;
 
 function cacheKey() {
-  return `wpseemol-ad-feed:v2:${AD_SELF_PROJECT}`;
+  return `wpseemol-ad-feed:v3:${AD_SELF_PROJECT}`;
 }
 
 function withUtm(url: string): string {
@@ -89,15 +92,21 @@ function toCreative(row: AdRow): BrandCreative | null {
   const kind = (KINDS as string[]).includes(row.kind)
     ? (row.kind as BrandCreative["kind"])
     : (project?.kind ?? "tool");
-  const media = row.mediaUrl
-    ? {
-        type: row.mediaUrl.endsWith(".svg")
-          ? ("gif" as const)
-          : ("image" as const),
-        src: row.mediaUrl,
-        alt: `${name} ad`,
-      }
-    : undefined;
+  const layout = (LAYOUTS as readonly string[]).includes(row.format ?? "")
+    ? (row.format as NonNullable<BrandCreative["layout"]>)
+    : "card";
+  if ((layout === "poster" || layout === "banner") && !row.mediaUrl)
+    return null;
+  const media =
+    row.mediaUrl && layout !== "text"
+      ? {
+          type: row.mediaUrl.endsWith(".svg")
+            ? ("gif" as const)
+            : ("image" as const),
+          src: row.mediaUrl,
+          alt: `${name} ad`,
+        }
+      : undefined;
   const label =
     row.label ||
     (media
@@ -120,6 +129,7 @@ function toCreative(row: AdRow): BrandCreative | null {
     projectId: row.advertiser as AdProjectId,
     media,
     portraitSrc: null,
+    layout,
   };
 }
 
@@ -153,13 +163,26 @@ function applyDisplay(next: Partial<AdDisplay> | undefined) {
   if (!next) return;
   const num = (v: unknown, fallback: number) =>
     typeof v === "number" && Number.isFinite(v) ? v : fallback;
-  const rotateMinMs = Math.max(10_000, num(next.rotateMinMs, DEFAULT_DISPLAY.rotateMinMs));
-  const perPageMin = Math.max(0, num(next.perPageMin, DEFAULT_DISPLAY.perPageMin));
+  const rotateMinMs = Math.max(
+    10_000,
+    num(next.rotateMinMs, DEFAULT_DISPLAY.rotateMinMs),
+  );
+  const perPageMin = Math.max(
+    0,
+    num(next.perPageMin, DEFAULT_DISPLAY.perPageMin),
+  );
   display = {
     rotateMinMs,
-    rotateMaxMs: Math.max(rotateMinMs, num(next.rotateMaxMs, DEFAULT_DISPLAY.rotateMaxMs)),
+    rotateMaxMs: Math.max(
+      rotateMinMs,
+      num(next.rotateMaxMs, DEFAULT_DISPLAY.rotateMaxMs),
+    ),
     perPageMin,
-    perPageMax: Math.max(perPageMin, 1, num(next.perPageMax, DEFAULT_DISPLAY.perPageMax)),
+    perPageMax: Math.max(
+      perPageMin,
+      1,
+      num(next.perPageMax, DEFAULT_DISPLAY.perPageMax),
+    ),
   };
 }
 
@@ -171,7 +194,9 @@ export function adDisplay(): AdDisplay {
 /** Random time until an ad unit swaps to its next ad. */
 export function nextAdRotationMs(): number {
   const { rotateMinMs, rotateMaxMs } = display;
-  return rotateMinMs + Math.floor(Math.random() * (rotateMaxMs - rotateMinMs + 1));
+  return (
+    rotateMinMs + Math.floor(Math.random() * (rotateMaxMs - rotateMinMs + 1))
+  );
 }
 
 function applyRows(rows: AdRow[]) {

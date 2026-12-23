@@ -27,6 +27,8 @@ export type BrandCreative = {
   };
   /** When set, show the signed-in user's photo in the creative. */
   portraitSrc?: string | null;
+  /** Admin-chosen layout: card (default) | poster (image is the ad) | banner (wide image strip) | text (text link only). */
+  layout?: "card" | "poster" | "banner" | "text";
 };
 
 export type AdPickOptions = {

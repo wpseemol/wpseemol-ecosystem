@@ -172,9 +172,11 @@ export function BrandAdSlot({
 
   if (!ready || slotClosed || !filled || !creative) return null;
 
+  const layout = creative.layout ?? "card";
   const isBanner = format === "banner";
-  const hasMedia = Boolean(creative.media) && !isBanner;
-  const hasPortrait = Boolean(creative.portraitSrc) && !isBanner;
+  const hasMedia = Boolean(creative.media) && !isBanner && layout === "card";
+  const hasPortrait =
+    Boolean(creative.portraitSrc) && !isBanner && layout === "card";
   const host = displayHost(creative.href);
   const initial = (
     creative.headline.trim().charAt(0) ||
@@ -184,7 +186,7 @@ export function BrandAdSlot({
 
   return (
     <aside
-      className={`gads gads--${format} gads--${creative.kind} gads--pat-${creative.pattern} ${hasMedia ? "gads--media" : ""} ${hasPortrait ? "gads--portrait" : ""} ${className}`}
+      className={`gads gads--${format} gads--${creative.kind} gads--pat-${creative.pattern} gads--as-${layout} ${hasMedia ? "gads--media" : ""} ${hasPortrait ? "gads--portrait" : ""} ${className}`}
       aria-label="Advertisement"
       data-ad-inventory={inventory}
       data-ad-project={creative.projectId}
@@ -194,13 +196,17 @@ export function BrandAdSlot({
           Ad
         </span>
         <span className="gads__sponsored">
-          {creative.media
-            ? creative.media.type === "gif"
-              ? "Sponsored · GIF"
-              : "Sponsored"
-            : hasPortrait
-              ? "Sponsored · photo"
-              : creative.label}
+          {layout === "poster" || layout === "banner"
+            ? "Sponsored"
+            : layout === "text"
+              ? creative.label
+              : creative.media
+                ? creative.media.type === "gif"
+                  ? "Sponsored · GIF"
+                  : "Sponsored"
+                : hasPortrait
+                  ? "Sponsored · photo"
+                  : creative.label}
         </span>
         <button
           type="button"
@@ -221,75 +227,121 @@ export function BrandAdSlot({
         </button>
       </div>
 
-      <a
-        href={creative.href}
-        target="_blank"
-        rel="noopener noreferrer sponsored"
-        className={`gads__link ${isBanner ? "gads__link--row" : ""} ${hasMedia ? "gads__link--media" : ""}`}
-      >
-        {hasMedia && creative.media ? (
-          <div className="gads__media">
-            {creative.media.src.endsWith(".svg") ? (
-              <object
-                type="image/svg+xml"
-                data={creative.media.src}
-                className="gads__media-img"
-                aria-label={creative.media.alt || creative.headline}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+      {(layout === "poster" || layout === "banner") && creative.media ? (
+        <a
+          href={creative.href}
+          target="_blank"
+          rel="noopener noreferrer sponsored"
+          className={`gads__link gads__link--${layout}`}
+        >
+          <span className={`gads__${layout}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={creative.media.src}
+              alt={creative.headline}
+              className={`gads__${layout}-img`}
+              loading="lazy"
+              decoding="async"
+            />
+            {layout === "poster" ? (
+              <span className="gads__poster-cap">
+                <span className="gads__title">{creative.headline}</span>
+                <span className="gads__cta">{creative.cta}</span>
+              </span>
+            ) : null}
+          </span>
+          {layout === "banner" ? (
+            <span className="gads__banner-cap">
+              <span className="gads__title">{creative.headline}</span>
+              <span className="gads__cta">{creative.cta}</span>
+            </span>
+          ) : null}
+        </a>
+      ) : layout === "text" ? (
+        <a
+          href={creative.href}
+          target="_blank"
+          rel="noopener noreferrer sponsored"
+          className="gads__link gads__link--text"
+        >
+          <span className="gads__host">{host}</span>
+          <span className="gads__title">{creative.headline}</span>
+          {creative.body ? (
+            <span className="gads__desc">{creative.body}</span>
+          ) : null}
+          <span className="gads__text-cta">{creative.cta} →</span>
+        </a>
+      ) : (
+        <a
+          href={creative.href}
+          target="_blank"
+          rel="noopener noreferrer sponsored"
+          className={`gads__link ${isBanner ? "gads__link--row" : ""} ${hasMedia ? "gads__link--media" : ""}`}
+        >
+          {hasMedia && creative.media ? (
+            <div className="gads__media">
+              {creative.media.src.endsWith(".svg") ? (
+                <object
+                  type="image/svg+xml"
+                  data={creative.media.src}
+                  className="gads__media-img"
+                  aria-label={creative.media.alt || creative.headline}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={creative.media.src}
+                    alt={creative.media.alt || creative.headline}
+                    className="gads__media-img"
+                  />
+                </object>
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={creative.media.src}
                   alt={creative.media.alt || creative.headline}
                   className="gads__media-img"
+                  loading="lazy"
+                  decoding="async"
                 />
-              </object>
-            ) : (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={creative.media.src}
-                alt={creative.media.alt || creative.headline}
-                className="gads__media-img"
-                loading="lazy"
-                decoding="async"
-              />
-            )}
-            <div className="gads__media-cap">
-              <span className="gads__title">{creative.headline}</span>
-              <span className="gads__cta">{creative.cta}</span>
-            </div>
-          </div>
-        ) : (
-          <>
-            {hasPortrait && creative.portraitSrc ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={creative.portraitSrc}
-                alt=""
-                className="gads__portrait"
-                referrerPolicy="no-referrer"
-              />
-            ) : (
-              <div className="gads__icon" aria-hidden>
-                {initial}
-              </div>
-            )}
-            <div className="gads__copy">
-              <div className="gads__title">{creative.headline}</div>
-              <div className="gads__meta">
-                <span className="gads__dot">Ad</span>
-                <span className="gads__host">{host}</span>
-              </div>
-              {!isBanner ? (
-                <div className="gads__desc">{creative.body}</div>
-              ) : null}
-              <div className="gads__cta-row">
-                <span className="gads__url">https://{host}</span>
+              )}
+              <div className="gads__media-cap">
+                <span className="gads__title">{creative.headline}</span>
                 <span className="gads__cta">{creative.cta}</span>
               </div>
             </div>
-          </>
-        )}
-      </a>
+          ) : (
+            <>
+              {hasPortrait && creative.portraitSrc ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={creative.portraitSrc}
+                  alt=""
+                  className="gads__portrait"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <div className="gads__icon" aria-hidden>
+                  {initial}
+                </div>
+              )}
+              <div className="gads__copy">
+                <div className="gads__title">{creative.headline}</div>
+                <div className="gads__meta">
+                  <span className="gads__dot">Ad</span>
+                  <span className="gads__host">{host}</span>
+                </div>
+                {!isBanner ? (
+                  <div className="gads__desc">{creative.body}</div>
+                ) : null}
+                <div className="gads__cta-row">
+                  <span className="gads__url">https://{host}</span>
+                  <span className="gads__cta">{creative.cta}</span>
+                </div>
+              </div>
+            </>
+          )}
+        </a>
+      )}
     </aside>
   );
 }
