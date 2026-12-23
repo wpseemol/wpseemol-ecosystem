@@ -138,7 +138,8 @@ export type FrontendLevel =
   | "wpseemol"
   | "tictactoe"
   | "admin"
-  | "social";
+  | "social"
+  | "sudoku";
 
 /** Default (wpseemol) — kept for call sites that do not know level yet. */
 export function frontendRedirectBase(): string {
@@ -167,6 +168,11 @@ export function frontendRedirectBaseForLevel(level: FrontendLevel): string {
   if (level === "social") {
     return (
       process.env.FRONTEND_SOCIAL_URL?.trim() || "http://localhost:3004"
+    ).replace(/\/+$/, "");
+  }
+  if (level === "sudoku") {
+    return (
+      process.env.FRONTEND_SUDOKU_URL?.trim() || "http://localhost:3006"
     ).replace(/\/+$/, "");
   }
   return (

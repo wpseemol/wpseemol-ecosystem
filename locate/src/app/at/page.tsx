@@ -68,7 +68,7 @@ export default async function SharedPinPage({
 
     if (!pin) {
         return (
-            <main className="shell flex flex-1 flex-col items-center justify-center gap-3 px-3 py-24 text-center">
+            <main className="shell flex flex-1 flex-col items-center justify-center gap-3 py-24 text-center">
                 <h1 className="font-display text-2xl text-body">
                     This location link is incomplete
                 </h1>

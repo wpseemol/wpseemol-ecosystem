@@ -46,7 +46,7 @@ function LoginInner() {
 
   if (loading || user) {
     return (
-      <section className="shell flex min-h-[70vh] flex-col items-center justify-center px-3 py-24 sm:px-6">
+      <section className="shell flex min-h-[70vh] flex-col items-center justify-center py-24">
         <p className="text-sm text-muted">
           {user ? "Already signed in — opening account…" : "Checking session…"}
         </p>
@@ -55,7 +55,7 @@ function LoginInner() {
   }
 
   return (
-    <section className="shell flex min-h-[70vh] flex-col items-center justify-center px-3 py-24 sm:px-6">
+    <section className="shell flex min-h-[70vh] flex-col items-center justify-center py-24">
       <p className="font-mono text-2xs uppercase tracking-[0.2em] text-muted">
         /login
       </p>
@@ -117,7 +117,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <section className="shell px-3 py-24 text-center text-muted sm:px-6">
+        <section className="shell py-24 text-center text-muted">
           Checking session…
         </section>
       }

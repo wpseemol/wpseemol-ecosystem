@@ -110,6 +110,14 @@ const MARKERS = {
   '20261224050000_ttt_history_shares': [table('TttShare'), column('Game', 'finishedAt')],
   '20261224060000_friend_invite_links': [table('FriendInviteLink')],
   '20261224070000_ad_formats': [column('Ad', 'format')],
+  '20261224080000_sudoku_championship': [
+    enumValue('AppLevel', 'sudoku'),
+    table('SudokuEasyPuzzle'),
+    table('SudokuMediumPuzzle'),
+    table('SudokuHardPuzzle'),
+    table('SudokuGame'),
+    table('SudokuChampionAward'),
+  ],
 };
 
 async function adoptExistingDatabase() {

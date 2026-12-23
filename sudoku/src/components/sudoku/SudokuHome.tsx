@@ -82,7 +82,7 @@ export function SudokuHome() {
             </dl>
           </div>
 
-          <div aria-hidden className="relative mx-auto w-full max-w-sm">
+          <div aria-hidden className="relative mx-auto w-full max-w-sm lg:max-w-md">
             <div className="absolute -inset-6 rounded-4xl bg-brand/20 blur-3xl" />
             <div className="relative grid aspect-square w-full grid-cols-9 overflow-hidden rounded-2xl border-2 border-body/60 bg-surface shadow-2xl shadow-black/30">
               {PREVIEW.split("").map((d, i) => {

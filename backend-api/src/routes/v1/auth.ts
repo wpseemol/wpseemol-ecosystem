@@ -35,6 +35,7 @@ const appLevelSchema = z.enum([
   "tictactoe",
   "admin",
   "social",
+  "sudoku",
 ]);
 
 const registerSchema = z.object({
@@ -198,7 +199,8 @@ function levelFromStateParam(stateRaw: string | null): FrontendLevel {
     state?.level === "locate" ||
     state?.level === "tictactoe" ||
     state?.level === "admin" ||
-    state?.level === "social"
+    state?.level === "social" ||
+    state?.level === "sudoku"
   ) {
     return state.level;
   }

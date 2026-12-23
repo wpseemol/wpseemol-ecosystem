@@ -14,7 +14,7 @@ const faqJsonLd = {
 export function LocateFaq() {
   return (
     <section
-      className="shell px-3 pt-4 pb-8 sm:px-6 sm:pb-12 xl:px-10"
+      className="shell pt-4 pb-8 sm:pb-12"
       aria-labelledby="locate-faq-heading"
     >
       <div className="mx-auto max-w-3xl">

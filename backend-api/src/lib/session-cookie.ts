@@ -8,6 +8,7 @@ export const SESSION_COOKIES: Record<AppLevel, string> = {
   tictactoe: "tictactoe_session",
   admin: "admin_session",
   social: "social_session",
+  sudoku: "sudoku_session",
 };
 
 export type AppSessionTokens = Record<AppLevel, string>;
@@ -20,6 +21,7 @@ const ALL_LEVELS: AppLevel[] = [
   "tictactoe",
   "admin",
   "social",
+  "sudoku",
 ];
 
 function cookieSecure(): boolean {
@@ -75,6 +77,7 @@ export function setBothSessionCookies(
     tictactoe: tokens.tictactoe || tokens.wpseemol,
     admin: tokens.admin || tokens.wpseemol,
     social: tokens.social || tokens.wpseemol,
+    sudoku: tokens.sudoku || tokens.wpseemol,
   });
 }
 
@@ -143,7 +146,8 @@ export function appLevelFromRequest(req: Request): AppLevel {
     header === "wpseemol" ||
     header === "tictactoe" ||
     header === "admin" ||
-    header === "social"
+    header === "social" ||
+    header === "sudoku"
   ) {
     return header;
   }
@@ -165,6 +169,9 @@ export function appLevelFromRequest(req: Request): AppLevel {
   const socialBase = (
     process.env.FRONTEND_SOCIAL_URL?.trim() || "http://localhost:3004"
   ).replace(/\/+$/, "");
+  const sudokuBase = (
+    process.env.FRONTEND_SUDOKU_URL?.trim() || "http://localhost:3006"
+  ).replace(/\/+$/, "");
 
   const origin =
     originHost(req.header("origin") || undefined) ||
@@ -174,11 +181,13 @@ export function appLevelFromRequest(req: Request): AppLevel {
   if (origin && origin === originHost(tttBase)) return "tictactoe";
   if (origin && origin === originHost(adminBase)) return "admin";
   if (origin && origin === originHost(socialBase)) return "social";
+  if (origin && origin === originHost(sudokuBase)) return "sudoku";
   if (origin && origin === originHost(wpseemolBase)) return "wpseemol";
 
   if (origin?.includes("locate.")) return "locate";
   if (origin?.includes("tictactoe.")) return "tictactoe";
   if (origin?.includes("admin.")) return "admin";
   if (origin?.includes("social.")) return "social";
+  if (origin?.includes("sudoku.")) return "sudoku";
   return "wpseemol";
 }

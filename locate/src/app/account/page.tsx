@@ -121,7 +121,7 @@ export default function AccountPage() {
 
   if (loading || !user) {
     return (
-      <section className="shell px-3 py-24 text-center text-muted sm:px-6">
+      <section className="shell py-24 text-center text-muted">
         {loading ? "Loading dashboard…" : "Redirecting to login…"}
       </section>
     );
@@ -223,7 +223,7 @@ export default function AccountPage() {
   };
 
   return (
-    <section className="shell px-3 pt-8 pb-16 sm:px-6 sm:pt-10 sm:pb-24 xl:px-10">
+    <section className="shell pt-8 pb-16 sm:pt-10 sm:pb-24">
       <header className="flex items-center justify-between gap-3 border-b border-line pb-5 sm:pb-6">
         <div className="flex min-w-0 items-center gap-3">
           <UserAvatar

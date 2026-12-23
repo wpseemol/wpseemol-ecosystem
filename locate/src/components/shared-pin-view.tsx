@@ -45,8 +45,8 @@ export function SharedPinView({
 
     return (
         <div className="flex min-h-full flex-1 flex-col">
-            <main className="shell flex flex-1 flex-col gap-3 px-3 pb-4 sm:gap-5 sm:px-6 sm:py-6 xl:px-10">
-                <div className="-mx-3 overflow-hidden border-y border-line bg-surface sm:mx-0 sm:rounded-card sm:border-x">
+            <main className="shell flex flex-1 flex-col gap-3 pb-4 sm:gap-5 sm:py-6">
+                <div className="-mx-5 overflow-hidden border-y border-line bg-surface sm:mx-0 sm:rounded-card sm:border-x">
                     <iframe
                         title={`Map of ${title}`}
                         src={osmEmbedUrl(lat, lng)}

@@ -22,6 +22,20 @@ enum AppLevel {
   tictactoe
   admin
   social
+  sudoku
+}
+
+enum SudokuDifficulty {
+  easy
+  medium
+  hard
+}
+
+enum SudokuGameStatus {
+  active
+  solved
+  disqualified
+  abandoned
 }
 
 /// Access roles — extend this enum later (e.g. editor, moderator)
@@ -122,6 +136,13 @@ model User {
   pushSubscriptions    PushSubscription[]
   tttShares            TttShare[]
   friendInviteLink     FriendInviteLink?
+  sudokuRulesSeenAt    DateTime?
+  sudokuGames          SudokuGame[]
+  sudokuEasyFirsts     SudokuEasyPuzzle[]          @relation("SudokuEasyFirstSolver")
+  sudokuMediumFirsts   SudokuMediumPuzzle[]        @relation("SudokuMediumFirstSolver")
+  sudokuHardFirsts     SudokuHardPuzzle[]          @relation("SudokuHardFirstSolver")
+  sudokuChampionAwards SudokuChampionAward[]       @relation("SudokuAwardWinner")
+  ownedAds             Ad[]                        @relation("AdOwner")
 
   @@index([createdAt])
   @@index([role])
@@ -414,13 +435,18 @@ model Ad {
   body       String   @db.VarChar(240)
   cta        String   @db.VarChar(40)
   /// Absolute URL, or a path ("/play/ai") resolved against the advertiser's app URL
-  url        String   @db.VarChar(500)
-  mediaUrl   String?  @db.VarChar(500)
-  active     Boolean  @default(true)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  url         String                @db.VarChar(500)
+  mediaUrl    String?               @db.VarChar(500)
+  active      Boolean               @default(true)
+  ownerUserId String?
+  owner       User?                 @relation("AdOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  expiresAt   DateTime?
+  sudokuAward SudokuChampionAward?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
 
   @@index([active, advertiser])
+  @@index([expiresAt])
   @@index([createdAt])
 }
 
@@ -517,4 +543,123 @@ model PushSubscription {
   lastUsedAt DateTime @default(now())
 
   @@index([userId, app])
+}
+
+/// Verified Easy Sudoku puzzle bank (38–45 clues, unique solution checked by server solver)
+model SudokuEasyPuzzle {
+  id                String       @id @default(cuid())
+  patternHash       String       @unique @db.VarChar(40)
+  initialGrid       String       @db.VarChar(81)
+  solutionGrid      String       @db.VarChar(81)
+  clueCount         Int
+  challengeRating   Int          @default(1)
+  algorithmVerified Boolean      @default(true)
+  firstSolverId     String?
+  firstSolver       User?        @relation("SudokuEasyFirstSolver", fields: [firstSolverId], references: [id], onDelete: SetNull)
+  firstSolvedAt     DateTime?
+  createdAt         DateTime     @default(now())
+  games             SudokuGame[]
+
+  @@index([firstSolverId])
+  @@index([createdAt])
+}
+
+/// Verified Medium Sudoku puzzle bank (30–36 clues, balanced boxes, unique solution checked)
+model SudokuMediumPuzzle {
+  id                String       @id @default(cuid())
+  patternHash       String       @unique @db.VarChar(40)
+  initialGrid       String       @db.VarChar(81)
+  solutionGrid      String       @db.VarChar(81)
+  clueCount         Int
+  challengeRating   Int          @default(2)
+  algorithmVerified Boolean      @default(true)
+  firstSolverId     String?
+  firstSolver       User?        @relation("SudokuMediumFirstSolver", fields: [firstSolverId], references: [id], onDelete: SetNull)
+  firstSolvedAt     DateTime?
+  createdAt         DateTime     @default(now())
+  games             SudokuGame[]
+
+  @@index([firstSolverId])
+  @@index([createdAt])
+}
+
+/// Verified Hard Sudoku puzzle bank (22–28 clues, deep logic, unique solution checked)
+model SudokuHardPuzzle {
+  id                String       @id @default(cuid())
+  patternHash       String       @unique @db.VarChar(40)
+  initialGrid       String       @db.VarChar(81)
+  solutionGrid      String       @db.VarChar(81)
+  clueCount         Int
+  challengeRating   Int          @default(3)
+  algorithmVerified Boolean      @default(true)
+  firstSolverId     String?
+  firstSolver       User?        @relation("SudokuHardFirstSolver", fields: [firstSolverId], references: [id], onDelete: SetNull)
+  firstSolvedAt     DateTime?
+  createdAt         DateTime     @default(now())
+  games             SudokuGame[]
+
+  @@index([firstSolverId])
+  @@index([createdAt])
+}
+
+/// Every Sudoku run played in the Playground — kept permanently on the server for championship & prize verification
+model SudokuGame {
+  id               String              @id @default(cuid())
+  userId           String
+  user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  difficulty       SudokuDifficulty
+  easyPuzzleId     String?
+  easyPuzzle       SudokuEasyPuzzle?   @relation(fields: [easyPuzzleId], references: [id], onDelete: SetNull)
+  mediumPuzzleId   String?
+  mediumPuzzle     SudokuMediumPuzzle? @relation(fields: [mediumPuzzleId], references: [id], onDelete: SetNull)
+  hardPuzzleId     String?
+  hardPuzzle       SudokuHardPuzzle?   @relation(fields: [hardPuzzleId], references: [id], onDelete: SetNull)
+  patternHash      String              @db.VarChar(40)
+  initialGrid      String              @db.VarChar(81)
+  solutionGrid     String              @db.VarChar(81)
+  currentGrid      String              @db.VarChar(81)
+  notesGrid        String              @default("[]")
+  moveCount        Int                 @default(0)
+  mistakes         Int                 @default(0)
+  hintsUsed        Int                 @default(0)
+  ranked           Boolean             @default(true)
+  verifiedFair     Boolean             @default(true)
+  disqualifyReason String?             @db.VarChar(40)
+  pointsAwarded    Int                 @default(0)
+  durationSec      Int                 @default(0)
+  status           SudokuGameStatus    @default(active)
+  monthKey         String              @db.VarChar(7)
+  yearKey          String              @db.VarChar(4)
+  startedAt        DateTime            @default(now())
+  finishedAt       DateTime?
+  updatedAt        DateTime            @updatedAt
+
+  @@index([userId, status])
+  @@index([monthKey, status, verifiedFair])
+  @@index([yearKey, status, verifiedFair])
+  @@index([patternHash])
+}
+
+/// Declared Sudoku Monthly ("month") and Yearly ("year") Championship winners + 1-month Winner Ad / future Prize Bond reward
+model SudokuChampionAward {
+  id                String    @id @default(cuid())
+  periodType        String    @db.VarChar(8)
+  periodKey         String    @db.VarChar(7)
+  winnerUserId      String
+  winner            User      @relation("SudokuAwardWinner", fields: [winnerUserId], references: [id], onDelete: Cascade)
+  solvesCount       Int       @default(0)
+  hardSolvesCount   Int       @default(0)
+  disqualifiedCount Int       @default(0)
+  totalPoints       Int       @default(0)
+  totalDurationSec  Int       @default(0)
+  rewardType        String    @default("winner_ad") @db.VarChar(24)
+  rewardSummary     String    @db.VarChar(240)
+  winnerAdId        String?   @unique
+  winnerAd          Ad?       @relation(fields: [winnerAdId], references: [id], onDelete: SetNull)
+  adExpiresAt       DateTime?
+  declaredAt        DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@unique([periodType, periodKey])
+  @@index([winnerUserId])
 }

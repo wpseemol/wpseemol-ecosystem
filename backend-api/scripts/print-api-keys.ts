@@ -7,7 +7,7 @@
  */
 import { createHmac } from "node:crypto";
 
-type Level = "wpseemol" | "locate" | "tictactoe" | "admin" | "social";
+type Level = "wpseemol" | "locate" | "tictactoe" | "admin" | "social" | "sudoku";
 
 const OVERRIDE: Record<Level, string> = {
   wpseemol: "API_PUBLIC_KEY_WPSEEMOL",
@@ -15,6 +15,7 @@ const OVERRIDE: Record<Level, string> = {
   tictactoe: "API_PUBLIC_KEY_TICTACTOE",
   admin: "API_PUBLIC_KEY_ADMIN",
   social: "API_PUBLIC_KEY_SOCIAL",
+  sudoku: "API_PUBLIC_KEY_SUDOKU",
 };
 
 const LEVELS: Level[] = [
@@ -23,6 +24,7 @@ const LEVELS: Level[] = [
   "tictactoe",
   "admin",
   "social",
+  "sudoku",
 ];
 
 function apiKeyEnv(): string {

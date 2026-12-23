@@ -57,7 +57,7 @@ export default function ProfilePage() {
 
   if (error && !data) {
     return (
-      <main className="mx-auto max-w-3xl px-4 py-16 text-center">
+      <main className="shell py-16 text-center">
         <p className="text-danger">{error}</p>
         <Link href="/" className="mt-4 inline-block text-brand-ink">
           ← Back to Sudoku
@@ -68,7 +68,7 @@ export default function ProfilePage() {
 
   if (!data) {
     return (
-      <main className="mx-auto max-w-3xl px-4 py-16">
+      <main className="shell py-16">
         <div className="h-40 animate-pulse rounded-2xl bg-surface" />
       </main>
     );
@@ -77,7 +77,7 @@ export default function ProfilePage() {
   const { user, stats, firstSolvedPatterns, recentGames } = data;
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-8 sm:px-6">
+    <main className="shell flex flex-col gap-8 py-8 sm:py-10">
       <div className="flex items-center justify-between">
         <Link href="/" className="font-mono text-sm text-brand-ink">
           ← Sudoku

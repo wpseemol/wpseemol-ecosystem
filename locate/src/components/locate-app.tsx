@@ -160,7 +160,7 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <main className="shell grid flex-1 items-start gap-3 px-3 pb-3 sm:gap-5 sm:px-6 sm:py-6 lg:grid-cols-[minmax(0,1fr)_18.75rem] xl:px-10">
+      <main className="shell grid flex-1 items-start gap-3 pb-3 sm:gap-5 sm:py-6 lg:grid-cols-[minmax(0,1fr)_18.75rem]">
         <ContentAdSlots slots={CONTENT_AD_SLOTS}>
           <div className="flex min-w-0 flex-col gap-3 sm:gap-5">
             {/* Phone: bottom-sheet card under the full-bleed map. Desktop: hero card. */}
@@ -309,7 +309,7 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
             <ContentAd slot="after-hero" />
 
             {/* Phone: map first, edge to edge. Desktop: below the hero. */}
-            <div className="-mx-3 order-first sm:order-0 sm:mx-0">
+            <div className="-mx-5 order-first sm:order-0 sm:mx-0">
               <LocationMap coords={coords} onCoordsChange={onMapCoordsChange} />
             </div>
 

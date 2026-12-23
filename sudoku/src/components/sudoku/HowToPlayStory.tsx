@@ -265,7 +265,7 @@ export function HowToPlayStory() {
         </p>
       </div>
 
-      <div className="mt-8 grid gap-6 lg:mt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-14">
+      <div className="mt-8 grid gap-6 lg:mt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-14 xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]">
         <div className="sticky top-16 z-10 order-1 self-start lg:top-24 lg:order-2">
           <div className="rounded-2xl border border-line bg-elev/90 p-3 shadow-2xl shadow-black/20 backdrop-blur-md sm:p-4 lg:p-5">
             <div className="mb-3 flex items-center justify-between gap-3">
@@ -443,7 +443,7 @@ export function HowToPlayStory() {
                   {i + 1}
                 </button>
                 <article
-                  className={`max-w-lg rounded-2xl border p-5 transition-all duration-500 sm:p-6 ${
+                  className={`max-w-xl rounded-2xl border p-5 transition-all duration-500 sm:p-6 ${
                     active
                       ? "border-brand/40 bg-elev opacity-100 shadow-xl shadow-brand/10"
                       : "border-transparent opacity-55"

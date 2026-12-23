@@ -96,6 +96,7 @@
   --radius-card: 1.125rem;
   --text-2xs: 0.6875rem;
   --breakpoint-shell: 100rem;
+  --max-width-shell: var(--container-shell);
 }
 
 @layer base {
@@ -119,13 +120,14 @@
   }
 }
 
-@layer utilities {
+@layer components {
+  /* Same shell as wpseemol — header + hero share one horizontal edge */
   .shell {
-    width: 100%;
-    max-width: var(--container-shell);
-    margin-inline: auto;
+    @apply mx-auto w-full max-w-shell px-5 sm:px-8 md:px-10 lg:px-12 xl:px-14;
   }
+}
 
+@layer utilities {
   .grad-text {
     color: var(--c-brand-ink);
   }

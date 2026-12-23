@@ -426,7 +426,7 @@ function FinalCta() {
 export function LocateHome() {
     return (
         <div className="flex min-h-full flex-1 flex-col">
-            <main className="shell flex flex-1 flex-col gap-8 px-3 py-4 sm:gap-12 sm:px-6 sm:py-8 xl:px-10">
+            <main className="shell flex flex-1 flex-col gap-8 py-4 sm:gap-12 sm:py-8">
                 <Hero />
 
                 <section aria-labelledby="locate-features-heading">

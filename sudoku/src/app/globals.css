@@ -33,6 +33,8 @@
   --c-muted: #56658a;
   --c-line: rgb(10 16 32 / 0.13);
   --c-brand-ink: var(--brand-700);
+
+  --container-shell: 100rem;
 }
 
 .dark {
@@ -74,6 +76,8 @@
   --font-display: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono-face), ui-monospace, monospace;
   --text-2xs: 0.6875rem;
+  --breakpoint-shell: 100rem;
+  --max-width-shell: var(--container-shell);
 }
 
 @layer base {
@@ -94,29 +98,10 @@
   }
 }
 
-:root {
-  --container-shell: 80rem;
-}
-
 @layer components {
-  /* One page width for header + every page */
+  /* Same shell as wpseemol — header + hero share one horizontal edge */
   .shell {
-    margin-inline: auto;
-    width: 100%;
-    max-width: var(--container-shell);
-    padding-inline: 1rem;
-  }
-
-  @media (min-width: 40rem) {
-    .shell {
-      padding-inline: 1.5rem;
-    }
-  }
-
-  @media (min-width: 64rem) {
-    .shell {
-      padding-inline: 2rem;
-    }
+    @apply mx-auto w-full max-w-shell px-5 sm:px-8 md:px-10 lg:px-12 xl:px-14;
   }
 }
 
@@ -199,9 +184,4 @@
   .sd-glow {
     animation: none;
   }
-}
-
-/* page transition: page containers widen from 100% to their max width */
-.pt-page .max-w-3xl {
-  max-width: calc(48rem + (100% - 48rem) * var(--pt-t));
 }

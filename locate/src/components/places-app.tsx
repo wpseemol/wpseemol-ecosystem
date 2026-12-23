@@ -818,7 +818,7 @@ export function PlacesApp() {
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <main className="shell flex flex-1 flex-col gap-4 px-3 py-5 sm:px-6 sm:py-8 xl:px-10">
+      <main className="shell flex flex-1 flex-col gap-4 py-5 sm:py-8">
         <header className="flex items-end justify-between gap-3">
           <div className="min-w-0">
             <p className="font-mono text-2xs uppercase tracking-[0.16em] text-muted">

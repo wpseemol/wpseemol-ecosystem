@@ -27,7 +27,7 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-ink/80 backdrop-blur-md">
-      <div className="shell flex h-14 items-center justify-between gap-4 md:h-16">
+      <div className="shell flex h-14 items-center justify-between gap-4 sm:h-16">
         <Link href="/" className="group flex items-center gap-2.5" aria-label="Sudoku home">
           <span
             aria-hidden

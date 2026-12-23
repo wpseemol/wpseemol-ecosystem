@@ -128,6 +128,7 @@ const ALL_LEVELS: AppLevel[] = [
   "tictactoe",
   "admin",
   "social",
+  "sudoku",
 ];
 
 /**
@@ -156,6 +157,7 @@ export async function createDualLoginSessions(opts: {
     tictactoe: "",
     admin: "",
     social: "",
+    sudoku: "",
   } as Record<AppLevel, string>;
   tokens[opts.primaryLevel] = primary.token;
 

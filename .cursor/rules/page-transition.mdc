@@ -22,8 +22,8 @@ Pure CSS keyframes animating the registered property `--pt-t` (1 → 0) — play
 ## How widths follow `--pt-t`
 
 - `.pt-page` breaks out of a narrow parent to 100vw (`social`).
-- `.pt-page .shell` grows from `--container-shell` to 100% (`wpseemol`, `locate`, `tic-tac-toe`, `sudoku`, `admin-dashboard` — its content sits next to a fixed sidebar, so its `index.css` sets `.pt-page { margin-inline: 0 }` and `--container-shell: 80rem`).
-- Other page containers add the same formula in the app's globals — `max-width: calc(N + (100% - N) * var(--pt-t));` (`sudoku` does this for its profile page's `max-w-3xl`; its header, home and play pages use `.shell` with `--container-shell: 80rem`). New page containers with a fixed max width need it too.
+- `.pt-page .shell` grows from `--container-shell` to 100% (`wpseemol`, `locate`, `tic-tac-toe`, `sudoku` all share the identical `.shell` — `--container-shell: 100rem` with `px-5 sm:px-8 md:px-10 lg:px-12 xl:px-14`; `admin-dashboard`'s content sits next to a fixed sidebar, so its `index.css` sets `.pt-page { margin-inline: 0 }` and `--container-shell: 80rem`).
+- Other page containers add the same formula in the app's globals — `max-width: calc(N + (100% - N) * var(--pt-t));`. New page containers with a fixed max width need it too.
 - `--pt-t` is 0 outside the animation, so these rules are no-ops afterwards. Keep `backwards` fill only.
 
 ## Wiring

@@ -7,6 +7,7 @@ const OVERRIDE_ENV: Record<AppLevel, string> = {
   tictactoe: "API_PUBLIC_KEY_TICTACTOE",
   admin: "API_PUBLIC_KEY_ADMIN",
   social: "API_PUBLIC_KEY_SOCIAL",
+  sudoku: "API_PUBLIC_KEY_SUDOKU",
 };
 
 /** Normalize APP_ENV / NODE_ENV for key derivation (dev vs prod must differ). */
@@ -75,4 +76,5 @@ export const API_PUBLIC_KEY_LEVELS: AppLevel[] = [
   "tictactoe",
   "admin",
   "social",
+  "sudoku",
 ];

@@ -118,7 +118,7 @@ export function SiteHeader() {
                         : "translate-y-0 pointer-events-auto"
                 }`}
             >
-                <div className="shell flex h-14 items-center justify-between gap-3 px-3 sm:h-16 sm:px-6 xl:px-10">
+                <div className="shell flex h-14 items-center justify-between gap-3 sm:h-16">
                     <Link href="/" className="flex min-w-0 items-center gap-2.5">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img

@@ -40,7 +40,7 @@ function CallbackInner() {
   }, [loginWithToken, params, router]);
 
   return (
-    <section className="shell flex min-h-[60vh] items-center justify-center px-3 py-24 sm:px-6">
+    <section className="shell flex min-h-[60vh] items-center justify-center py-24">
       <p className="text-sm text-muted">{message}</p>
     </section>
   );
@@ -50,7 +50,7 @@ export default function LoginCallbackPage() {
   return (
     <Suspense
       fallback={
-        <section className="shell px-3 py-24 text-center text-muted sm:px-6">
+        <section className="shell py-24 text-center text-muted">
           Completing sign-in…
         </section>
       }

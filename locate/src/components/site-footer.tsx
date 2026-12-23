@@ -3,7 +3,7 @@ import { wpseemolSiteUrl } from "@/lib/site";
 export function SiteFooter() {
     return (
         <footer className="border-t border-line">
-            <div className="shell flex flex-col gap-1 px-3 py-4 text-[13px] text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6 xl:px-10">
+            <div className="shell flex flex-col gap-1 py-4 text-[13px] text-muted sm:flex-row sm:items-center sm:justify-between">
                 <p>
                     Locate · by{" "}
                     <a
