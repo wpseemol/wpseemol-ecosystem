@@ -106,8 +106,9 @@ async function restoreVisits(s: Snapshot) {
 }
 
 async function cleanupFixtures() {
-  await prisma.sudokuChampionAward.deleteMany({ where: { userId: { in: TEST_IDS } } });
+  await prisma.sudokuChampionAward.deleteMany({ where: { winnerUserId: { in: TEST_IDS } } });
   await prisma.sudokuGame.deleteMany({ where: { userId: { in: TEST_IDS } } });
+  await prisma.notification.deleteMany({ where: { userId: { in: TEST_IDS } } });
   await prisma.ad.deleteMany({ where: { ownerUserId: { in: TEST_IDS } } });
   await prisma.sudokuEasyPuzzle.updateMany({
     where: { firstSolverId: { in: TEST_IDS } },

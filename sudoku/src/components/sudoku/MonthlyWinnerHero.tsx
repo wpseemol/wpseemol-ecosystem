@@ -2,19 +2,26 @@
 
 import Link from "next/link";
 import { UserAvatar } from "@/components/UserAvatar";
-import type { ArenaPayload, ChampionCard, LeaderboardEntry } from "@/lib/api-client";
-import type { Difficulty } from "@/lib/sudoku/types";
+import type {
+  ArenaPayload,
+  DeclaredAward,
+  LeaderboardEntry,
+  SudokuDifficulty,
+} from "@/lib/api-client";
 
 type Props = {
   arena: ArenaPayload;
   onOpenRules: () => void;
 };
 
-const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"];
+const DIFFICULTIES: SudokuDifficulty[] = ["easy", "medium", "hard"];
 
 export function MonthlyWinnerHero({ arena, onOpenRules }: Props) {
-  const monthLeader = arena.monthlyWinner;
-  const yearLeader = arena.yearlyWinner;
+  const rewardMode = arena.rewardProgram.currentMode;
+  const declaredMonth =
+    arena.declaredAwards.find((a) => a.periodType === "month") ?? null;
+  const declaredYear =
+    arena.declaredAwards.find((a) => a.periodType === "year") ?? null;
 
   return (
     <section className="relative overflow-hidden rounded-2xl border border-line bg-elev">
@@ -34,11 +41,11 @@ export function MonthlyWinnerHero({ arena, onOpenRules }: Props) {
               Championship Playground · {arena.monthKey}
             </span>
             <span className="rounded-full border border-brand/35 bg-brand/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-brand-ink">
-              {arena.rewardMode === "winner_ad"
-                ? "Reward: 30-Day Free Winner Ad"
-                : arena.rewardMode === "prize_bond"
-                  ? "Reward: Prize Bond + Winner Ad"
-                  : "Reward: Cash Prize + Winner Ad"}
+              {rewardMode === "prize_bond"
+                ? "Reward: Prize Bond + Winner Ad"
+                : rewardMode === "cash_prize"
+                  ? "Reward: Cash Prize + Winner Ad"
+                  : "Reward: 30-Day Free Winner Ad"}
             </span>
           </div>
 
@@ -57,13 +64,13 @@ export function MonthlyWinnerHero({ arena, onOpenRules }: Props) {
               <span
                 key={d}
                 className={`rounded-full px-3 py-1 font-mono text-[10px] font-semibold tracking-widest uppercase ${
-                  d === arena.featuredDifficulty
+                  d === arena.activeDifficulty
                     ? "bg-brand text-white"
                     : "border border-line bg-surface text-muted"
                 }`}
               >
-                {d === arena.featuredDifficulty ? `Featured · ${d}` : d} (
-                {arena.puzzleCounts[d]})
+                {d === arena.activeDifficulty ? `Featured · ${d}` : d} (
+                {arena.puzzleBank[d]})
               </span>
             ))}
             <button
@@ -81,13 +88,15 @@ export function MonthlyWinnerHero({ arena, onOpenRules }: Props) {
             badge={`${arena.monthKey} Monthly #1`}
             emptyTitle="Month is wide open"
             emptyHint="Finish one clean ranked board to take #1 and win next month's Free Ecosystem Ad."
-            spot={monthLeader}
+            leader={arena.monthlyLeader}
+            declared={declaredMonth}
           />
           <SpotCard
             badge={`${arena.yearKey} Yearly #1`}
             emptyTitle="Yearly race open"
             emptyHint="Cumulative ranked points across all 12 months decide the Yearly Champion."
-            spot={yearLeader}
+            leader={arena.yearlyLeader}
+            declared={declaredYear}
           />
         </div>
       </div>
@@ -99,14 +108,25 @@ function SpotCard({
   badge,
   emptyTitle,
   emptyHint,
-  spot,
+  leader,
+  declared,
 }: {
   badge: string;
   emptyTitle: string;
   emptyHint: string;
-  spot: ChampionCard | LeaderboardEntry | null;
+  leader: LeaderboardEntry | null;
+  declared: DeclaredAward | null;
 }) {
-  if (!spot) {
+  const person = leader?.player ?? declared?.winner ?? null;
+  const points = leader?.totalPoints ?? declared?.totalPoints ?? 0;
+  const solves = leader?.solvesCount ?? declared?.solvesCount ?? 0;
+  const label = leader
+    ? "Live #1"
+    : declared
+      ? `Crowned ${declared.periodKey}`
+      : null;
+
+  if (!person) {
     return (
       <div className="rounded-xl border border-line bg-surface/90 p-4 backdrop-blur">
         <p className="font-mono text-2xs tracking-[0.12em] text-brand-ink uppercase">
@@ -117,7 +137,9 @@ function SpotCard({
             #1
           </div>
           <div className="min-w-0">
-            <p className="font-display text-base font-bold text-body">{emptyTitle}</p>
+            <p className="font-display text-base font-bold text-body">
+              {emptyTitle}
+            </p>
             <p className="mt-0.5 text-xs text-muted">{emptyHint}</p>
           </div>
         </div>
@@ -125,34 +147,33 @@ function SpotCard({
     );
   }
 
-  const isAward = "periodType" in spot;
-  const solvedCount = isAward ? spot.solvedCount : spot.solved;
-
   return (
     <div className="rounded-xl border border-line bg-surface/90 p-4 backdrop-blur">
       <div className="flex items-center justify-between gap-2">
         <p className="font-mono text-2xs tracking-[0.12em] text-brand-ink uppercase">
           {badge}
         </p>
-        <span className="rounded-full bg-brand/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-brand-ink">
-          {isAward ? "Declared" : "Live Leader"}
-        </span>
+        {label ? (
+          <span className="rounded-full bg-brand/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-brand-ink">
+            {label}
+          </span>
+        ) : null}
       </div>
       <div className="mt-3 flex items-center gap-3">
         <UserAvatar
-          src={spot.user.avatarUrl}
-          name={spot.user.displayName}
+          src={person.avatarUrl}
+          name={person.displayName}
           size={48}
         />
         <div className="min-w-0 flex-1">
           <Link
-            href={`/profile/${spot.user.id}`}
+            href={`/profile/${person.id}`}
             className="block truncate font-display text-base font-bold text-body transition hover:text-brand-ink"
           >
-            {spot.user.displayName}
+            {person.displayName}
           </Link>
           <p className="font-mono text-xs text-brand-ink">
-            {spot.points.toLocaleString()} pts · {solvedCount} solved
+            {points.toLocaleString()} pts · {solves} solved
           </p>
         </div>
       </div>

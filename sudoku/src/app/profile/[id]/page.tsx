@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
 import { InlineAd } from "@/components/InlineAd";
 import { UserAvatar } from "@/components/UserAvatar";
-import { fetchSudokuProfile, type ProfilePayload } from "@/lib/api-client";
+import {
+  fetchSudokuProfile,
+  type SudokuProfilePayload,
+} from "@/lib/api-client";
 
 function formatTime(sec: number) {
   const m = Math.floor(sec / 60);
@@ -18,16 +20,15 @@ function formatTime(sec: number) {
 export default function ProfilePage() {
   const params = useParams();
   const id = String(params.id ?? "");
-  const { user: me } = useAuth();
-  const [data, setData] = useState<ProfilePayload | null>(null);
+  const [data, setData] = useState<SudokuProfilePayload | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
     void (async () => {
       try {
-        const profile = await fetchSudokuProfile(id);
-        setData(profile);
+        const res = await fetchSudokuProfile(id);
+        setData(res);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Failed to load profile.");
       }
@@ -53,8 +54,7 @@ export default function ProfilePage() {
     );
   }
 
-  const { user, stats, awards, firstSolvedPatterns, recentGames } = data;
-  const isMe = me?.id === user.id;
+  const { isMe, profile, stats, awards, firstSolvedPatterns, recentGames } = data;
 
   return (
     <main className="shell flex flex-col gap-8 py-8 sm:py-10">
@@ -75,22 +75,28 @@ export default function ProfilePage() {
 
       <section className="rounded-2xl border border-line bg-elev p-6">
         <div className="flex flex-wrap items-center gap-4">
-          <UserAvatar src={user.avatarUrl} name={user.displayName} size={76} />
+          <UserAvatar
+            src={profile.avatarUrl}
+            name={profile.displayName}
+            size={76}
+          />
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-3xl font-bold text-body">
-              {user.displayName}
+              {profile.displayName}
             </h1>
-            {user.username ? (
-              <p className="font-mono text-sm text-muted">@{user.username}</p>
+            {profile.username ? (
+              <p className="font-mono text-sm text-muted">
+                @{profile.username}
+              </p>
             ) : null}
             {awards.length > 0 ? (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {awards.map((a) => (
                   <span
-                    key={`${a.periodType}-${a.periodKey}`}
+                    key={a.id}
                     className="rounded-full bg-brand/15 px-2.5 py-0.5 font-mono text-2xs font-semibold text-brand-ink uppercase"
                   >
-                    {a.periodType === "yearly"
+                    {a.periodType === "year"
                       ? `${a.periodKey} Yearly Champion`
                       : `${a.periodKey} Monthly Champion`}
                   </span>
@@ -104,10 +110,10 @@ export default function ProfilePage() {
           {[
             ["Played", stats.gamesPlayed],
             ["Solved", stats.totalSolved],
-            ["Disqualified", stats.totalDisqualified],
-            ["Total Points", stats.totalPoints.toLocaleString()],
-            ["This Month", stats.solvesThisMonth],
-            ["This Year", stats.solvesThisYear],
+            ["Disqualified", stats.disqualified],
+            ["Month Points", stats.monthPoints.toLocaleString()],
+            ["Year Points", stats.yearPoints.toLocaleString()],
+            ["Streak", stats.currentStreak],
           ].map(([label, value]) => (
             <div
               key={String(label)}
@@ -195,7 +201,7 @@ export default function ProfilePage() {
                   ) : null}
                 </span>
                 <span className="font-mono text-xs text-muted">
-                  {g.mistakes}/3 mistakes · {formatTime(g.elapsedSeconds)}
+                  {g.mistakes}/3 mistakes · {formatTime(g.durationSec)}
                 </span>
               </li>
             ))}

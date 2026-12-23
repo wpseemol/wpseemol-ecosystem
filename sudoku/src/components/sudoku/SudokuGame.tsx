@@ -15,13 +15,13 @@ import {
   resignSudokuGame,
   sendSudokuMove,
   startSudokuGame,
-  type ActiveGame,
   type ArenaPayload,
   type LeaderboardEntry,
+  type PublicSudokuGame,
+  type SudokuDifficulty,
 } from "@/lib/api-client";
-import type { Difficulty } from "@/lib/sudoku/types";
 
-const DIFFICULTIES: { id: Difficulty; label: string; pts: string }[] = [
+const DIFFICULTIES: { id: SudokuDifficulty; label: string; pts: string }[] = [
   { id: "easy", label: "Easy", pts: "100+ pts" },
   { id: "medium", label: "Medium", pts: "220+ pts" },
   { id: "hard", label: "Hard", pts: "400+ pts" },
@@ -39,8 +39,8 @@ function formatClock(sec: number): string {
 export function SudokuGame() {
   const { user, loading: authLoading } = useAuth();
   const [arena, setArena] = useState<ArenaPayload | null>(null);
-  const [game, setGame] = useState<ActiveGame | null>(null);
-  const [difficulty, setDifficulty] = useState<Difficulty>("easy");
+  const [game, setGame] = useState<PublicSudokuGame | null>(null);
+  const [difficulty, setDifficulty] = useState<SudokuDifficulty>("easy");
   const [selected, setSelected] = useState<number | null>(null);
   const [noteMode, setNoteMode] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -56,12 +56,12 @@ export function SudokuGame() {
   );
 
   const loadArenaAndGame = useCallback(
-    async (preferredDifficulty?: Difficulty) => {
+    async (preferredDifficulty?: SudokuDifficulty) => {
       setBusy(true);
       try {
         const data = await fetchArena();
         setArena(data);
-        const chosen = preferredDifficulty ?? data.featuredDifficulty;
+        const chosen = preferredDifficulty ?? data.activeDifficulty;
         setDifficulty(chosen);
 
         if (data.myStanding && !data.myStanding.rulesSeenAt) {
@@ -69,16 +69,24 @@ export function SudokuGame() {
         }
 
         if (user) {
-          const started = await startSudokuGame(chosen);
-          setGame(started.game);
-          setDifficulty(started.game.difficulty);
+          if (data.activeGame && !preferredDifficulty) {
+            setGame(data.activeGame);
+            setDifficulty(data.activeGame.difficulty);
+          } else {
+            const started = await startSudokuGame({ difficulty: chosen });
+            setGame(started.game);
+            setDifficulty(started.game.difficulty);
+          }
         } else {
           setGame(null);
         }
       } catch (e) {
         setBanner({
           tone: "err",
-          text: e instanceof Error ? e.message : "Could not load Sudoku Playground.",
+          text:
+            e instanceof Error
+              ? e.message
+              : "Could not load Sudoku Playground.",
         });
       } finally {
         setBusy(false);
@@ -102,16 +110,16 @@ export function SudokuGame() {
   }, [game]);
 
   const startFresh = useCallback(
-    async (diff: Difficulty, forceNew = false) => {
+    async (diff: SudokuDifficulty, forceResign = false) => {
       if (!user) return;
       setBusy(true);
       setBanner(null);
       setSelected(null);
       try {
-        if (forceNew && game && game.status === "active") {
-          await resignSudokuGame(game.id);
+        if (forceResign && game && game.status === "active") {
+          await resignSudokuGame(game.id).catch(() => null);
         }
-        const { game: g } = await startSudokuGame(diff);
+        const { game: g } = await startSudokuGame({ difficulty: diff });
         setGame(g);
         setDifficulty(g.difficulty);
         setNowSec(Math.floor(Date.now() / 1000));
@@ -128,43 +136,47 @@ export function SudokuGame() {
   );
 
   const act = useCallback(
-    async (body: Parameters<typeof sendSudokuMove>[1]) => {
+    async (move: {
+      cellIndex: number;
+      value?: number;
+      notesMode?: boolean;
+      notes?: number[];
+      hint?: boolean;
+    }) => {
       if (!game || game.status !== "active" || busy) return;
       setBusy(true);
       try {
-        const res = await sendSudokuMove(game.id, body);
+        const res = await sendSudokuMove(game.id, move);
         setGame(res.game);
 
-        if (res.outcome === "wrong" || res.outcome === "disqualified") {
-          setFlashWrong(body.cell);
+        if (res.incorrect || res.disqualified) {
+          setFlashWrong(move.cellIndex);
           window.setTimeout(() => setFlashWrong(null), 650);
         }
 
-        if (res.outcome === "disqualified") {
+        if (res.disqualified || res.game.status === "disqualified") {
           setBanner({
             tone: "err",
-            text: "Disqualified — 3 mistakes reached! This board awards 0 Championship points.",
+            text:
+              res.game.message ||
+              "Disqualified — 3 mistakes reached! Zero Championship points awarded for this board.",
           });
           const refreshed = await fetchArena();
           setArena(refreshed);
-        } else if (res.outcome === "solved") {
-          const crown = res.firstSolverAwarded
-            ? " · First Solver of this pattern!"
-            : "";
-          const pts =
-            res.game.pointsAwarded > 0
-              ? `+${res.game.pointsAwarded} Championship points`
-              : res.game.disqualifyReason === "repeat_pattern"
-                ? "0 pts (pattern already solved earlier)"
-                : res.game.hintsUsed > 0
-                  ? "0 pts (unranked practice — hint used)"
-                  : "0 pts (unranked speed check)";
+        } else if (res.game.status === "solved") {
           setBanner({
             tone: "ok",
-            text: `Puzzle Solved! ${pts}${crown}`,
+            text:
+              res.game.message ||
+              `Solved! +${res.game.pointsAwarded} Championship points.`,
           });
           const refreshed = await fetchArena();
           setArena(refreshed);
+        } else if (res.game.message) {
+          setBanner({
+            tone: res.incorrect ? "err" : "info",
+            text: res.game.message,
+          });
         }
       } catch (e) {
         setBanner({
@@ -176,6 +188,22 @@ export function SudokuGame() {
       }
     },
     [game, busy],
+  );
+
+  const toggleNoteOrPlace = useCallback(
+    (cellIndex: number, digit: number) => {
+      if (!game || game.status !== "active") return;
+      if (noteMode) {
+        const cur = game.notesGrid[cellIndex] ?? [];
+        const next = cur.includes(digit)
+          ? cur.filter((x) => x !== digit)
+          : [...cur, digit].sort((a, b) => a - b);
+        void act({ cellIndex, notesMode: true, notes: next });
+      } else {
+        void act({ cellIndex, value: digit });
+      }
+    },
+    [game, noteMode, act],
   );
 
   useEffect(() => {
@@ -193,14 +221,9 @@ export function SudokuGame() {
       }
       if (selected == null) return;
       if (e.key >= "1" && e.key <= "9") {
-        const d = Number(e.key);
-        void act(
-          noteMode
-            ? { action: "note", cell: selected, value: d }
-            : { action: "place", cell: selected, value: d },
-        );
+        toggleNoteOrPlace(selected, Number(e.key));
       } else if (e.key === "Backspace" || e.key === "Delete" || e.key === "0") {
-        void act({ action: "erase", cell: selected });
+        void act({ cellIndex: selected, value: 0 });
       } else if (e.key === "ArrowUp" && selected >= 9) {
         setSelected(selected - 9);
       } else if (e.key === "ArrowDown" && selected < 72) {
@@ -213,7 +236,7 @@ export function SudokuGame() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [game, selected, noteMode, act, rulesOpen]);
+  }, [game, selected, toggleNoteOrPlace, act, rulesOpen]);
 
   const handleAckRules = async () => {
     if (user) {
@@ -236,16 +259,21 @@ export function SudokuGame() {
   const elapsedSeconds = game
     ? game.status === "active"
       ? Math.max(
-          game.elapsedSeconds,
+          game.durationSec,
           Math.floor(nowSec - new Date(game.startedAt).getTime() / 1000),
         )
-      : game.elapsedSeconds
+      : game.durationSec
     : 0;
 
   const isFirstTimePlayer = Boolean(
     user && arena?.myStanding && !arena.myStanding.rulesSeenAt,
   );
-  const eligibleAward = arena?.myStanding?.eligibleWinnerAward ?? null;
+  const eligibleAward = arena?.eligibleWinnerAward ?? null;
+  const rewardModeRaw = arena?.rewardProgram.currentMode;
+  const rewardMode: "winner_ad" | "prize_bond" | "cash_prize" =
+    rewardModeRaw === "prize_bond" || rewardModeRaw === "cash_prize"
+      ? rewardModeRaw
+      : "winner_ad";
 
   return (
     <main className="shell flex flex-col gap-8 py-6 sm:py-10">
@@ -299,9 +327,20 @@ export function SudokuGame() {
               type="button"
               variant="primary"
               className="px-4! py-2! text-xs!"
-              onClick={() => void startFresh(difficulty, false)}
+              onClick={() => {
+                if (game.nextGame) {
+                  setGame(game.nextGame);
+                  setDifficulty(game.nextGame.difficulty);
+                  setBanner(null);
+                  setSelected(null);
+                } else {
+                  void startFresh(difficulty, false);
+                }
+              }}
             >
-              Play next {difficulty} board
+              {game.nextGame
+                ? `Continue to ${game.nextGame.difficulty} board`
+                : `Play next ${difficulty} board`}
             </FlairButton>
           ) : null}
         </div>
@@ -371,7 +410,7 @@ export function SudokuGame() {
                 <SudokuBoard
                   initialGrid={game.initialGrid}
                   currentGrid={game.currentGrid}
-                  notesGrid={game.notes}
+                  notesGrid={game.notesGrid}
                   selected={selected}
                   locked={locked}
                   flashWrong={flashWrong}
@@ -426,12 +465,7 @@ export function SudokuGame() {
                   type="button"
                   disabled={locked || selected == null || busy}
                   onClick={() =>
-                    selected != null &&
-                    void act(
-                      noteMode
-                        ? { action: "note", cell: selected, value: d }
-                        : { action: "place", cell: selected, value: d },
-                    )
+                    selected != null && toggleNoteOrPlace(selected, d)
                   }
                   className="h-12 rounded-xl border border-line bg-surface font-display text-xl font-bold text-body transition hover:border-brand hover:text-brand-ink disabled:opacity-40"
                 >
@@ -456,7 +490,8 @@ export function SudokuGame() {
                 type="button"
                 disabled={locked || selected == null || busy}
                 onClick={() =>
-                  selected != null && void act({ action: "erase", cell: selected })
+                  selected != null &&
+                  void act({ cellIndex: selected, value: 0 })
                 }
                 className="h-10 rounded-xl border border-line bg-surface text-body transition hover:border-brand/50 disabled:opacity-40"
               >
@@ -467,7 +502,8 @@ export function SudokuGame() {
                 disabled={locked || selected == null || busy}
                 title="Hint switches this board to Unranked Practice (0 pts)"
                 onClick={() =>
-                  selected != null && void act({ action: "hint", cell: selected })
+                  selected != null &&
+                  void act({ cellIndex: selected, hint: true })
                 }
                 className="h-10 rounded-xl border border-line bg-surface text-body transition hover:border-brand/50 disabled:opacity-40"
               >
@@ -496,22 +532,22 @@ export function SudokuGame() {
                   <div>
                     <p className="text-muted">Month ({arena.monthKey})</p>
                     <p className="mt-0.5 font-display text-base font-bold text-body">
-                      {arena.myStanding.monthlyRank
-                        ? `#${arena.myStanding.monthlyRank}`
+                      {arena.myStanding.monthRank
+                        ? `#${arena.myStanding.monthRank}`
                         : "Unranked"}{" "}
                       <span className="font-mono text-xs font-normal text-brand-ink">
-                        ({arena.myStanding.monthlyPoints} pts)
+                        ({arena.myStanding.monthPoints} pts)
                       </span>
                     </p>
                   </div>
                   <div>
                     <p className="text-muted">Year ({arena.yearKey})</p>
                     <p className="mt-0.5 font-display text-base font-bold text-body">
-                      {arena.myStanding.yearlyRank
-                        ? `#${arena.myStanding.yearlyRank}`
+                      {arena.myStanding.yearRank
+                        ? `#${arena.myStanding.yearRank}`
                         : "Unranked"}{" "}
                       <span className="font-mono text-xs font-normal text-brand-ink">
-                        ({arena.myStanding.yearlyPoints} pts)
+                        ({arena.myStanding.yearPoints} pts)
                       </span>
                     </p>
                   </div>
@@ -519,15 +555,15 @@ export function SudokuGame() {
                 <p className="mt-2 text-[11px] text-muted">
                   Disqualifications this month:{" "}
                   <strong className="text-body">
-                    {arena.myStanding.monthlyDisqualified}
+                    {arena.myStanding.monthDisqualified}
                   </strong>
                 </p>
               </div>
             ) : null}
 
             <p className="text-xs leading-relaxed text-muted">
-              Keyboard: 1–9 place · N notes · Backspace erase · Arrows move.
-              3 mistakes disqualify the board.
+              Keyboard: 1–9 place · N notes · Backspace erase · Arrows move. 3
+              mistakes disqualify the board.
             </p>
           </aside>
         </section>
@@ -541,9 +577,11 @@ export function SudokuGame() {
               Sign in with Google to play ranked Sudoku
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted sm:text-base">
-              Every puzzle, move, mistake counter, and Championship score is stored
-              on our shared <code className="font-mono text-xs text-body">backend-api</code>{" "}
-              account — the same login used across wpseemol, Locate, and Tic-Tac-Toe.
+              Every puzzle, move, mistake counter, and Championship score is
+              stored on our shared{" "}
+              <code className="font-mono text-xs text-body">backend-api</code>{" "}
+              account — the same login used across wpseemol, Locate, and
+              Tic-Tac-Toe.
             </p>
             <ul className="mt-4 space-y-2 text-sm text-body/85">
               <li>• Verified Easy, Medium &amp; Hard server puzzle tables</li>
@@ -582,7 +620,6 @@ export function SudokuGame() {
 
       <InlineAd pool={["banner", "responsive"]} />
 
-      {/* Monthly Winner, Yearly Winner & Declared Champions Playground Standings */}
       <section className="rounded-2xl border border-line bg-elev p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
           <div>
@@ -630,43 +667,43 @@ export function SudokuGame() {
           />
         ) : (
           <div className="mt-4">
-            {!arena || arena.recentChampions.length === 0 ? (
+            {!arena || arena.declaredAwards.length === 0 ? (
               <p className="rounded-xl border border-dashed border-line bg-surface p-6 text-center text-sm text-muted">
-                Completed Monthly &amp; Yearly Champions are automatically crowned
-                and archived here on the 1st of each new period.
+                Completed Monthly &amp; Yearly Champions are automatically
+                crowned and archived here on the 1st of each new period.
               </p>
             ) : (
               <ul className="grid gap-3 sm:grid-cols-2">
-                {arena.recentChampions.map((c) => (
+                {arena.declaredAwards.map((c) => (
                   <li
                     key={c.id}
                     className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <UserAvatar
-                        src={c.user.avatarUrl}
-                        name={c.user.displayName}
+                        src={c.winner.avatarUrl}
+                        name={c.winner.displayName}
                         size={44}
                       />
                       <div className="min-w-0">
                         <span className="rounded-full bg-brand/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-brand-ink uppercase">
-                          {c.periodType === "yearly"
+                          {c.periodType === "year"
                             ? `${c.periodKey} Yearly Winner`
                             : `${c.periodKey} Monthly Winner`}
                         </span>
                         <Link
-                          href={`/profile/${c.user.id}`}
+                          href={`/profile/${c.winner.id}`}
                           className="mt-1 block truncate font-display text-base font-bold text-body hover:text-brand-ink"
                         >
-                          {c.user.displayName}
+                          {c.winner.displayName}
                         </Link>
                       </div>
                     </div>
                     <div className="text-right font-mono text-xs">
                       <p className="font-bold text-brand-ink">
-                        {c.points.toLocaleString()} pts
+                        {c.totalPoints.toLocaleString()} pts
                       </p>
-                      <p className="text-muted">{c.solvedCount} solved</p>
+                      <p className="text-muted">{c.solvesCount} solved</p>
                     </div>
                   </li>
                 ))}
@@ -680,7 +717,7 @@ export function SudokuGame() {
         open={rulesOpen}
         onOpenChange={setRulesOpen}
         isFirstTime={isFirstTimePlayer}
-        rewardMode={arena?.rewardMode ?? "winner_ad"}
+        rewardMode={rewardMode}
         onAcknowledge={handleAckRules}
       />
     </main>
@@ -710,45 +747,45 @@ function LeaderboardList({
             <th className="py-2.5 pr-3">Rank</th>
             <th className="py-2.5 pr-3">Player</th>
             <th className="py-2.5 pr-3">Points</th>
-            <th className="py-2.5 pr-3">Solved (H/M/E)</th>
-            <th className="py-2.5 pr-3">Clean</th>
+            <th className="py-2.5 pr-3">Solved</th>
+            <th className="py-2.5 pr-3">Hard Solves</th>
             <th className="py-2.5 pr-3">Disqualified</th>
-            <th className="py-2.5 text-right">Best Time</th>
+            <th className="py-2.5 text-right">Total Time</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
           {rows.map((r) => (
-            <tr key={r.user.id} className="hover:bg-surface/60">
+            <tr key={r.player.id} className="hover:bg-surface/60">
               <td className="py-3 pr-3 font-mono font-bold text-brand-ink">
                 #{r.rank}
               </td>
               <td className="py-3 pr-3">
                 <Link
-                  href={`/profile/${r.user.id}`}
+                  href={`/profile/${r.player.id}`}
                   className="flex items-center gap-2.5 font-semibold text-body hover:text-brand-ink"
                 >
                   <UserAvatar
-                    src={r.user.avatarUrl}
-                    name={r.user.displayName}
+                    src={r.player.avatarUrl}
+                    name={r.player.displayName}
                     size={30}
                   />
-                  <span className="truncate">{r.user.displayName}</span>
+                  <span className="truncate">{r.player.displayName}</span>
                 </Link>
               </td>
               <td className="py-3 pr-3 font-mono font-bold text-body">
-                {r.points.toLocaleString()}
-              </td>
-              <td className="py-3 pr-3 font-mono text-xs text-muted">
-                {r.solved} ({r.hardSolved}/{r.mediumSolved}/{r.easySolved})
+                {r.totalPoints.toLocaleString()}
               </td>
               <td className="py-3 pr-3 font-mono text-xs text-body">
-                {r.cleanSolves}
+                {r.solvesCount}
+              </td>
+              <td className="py-3 pr-3 font-mono text-xs text-brand-ink">
+                {r.hardSolvesCount}
               </td>
               <td className="py-3 pr-3 font-mono text-xs text-danger">
-                {r.disqualified}
+                {r.disqualifiedCount}
               </td>
               <td className="py-3 text-right font-mono text-xs text-muted">
-                {r.bestSeconds != null ? formatClock(r.bestSeconds) : "—"}
+                {formatClock(r.totalDurationSec)}
               </td>
             </tr>
           ))}

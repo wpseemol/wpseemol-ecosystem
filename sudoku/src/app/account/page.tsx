@@ -24,7 +24,7 @@ import {
   fetchSudokuProfile,
   saveWinnerAd,
   type ArenaPayload,
-  type ProfilePayload,
+  type SudokuProfilePayload,
 } from "@/lib/api-client";
 import {
   avatarSrc,
@@ -63,10 +63,10 @@ const TABS: { id: Tab; label: string }[] = [
 const TAB_IDS = new Set<string>(TABS.map((t) => t.id));
 
 const AD_DESIGNS = [
-  { id: "gads--pat-aurora", label: "Aurora Glow" },
-  { id: "gads--pat-grid", label: "Blueprint Grid" },
-  { id: "gads--pat-prism", label: "Prism Light" },
-  { id: "gads--pat-wave", label: "Signal Wave" },
+  { id: "signal", label: "Signal Wave" },
+  { id: "bold", label: "Bold Spotlight" },
+  { id: "night", label: "Night Studio" },
+  { id: "launch", label: "Product Launch" },
 ] as const;
 
 function parseTabParam(raw: string | null): Tab | null {
@@ -74,7 +74,12 @@ function parseTabParam(raw: string | null): Tab | null {
   return raw as Tab;
 }
 
-function checkCleanText(value: string, label: string, min: number, max: number): string | null {
+function checkCleanText(
+  value: string,
+  label: string,
+  min: number,
+  max: number,
+): string | null {
   const cleaned = value.trim().replace(/\s+/g, " ");
   if (cleaned.length < min) return `${label} must be at least ${min} characters.`;
   if (cleaned.length > max) return `${label} must be ${max} characters or fewer.`;
@@ -118,14 +123,14 @@ export default function AccountPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [arena, setArena] = useState<ArenaPayload | null>(null);
-  const [sudokuProfile, setSudokuProfile] = useState<ProfilePayload | null>(null);
+  const [sudokuProfile, setSudokuProfile] =
+    useState<SudokuProfilePayload | null>(null);
 
-  // Winner Ad form state
   const [adHeadline, setAdHeadline] = useState("");
   const [adBody, setAdBody] = useState("");
   const [adCta, setAdCta] = useState("Visit site");
   const [adUrl, setAdUrl] = useState("");
-  const [adDesign, setAdDesign] = useState<string>("gads--pat-aurora");
+  const [adDesign, setAdDesign] = useState<string>("signal");
   const [adErrors, setAdErrors] = useState<Record<string, string | null>>({});
   const [savingAd, setSavingAd] = useState(false);
 
@@ -160,7 +165,17 @@ export default function AccountPage() {
       fetchArena().catch(() => null),
       fetchSudokuProfile(user.id).catch(() => null),
     ]).then(([a, p]) => {
-      if (a) setArena(a);
+      if (a) {
+        setArena(a);
+        const existingAd = a.eligibleWinnerAward?.winnerAd;
+        if (existingAd) {
+          setAdHeadline(existingAd.headline);
+          setAdBody(existingAd.body);
+          setAdCta(existingAd.cta);
+          setAdUrl(existingAd.url);
+          setAdDesign(existingAd.design);
+        }
+      }
       if (p) setSudokuProfile(p);
     });
   }, [user]);
@@ -182,7 +197,7 @@ export default function AccountPage() {
 
   const isAdmin = user.role === "admin";
   const photo = avatarSrc(user);
-  const eligibleAward = arena?.myStanding?.eligibleWinnerAward ?? null;
+  const eligibleAward = arena?.eligibleWinnerAward ?? null;
 
   const showStatus = (msg: string | null, tone: "ok" | "err" = "ok") => {
     setStatus(msg);
@@ -277,7 +292,10 @@ export default function AccountPage() {
       showStatus("Switched back to your Gmail photo.", "ok");
       await refresh();
     } catch (err) {
-      showStatus(err instanceof Error ? err.message : "Could not reset photo.", "err");
+      showStatus(
+        err instanceof Error ? err.message : "Could not reset photo.",
+        "err",
+      );
     } finally {
       setUploading(false);
     }
@@ -288,10 +306,10 @@ export default function AccountPage() {
     if (!eligibleAward) return;
     setStatus(null);
 
-    const hErr = checkCleanText(adHeadline, "Headline", 4, 90);
-    const bErr = checkCleanText(adBody, "Description", 8, 200);
+    const hErr = checkCleanText(adHeadline, "Headline", 4, 100);
+    const bErr = checkCleanText(adBody, "Description", 8, 220);
     const cErr = adCta.trim()
-      ? checkCleanText(adCta, "Button label", 2, 28)
+      ? checkCleanText(adCta, "Button label", 2, 32)
       : null;
     const uErr = checkHttpsUrl(adUrl);
 
@@ -419,8 +437,8 @@ export default function AccountPage() {
                     Monthly Rank
                   </p>
                   <p className="mt-2 font-display text-xl font-semibold">
-                    {arena?.myStanding?.monthlyRank
-                      ? `#${arena.myStanding.monthlyRank} · ${arena.myStanding.monthlyPoints} pts`
+                    {arena?.myStanding?.monthRank
+                      ? `#${arena.myStanding.monthRank} · ${arena.myStanding.monthPoints} pts`
                       : "Unranked"}
                   </p>
                 </div>
@@ -429,8 +447,8 @@ export default function AccountPage() {
                     Yearly Rank
                   </p>
                   <p className="mt-2 font-display text-xl font-semibold">
-                    {arena?.myStanding?.yearlyRank
-                      ? `#${arena.myStanding.yearlyRank} · ${arena.myStanding.yearlyPoints} pts`
+                    {arena?.myStanding?.yearRank
+                      ? `#${arena.myStanding.yearRank} · ${arena.myStanding.yearPoints} pts`
                       : "Unranked"}
                   </p>
                 </div>
@@ -507,10 +525,10 @@ export default function AccountPage() {
                     {[
                       ["Played", sudokuProfile.stats.gamesPlayed],
                       ["Solved", sudokuProfile.stats.totalSolved],
-                      ["Disqualified", sudokuProfile.stats.totalDisqualified],
-                      ["Total Pts", sudokuProfile.stats.totalPoints],
-                      ["This Month", sudokuProfile.stats.solvesThisMonth],
-                      ["This Year", sudokuProfile.stats.solvesThisYear],
+                      ["Disqualified", sudokuProfile.stats.disqualified],
+                      ["Month Pts", sudokuProfile.stats.monthPoints],
+                      ["Year Pts", sudokuProfile.stats.yearPoints],
+                      ["Streak", sudokuProfile.stats.currentStreak],
                     ].map(([label, val]) => (
                       <div
                         key={String(label)}
@@ -563,7 +581,7 @@ export default function AccountPage() {
                               ) : null}
                             </span>
                             <span className="font-mono text-xs text-muted">
-                              {g.mistakes}/3 mistakes · {g.elapsedSeconds}s
+                              {g.mistakes}/3 mistakes · {g.durationSec}s
                             </span>
                           </li>
                         ))}
@@ -620,7 +638,7 @@ export default function AccountPage() {
                     <input
                       value={adHeadline}
                       onChange={(e) => setAdHeadline(e.target.value)}
-                      maxLength={90}
+                      maxLength={100}
                       placeholder="e.g. Hire Acme Studio — Fast Next.js & Product Design"
                       aria-invalid={Boolean(adErrors.headline)}
                       className="mt-1.5 w-full rounded-xl border border-line bg-elev px-4 py-2.5 text-sm outline-none focus:border-brand-500"
@@ -639,9 +657,9 @@ export default function AccountPage() {
                     <textarea
                       value={adBody}
                       onChange={(e) => setAdBody(e.target.value)}
-                      maxLength={200}
+                      maxLength={220}
                       rows={3}
-                      placeholder="Tell visitors across our apps what you built or offer (8–200 chars)."
+                      placeholder="Tell visitors across our apps what you built or offer (8–220 chars)."
                       aria-invalid={Boolean(adErrors.body)}
                       className="mt-1.5 w-full rounded-xl border border-line bg-elev px-4 py-2.5 text-sm outline-none focus:border-brand-500"
                     />
@@ -682,7 +700,7 @@ export default function AccountPage() {
                       <input
                         value={adCta}
                         onChange={(e) => setAdCta(e.target.value)}
-                        maxLength={28}
+                        maxLength={32}
                         placeholder="Visit site"
                         aria-invalid={Boolean(adErrors.cta)}
                         className="mt-1.5 w-full rounded-xl border border-line bg-elev px-4 py-2.5 text-sm outline-none focus:border-brand-500"
@@ -732,13 +750,14 @@ export default function AccountPage() {
               ) : (
                 <div className="rounded-2xl border border-dashed border-line bg-surface p-5">
                   <p className="font-display text-base font-bold text-body">
-                    Finish #1 in a Monthly or Yearly Championship to unlock this slot
+                    Finish #1 in a Monthly or Yearly Championship to unlock this
+                    slot
                   </p>
                   <p className="mt-1 text-sm text-muted">
                     Your current monthly rank:{" "}
                     <strong className="text-body">
-                      {arena?.myStanding?.monthlyRank
-                        ? `#${arena.myStanding.monthlyRank} (${arena.myStanding.monthlyPoints} pts)`
+                      {arena?.myStanding?.monthRank
+                        ? `#${arena.myStanding.monthRank} (${arena.myStanding.monthPoints} pts)`
                         : "Not ranked yet"}
                     </strong>
                     . Finish #1 when the month closes and this form unlocks
