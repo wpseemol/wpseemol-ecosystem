@@ -67,6 +67,7 @@ export function UsersPage() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search name, email, username"
+          maxLength={100}
           style={{ minWidth: "16rem" }}
         />
         <select value={role} onChange={(e) => setRole(e.target.value)}>

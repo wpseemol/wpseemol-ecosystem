@@ -252,7 +252,8 @@ export default function FriendsPage() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search name, username, or email…"
+              placeholder="Search name, username, or exact email…"
+              maxLength={100}
               autoComplete="off"
               className="w-full rounded-xl border border-line bg-elev py-3 pr-4 pl-10 text-base text-body outline-none focus:border-brand-400 sm:text-sm"
             />

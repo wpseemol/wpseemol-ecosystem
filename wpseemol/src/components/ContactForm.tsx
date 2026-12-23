@@ -74,6 +74,9 @@ export default function ContactForm() {
     if (values.subject.trim().length < 3) e.subject = 'Enter a subject.';
     if (values.message.trim().length < 20)
       e.message = 'Add a bit more detail — at least 20 characters.';
+    for (const k of ['name', 'subject', 'message'] as const) {
+      if (!e[k] && /[<>]/.test(values[k])) e[k] = "Please remove < and > characters.";
+    }
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -227,6 +230,7 @@ export default function ContactForm() {
           </label>
           <input
             id="name"
+            maxLength={120}
             name="name"
             value={values.name}
             onChange={set('name')}
@@ -249,6 +253,7 @@ export default function ContactForm() {
           </label>
           <input
             id="email"
+            maxLength={200}
             name="email"
             type="email"
             value={values.email}
@@ -315,6 +320,7 @@ export default function ContactForm() {
         </label>
         <input
           id="subject"
+          maxLength={200}
           name="subject"
           value={values.subject}
           onChange={set('subject')}
@@ -336,6 +342,7 @@ export default function ContactForm() {
         </label>
         <textarea
           id="message"
+          maxLength={8000}
           name="message"
           rows={6}
           value={values.message}

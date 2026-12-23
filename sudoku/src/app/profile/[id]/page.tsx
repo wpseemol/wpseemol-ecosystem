@@ -97,12 +97,14 @@ export default function ProfilePage() {
                   onChange={(e) => setName(e.target.value)}
                   className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm"
                   placeholder="Display name"
+              maxLength={40}
                 />
                 <input
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm"
                   placeholder="username"
+              maxLength={24}
                 />
                 <div className="flex gap-2">
                   <button

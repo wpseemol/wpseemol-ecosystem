@@ -268,6 +268,7 @@ export function AdsPage() {
         <div className="toolbar">
           <input
             placeholder="Search headline, body, CTA"
+              maxLength={100}
             value={q}
             onChange={(e) => {
               setQ(e.target.value);

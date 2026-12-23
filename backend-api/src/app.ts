@@ -4,17 +4,19 @@ import { z } from "zod";
 import { prisma } from "@/db";
 import { publicRedirects } from "@/lib/public-links";
 import { storageDriver, uploadsDir } from "@/lib/storage";
+import { optionalSafeText, safeText } from "@/lib/validation";
+import { rateLimit } from "@/middleware/rate-limit";
 import { siteLock } from "@/middleware/site-lock";
 import v1Router from "@/routes/v1";
 import healthRouter from "@/routes/v1/health";
 
 const contactSchema = z.object({
-  name: z.string().trim().min(2).max(120),
+  name: safeText("Name", 120, { min: 2 }),
   email: z.string().trim().email().max(200),
-  subject: z.string().trim().min(3).max(200),
-  message: z.string().trim().min(20).max(8000),
-  projectType: z.string().trim().max(120).optional().or(z.literal("")),
-  budget: z.string().trim().max(80).optional().or(z.literal("")),
+  subject: safeText("Subject", 200, { min: 3 }),
+  message: safeText("Message", 8000, { min: 20, multiline: true }),
+  projectType: optionalSafeText("Project type", 120),
+  budget: optionalSafeText("Budget", 80),
   // honeypot — bots fill this; humans leave blank
   company: z.string().optional().or(z.literal("")),
 });
@@ -175,12 +177,15 @@ export function createApp(): Express {
   // Legacy alias — same handler as /v1/health
   app.use("/health", healthRouter);
 
-  app.post("/api/contact", async (req, res) => {
+  app.post(
+    "/api/contact",
+    rateLimit({ name: "contact", windowMs: 60 * 60_000, max: 5 }),
+    async (req, res) => {
     const parsed = contactSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({
         ok: false,
-        error: "Validation failed.",
+        error: parsed.error.issues[0]?.message || "Validation failed.",
         issues: parsed.error.flatten().fieldErrors,
       });
       return;
@@ -215,7 +220,8 @@ export function createApp(): Express {
         error: "Could not save enquiry. Try again later.",
       });
     }
-  });
+    },
+  );
 
   app.use((_req, res) => {
     res.status(404).json({ ok: false, error: "Not found" });

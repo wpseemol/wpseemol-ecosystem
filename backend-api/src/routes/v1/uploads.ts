@@ -17,6 +17,9 @@ import {
 import { validateUploadedImage } from "@/lib/validate-image";
 import { publicUser } from "@/lib/session";
 import { requireAuth, type AuthedRequest } from "@/middleware/auth";
+import { rateLimit } from "@/middleware/rate-limit";
+
+const uploadLimit = rateLimit({ name: "uploads", windowMs: 10 * 60_000, max: 60 });
 
 /** Ceiling for multer; per-kind max is enforced in validateUploadedImage. */
 const upload = multer({
@@ -188,14 +191,14 @@ function runUpload(
 /**
  * POST /v1/uploads/avatar — alias → user-images (+ updates profile)
  */
-uploadsRouter.post("/avatar", requireAuth, (req: AuthedRequest, res) => {
+uploadsRouter.post("/avatar", requireAuth, uploadLimit, (req: AuthedRequest, res) => {
   runUpload(req, res, "user-images", { updateUserAvatar: true });
 });
 
 /**
  * POST /v1/uploads/:kind
  */
-uploadsRouter.post("/:kind", requireAuth, (req: AuthedRequest, res) => {
+uploadsRouter.post("/:kind", requireAuth, uploadLimit, (req: AuthedRequest, res) => {
   const parsed = uploadKindSchema.safeParse(req.params.kind);
   if (!parsed.success) {
     res.status(400).json({

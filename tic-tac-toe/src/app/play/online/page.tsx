@@ -289,6 +289,7 @@ export default function OnlinePlayPage() {
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
                 placeholder="friend@gmail.com"
+                maxLength={200}
                 className="flex-1 rounded-full border border-line bg-surface px-4 py-2.5 text-sm text-body outline-none focus:border-brand-400"
               />
               <FlairButton type="submit" variant="primary" className="px-4! py-2!">

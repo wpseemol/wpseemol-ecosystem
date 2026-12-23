@@ -698,6 +698,7 @@ export default function GamePage() {
               }}
               rows={3}
               placeholder="Private note for this match…"
+                maxLength={1000}
               className="mt-2 w-full resize-y rounded-xl border border-line bg-elev px-3 py-2.5 text-base text-body outline-none focus:border-brand-400 sm:text-sm"
             />
           </label>

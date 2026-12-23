@@ -7,9 +7,9 @@ const Body = z.object({
   cellIndex: z.number().int().min(0).max(80),
   value: z.number().int().min(0).max(9).optional().default(0),
   notesMode: z.boolean().optional(),
-  notes: z.array(z.number().int().min(1).max(9)).optional(),
+  notes: z.array(z.number().int().min(1).max(9)).max(9).optional(),
   hint: z.boolean().optional(),
-  elapsedSeconds: z.number().int().min(0).optional(),
+  elapsedSeconds: z.number().int().min(0).max(7 * 24 * 3600).optional(),
 });
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -17,6 +17,9 @@ type Ctx = { params: Promise<{ id: string }> };
 export async function POST(req: Request, ctx: Ctx) {
   try {
     const { id } = await ctx.params;
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) {
+      return NextResponse.json({ ok: false, error: "Game not found" }, { status: 404 });
+    }
     const json = await req.json().catch(() => null);
     const parsed = Body.safeParse(json);
     if (!parsed.success) {

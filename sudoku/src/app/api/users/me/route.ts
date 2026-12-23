@@ -19,7 +19,17 @@ export async function GET() {
 }
 
 const PatchBody = z.object({
-  displayName: z.string().trim().min(2).max(40).optional(),
+  displayName: z
+    .string()
+    .transform((v) => v.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "").trim())
+    .pipe(
+      z
+        .string()
+        .min(2)
+        .max(40)
+        .refine((v) => !/[<>]/.test(v), "Name can't contain < or >"),
+    )
+    .optional(),
   username: z
     .string()
     .trim()
@@ -28,7 +38,14 @@ const PatchBody = z.object({
     .regex(/^[a-zA-Z0-9_]+$/)
     .nullable()
     .optional(),
-  avatarUrl: z.string().url().nullable().optional(),
+  avatarUrl: z
+    .string()
+    .trim()
+    .max(2000)
+    .url()
+    .refine((v) => /^https?:\/\//i.test(v), "Use an http(s) image link")
+    .nullable()
+    .optional(),
 });
 
 export async function PATCH(req: Request) {
