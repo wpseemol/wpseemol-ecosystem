@@ -28,7 +28,7 @@ export async function uploadPlacePhoto(
     form.append("width", String(dims.width));
     form.append("height", String(dims.height));
     const data = await authFetch<{ place: SavedPlace }>(
-        `/v1/places/${placeId}/photos`,
+        `/v1/locate/places/${placeId}/photos`,
         { method: "POST", body: form },
     );
     return data.place;
@@ -39,7 +39,7 @@ export async function deletePlacePhoto(
     photoId: string,
 ): Promise<SavedPlace> {
     const data = await authFetch<{ place: SavedPlace }>(
-        `/v1/places/${placeId}/photos/${photoId}`,
+        `/v1/locate/places/${placeId}/photos/${photoId}`,
         { method: "DELETE" },
     );
     return data.place;
@@ -51,7 +51,7 @@ export async function reorderPlacePhotos(
     ids: string[],
 ): Promise<SavedPlace> {
     const data = await authFetch<{ place: SavedPlace }>(
-        `/v1/places/${placeId}/photos/order`,
+        `/v1/locate/places/${placeId}/photos/order`,
         { method: "PUT", body: JSON.stringify({ ids }) },
     );
     return data.place;

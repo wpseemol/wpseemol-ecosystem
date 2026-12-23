@@ -29,7 +29,7 @@ export async function findPeople(
     q: string,
 ): Promise<{ friends: PersonCard[]; results: PersonCard[] }> {
     const qs = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : "";
-    return authFetch(`/v1/places/people${qs}`);
+    return authFetch(`/v1/locate/places/people${qs}`);
 }
 
 export async function sendPlace(
@@ -37,7 +37,7 @@ export async function sendPlace(
     input: { toUserId: string; showPhotos: boolean; note?: string | null },
 ): Promise<SavedPlace> {
     const data = await authFetch<{ place: SavedPlace }>(
-        `/v1/places/${placeId}/send`,
+        `/v1/locate/places/${placeId}/send`,
         { method: "POST", body: JSON.stringify(input) },
     );
     return data.place;
@@ -49,7 +49,7 @@ export async function setRecipientPhotos(
     showPhotos: boolean,
 ): Promise<SavedPlace> {
     const data = await authFetch<{ place: SavedPlace }>(
-        `/v1/places/${placeId}/send/${shareId}`,
+        `/v1/locate/places/${placeId}/send/${shareId}`,
         { method: "PATCH", body: JSON.stringify({ showPhotos }) },
     );
     return data.place;
@@ -60,26 +60,26 @@ export async function unsendPlace(
     shareId: string,
 ): Promise<SavedPlace> {
     const data = await authFetch<{ place: SavedPlace }>(
-        `/v1/places/${placeId}/send/${shareId}`,
+        `/v1/locate/places/${placeId}/send/${shareId}`,
         { method: "DELETE" },
     );
     return data.place;
 }
 
 export async function listInbox(): Promise<{ shares: InboxShare[]; unseen: number }> {
-    return authFetch("/v1/places/inbox");
+    return authFetch("/v1/locate/places/inbox");
 }
 
 export async function inboxUnseenCount(): Promise<number> {
-    const data = await authFetch<{ unseen: number }>("/v1/places/inbox/count");
+    const data = await authFetch<{ unseen: number }>("/v1/locate/places/inbox/count");
     return data.unseen;
 }
 
 export async function markInboxSeen(): Promise<void> {
-    await authFetch("/v1/places/inbox/seen", { method: "POST" });
+    await authFetch("/v1/locate/places/inbox/seen", { method: "POST" });
     window.dispatchEvent(new Event(INBOX_CHANGED_EVENT));
 }
 
 export async function removeFromInbox(shareId: string): Promise<void> {
-    await authFetch(`/v1/places/inbox/${shareId}`, { method: "DELETE" });
+    await authFetch(`/v1/locate/places/inbox/${shareId}`, { method: "DELETE" });
 }

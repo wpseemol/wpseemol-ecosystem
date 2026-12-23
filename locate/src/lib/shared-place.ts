@@ -13,7 +13,7 @@ export const loadSharedPlace = cache(async (slug: string): Promise<SharedPlace |
     const key = process.env.NEXT_PUBLIC_API_PUBLIC_KEY?.trim();
     if (key) headers["X-Api-Public-Key"] = key;
     try {
-        const res = await fetch(`${base}/v1/places/shared/${slug}`, {
+        const res = await fetch(`${base}/v1/locate/places/shared/${slug}`, {
             headers,
             cache: "no-store",
         });

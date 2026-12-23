@@ -78,12 +78,12 @@ export type NewPlace = {
 };
 
 export async function listPlaces(): Promise<SavedPlace[]> {
-    const data = await authFetch<{ places: SavedPlace[] }>("/v1/places");
+    const data = await authFetch<{ places: SavedPlace[] }>("/v1/locate/places");
     return data.places;
 }
 
 export async function createPlace(input: NewPlace): Promise<SavedPlace> {
-    const data = await authFetch<{ place: SavedPlace }>("/v1/places", {
+    const data = await authFetch<{ place: SavedPlace }>("/v1/locate/places", {
         method: "POST",
         body: JSON.stringify(input),
     });
@@ -94,7 +94,7 @@ export async function updatePlace(
     id: string,
     input: Partial<Omit<NewPlace, "accuracyM">>,
 ): Promise<SavedPlace> {
-    const data = await authFetch<{ place: SavedPlace }>(`/v1/places/${id}`, {
+    const data = await authFetch<{ place: SavedPlace }>(`/v1/locate/places/${id}`, {
         method: "PATCH",
         body: JSON.stringify(input),
     });
@@ -102,12 +102,12 @@ export async function updatePlace(
 }
 
 export async function deletePlace(id: string): Promise<void> {
-    await authFetch(`/v1/places/${id}`, { method: "DELETE" });
+    await authFetch(`/v1/locate/places/${id}`, { method: "DELETE" });
 }
 
 export async function sharePlace(id: string): Promise<SavedPlace> {
     const data = await authFetch<{ place: SavedPlace }>(
-        `/v1/places/${id}/share`,
+        `/v1/locate/places/${id}/share`,
         { method: "POST" },
     );
     return data.place;
@@ -115,7 +115,7 @@ export async function sharePlace(id: string): Promise<SavedPlace> {
 
 export async function unsharePlace(id: string): Promise<SavedPlace> {
     const data = await authFetch<{ place: SavedPlace }>(
-        `/v1/places/${id}/share`,
+        `/v1/locate/places/${id}/share`,
         { method: "DELETE" },
     );
     return data.place;
