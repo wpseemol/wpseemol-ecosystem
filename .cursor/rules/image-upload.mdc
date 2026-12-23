@@ -19,6 +19,7 @@ Per app, `src/lib/auth.ts` exposes `uploadForm(path, form, onProgress)` with tha
 
 - `onConfirm(file, meta, { onProgress })` — pass `onProgress` to the upload so the popup shows "Uploading… N% · X of Y sent", then "Finishing up…". Keep the popup open (await the upload) until it's done.
 - Text in the popup uses `text-body` (not `text-muted`); every clickable thing is a bordered or solid button. No underline-link controls.
+- The popup is a Radix (shadcn) Dialog at `z-1300`, so it stacks over a `Sheet` / Dialog; uploads in progress block Escape and outside clicks.
 - The crop stage must keep `overflow-hidden`: the crop box's 9999px dimming shadow otherwise covers the side panel and makes it look disabled.
 - Lists that upload several files show per-item progress (tile % bar, "Uploading photo 2 of 3 · 45%").
 - When changing the modal, edit `tic-tac-toe` and copy the same files to `wpseemol` and `locate`. New apps with image uploads get the same files.

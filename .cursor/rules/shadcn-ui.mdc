@@ -1,0 +1,27 @@
+---
+description: shadcn/ui on the wpseemol design — popups / dialogs in every Tailwind app
+alwaysApply: true
+---
+
+# shadcn/ui with our design
+
+Tailwind apps (`wpseemol`, `locate`, `tic-tac-toe`, `online-photoshop`, `sudoku`) use shadcn/ui (Radix via the `radix-ui` package, `clsx`, `tailwind-merge`, `tw-animate-css`). Components are restyled on our tokens — `bg-elev`, `bg-surface`, `border-line`, `text-body`, `brand-*`, `font-display` — never shadcn's default neutral palette. `social` and `admin-dashboard` have no Tailwind yet.
+
+## Identical files (`tic-tac-toe` is the source of truth)
+
+| File | Purpose |
+|---|---|
+| `components.json` | shadcn config (`npx shadcn add …` puts files in `src/components/ui`) |
+| `src/lib/utils.ts` | `cn()` |
+| `src/components/ui/dialog.tsx` | Dialog: bottom sheet on phones, centered card from `sm`; brand glow hairline, blur backdrop |
+
+`globals.css` imports `tw-animate-css` right after `tailwindcss`.
+
+## Popup rules
+
+- Every popup / modal is a shadcn `Dialog` (no hand-made `createPortal` overlays). Radix gives focus trap, scroll lock, and Escape closing only the top layer — a non-Radix overlay opened above a Dialog can't be clicked.
+- Layout: `DialogHeader` (title + short `DialogDescription`) and `DialogFooter` stay put; only `DialogBody` scrolls. Put the main action in the footer (`<button form="…">` when the form is in the body).
+- Always render a `DialogTitle`; without a description pass `aria-describedby={undefined}`.
+- z-index: dialogs `z-1200`, the image crop popup `z-1300` (stacks over a dialog).
+- `locate` wraps it as `Sheet` (`title`, `description`, `footer`); `ImageSaveForWebModal` uses the Radix primitives directly.
+- After adding a shadcn component, restyle it to our tokens in `tic-tac-toe` and copy it to every Tailwind app.
