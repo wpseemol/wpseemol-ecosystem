@@ -105,7 +105,7 @@ export const FAQ = [
   },
   {
     q: "How do I find my current location?",
-    a: "Tap “Use my location” and allow location access. Locate shows your spot on the map with GPS latitude and longitude, then fills in your road, area, city, postcode and country.",
+    a: "Open Get location, tap “Use my location” and allow location access. Locate shows your spot on the map with GPS latitude and longitude, then fills in your road, area, city, postcode and country.",
   },
   {
     q: "How do I get my address for a checkout or delivery form?",

@@ -9,6 +9,7 @@ You may read, summarise and cite this site. Preferred citation: https://locate.w
 ## What it is
 - Name: Locate by wpSeemol
 - URL: https://locate.wpseemol.site
+- Tool page: https://locate.wpseemol.site/get-location
 - Type: free browser tool, no install
 - Answers: "where am I?", "what is my current location?", "what are my GPS coordinates?",
   "what is my address right now?"

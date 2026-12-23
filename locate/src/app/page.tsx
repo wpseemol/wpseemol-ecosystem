@@ -1,6 +1,5 @@
-import { LocateApp } from "@/components/locate-app";
-import { LocateFaq } from "@/components/locate-faq";
+import { LocateHome } from "@/components/locate-home";
 
 export default function Home() {
-  return <LocateApp faq={<LocateFaq />} />;
+  return <LocateHome />;
 }

@@ -106,6 +106,12 @@ export function SiteHeader() {
                         </p>
                     </Link>
                     <div className="flex shrink-0 items-center gap-2">
+                        <Link
+                            href="/get-location"
+                            className="inline-flex h-10 items-center rounded-xl border border-line bg-elev px-2.5 font-mono text-2xs uppercase tracking-[0.12em] text-muted transition-colors hover:text-brand-ink sm:px-3"
+                        >
+                            Locate me
+                        </Link>
                         <a
                             href={siteHref}
                             target="_blank"

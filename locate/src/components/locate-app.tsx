@@ -3,12 +3,12 @@
 import dynamic from "next/dynamic";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { formatCoord, reverseGeocode } from "@/lib/geocode";
-import { wpseemolSiteUrl } from "@/lib/site";
 import type { AddressParts, Coords, LocateState } from "@/lib/types";
 import { AddressFields } from "./address-fields";
 import { BrandPanel } from "./brand-panel";
 import { CopyButton } from "./copy-button";
 import { FlairButton } from "./flair-button";
+import { SiteFooter } from "./site-footer";
 
 const LocationMap = dynamic(
     () => import("./location-map").then((m) => m.LocationMap),
@@ -262,24 +262,7 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
 
             {faq}
 
-            <footer className="border-t border-line">
-                <div className="shell flex flex-col gap-1 px-3 py-4 text-[13px] text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6 xl:px-10">
-                    <p>
-                        Locate · by{" "}
-                        <a
-                            href={wpseemolSiteUrl()}
-                            className="text-brand-ink underline-offset-2 hover:underline"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                        >
-                            Seemol Chakroborti (wpSeemol)
-                        </a>
-                    </p>
-                    <p className="font-mono text-2xs uppercase tracking-[0.12em]">
-                        Map data © OpenStreetMap
-                    </p>
-                </div>
-            </footer>
+            <SiteFooter />
 
             {/* Phone sticky action bar */}
             <div className="fixed inset-x-0 bottom-0 z-1000 border-t border-line bg-ink/95 px-3 pt-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
