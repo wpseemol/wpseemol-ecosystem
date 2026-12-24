@@ -79,19 +79,23 @@ function BrandMark({ size = "md" }: { size?: "sm" | "md" }) {
 
 export function SiteHeader() {
   const { user, loading, logout } = useAuth();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
+  const pathname = usePathname() || "/";
+  const [menuOpenAt, setMenuOpenAt] = useState<string | null>(null);
+  const [accountOpenAt, setAccountOpenAt] = useState<string | null>(null);
+  const menuOpen = menuOpenAt === pathname;
+  const accountOpen = accountOpenAt === pathname;
+  const setMenuOpen = (open: boolean) => setMenuOpenAt(open ? pathname : null);
+  const setAccountOpen = (open: boolean) => setAccountOpenAt(open ? pathname : null);
   const accountId = useId();
   const headerRef = useRef<HTMLElement>(null);
-  const pathname = usePathname();
 
   useEffect(() => {
     if (!accountOpen) return;
     const onPointer = (e: MouseEvent) => {
-      if (!headerRef.current?.contains(e.target as Node)) setAccountOpen(false);
+      if (!headerRef.current?.contains(e.target as Node)) setAccountOpenAt(null);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setAccountOpen(false);
+      if (e.key === "Escape") setAccountOpenAt(null);
     };
     document.addEventListener("mousedown", onPointer);
     document.addEventListener("keydown", onKey);
@@ -103,8 +107,8 @@ export function SiteHeader() {
 
   useEffect(() => {
     const close = () => {
-      setMenuOpen(false);
-      setAccountOpen(false);
+      setMenuOpenAt(null);
+      setAccountOpenAt(null);
     };
     window.addEventListener("resize", close);
     return () => window.removeEventListener("resize", close);
@@ -174,24 +178,6 @@ export function SiteHeader() {
 
           <ThemeToggle />
 
-          <button
-            type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-elev text-body transition-colors hover:bg-surface lg:hidden"
-            aria-expanded={menuOpen}
-            aria-haspopup="dialog"
-            aria-label="Open menu"
-            onClick={() => {
-              setAccountOpen(false);
-              setMenuOpen(true);
-            }}
-          >
-            <span className="burger" data-open={menuOpen || undefined} aria-hidden>
-              <span />
-              <span />
-              <span />
-            </span>
-          </button>
-
           {loading ? (
             <span
               className="hidden h-10 w-24 animate-pulse rounded-full border border-line bg-elev lg:inline-flex"
@@ -209,7 +195,7 @@ export function SiteHeader() {
                   aria-label={`Account — ${firstName}`}
                   onClick={() => {
                     setMenuOpen(false);
-                    setAccountOpen((v) => !v);
+                    setAccountOpen(!accountOpen);
                   }}
                 >
                   <UserAvatar src={avatarSrc(user)} name={firstName} size={28} />
@@ -305,6 +291,24 @@ export function SiteHeader() {
               ) : null}
             </span>
           )}
+
+          <button
+            type="button"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-elev text-body transition-colors hover:bg-surface lg:hidden"
+            aria-expanded={menuOpen}
+            aria-haspopup="dialog"
+            aria-label="Open menu"
+            onClick={() => {
+              setAccountOpen(false);
+              setMenuOpen(true);
+            }}
+          >
+            <span className="burger" data-open={menuOpen || undefined} aria-hidden>
+              <span />
+              <span />
+              <span />
+            </span>
+          </button>
         </nav>
       </div>
 

@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
+  Suspense,
   useEffect,
   useRef,
   useState,
@@ -54,8 +55,10 @@ function parseTabParam(raw: string | null): Tab | null {
   return raw as Tab;
 }
 
-export default function AccountPage() {
+function AccountInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const tab: Tab = parseTabParam(searchParams.get("tab")) ?? "overview";
   const { user, loading, logout, setUser, refresh } = useAuth();
   const [username, setUsername] = useState("");
   const [usernameError, setUsernameError] = useState<string | null>(null);
@@ -71,8 +74,31 @@ export default function AccountPage() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
-  const [tab, setTab] = useState<Tab>("overview");
+  const [syncedUserKey, setSyncedUserKey] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  if (user) {
+    const key = `${user.id}:${user.username ?? ""}:${user.firstName ?? ""}:${user.middleName ?? ""}:${user.lastName ?? ""}:${user.name ?? ""}`;
+    if (syncedUserKey !== key) {
+      setSyncedUserKey(key);
+      setUsername(user.username || "");
+      if (user.firstName || user.lastName) {
+        setFirstName(user.firstName || "");
+        setMiddleName(user.middleName || "");
+        setLastName(user.lastName || "");
+        setSkipMiddleName(!user.middleName);
+      } else {
+        const split = splitFullName(user.name);
+        setFirstName(split.firstName);
+        setMiddleName(split.middleName);
+        setLastName(split.lastName);
+        setSkipMiddleName(!split.middleName);
+      }
+      setFirstNameError(null);
+      setMiddleNameError(null);
+      setLastNameError(null);
+    }
+  }
 
   useEffect(() => {
     if (loading) return;
@@ -81,33 +107,6 @@ export default function AccountPage() {
       router.replace(`/login?next=${encodeURIComponent(next)}`);
     }
   }, [loading, user, router]);
-
-  useEffect(() => {
-    if (!user) return;
-    setUsername(user.username || "");
-    if (user.firstName || user.lastName) {
-      setFirstName(user.firstName || "");
-      setMiddleName(user.middleName || "");
-      setLastName(user.lastName || "");
-      setSkipMiddleName(!user.middleName);
-    } else {
-      const split = splitFullName(user.name);
-      setFirstName(split.firstName);
-      setMiddleName(split.middleName);
-      setLastName(split.lastName);
-      setSkipMiddleName(!split.middleName);
-    }
-    setFirstNameError(null);
-    setMiddleNameError(null);
-    setLastNameError(null);
-  }, [user]);
-
-  useEffect(() => {
-    const fromUrl = parseTabParam(
-      new URLSearchParams(window.location.search).get("tab"),
-    );
-    if (fromUrl) setTab(fromUrl);
-  }, []);
 
   if (loading || !user) {
     return (
@@ -126,12 +125,10 @@ export default function AccountPage() {
   };
 
   const goTab = (next: Tab) => {
-    setTab(next);
     setStatus(null);
-    const url = new URL(window.location.href);
-    if (next === "overview") url.searchParams.delete("tab");
-    else url.searchParams.set("tab", next);
-    window.history.replaceState({}, "", url.pathname + url.search);
+    router.replace(next === "overview" ? "/account" : `/account?tab=${next}`, {
+      scroll: false,
+    });
   };
 
   const onSubmit = async (e: FormEvent) => {
@@ -643,5 +640,19 @@ export default function AccountPage() {
         />
       ) : null}
     </section>
+  );
+}
+
+export default function AccountPage() {
+  return (
+    <Suspense
+      fallback={
+        <section className="shell py-24 text-center text-muted">
+          Loading dashboard…
+        </section>
+      }
+    >
+      <AccountInner />
+    </Suspense>
   );
 }

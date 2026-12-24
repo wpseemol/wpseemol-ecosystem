@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { acceptFriendLink } from "@/lib/friend-link";
 
@@ -48,11 +48,11 @@ export function AddFriendAction({ code, fromId, fromName }: { code: string; from
   const { user, loading } = useAuth();
   const [state, setState] = useState<"idle" | "busy" | "friends" | "already">("idle");
   const [error, setError] = useState<string | null>(null);
-  const [webView, setWebView] = useState<"android" | "other" | null>(null);
-
-  useEffect(() => {
-    setWebView(inAppBrowser());
-  }, []);
+  const webView = useSyncExternalStore(
+    () => () => {},
+    () => inAppBrowser(),
+    () => null,
+  );
 
   async function accept() {
     setState("busy");

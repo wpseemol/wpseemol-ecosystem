@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/auth";
 import { disablePush, enablePush, pushState, sendTestPush, type PushState } from "@/lib/push";
 import { cn } from "@/lib/utils";
@@ -13,7 +13,7 @@ export function PushSettings() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     const s = pushState();
     setState(s);
     if (s === "unsupported") return;
@@ -25,11 +25,12 @@ export function PushSettings() {
     } catch {
       /* offline */
     }
-  }
+  }, []);
 
   useEffect(() => {
-    void refresh();
-  }, []);
+    const id = window.setTimeout(() => void refresh(), 0);
+    return () => window.clearTimeout(id);
+  }, [refresh]);
 
   async function toggle() {
     setBusy(true);

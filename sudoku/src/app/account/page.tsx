@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
+  Suspense,
   useEffect,
   useRef,
   useState,
@@ -102,8 +103,10 @@ function checkHttpsUrl(value: string): string | null {
   }
 }
 
-export default function AccountPage() {
+function AccountInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const tab: Tab = parseTabParam(searchParams.get("tab")) ?? "overview";
   const { user, loading, logout, setUser, refresh } = useAuth();
   const [username, setUsername] = useState("");
   const [usernameError, setUsernameError] = useState<string | null>(null);
@@ -119,13 +122,6 @@ export default function AccountPage() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
-  const [tab, setTab] = useState<Tab>(() => {
-    if (typeof window === "undefined") return "overview";
-    return (
-      parseTabParam(new URLSearchParams(window.location.search).get("tab")) ??
-      "overview"
-    );
-  });
   const [syncedUserKey, setSyncedUserKey] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -216,12 +212,10 @@ export default function AccountPage() {
   };
 
   const goTab = (next: Tab) => {
-    setTab(next);
     setStatus(null);
-    const url = new URL(window.location.href);
-    if (next === "overview") url.searchParams.delete("tab");
-    else url.searchParams.set("tab", next);
-    window.history.replaceState({}, "", url.pathname + url.search);
+    router.replace(next === "overview" ? "/account" : `/account?tab=${next}`, {
+      scroll: false,
+    });
   };
 
   const onSubmit = async (e: FormEvent) => {
@@ -1063,5 +1057,19 @@ export default function AccountPage() {
         />
       ) : null}
     </section>
+  );
+}
+
+export default function AccountPage() {
+  return (
+    <Suspense
+      fallback={
+        <section className="shell py-24 text-center text-muted">
+          Loading dashboard…
+        </section>
+      }
+    >
+      <AccountInner />
+    </Suspense>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { headerFirstName } from "@/lib/auth";
 import { fetchFriendLink, friendLinkUrl, resetFriendLink, type FriendLink } from "@/lib/friend-link";
@@ -78,11 +78,11 @@ export function InviteFriends({ className }: { className?: string }) {
   const [link, setLink] = useState<FriendLink | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const [canNative, setCanNative] = useState(false);
-
-  useEffect(() => {
-    setCanNative(typeof navigator.share === "function");
-  }, []);
+  const canNative = useSyncExternalStore(
+    () => () => {},
+    () => typeof navigator !== "undefined" && typeof navigator.share === "function",
+    () => false,
+  );
 
   useEffect(() => {
     if (!user) return;
@@ -113,7 +113,7 @@ export function InviteFriends({ className }: { className?: string }) {
 
   async function openMessenger() {
     if (isPhone()) {
-      window.location.href = `fb-messenger://share/?link=${enc(url)}`;
+      window.location.assign(`fb-messenger://share/?link=${enc(url)}`);
       return;
     }
     await copy("Link copied — paste it in your Messenger chat.");

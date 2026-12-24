@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { FlairButton } from "@/components/FlairButton";
 import { detectInAppBrowser, googleLoginUrl } from "@/lib/auth";
@@ -32,12 +32,12 @@ function LoginInner() {
   const error = errorKey ? ERRORS[errorKey] || errorKey : null;
   const next = safeNextPath(params.get("next")) || "/account";
   const href = googleLoginUrl("tictactoe");
-  const [webView, setWebView] = useState<"android" | "other" | null>(null);
+  const webView = useSyncExternalStore(
+    () => () => {},
+    () => detectInAppBrowser(),
+    () => null,
+  );
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    setWebView(detectInAppBrowser());
-  }, []);
 
   useEffect(() => {
     try {
@@ -73,8 +73,8 @@ function LoginInner() {
       </h1>
       <p className="mt-3 max-w-md text-center text-muted">
         Tic-Tac-Toe uses Google only. Your Gmail name and photo are used first —
-        you can set a username and custom image later. Same account as wpseemol
-        &amp; Locate.
+        you can set a username and custom image later. Same account across
+        wpseemol, Locate &amp; Sudoku.
       </p>
 
       {error ? (
@@ -95,9 +95,9 @@ function LoginInner() {
               <b>Open in browser</b>, or copy this link into Chrome or Safari.
             </p>
             <div className="mt-1 flex flex-wrap gap-2">
-              {webView === "android" ? (
+              {webView === "android" && typeof window !== "undefined" ? (
                 <a
-                  href={`intent://${typeof window !== "undefined" ? window.location.href.replace(/^https?:\/\//, "") : ""}#Intent;scheme=https;package=com.android.chrome;end`}
+                  href={`intent://${window.location.host}${window.location.pathname}${window.location.search}#Intent;scheme=${window.location.protocol.replace(":", "")};package=com.android.chrome;end`}
                   className="inline-flex h-10 flex-1 items-center justify-center rounded-xl bg-brand-500 px-4 text-sm font-semibold text-white"
                 >
                   Open in Chrome

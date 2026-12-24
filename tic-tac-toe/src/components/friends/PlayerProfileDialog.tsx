@@ -35,18 +35,17 @@ export function PlayerProfileDialog({
   onClose: () => void;
   onChanged?: () => void;
 }) {
-  const [data, setData] = useState<PlayerProfile | null>(null);
-  const [error, setError] = useState("");
+  const [loaded, setLoaded] = useState<{ forId: string; data: PlayerProfile | null; error: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const data = userId && loaded?.forId === userId ? loaded.data : null;
+  const error = userId && loaded?.forId === userId ? loaded.error : "";
 
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
-    setData(null);
-    setError("");
     apiFetch<PlayerProfile>(`/v1/tictactoe/users/${encodeURIComponent(userId)}`)
-      .then((d) => !cancelled && setData(d))
-      .catch((e) => !cancelled && setError(e instanceof Error ? e.message : "Could not load profile"));
+      .then((d) => !cancelled && setLoaded({ forId: userId, data: d, error: "" }))
+      .catch((e) => !cancelled && setLoaded({ forId: userId, data: null, error: e instanceof Error ? e.message : "Could not load profile" }));
     return () => {
       cancelled = true;
     };
@@ -55,14 +54,18 @@ export function PlayerProfileDialog({
   async function act(run: () => Promise<unknown>) {
     if (!userId) return;
     setBusy(true);
-    setError("");
+    setLoaded((prev) => (prev && prev.forId === userId ? { ...prev, error: "" } : prev));
     try {
       await run();
       const fresh = await apiFetch<PlayerProfile>(`/v1/tictactoe/users/${encodeURIComponent(userId)}`);
-      setData(fresh);
+      setLoaded({ forId: userId, data: fresh, error: "" });
       onChanged?.();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong");
+      setLoaded((prev) => ({
+        forId: userId,
+        data: prev?.forId === userId ? prev.data : null,
+        error: e instanceof Error ? e.message : "Something went wrong",
+      }));
     } finally {
       setBusy(false);
     }

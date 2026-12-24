@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ResultCard } from "@/components/record/ResultCard";
 import { ShareDialog } from "@/components/record/ShareDialog";
 import {
@@ -14,38 +14,42 @@ import { cn } from "@/lib/utils";
 
 /** "Share result" for a finished game: publishes the card, then opens the share sheet. */
 export function ShareGameButton({ gameId, className }: { gameId: string; className?: string }) {
-  const [open, setOpen] = useState(false);
-  const [id, setId] = useState<string | null>(null);
-  const [data, setData] = useState<GameShareData | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<{
+    forGameId: string;
+    open: boolean;
+    id: string | null;
+    data: GameShareData | null;
+    error: string | null;
+  }>({ forGameId: gameId, open: false, id: null, data: null, error: null });
 
-  useEffect(() => {
-    setOpen(false);
-    setId(null);
-    setData(null);
-    setError(null);
-  }, [gameId]);
+  const current = sheet.forGameId === gameId
+    ? sheet
+    : { forGameId: gameId, open: false, id: null, data: null, error: null };
 
   async function start() {
-    setOpen(true);
-    setError(null);
-    if (id && data) return;
+    setSheet({ ...current, forGameId: gameId, open: true, error: null });
+    if (current.id && current.data) return;
     try {
       const created = await shareGame(gameId);
-      setId(created.id);
-      if (created.data) {
-        setData(created.data);
-      } else {
+      let nextData = created.data ?? null;
+      if (!nextData) {
         const share = await loadShare(created.id, { preview: true });
-        if (share?.kind === "game") setData(share.data);
+        if (share?.kind === "game") nextData = share.data;
       }
+      setSheet({ forGameId: gameId, open: true, id: created.id, data: nextData, error: null });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't create the link.");
+      setSheet((prev) => ({
+        forGameId: gameId,
+        open: prev.forGameId === gameId ? prev.open : true,
+        id: null,
+        data: null,
+        error: err instanceof Error ? err.message : "Couldn't create the link.",
+      }));
     }
   }
 
-  const text = data
-    ? `${OUTCOME_LABEL[data.game.outcome ?? "draw"]} vs ${opponentPhrase(data.game)} on Tic-Tac-Toe by wpseemol`
+  const text = current.data
+    ? `${OUTCOME_LABEL[current.data.game.outcome ?? "draw"]} vs ${opponentPhrase(current.data.game)} on Tic-Tac-Toe by wpseemol`
     : "My Tic-Tac-Toe result";
 
   return (
@@ -63,8 +67,14 @@ export function ShareGameButton({ gameId, className }: { gameId: string; classNa
         </svg>
         Share result
       </button>
-      <ShareDialog open={open} onOpenChange={setOpen} shareId={id} error={error} text={text}>
-        {data ? <ResultCard data={data} /> : !error ? <div className="h-72 animate-pulse rounded-3xl border border-line bg-surface" aria-hidden /> : null}
+      <ShareDialog
+        open={current.open}
+        onOpenChange={(open) => setSheet({ ...current, forGameId: gameId, open })}
+        shareId={current.id}
+        error={current.error}
+        text={text}
+      >
+        {current.data ? <ResultCard data={current.data} /> : !current.error ? <div className="h-72 animate-pulse rounded-3xl border border-line bg-surface" aria-hidden /> : null}
       </ShareDialog>
     </>
   );

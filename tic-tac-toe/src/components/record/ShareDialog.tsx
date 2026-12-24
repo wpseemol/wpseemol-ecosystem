@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   Dialog,
   DialogBody,
@@ -38,12 +38,12 @@ export function ShareDialog({
   children?: ReactNode;
 }) {
   const [copied, setCopied] = useState(false);
-  const [canNative, setCanNative] = useState(false);
+  const canNative = useSyncExternalStore(
+    () => () => {},
+    () => typeof navigator !== "undefined" && typeof navigator.share === "function",
+    () => false,
+  );
   const url = shareId ? shareUrl(shareId) : "";
-
-  useEffect(() => {
-    setCanNative(typeof navigator !== "undefined" && typeof navigator.share === "function");
-  }, []);
 
   useEffect(() => {
     if (!copied) return;

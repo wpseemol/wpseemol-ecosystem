@@ -26,7 +26,8 @@ export function MutualAvatars({ users, size = 20 }: { users: AuthUser[]; size?: 
 /** Big square photo for cards — Google / custom image, or a branded initial tile. */
 export function PlayerPhoto({ user, className }: { user: AuthUser; className?: string }) {
   const src = avatarSrc(user);
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const failed = Boolean(src && failedSrc === src);
   const name = displayName(user);
   if (src && !failed) {
     return (
@@ -36,7 +37,7 @@ export function PlayerPhoto({ user, className }: { user: AuthUser; className?: s
         alt=""
         referrerPolicy="no-referrer"
         loading="lazy"
-        onError={() => setFailed(true)}
+        onError={() => setFailedSrc(src)}
         className={cn("h-full w-full object-cover transition-transform duration-500 group-hover:scale-105", className)}
       />
     );
@@ -171,7 +172,8 @@ export function PeopleYouMayKnow({
   }, []);
 
   useEffect(() => {
-    void load();
+    const id = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(id);
   }, [load, refreshKey]);
 
   const set = (id: string, v: CardState) => setState((prev) => ({ ...prev, [id]: v }));

@@ -39,18 +39,23 @@ const NAV_ICONS: Record<string, ReactNode> = {
 
 export function SiteHeader() {
   const { user, loading, logout } = useAuth();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
+  const pathname = usePathname() || "/";
+  const [menuOpenAt, setMenuOpenAt] = useState<string | null>(null);
+  const [accountOpenAt, setAccountOpenAt] = useState<string | null>(null);
+  const menuOpen = menuOpenAt === pathname;
+  const accountOpen = accountOpenAt === pathname;
+  const setMenuOpen = (open: boolean) => setMenuOpenAt(open ? pathname : null);
+  const setAccountOpen = (open: boolean) => setAccountOpenAt(open ? pathname : null);
   const accountId = useId();
   const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!accountOpen) return;
     const onPointer = (e: MouseEvent) => {
-      if (!headerRef.current?.contains(e.target as Node)) setAccountOpen(false);
+      if (!headerRef.current?.contains(e.target as Node)) setAccountOpenAt(null);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setAccountOpen(false);
+      if (e.key === "Escape") setAccountOpenAt(null);
     };
     document.addEventListener("mousedown", onPointer);
     document.addEventListener("keydown", onKey);
@@ -62,15 +67,12 @@ export function SiteHeader() {
 
   useEffect(() => {
     const close = () => {
-      setMenuOpen(false);
-      setAccountOpen(false);
+      setMenuOpenAt(null);
+      setAccountOpenAt(null);
     };
     window.addEventListener("resize", close);
     return () => window.removeEventListener("resize", close);
   }, []);
-
-  const pathname = usePathname();
-  useEffect(() => setMenuOpen(false), [pathname]);
 
   const hidden = useScrollHide({ disabled: accountOpen || menuOpen });
   const firstName = user ? headerFirstName(user) : "";
@@ -105,18 +107,24 @@ export function SiteHeader() {
           </span>
         </Link>
 
-        <nav className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+        <nav className="flex min-w-0 items-center gap-1.5 sm:gap-2.5" aria-label="Main">
           {/* Desktop links */}
           <div className="mr-1 hidden items-center gap-4 lg:flex">
-            {navLinks.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                className="text-sm text-muted transition-colors hover:text-brand-ink"
-              >
-                {l.label}
-              </Link>
-            ))}
+            {navLinks.map((l) => {
+              const active = pathname === l.href || pathname.startsWith(`${l.href}/`);
+              return (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`text-sm transition-colors ${
+                    active ? "font-semibold text-brand-ink" : "text-muted hover:text-brand-ink"
+                  }`}
+                >
+                  {l.label}
+                </Link>
+              );
+            })}
           </div>
 
           <a
@@ -138,6 +146,111 @@ export function SiteHeader() {
 
           <ThemeToggle />
 
+          {loading ? (
+            <span
+              className="hidden h-10 w-24 animate-pulse rounded-full border border-line bg-elev lg:inline-flex"
+              aria-hidden
+            />
+          ) : user ? (
+            <>
+              <NotificationBell />
+              <div className="relative hidden lg:block">
+                <button
+                  type="button"
+                  className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-elev py-1 pr-2.5 pl-1 transition-colors hover:bg-surface sm:pr-3"
+                  aria-expanded={accountOpen}
+                  aria-controls={accountId}
+                  aria-label={`Account — ${firstName}`}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setAccountOpen(!accountOpen);
+                  }}
+                >
+                  <UserAvatar
+                    src={avatarSrc(user)}
+                    name={firstName}
+                    size={28}
+                  />
+                  <span className="hidden max-w-30 truncate text-sm font-medium text-body sm:inline">
+                    {firstName}
+                  </span>
+                  <svg
+                    viewBox="0 0 24 24"
+                    className={`hidden h-3.5 w-3.5 text-muted transition-transform sm:block ${
+                      accountOpen ? "rotate-180" : ""
+                    }`}
+                    fill="none"
+                    aria-hidden
+                  >
+                    <path
+                      d="M6 9l6 6 6-6"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+
+                {accountOpen ? (
+                  <div
+                    id={accountId}
+                    role="menu"
+                    className="absolute top-[calc(100%+0.5rem)] right-0 z-40 min-w-48 overflow-hidden rounded-card border border-line bg-elev shadow-[0_16px_40px_-20px_rgb(0_0_0/0.45)]"
+                  >
+                    <div className="border-b border-line px-3.5 py-3">
+                      <p className="truncate text-sm font-medium text-body">
+                        {firstName}
+                      </p>
+                      <p className="mt-0.5 truncate font-mono text-2xs text-muted">
+                        {user.email}
+                      </p>
+                    </div>
+                    <div className="p-1.5">
+                      <Link
+                        href="/account"
+                        role="menuitem"
+                        className="block rounded-lg px-3 py-2 text-sm text-body transition-colors hover:bg-surface"
+                        onClick={() => setAccountOpen(false)}
+                      >
+                        Account
+                      </Link>
+                      <Link
+                        href="/friends"
+                        role="menuitem"
+                        className="block rounded-lg px-3 py-2 text-sm text-body transition-colors hover:bg-surface"
+                        onClick={() => setAccountOpen(false)}
+                      >
+                        Friends
+                      </Link>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="block w-full rounded-lg px-3 py-2 text-left text-sm text-danger transition-colors hover:bg-surface"
+                        onClick={() => {
+                          setAccountOpen(false);
+                          void logout();
+                        }}
+                      >
+                        Log out
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </>
+          ) : (
+            <span className="hidden lg:block">
+              <FlairButton
+                href="/login"
+                variant="primary"
+                className="h-10! min-w-23 px-4! py-2! text-sm!"
+              >
+                Sign in
+              </FlairButton>
+            </span>
+          )}
+
           {/* Mobile menu toggle */}
           <button
             type="button"
@@ -156,111 +269,6 @@ export function SiteHeader() {
               <span />
             </span>
           </button>
-
-          {loading ? (
-            <span
-              className="inline-flex h-10 w-24 animate-pulse rounded-full border border-line bg-elev"
-              aria-hidden
-            />
-          ) : user ? (
-            <>
-            <NotificationBell />
-            <div className="relative hidden lg:block">
-              <button
-                type="button"
-                className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-elev py-1 pr-2.5 pl-1 transition-colors hover:bg-surface sm:pr-3"
-                aria-expanded={accountOpen}
-                aria-controls={accountId}
-                aria-label={`Account — ${firstName}`}
-                onClick={() => {
-                  setMenuOpen(false);
-                  setAccountOpen((v) => !v);
-                }}
-              >
-                <UserAvatar
-                  src={avatarSrc(user)}
-                  name={firstName}
-                  size={28}
-                />
-                <span className="hidden max-w-30 truncate text-sm font-medium text-body sm:inline">
-                  {firstName}
-                </span>
-                <svg
-                  viewBox="0 0 24 24"
-                  className={`hidden h-3.5 w-3.5 text-muted transition-transform sm:block ${
-                    accountOpen ? "rotate-180" : ""
-                  }`}
-                  fill="none"
-                  aria-hidden
-                >
-                  <path
-                    d="M6 9l6 6 6-6"
-                    stroke="currentColor"
-                    strokeWidth="1.75"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </button>
-
-              {accountOpen ? (
-                <div
-                  id={accountId}
-                  role="menu"
-                  className="absolute top-[calc(100%+0.5rem)] right-0 z-40 min-w-48 overflow-hidden rounded-card border border-line bg-elev shadow-[0_16px_40px_-20px_rgb(0_0_0/0.45)]"
-                >
-                  <div className="border-b border-line px-3.5 py-3">
-                    <p className="truncate text-sm font-medium text-body">
-                      {firstName}
-                    </p>
-                    <p className="mt-0.5 truncate font-mono text-2xs text-muted">
-                      {user.email}
-                    </p>
-                  </div>
-                  <div className="p-1.5">
-                    <Link
-                      href="/account"
-                      role="menuitem"
-                      className="block rounded-lg px-3 py-2 text-sm text-body transition-colors hover:bg-surface"
-                      onClick={() => setAccountOpen(false)}
-                    >
-                      Account
-                    </Link>
-                    <Link
-                      href="/friends"
-                      role="menuitem"
-                      className="block rounded-lg px-3 py-2 text-sm text-body transition-colors hover:bg-surface"
-                      onClick={() => setAccountOpen(false)}
-                    >
-                      Friends
-                    </Link>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="block w-full rounded-lg px-3 py-2 text-left text-sm text-danger transition-colors hover:bg-surface"
-                      onClick={() => {
-                        setAccountOpen(false);
-                        void logout();
-                      }}
-                    >
-                      Log out
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-            </div>
-            </>
-          ) : (
-            <span className="hidden lg:block">
-              <FlairButton
-                href="/login"
-                variant="primary"
-                className="h-10! min-w-23 px-4! py-2! text-sm!"
-              >
-                Sign in
-              </FlairButton>
-            </span>
-          )}
         </nav>
       </div>
 
@@ -306,7 +314,7 @@ export function SiteHeader() {
             </div>
           ) : (
             <div className={drawerItemClass} style={drawerItemStyle(navLinks.length + 2)}>
-              <FlairButton href="/login" variant="primary" className="w-full">
+              <FlairButton href="/login" variant="primary" className="w-full" onClick={() => setMenuOpen(false)}>
                 Sign in with Google
               </FlairButton>
             </div>

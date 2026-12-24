@@ -21,22 +21,20 @@ const HIDDEN_ON = ["/login"];
 export function PushPrompt() {
   const { user } = useAuth();
   const pathname = usePathname() || "/";
-  const [show, setShow] = useState(false);
+  const [promptForUser, setPromptForUser] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const show = Boolean(user && promptForUser === user.id);
 
   useEffect(() => {
-    if (!user) {
-      setShow(false);
-      return;
-    }
+    if (!user) return;
     const state = pushState();
     if (state === "granted") {
       void subscribePush().catch(() => {});
       return;
     }
     if (state !== "default" || promptDismissedRecently()) return;
-    const id = window.setTimeout(() => setShow(true), 1500);
+    const id = window.setTimeout(() => setPromptForUser(user.id), 1500);
     return () => window.clearTimeout(id);
   }, [user]);
 
@@ -59,7 +57,7 @@ export function PushPrompt() {
     try {
       const result = await enablePush();
       if (result === "granted") {
-        setShow(false);
+        setPromptForUser(null);
       } else {
         dismissPrompt();
         setNote(
@@ -67,7 +65,7 @@ export function PushPrompt() {
             ? "Blocked in your browser. Allow notifications from the lock icon in the address bar."
             : "Not turned on. You can enable it later in Account → Privacy.",
         );
-        window.setTimeout(() => setShow(false), 4000);
+        window.setTimeout(() => setPromptForUser(null), 4000);
       }
     } catch {
       setNote("Couldn't turn on notifications. Try again from Account → Privacy.");
@@ -78,7 +76,7 @@ export function PushPrompt() {
 
   function later() {
     dismissPrompt();
-    setShow(false);
+    setPromptForUser(null);
   }
 
   return (

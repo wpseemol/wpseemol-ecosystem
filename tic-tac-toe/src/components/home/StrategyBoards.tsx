@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 
 type Tactic = {
@@ -49,22 +49,24 @@ const HOLD_STEPS = 4;
 export function StrategyBoards() {
     const [active, setActive] = useState(0);
     const [step, setStep] = useState(0);
+    const reduced = useSyncExternalStore(
+        () => () => {},
+        () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        () => false,
+    );
     const tactic = TACTICS[active];
     const total = tactic.moves.length;
 
     useEffect(() => {
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            setStep(total);
-            return;
-        }
-        setStep(0);
+        if (reduced) return;
         const id = window.setInterval(() => {
             setStep((s) => (s >= total + HOLD_STEPS ? 0 : s + 1));
         }, STEP_MS);
         return () => window.clearInterval(id);
-    }, [active, total]);
+    }, [active, total, reduced]);
 
-    const shown = Math.min(step, total);
+    const effectiveStep = reduced ? total : step;
+    const shown = Math.min(effectiveStep, total);
     const cells: ("X" | "O" | null)[] = Array(9).fill(null);
     tactic.moves.slice(0, shown).forEach((cell, i) => {
         cells[cell] = i % 2 === 0 ? "X" : "O";
@@ -84,7 +86,10 @@ export function StrategyBoards() {
                             role="tab"
                             aria-selected={on}
                             aria-controls="strategy-board"
-                            onClick={() => setActive(i)}
+                            onClick={() => {
+                                setActive(i);
+                                setStep(0);
+                            }}
                             className={cn(
                                 "group relative overflow-hidden rounded-card border p-4 text-left transition-all duration-300 sm:p-5",
                                 on
@@ -113,7 +118,7 @@ export function StrategyBoards() {
                             {on && (
                                 <span
                                     className="strategy-progress absolute inset-x-0 bottom-0 h-0.5 bg-linear-to-r from-brand-500 to-signal"
-                                    style={{ transform: `scaleX(${Math.min(step / total, 1)})` }}
+                                    style={{ transform: `scaleX(${Math.min(effectiveStep / total, 1)})` }}
                                     aria-hidden
                                 />
                             )}

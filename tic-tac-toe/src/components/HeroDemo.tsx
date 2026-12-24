@@ -44,10 +44,12 @@ export function HeroDemo() {
   const reducedMotion = useRef(false);
   const autoRunner = useRef<() => void>(() => undefined);
 
-  boardRef.current = board;
-  turnRef.current = turn;
-  modeRef.current = mode;
-  finishedRef.current = finished;
+  useEffect(() => {
+    boardRef.current = board;
+    turnRef.current = turn;
+    modeRef.current = mode;
+    finishedRef.current = finished;
+  }, [board, turn, mode, finished]);
 
   const clearTimers = useCallback(() => {
     timers.current.forEach((t) => window.clearTimeout(t));
@@ -144,7 +146,9 @@ export function HeroDemo() {
     }, MOVE_MS);
   }, [applyOutcome, resetBoard, schedule]);
 
-  autoRunner.current = runAutoStep;
+  useEffect(() => {
+    autoRunner.current = runAutoStep;
+  }, [runAutoStep]);
 
   const armResumeAuto = useCallback(() => {
     clearIdle();
@@ -159,12 +163,15 @@ export function HeroDemo() {
     reducedMotion.current = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    const id = window.setTimeout(() => setEnter(true), 40);
+    const id = window.setTimeout(() => {
+      setEnter(true);
+      if (reducedMotion.current) {
+        setMode("play");
+        setStatus("Your move — you are X");
+      }
+    }, 40);
     if (!reducedMotion.current) {
       schedule(() => autoRunner.current(), 700);
-    } else {
-      setMode("play");
-      setStatus("Your move — you are X");
     }
     return () => {
       window.clearTimeout(id);
