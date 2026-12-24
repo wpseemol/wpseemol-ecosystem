@@ -214,6 +214,8 @@ export type EditorDocument = {
   background: DocumentBackground;
   layers: Layer[];
   activeLayerId: string | null;
+  /** Layers picked with Ctrl / Shift in the Layers panel; read it through `selectedLayerIds(doc)` */
+  selectedLayerIds?: string[];
   selection: SelectionState;
   guides?: Guide[];
   slices?: Slice[];

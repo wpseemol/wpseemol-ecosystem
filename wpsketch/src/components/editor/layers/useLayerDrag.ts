@@ -14,7 +14,7 @@ const EDGE = 28;
  * Pointer-based drag & drop for the Layers panel (mouse + touch).
  * Rows carry `data-layer-id`; the hook works out above / below / inside from the pointer's spot in the row.
  */
-export function useLayerDrag(layers: Layer[], listRef: React.RefObject<HTMLElement | null>) {
+export function useLayerDrag(layers: Layer[], picked: string[], listRef: React.RefObject<HTMLElement | null>) {
   const [dragId, setDragId] = useState<string | null>(null);
   const [target, setTarget] = useState<DropTarget | null>(null);
   const pending = useRef<{ id: string; x: number; y: number } | null>(null);
@@ -22,10 +22,12 @@ export function useLayerDrag(layers: Layer[], listRef: React.RefObject<HTMLEleme
   const dragRef = useRef<string | null>(null);
   const justDropped = useRef(false);
   const layersRef = useRef(layers);
+  const pickedRef = useRef(picked);
 
   useEffect(() => {
     layersRef.current = layers;
-  }, [layers]);
+    pickedRef.current = picked;
+  }, [layers, picked]);
 
   const findTarget = useCallback(
     (x: number, y: number): DropTarget | null => {
@@ -33,7 +35,8 @@ export function useLayerDrag(layers: Layer[], listRef: React.RefObject<HTMLEleme
       const list = listRef.current;
       if (!id || !list) return null;
       const all = layersRef.current;
-      const blocked = new Set(blockIds(all, id));
+      const moving = pickedRef.current.includes(id) ? pickedRef.current : [id];
+      const blocked = new Set(moving.flatMap((m) => blockIds(all, m)));
       const row = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-layer-id]");
 
       if (!row || !list.contains(row)) {

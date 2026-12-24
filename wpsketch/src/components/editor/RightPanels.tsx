@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useEditorStore } from "@/store/useEditorStore";
 import type { BlendMode, LayerEffect } from "@/types/editor";
 import { IconBtn, RangeDrop } from "./controls";
+import { selectedLayerIds } from "@/engine/layerTree";
 import { LayerList } from "./layers/LayerList";
 import { Icon, type IconName } from "./icons";
 
@@ -274,6 +275,7 @@ export function LayersPanel({ onFx, onAdjust, touch }: { onFx: () => void; onAdj
   const doc = useActiveDoc();
   const addRasterLayer = useEditorStore((s) => s.addRasterLayer);
   const addGroup = useEditorStore((s) => s.addGroup);
+  const groupLayer = useEditorStore((s) => s.groupLayer);
   const duplicateLayer = useEditorStore((s) => s.duplicateLayer);
   const deleteLayer = useEditorStore((s) => s.deleteLayer);
   const setLayerLock = useEditorStore((s) => s.setLayerLock);
@@ -281,6 +283,7 @@ export function LayersPanel({ onFx, onAdjust, touch }: { onFx: () => void; onAdj
   const setBlendMode = useEditorStore((s) => s.setBlendMode);
 
   const active = doc?.layers.find((l) => l.id === doc.activeLayerId);
+  const picked = doc ? selectedLayerIds(doc) : [];
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -327,10 +330,16 @@ export function LayersPanel({ onFx, onAdjust, touch }: { onFx: () => void; onAdj
       <div className={`flex shrink-0 items-center justify-end border-t border-line pr-2 ${touch ? "h-13 gap-1" : "h-6.75 gap-1.5"}`}>
         <IconBtn icon="fx" title="Layer Style" size={touch ? 20 : 15} className={touch ? "size-11 rounded-xl" : "h-5.5 w-4.75"} disabled={!active} onClick={onFx} />
         <IconBtn icon="adjust" title="Adjustments" size={touch ? 20 : 15} className={touch ? "size-11 rounded-xl" : "h-5.5 w-4.75"} disabled={!active} onClick={onAdjust} />
-        <IconBtn icon="folder" title="New Folder" size={touch ? 20 : 15} className={touch ? "size-11 rounded-xl" : "h-5.5 w-4.75"} onClick={() => addGroup()} />
+        <IconBtn
+          icon="folder"
+          title={picked.length > 1 ? `Group ${picked.length} layers into a folder` : "New Folder"}
+          size={touch ? 20 : 15}
+          className={touch ? "size-11 rounded-xl" : "h-5.5 w-4.75"}
+          onClick={() => (picked.length > 1 ? groupLayer() : addGroup())}
+        />
         <IconBtn icon="duplicate" title="Duplicate Layer" size={touch ? 20 : 15} className={touch ? "size-11 rounded-xl" : "h-5.5 w-4.75"} disabled={!active} onClick={() => duplicateLayer()} />
         <IconBtn icon="newLayer" title="New Layer" size={touch ? 20 : 15} className={touch ? "size-11 rounded-xl" : "h-5.5 w-4.75"} onClick={() => addRasterLayer()} />
-        <IconBtn icon="trash" title="Delete" size={touch ? 20 : 15} className={touch ? "size-11 rounded-xl" : "h-5.5 w-4.75"} disabled={!active} onClick={() => deleteLayer()} />
+        <IconBtn icon="trash" title={picked.length > 1 ? `Delete ${picked.length} layers` : "Delete"} size={touch ? 20 : 15} className={touch ? "size-11 rounded-xl" : "h-5.5 w-4.75"} disabled={!active} onClick={() => deleteLayer()} />
       </div>
     </div>
   );

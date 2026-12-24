@@ -215,10 +215,9 @@ export function printDocument() {
   w.document.close();
 }
 
-/** Puts the active layer into a new group (Ctrl+G). */
+/** Puts the picked layers (or just the active one) into a new group (Ctrl+G). */
 export function groupActiveLayer() {
-  const { layer } = activeLayer();
-  if (layer) ed().groupLayer(layer.id);
+  if (activeLayer().layer) ed().groupLayer();
 }
 
 export function duplicateInto(docId: string) {

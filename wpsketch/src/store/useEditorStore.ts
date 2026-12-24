@@ -13,7 +13,18 @@ import {
   setLayerCanvas,
 } from "@/engine/layerCanvas";
 import * as filters from "@/engine/filters";
-import { blockEnd, blockIds, type DropPosition, insertAboveActive, moveBlock, siblings } from "@/engine/layerTree";
+import {
+  blockEnd,
+  blockIds,
+  type DropPosition,
+  insertAboveActive,
+  moveBlock,
+  moveBlocks,
+  rangeIds,
+  selectedLayerIds,
+  siblings,
+  topLevelIds,
+} from "@/engine/layerTree";
 import type { ExportFormat } from "@/lib/exportDocument";
 import { uid } from "@/lib/id";
 import type {
@@ -316,10 +327,12 @@ type EditorState = {
   duplicateLayer: (id?: string) => void;
   deleteLayer: (id?: string) => void;
   reorderLayers: (from: number, to: number) => void;
-  /** Drag & drop in the Layers panel; a group moves with its children. */
+  /** Drag & drop in the Layers panel; a group moves with its children, a picked row moves every picked layer. */
   moveLayer: (id: string, targetId: string, pos: DropPosition) => void;
-  /** Wraps a layer (or group) in a new group (Ctrl+G). */
+  /** Wraps a layer, or every picked layer when no id is given, in a new group (Ctrl+G). */
   groupLayer: (id?: string) => void;
+  /** Layers panel click: plain = only this one, Ctrl = add / remove, Shift = range from the active layer. */
+  selectLayer: (id: string, mode: "single" | "toggle" | "range") => void;
   toggleGroupCollapsed: (id: string) => void;
   arrangeLayer: (dir: "front" | "forward" | "backward" | "back") => void;
   mergeDown: () => void;
@@ -1211,11 +1224,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   deleteLayer: (id) => {
     const doc = getActive(get());
     if (!doc) return;
-    const target = id ?? doc.activeLayerId;
-    if (!target) return;
-    const remove = new Set(blockIds(doc.layers, target));
+    const targets = id ? [id] : selectedLayerIds(doc);
+    if (targets.length === 0) return;
+    const remove = new Set(targets.flatMap((t) => blockIds(doc.layers, t)));
     if (remove.size === 0 || remove.size >= doc.layers.length) return;
-    const idx = doc.layers.findIndex((l) => l.id === target);
+    const idx = doc.layers.findIndex((l) => remove.has(l.id));
     remove.forEach((lid) => deleteLayerCanvas(lid));
     set((s) =>
       patchActive(s, (d) => {
@@ -1224,6 +1237,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           ...d,
           layers,
           activeLayerId: (layers[Math.min(idx, layers.length - 1)] ?? layers[0])?.id ?? null,
+          selectedLayerIds: undefined,
           dirty: true,
         };
       }),
@@ -1234,16 +1248,29 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   moveLayer: (id, targetId, pos) => {
     const doc = getActive(get());
     if (!doc) return;
-    const layers = moveBlock(doc.layers, id, targetId, pos);
+    const picked = selectedLayerIds(doc);
+    const layers = picked.length > 1 && picked.includes(id)
+      ? moveBlocks(doc.layers, picked, targetId, pos)
+      : moveBlock(doc.layers, id, targetId, pos);
     if (!layers) return;
-    set((s) => patchActive(s, (d) => ({ ...d, layers, activeLayerId: id, dirty: true })));
+    const keep = picked.length > 1 && picked.includes(id);
+    set((s) =>
+      patchActive(s, (d) => ({
+        ...d,
+        layers,
+        activeLayerId: id,
+        selectedLayerIds: keep ? d.selectedLayerIds : [id],
+        dirty: true,
+      })),
+    );
     void get().pushHistory(pos === "inside" ? "Move into group" : "Move layer");
   },
 
   groupLayer: (id) => {
     const doc = getActive(get());
     if (!doc) return;
-    const target = doc.layers.find((l) => l.id === (id ?? doc.activeLayerId));
+    const ids = topLevelIds(doc.layers, id ? [id] : selectedLayerIds(doc));
+    const target = doc.layers.find((l) => l.id === ids[0]);
     if (!target) return;
     const group: Layer = {
       id: uid("group"),
@@ -1266,11 +1293,31 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         const idx = d.layers.findIndex((l) => l.id === target.id);
         const withGroup = [...d.layers];
         withGroup.splice(idx, 0, group);
-        const layers = moveBlock(withGroup, target.id, group.id, "inside") ?? withGroup;
-        return { ...d, layers, activeLayerId: group.id, dirty: true };
+        const layers = moveBlocks(withGroup, ids, group.id, "inside") ?? withGroup;
+        return { ...d, layers, activeLayerId: group.id, selectedLayerIds: [group.id], dirty: true };
       }),
     );
     void get().pushHistory("Group layers");
+  },
+
+  selectLayer: (id, mode) => {
+    const doc = getActive(get());
+    if (!doc) return;
+    if (mode === "single" || !doc.activeLayerId) return get().setActiveLayer(id);
+    const picked = selectedLayerIds(doc);
+    let next: string[];
+    let active = id;
+    if (mode === "range") {
+      next = rangeIds(doc.layers, doc.activeLayerId, id);
+      active = doc.activeLayerId;
+    } else if (picked.includes(id)) {
+      next = picked.filter((p) => p !== id);
+      if (next.length === 0) return;
+      active = id === doc.activeLayerId ? next[next.length - 1] : doc.activeLayerId;
+    } else {
+      next = [...picked, id];
+    }
+    set((s) => patchActive(s, (d) => ({ ...d, activeLayerId: active, selectedLayerIds: next })));
   },
 
   toggleGroupCollapsed: (id) => {
@@ -1399,7 +1446,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   setBlendMode: (id, mode) => get().updateLayer(id, { blendMode: mode }),
   setLayerEffects: (id, effects) => get().updateLayer(id, { effects }),
   setActiveLayer: (id) =>
-    set((s) => patchActive(s, (d) => ({ ...d, activeLayerId: id }))),
+    set((s) => patchActive(s, (d) => ({ ...d, activeLayerId: id, selectedLayerIds: [id] }))),
 
   alignActiveLayer: (edge) => {
     const doc = getActive(get());

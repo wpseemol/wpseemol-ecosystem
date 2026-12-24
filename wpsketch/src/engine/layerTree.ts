@@ -113,6 +113,39 @@ export function moveBlock(layers: Layer[], id: string, targetId: string, pos: Dr
   return rest;
 }
 
+/** Ctrl / Shift-picked layers, always including the active one; stale picks drop out. */
+export function selectedLayerIds(doc: EditorDocument): string[] {
+  const active = doc.activeLayerId;
+  if (!active) return [];
+  const picked = (doc.selectedLayerIds ?? []).filter((id) => doc.layers.some((l) => l.id === id));
+  return picked.includes(active) ? picked : [active];
+}
+
+/** Top-to-bottom ids with anything already inside another picked group left out. */
+export function topLevelIds(layers: Layer[], ids: string[]): string[] {
+  const set = new Set(ids);
+  return layers
+    .filter((l) => set.has(l.id) && !ids.some((other) => other !== l.id && isDescendant(layers, l.id, other)))
+    .map((l) => l.id);
+}
+
+/** Moves several layers (keeping their order) next to or into `targetId`. */
+export function moveBlocks(layers: Layer[], ids: string[], targetId: string, pos: DropPosition): Layer[] | null {
+  const order = topLevelIds(layers, ids);
+  if (order.length === 0 || order.some((id) => id === targetId || isDescendant(layers, targetId, id))) return null;
+  let cur = moveBlock(layers, order[0], targetId, pos);
+  for (let i = 1; cur && i < order.length; i++) cur = moveBlock(cur, order[i], order[i - 1], "below");
+  return cur;
+}
+
+/** Ids from `fromId` to `toId` in list order (Shift-click range). */
+export function rangeIds(layers: Layer[], fromId: string, toId: string): string[] {
+  const a = layers.findIndex((l) => l.id === fromId);
+  const b = layers.findIndex((l) => l.id === toId);
+  if (a < 0 || b < 0) return [toId];
+  return layers.slice(Math.min(a, b), Math.max(a, b) + 1).map((l) => l.id);
+}
+
 /** Inserts a new layer above the active one, or at the top of the active group. */
 export function insertAboveActive(layers: Layer[], activeId: string | null, layer: Layer): Layer[] {
   const idx = activeId ? layers.findIndex((l) => l.id === activeId) : -1;

@@ -3,6 +3,7 @@ import { SiteTracker } from "@/components/SiteTracker";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
+import { ThemeBootScript } from "@/components/ThemeBootScript";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { BRAND_KEYWORDS, CREATOR_NAME, PORTFOLIO_URL, appJsonLd } from "@/lib/brand-seo";
 import "./globals.css";
@@ -83,7 +84,7 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
+        <ThemeBootScript code={themeBoot} />
       </head>
       <body className="h-full overflow-hidden bg-ink font-sans text-body">
         <ThemeProvider>
