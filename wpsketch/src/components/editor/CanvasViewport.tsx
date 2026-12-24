@@ -16,8 +16,6 @@ import {
 } from "@/engine/rasterTools";
 import { useEditorStore } from "@/store/useEditorStore";
 import { useMoveTool } from "./canvas/useMoveTool";
-import { handlePoints } from "@/engine/move/transformBox";
-import { layerBox } from "@/engine/move/contentBounds";
 import type { EditorDocument, Guide, ViewportState } from "@/types/editor";
 
 type DragMode =
@@ -175,12 +173,6 @@ function paintVerticalRuler(
     ctx.lineTo(w, cy);
     ctx.stroke();
   }
-}
-
-// TEMP-TEST-EXPOSE
-if (typeof window !== "undefined") {
-  (window as unknown as { __wps: unknown }).__wps = useEditorStore;
-  (window as unknown as { __eng: unknown }).__eng = { handlePoints, layerBox };
 }
 
 export function CanvasViewport() {
