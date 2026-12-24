@@ -45,6 +45,15 @@
   --c-line: rgb(10 16 32 / 0.13);
   --c-brand-ink: var(--brand-700);
 
+  /* Editor chrome (Photopea layout, brand-tinted greys) */
+  --pp-app: #dfe3ea;
+  --pp-deep: #c3c9d4;
+  --pp-raise: #eef1f6;
+  --pp-field: #f7f8fb;
+  --pp-text: #1d2230;
+  --pp-dim: #5b6478;
+  --pp-sel: color-mix(in srgb, var(--brand-500) 22%, var(--pp-app));
+
   --container-shell: 100rem;
   --radius-card: 1.125rem;
   --ease-fluid: cubic-bezier(0.16, 1, 0.3, 1);
@@ -62,6 +71,14 @@
   --c-muted: #8b93a7;
   --c-line: rgb(255 255 255 / 0.1);
   --c-brand-ink: var(--brand-300);
+
+  --pp-app: #42454e;
+  --pp-deep: #23252b;
+  --pp-raise: #575b67;
+  --pp-field: #23252b;
+  --pp-text: #d6dae3;
+  --pp-dim: #9aa1b2;
+  --pp-sel: color-mix(in srgb, var(--brand-500) 38%, var(--pp-app));
 
   --button-flair: #ffffff;
   --button-flair-ink: var(--solid-black);
@@ -93,6 +110,13 @@
   --color-accent-400: var(--accent-400);
   --color-accent-500: var(--accent-500);
   --color-accent-600: var(--accent-600);
+  --color-pp-app: var(--pp-app);
+  --color-pp-deep: var(--pp-deep);
+  --color-pp-raise: var(--pp-raise);
+  --color-pp-field: var(--pp-field);
+  --color-pp-text: var(--pp-text);
+  --color-pp-dim: var(--pp-dim);
+  --color-pp-sel: var(--pp-sel);
 
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
@@ -260,4 +284,32 @@
 
 .button--solid .button__flair::before {
   background-color: var(--flair-fill, var(--solid-black));
+}
+
+/* Editor controls (Photopea-style form items) */
+.pp-check {
+  width: 13px;
+  height: 13px;
+  accent-color: var(--brand-500);
+}
+
+.pp-field {
+  height: 26px;
+  border: 1px solid var(--pp-deep);
+  border-radius: 2px;
+  background: var(--pp-field);
+  color: var(--pp-text);
+  padding: 0 4px;
+  font-size: 13px;
+  outline: none;
+}
+
+.pp-field:focus {
+  border-color: var(--brand-500);
+}
+
+/* Right ad column: full 300×250 units like the reference layout */
+.pp-ads .gads--box {
+  max-width: 300px;
+  min-height: 250px;
 }

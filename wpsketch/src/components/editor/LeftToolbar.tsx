@@ -2,50 +2,39 @@
 
 import { useEditorStore } from "@/store/useEditorStore";
 import type { ToolId } from "@/types/editor";
+import { Icon, type IconName } from "./icons";
 
-const TOOLS: { id: ToolId; label: string; key: string; group?: number }[] = [
-  { id: "move", label: "Move", key: "V", group: 0 },
-  { id: "marquee", label: "Marquee", key: "M", group: 0 },
-  { id: "lasso", label: "Lasso", key: "L", group: 0 },
-  { id: "wand", label: "Magic Wand", key: "W", group: 0 },
-  { id: "crop", label: "Crop", key: "C", group: 1 },
-  { id: "eyedropper", label: "Eyedropper", key: "I", group: 1 },
-  { id: "heal", label: "Spot Heal", key: "J", group: 1 },
-  { id: "clone", label: "Clone Stamp", key: "S", group: 1 },
-  { id: "brush", label: "Brush", key: "B", group: 2 },
-  { id: "eraser", label: "Eraser", key: "E", group: 2 },
-  { id: "gradient", label: "Gradient", key: "G", group: 2 },
-  { id: "bucket", label: "Paint Bucket", key: "G", group: 2 },
-  { id: "blur", label: "Blur", key: "R", group: 2 },
-  { id: "sharpen", label: "Sharpen", key: "R", group: 2 },
-  { id: "text", label: "Text", key: "T", group: 3 },
-  { id: "pen", label: "Pen", key: "P", group: 3 },
-  { id: "shape", label: "Shape", key: "U", group: 3 },
-  { id: "hand", label: "Hand", key: "H", group: 4 },
-  { id: "zoom", label: "Zoom", key: "Z", group: 4 },
+export const TOOLS: { id: ToolId; label: string; key: string; icon: IconName }[] = [
+  { id: "move", label: "Move Tool", key: "V", icon: "move" },
+  { id: "marquee", label: "Rectangle Select", key: "M", icon: "marquee" },
+  { id: "lasso", label: "Lasso Select", key: "L", icon: "lasso" },
+  { id: "wand", label: "Magic Wand", key: "W", icon: "wand" },
+  { id: "crop", label: "Crop Tool", key: "C", icon: "crop" },
+  { id: "eyedropper", label: "Eyedropper", key: "I", icon: "eyedropper" },
+  { id: "heal", label: "Spot Healing Brush", key: "J", icon: "heal" },
+  { id: "brush", label: "Brush Tool", key: "B", icon: "brush" },
+  { id: "clone", label: "Clone Stamp", key: "S", icon: "clone" },
+  { id: "eraser", label: "Eraser Tool", key: "E", icon: "eraser" },
+  { id: "gradient", label: "Gradient Tool", key: "G", icon: "gradient" },
+  { id: "bucket", label: "Paint Bucket", key: "G", icon: "bucket" },
+  { id: "blur", label: "Blur Tool", key: "R", icon: "blur" },
+  { id: "sharpen", label: "Sharpen Tool", key: "R", icon: "sharpen" },
+  { id: "text", label: "Type Tool", key: "T", icon: "text" },
+  { id: "pen", label: "Pen", key: "P", icon: "pen" },
+  { id: "shape", label: "Rectangle", key: "U", icon: "shape" },
+  { id: "hand", label: "Hand Tool", key: "H", icon: "hand" },
+  { id: "zoom", label: "Zoom Tool", key: "Z", icon: "zoom" },
 ];
 
-const ICONS: Record<ToolId, string> = {
-  move: "✥",
-  marquee: "⬚",
-  lasso: "☽",
-  wand: "✧",
-  crop: "⬚",
-  eyedropper: "✂",
-  heal: "✚",
-  clone: "◎",
-  brush: "✎",
-  eraser: "⌫",
-  gradient: "▣",
-  bucket: "▤",
-  blur: "◉",
-  sharpen: "▲",
-  text: "T",
-  pen: "✎",
-  shape: "▭",
-  hand: "✋",
-  zoom: "⌕",
-};
+export const TOOL_ICON = Object.fromEntries(TOOLS.map((t) => [t.id, t.icon])) as Record<ToolId, IconName>;
+
+function pickColor(value: string, onPick: (v: string) => void) {
+  const input = document.createElement("input");
+  input.type = "color";
+  input.value = value;
+  input.oninput = () => onPick(input.value);
+  input.click();
+}
 
 export function LeftToolbar() {
   const tool = useEditorStore((s) => s.tool);
@@ -58,75 +47,63 @@ export function LeftToolbar() {
   const resetColors = useEditorStore((s) => s.resetColors);
 
   return (
-    <div className="flex w-12 shrink-0 flex-col items-center border-r border-line bg-elev py-1">
-      <div className="flex flex-1 flex-col items-center gap-0.5 overflow-y-auto">
-        {TOOLS.map((t, i) => {
-          const prevGroup = i > 0 ? TOOLS[i - 1]?.group : undefined;
-          const showGap =
-            t.group !== undefined &&
-            t.group > 0 &&
-            t.group !== prevGroup;
-          return (
-            <div key={t.id} className={showGap ? "mt-1.5" : ""}>
-              <button
-                type="button"
-                title={`${t.label} (${t.key})`}
-                onClick={() => setTool(t.id)}
-                className={`grid h-9 w-9 place-items-center rounded-md text-sm transition ${
-                  tool === t.id
-                    ? "bg-brand text-white shadow-sm"
-                    : "text-body hover:bg-surface"
-                }`}
-              >
-                <span className="font-mono text-xs leading-none">{ICONS[t.id]}</span>
-              </button>
-            </div>
-          );
-        })}
-      </div>
+    <div className="flex w-9.5 shrink-0 flex-col overflow-y-auto bg-pp-app pt-1 scrollbar-none">
+      {TOOLS.map((t) => {
+        const active = tool === t.id;
+        return (
+          <button
+            key={t.id}
+            type="button"
+            title={`${t.label} (${t.key})`}
+            aria-label={t.label}
+            aria-pressed={active}
+            onClick={() => setTool(t.id)}
+            className={`mb-0.5 grid h-7.25 shrink-0 place-items-center ${
+              active
+                ? "ml-0 w-8.75 bg-brand-600 text-white"
+                : "ml-0.75 w-8 text-pp-text hover:bg-pp-raise"
+            }`}
+          >
+            <Icon name={t.icon} />
+          </button>
+        );
+      })}
 
-      <div className="relative mt-2 mb-2 h-12 w-12">
+      <div className="relative mx-auto mt-1.5 size-8.5 shrink-0">
         <button
           type="button"
-          className="absolute left-1 top-1 h-7 w-7 rounded border border-line shadow"
+          title="Background color"
+          aria-label="Background color"
+          className="absolute right-0 bottom-0 size-5 border border-pp-text/70"
+          style={{ background }}
+          onClick={() => pickColor(background, setBackground)}
+        />
+        <button
+          type="button"
+          title="Foreground color"
+          aria-label="Foreground color"
+          className="absolute top-0 left-0 size-5 border border-pp-text/70 shadow-[0_0_0_1px_var(--pp-app)]"
           style={{ background: foreground }}
-          title="Foreground"
-          onClick={() => {
-            const input = document.createElement("input");
-            input.type = "color";
-            input.value = foreground;
-            input.oninput = () => setForeground(input.value);
-            input.click();
-          }}
+          onClick={() => pickColor(foreground, setForeground)}
         />
         <button
           type="button"
-          className="absolute bottom-1 right-1 h-7 w-7 rounded border border-line shadow"
-          style={{ background: background }}
-          title="Background"
-          onClick={() => {
-            const input = document.createElement("input");
-            input.type = "color";
-            input.value = background;
-            input.oninput = () => setBackground(input.value);
-            input.click();
-          }}
-        />
-        <button
-          type="button"
-          className="absolute right-0 top-0 text-[10px] text-muted hover:text-body"
-          title="Swap (X)"
+          title="Swap colors (X)"
+          aria-label="Swap colors"
           onClick={swapColors}
+          className="absolute -top-0.5 -right-0.5 text-pp-text hover:text-brand-400"
         >
-          ⇄
+          <Icon name="swap" size={12} />
         </button>
         <button
           type="button"
-          className="absolute bottom-0 left-0 text-[10px] text-muted hover:text-body"
-          title="Reset (D)"
+          title="Default colors (D)"
+          aria-label="Default colors"
           onClick={resetColors}
+          className="absolute -bottom-0.5 -left-0.5 size-3"
         >
-          ▢
+          <span className="absolute top-0 left-0 size-2 border border-pp-text/70 bg-black" />
+          <span className="absolute right-0 bottom-0 size-2 border border-pp-text/70 bg-white" />
         </button>
       </div>
     </div>

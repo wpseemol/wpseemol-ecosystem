@@ -1,6 +1,7 @@
 "use client";
 
 import { useEditorStore } from "@/store/useEditorStore";
+import { Icon } from "./icons";
 
 export function DocumentTabs() {
   const documents = useEditorStore((s) => s.documents);
@@ -8,36 +9,30 @@ export function DocumentTabs() {
   const setActive = useEditorStore((s) => s.setActiveDocument);
   const close = useEditorStore((s) => s.closeDocument);
 
-  if (!documents.length) return null;
-
   return (
-    <div className="flex h-8 shrink-0 items-end gap-0.5 overflow-x-auto border-b border-line bg-ink px-1">
+    <div className="flex h-8.5 shrink-0 items-center gap-1 overflow-x-auto bg-pp-deep px-1 text-[13px] scrollbar-none">
       {documents.map((doc) => {
         const active = doc.id === activeId;
         return (
           <div
             key={doc.id}
-            className={`group flex max-w-50 items-center gap-1 rounded-t-md border border-b-0 px-2 py-1 text-xs ${
+            className={`group flex h-6.5 max-w-55 shrink-0 items-center gap-2 pr-1 pl-2 ${
               active
-                ? "border-line bg-elev text-body"
-                : "border-transparent bg-transparent text-muted hover:bg-surface"
+                ? "bg-pp-app text-pp-text shadow-[inset_0_2px_0_var(--brand-500)]"
+                : "text-pp-dim hover:bg-pp-app/60 hover:text-pp-text"
             }`}
           >
-            <button
-              type="button"
-              className="truncate"
-              onClick={() => setActive(doc.id)}
-            >
+            <button type="button" className="truncate" onClick={() => setActive(doc.id)}>
               {doc.name}
-              {doc.dirty ? " •" : ""}
+              {doc.dirty ? " *" : ""}
             </button>
             <button
               type="button"
-              className="rounded px-1 opacity-60 hover:bg-surface hover:opacity-100"
+              className="grid size-4.5 place-items-center opacity-70 hover:bg-pp-raise hover:opacity-100"
               onClick={() => close(doc.id)}
               aria-label={`Close ${doc.name}`}
             >
-              ×
+              <Icon name="close" size={12} strokeWidth={2} />
             </button>
           </div>
         );

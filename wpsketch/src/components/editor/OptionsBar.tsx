@@ -1,6 +1,18 @@
 "use client";
 
 import { useEditorStore } from "@/store/useEditorStore";
+import { Check, IconBtn, RangeDrop, Sep } from "./controls";
+import { Icon, type IconName } from "./icons";
+import { TOOL_ICON } from "./LeftToolbar";
+
+const ALIGN: { edge: "left" | "center" | "right" | "top" | "middle" | "bottom"; icon: IconName; title: string }[] = [
+  { edge: "left", icon: "alignLeft", title: "Align Left Edges" },
+  { edge: "center", icon: "alignCenterH", title: "Center Horizontally" },
+  { edge: "right", icon: "alignRight", title: "Align Right Edges" },
+  { edge: "top", icon: "alignTop", title: "Align Top Edges" },
+  { edge: "middle", icon: "alignMiddle", title: "Center Vertically" },
+  { edge: "bottom", icon: "alignBottom", title: "Align Bottom Edges" },
+];
 
 export function OptionsBar() {
   const tool = useEditorStore((s) => s.tool);
@@ -12,269 +24,170 @@ export function OptionsBar() {
   const lassoMode = useEditorStore((s) => s.lassoMode);
   const setLassoMode = useEditorStore((s) => s.setLassoMode);
 
+  const painting =
+    tool === "brush" || tool === "eraser" || tool === "heal" || tool === "clone" || tool === "blur" || tool === "sharpen";
+
   return (
-    <div className="flex h-9 shrink-0 items-center gap-3 overflow-x-auto border-b border-line bg-surface px-3 text-xs">
-      <span className="font-semibold uppercase tracking-wide text-muted">
-        {tool}
-      </span>
+    <div className="flex h-8 shrink-0 items-center bg-pp-app text-[13px] text-pp-text">
+      <div className="grid h-full w-11 shrink-0 place-items-center">
+        <Icon name={TOOL_ICON[tool]} />
+      </div>
 
-      {tool === "move" && (
-        <>
-          <label className="flex items-center gap-1.5">
-            <input
-              type="checkbox"
-              checked={opts.autoSelect}
-              onChange={(e) => setOpts({ autoSelect: e.target.checked })}
-            />
-            Auto-Select
-          </label>
-          <label className="flex items-center gap-1.5">
-            <input
-              type="checkbox"
-              checked={opts.showTransform}
-              onChange={(e) => setOpts({ showTransform: e.target.checked })}
-            />
-            Transform Controls
-          </label>
-          <div className="flex gap-1">
-            {(["left", "center", "right", "top", "middle", "bottom"] as const).map(
-              (edge) => (
-                <button
-                  key={edge}
-                  type="button"
-                  onClick={() => align(edge)}
-                  className="rounded border border-line bg-elev px-2 py-0.5 capitalize hover:border-brand"
-                >
-                  {edge}
-                </button>
-              ),
-            )}
-          </div>
-        </>
-      )}
+      <div className="flex min-w-0 flex-1 items-center gap-4 overflow-x-auto pr-2 scrollbar-none">
+        {tool === "move" && (
+          <>
+            <Check checked={opts.autoSelect} onChange={(v) => setOpts({ autoSelect: v })}>
+              Auto-Select
+            </Check>
+            <Check checked={opts.showTransform} onChange={(v) => setOpts({ showTransform: v })}>
+              Transform controls
+            </Check>
+            <span className="flex items-center gap-1">
+              {ALIGN.map((a) => (
+                <IconBtn key={a.edge} icon={a.icon} title={a.title} onClick={() => align(a.edge)} />
+              ))}
+            </span>
+          </>
+        )}
 
-      {tool === "marquee" && (
-        <div className="flex gap-1">
-          {(["rect", "ellipse"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMarqueeMode(m)}
-              className={`rounded px-2 py-0.5 capitalize ${marqueeMode === m ? "bg-brand text-white" : "bg-elev"}`}
-            >
-              {m}
-            </button>
-          ))}
-        </div>
-      )}
+        {tool === "marquee" && (
+          <span className="flex items-center gap-1">
+            <IconBtn icon="marquee" title="Rectangle" active={marqueeMode === "rect"} onClick={() => setMarqueeMode("rect")} />
+            <IconBtn icon="ellipse" title="Ellipse" active={marqueeMode === "ellipse"} onClick={() => setMarqueeMode("ellipse")} />
+          </span>
+        )}
 
-      {tool === "lasso" && (
-        <div className="flex gap-1">
-          {(["free", "polygon"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setLassoMode(m)}
-              className={`rounded px-2 py-0.5 capitalize ${lassoMode === m ? "bg-brand text-white" : "bg-elev"}`}
-            >
-              {m}
-            </button>
-          ))}
-        </div>
-      )}
+        {tool === "lasso" && (
+          <span className="flex items-center gap-1">
+            <IconBtn icon="lasso" title="Freehand" active={lassoMode === "free"} onClick={() => setLassoMode("free")} />
+            <IconBtn icon="polygon" title="Polygonal" active={lassoMode === "polygon"} onClick={() => setLassoMode("polygon")} />
+          </span>
+        )}
 
-      {(tool === "brush" ||
-        tool === "eraser" ||
-        tool === "heal" ||
-        tool === "clone" ||
-        tool === "blur" ||
-        tool === "sharpen") && (
-        <>
-          <Num label="Size" value={opts.brushSize} min={1} max={500} onChange={(v) => setOpts({ brushSize: v })} />
-          <Num label="Hardness" value={opts.brushHardness} min={0} max={100} onChange={(v) => setOpts({ brushHardness: v })} />
-          <Num label="Opacity" value={opts.brushOpacity} min={1} max={100} onChange={(v) => setOpts({ brushOpacity: v })} />
-          <Num label="Flow" value={opts.brushFlow} min={1} max={100} onChange={(v) => setOpts({ brushFlow: v })} />
-        </>
-      )}
+        {painting && (
+          <>
+            <RangeDrop label="Size" unit="px" value={opts.brushSize} min={1} max={500} onChange={(v) => setOpts({ brushSize: v })} />
+            <RangeDrop label="Hardness" unit="%" value={opts.brushHardness} min={0} max={100} onChange={(v) => setOpts({ brushHardness: v })} />
+            <RangeDrop label="Opacity" unit="%" value={opts.brushOpacity} min={1} max={100} onChange={(v) => setOpts({ brushOpacity: v })} />
+            <RangeDrop label="Flow" unit="%" value={opts.brushFlow} min={1} max={100} onChange={(v) => setOpts({ brushFlow: v })} />
+          </>
+        )}
 
-      {tool === "text" && (
-        <>
-          <select
-            value={opts.fontFamily}
-            onChange={(e) => setOpts({ fontFamily: e.target.value })}
-            className="rounded border border-line bg-elev px-2 py-0.5"
-          >
-            <option value="Manrope, sans-serif">Manrope</option>
-            <option value="Bricolage Grotesque, sans-serif">Bricolage</option>
-            <option value="JetBrains Mono, monospace">JetBrains Mono</option>
-            <option value="Georgia, serif">Georgia</option>
-          </select>
-          <Num label="Size" value={opts.fontSize} min={8} max={400} onChange={(v) => setOpts({ fontSize: v })} />
-          <button
-            type="button"
-            className={`rounded px-2 py-0.5 font-bold ${opts.fontBold ? "bg-brand text-white" : "bg-elev"}`}
-            onClick={() => setOpts({ fontBold: !opts.fontBold })}
-          >
-            B
-          </button>
-          <button
-            type="button"
-            className={`rounded px-2 py-0.5 italic ${opts.fontItalic ? "bg-brand text-white" : "bg-elev"}`}
-            onClick={() => setOpts({ fontItalic: !opts.fontItalic })}
-          >
-            I
-          </button>
-          {(["left", "center", "right"] as const).map((a) => (
-            <button
-              key={a}
-              type="button"
-              className={`rounded px-2 py-0.5 capitalize ${opts.textAlign === a ? "bg-brand text-white" : "bg-elev"}`}
-              onClick={() => setOpts({ textAlign: a })}
-            >
-              {a}
-            </button>
-          ))}
-          <input
-            type="color"
-            value={opts.textColor}
-            onChange={(e) => setOpts({ textColor: e.target.value })}
-            className="h-6 w-8 cursor-pointer rounded border border-line"
-          />
-        </>
-      )}
-
-      {tool === "shape" && (
-        <>
-          <select
-            value={opts.shapeType}
-            onChange={(e) =>
-              setOpts({
-                shapeType: e.target.value as typeof opts.shapeType,
-              })
-            }
-            className="rounded border border-line bg-elev px-2 py-0.5"
-          >
-            <option value="rect">Rectangle</option>
-            <option value="ellipse">Circle</option>
-            <option value="line">Line</option>
-            <option value="star">Star</option>
-            <option value="polygon">Polygon</option>
-          </select>
-          <label className="flex items-center gap-1">
-            Fill
-            <input
-              type="color"
-              value={opts.shapeFill}
-              onChange={(e) => setOpts({ shapeFill: e.target.value })}
-            />
-          </label>
-          <label className="flex items-center gap-1">
-            Stroke
-            <input
-              type="color"
-              value={opts.shapeStroke}
-              onChange={(e) => setOpts({ shapeStroke: e.target.value })}
-            />
-          </label>
-          <Num
-            label="Stroke W"
-            value={opts.shapeStrokeWidth}
-            min={0}
-            max={64}
-            onChange={(v) => setOpts({ shapeStrokeWidth: v })}
-          />
-          <Num
-            label="Radius"
-            value={opts.shapeCornerRadius}
-            min={0}
-            max={200}
-            onChange={(v) => setOpts({ shapeCornerRadius: v })}
-          />
-        </>
-      )}
-
-      {(tool === "gradient" || tool === "bucket") && (
-        <>
-          {tool === "gradient" && (
+        {tool === "text" && (
+          <>
             <select
-              value={opts.gradientMode}
-              onChange={(e) =>
-                setOpts({
-                  gradientMode: e.target.value as "linear" | "radial",
-                })
-              }
-              className="rounded border border-line bg-elev px-2 py-0.5"
+              value={opts.fontFamily}
+              onChange={(e) => setOpts({ fontFamily: e.target.value })}
+              className="pp-field w-36"
+              aria-label="Font"
             >
-              <option value="linear">Linear</option>
-              <option value="radial">Radial</option>
+              <option value="Manrope, sans-serif">Manrope</option>
+              <option value="Bricolage Grotesque, sans-serif">Bricolage</option>
+              <option value="JetBrains Mono, monospace">JetBrains Mono</option>
+              <option value="Georgia, serif">Georgia</option>
             </select>
-          )}
-          <Num
-            label="Tolerance"
-            value={opts.fillTolerance}
-            min={0}
-            max={255}
-            onChange={(v) => setOpts({ fillTolerance: v })}
-          />
-        </>
-      )}
+            <RangeDrop label="Size" unit="px" value={opts.fontSize} min={8} max={400} onChange={(v) => setOpts({ fontSize: v })} />
+            <span className="flex items-center gap-1">
+              <IconBtn icon="bold" title="Bold" active={opts.fontBold} onClick={() => setOpts({ fontBold: !opts.fontBold })} />
+              <IconBtn icon="italic" title="Italic" active={opts.fontItalic} onClick={() => setOpts({ fontItalic: !opts.fontItalic })} />
+            </span>
+            <span className="flex items-center gap-1">
+              <IconBtn icon="textLeft" title="Left align" active={opts.textAlign === "left"} onClick={() => setOpts({ textAlign: "left" })} />
+              <IconBtn icon="textCenter" title="Center" active={opts.textAlign === "center"} onClick={() => setOpts({ textAlign: "center" })} />
+              <IconBtn icon="textRight" title="Right align" active={opts.textAlign === "right"} onClick={() => setOpts({ textAlign: "right" })} />
+            </span>
+            <ColorChip label="Color" value={opts.textColor} onChange={(v) => setOpts({ textColor: v })} />
+          </>
+        )}
 
-      {tool === "wand" && (
-        <Num
-          label="Tolerance"
-          value={opts.wandTolerance}
-          min={0}
-          max={255}
-          onChange={(v) => setOpts({ wandTolerance: v })}
-        />
-      )}
+        {tool === "shape" && (
+          <>
+            <select
+              value={opts.shapeType}
+              onChange={(e) => setOpts({ shapeType: e.target.value as typeof opts.shapeType })}
+              className="pp-field w-28"
+              aria-label="Shape"
+            >
+              <option value="rect">Rectangle</option>
+              <option value="ellipse">Ellipse</option>
+              <option value="line">Line</option>
+              <option value="star">Star</option>
+              <option value="polygon">Polygon</option>
+            </select>
+            <ColorChip label="Fill" value={opts.shapeFill} onChange={(v) => setOpts({ shapeFill: v })} />
+            <ColorChip label="Stroke" value={opts.shapeStroke} onChange={(v) => setOpts({ shapeStroke: v })} />
+            <RangeDrop label="Width" unit="px" value={opts.shapeStrokeWidth} min={0} max={64} onChange={(v) => setOpts({ shapeStrokeWidth: v })} />
+            <RangeDrop label="Radius" unit="px" value={opts.shapeCornerRadius} min={0} max={200} onChange={(v) => setOpts({ shapeCornerRadius: v })} />
+          </>
+        )}
 
-      {tool === "crop" && (
-        <select
-          value={opts.cropAspect}
-          onChange={(e) =>
-            setOpts({
-              cropAspect: e.target.value as typeof opts.cropAspect,
-            })
-          }
-          className="rounded border border-line bg-elev px-2 py-0.5"
-        >
-          <option value="free">Free</option>
-          <option value="1:1">1:1</option>
-          <option value="16:9">16:9</option>
-          <option value="4:3">4:3</option>
-          <option value="original">Original</option>
-        </select>
-      )}
+        {(tool === "gradient" || tool === "bucket") && (
+          <>
+            {tool === "gradient" && (
+              <select
+                value={opts.gradientMode}
+                onChange={(e) => setOpts({ gradientMode: e.target.value as "linear" | "radial" })}
+                className="pp-field w-24"
+                aria-label="Gradient type"
+              >
+                <option value="linear">Linear</option>
+                <option value="radial">Radial</option>
+              </select>
+            )}
+            <RangeDrop label="Tolerance" value={opts.fillTolerance} min={0} max={255} onChange={(v) => setOpts({ fillTolerance: v })} />
+          </>
+        )}
+
+        {tool === "wand" && (
+          <RangeDrop label="Tolerance" value={opts.wandTolerance} min={0} max={255} onChange={(v) => setOpts({ wandTolerance: v })} />
+        )}
+
+        {tool === "crop" && (
+          <label className="flex items-center gap-1">
+            Ratio:
+            <select
+              value={opts.cropAspect}
+              onChange={(e) => setOpts({ cropAspect: e.target.value as typeof opts.cropAspect })}
+              className="pp-field w-24"
+            >
+              <option value="free">Free</option>
+              <option value="1:1">1:1</option>
+              <option value="16:9">16:9</option>
+              <option value="4:3">4:3</option>
+              <option value="original">Original</option>
+            </select>
+          </label>
+        )}
+
+        {(tool === "eyedropper" || tool === "pen" || tool === "hand" || tool === "zoom") && (
+          <>
+            <Sep />
+            <span className="text-pp-dim">
+              {tool === "eyedropper" && "Click the canvas to pick the foreground color."}
+              {tool === "pen" && "Drag on the canvas to draw a path."}
+              {tool === "hand" && "Drag to pan. Hold Space with any tool to pan."}
+              {tool === "zoom" && "Click to zoom in, Alt + click to zoom out. Ctrl + 0 fits the screen."}
+            </span>
+          </>
+        )}
+      </div>
     </div>
   );
 }
 
-function Num({
-  label,
-  value,
-  min,
-  max,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  onChange: (v: number) => void;
-}) {
+function ColorChip({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
     <label className="flex items-center gap-1 whitespace-nowrap">
-      {label}
-      <input
-        type="range"
-        min={min}
-        max={max}
-        value={value}
-        onChange={(e) => onChange(+e.target.value)}
-        className="w-20"
-      />
-      <span className="w-8 font-mono text-muted">{value}</span>
+      {label}:
+      <span className="relative size-5.5 border border-pp-deep" style={{ background: value }}>
+        <input
+          type="color"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="absolute inset-0 size-full cursor-pointer opacity-0"
+          aria-label={label}
+        />
+      </span>
     </label>
   );
 }
