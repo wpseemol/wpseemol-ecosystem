@@ -40,16 +40,22 @@ const FLY_GROUPS: { id: Flyout; icon: IconName; title: string }[][] = [
 
 export function RightPanels() {
   const collapsed = useEditorStore((s) => s.panelsCollapsed);
-  const [flyout, setFlyout] = useState<Flyout | null>(null);
-  const [topTab, setTopTab] = useState<"history" | "swatches">("history");
-  const [layerTab, setLayerTab] = useState<"layers" | "channels" | "paths">("layers");
-  const [panelsHidden, setPanelsHidden] = useState(false);
+  const flyout = useEditorStore((s) => s.activeFlyout);
+  const setFlyout = useEditorStore((s) => s.setActiveFlyout);
+  const topTab = useEditorStore((s) => s.topTab);
+  const setTopTab = useEditorStore((s) => s.setTopTab);
+  const layerTab = useEditorStore((s) => s.layerTab);
+  const setLayerTab = useEditorStore((s) => s.setLayerTab);
+  const panelsHidden = useEditorStore((s) => s.panelsHidden);
+  const setPanelsHidden = useEditorStore((s) => s.setPanelsHidden);
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!flyout) return;
     const close = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setFlyout(null);
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("[role='menu']")) return;
+      if (!rootRef.current?.contains(target as Node)) setFlyout(null);
     };
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setFlyout(null);
     document.addEventListener("pointerdown", close);
@@ -58,7 +64,7 @@ export function RightPanels() {
       document.removeEventListener("pointerdown", close);
       window.removeEventListener("keydown", esc);
     };
-  }, [flyout]);
+  }, [flyout, setFlyout]);
 
   return (
     <div ref={rootRef} className="relative flex shrink-0 border-l border-line bg-pp-app text-[13px] text-pp-text">
@@ -348,6 +354,10 @@ export function LayersPanel({ onFx, onAdjust, touch }: { onFx: () => void; onAdj
                 type="button"
                 className="flex h-full min-w-0 flex-1 items-center text-left"
                 onClick={() => setActiveLayer(layer.id)}
+                onDoubleClick={() => {
+                  setActiveLayer(layer.id);
+                  useEditorStore.getState().setActiveDialog({ kind: "renameLayer" });
+                }}
               >
                 <span className={`grid h-full w-10 shrink-0 place-items-center ${selected ? "bg-black/25" : ""}`}>
                   <LayerThumb doc={doc} layer={layer} />

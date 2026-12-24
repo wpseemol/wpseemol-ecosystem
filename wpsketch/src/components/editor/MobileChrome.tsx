@@ -27,7 +27,7 @@ import {
   StylePanel,
   SwatchGrid,
 } from "./RightPanels";
-import { useEditorMenus } from "./TopMenuBar";
+import { type MenuEntry, useEditorMenus } from "./TopMenuBar";
 
 /** Phone app bar: home · document title · undo / redo · menu. */
 export function MobileTopBar() {
@@ -101,15 +101,55 @@ function BarBtn({
 
 function MobileMenuSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const menus = useEditorMenus();
-  const screen = useEditorStore((s) => s.screen);
   const activeDocument = useEditorStore((s) => s.activeDocument);
   const { user, label, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const visible = screen === "hub" ? menus.filter((m) => m.key === "File" || m.key === "More") : menus;
-  const run = (action: () => void) => {
-    onOpenChange(false);
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  const run = (action?: () => void, keepOpen?: boolean) => {
+    if (!action) return;
+    if (!keepOpen) onOpenChange(false);
     action();
   };
+
+  const renderEntries = (groupKey: string, entries: MenuEntry[], depth = 0): React.ReactNode =>
+    entries.map((entry, idx) => {
+      if (entry.type === "separator") {
+        return <div key={`${groupKey}-sep-${idx}`} className="h-px bg-line" />;
+      }
+      const rowId = `${groupKey}:${depth}:${entry.label}`;
+      const hasSub = !!entry.children?.length;
+      const isExp = expanded === rowId;
+      return (
+        <div key={rowId}>
+          <button
+            type="button"
+            disabled={entry.disabled}
+            onClick={() => {
+              if (hasSub) {
+                setExpanded(isExp ? null : rowId);
+                return;
+              }
+              run(entry.action, entry.keepOpen);
+            }}
+            className={`flex h-11 w-full items-center gap-2 border-b border-line pr-4 text-left text-sm last:border-b-0 active:bg-pp-raise disabled:opacity-40 ${
+              depth > 0 ? "bg-elev/60 pl-8" : "pl-4"
+            } ${entry.danger ? "text-danger" : "text-body"}`}
+          >
+            <span className="w-4 shrink-0 text-xs font-bold text-brand-500">
+              {entry.checked ? "✓" : ""}
+            </span>
+            <span className="flex-1 truncate">{entry.label}</span>
+            {hasSub ? (
+              <span className="text-xs text-muted">{isExp ? "▾" : "▸"}</span>
+            ) : entry.shortcut ? (
+              <span className="text-2xs text-muted">{entry.shortcut}</span>
+            ) : null}
+          </button>
+          {hasSub && isExp && entry.children && renderEntries(rowId, entry.children, depth + 1)}
+        </div>
+      );
+    });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -127,22 +167,11 @@ function MobileMenuSheet({ open, onOpenChange }: { open: boolean; onOpenChange: 
             )}
             <SheetTile icon={theme === "dark" ? "sun" : "moon"} label={theme === "dark" ? "Light theme" : "Dark theme"} onClick={toggleTheme} />
           </div>
-          {visible.map((menu) => (
+          {menus.map((menu) => (
             <section key={menu.key} className="mb-4">
               <h3 className="mb-1.5 px-1 text-2xs font-semibold tracking-widest text-muted uppercase">{menu.key}</h3>
               <div className="overflow-hidden rounded-2xl border border-line bg-surface">
-                {menu.items.map((item) => (
-                  <button
-                    key={item.label}
-                    type="button"
-                    onClick={() => run(item.action)}
-                    className={`flex h-11 w-full items-center border-b border-line px-4 text-left text-sm last:border-b-0 active:bg-pp-raise ${
-                      item.danger ? "text-danger" : "text-body"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+                {renderEntries(menu.key, menu.items)}
               </div>
             </section>
           ))}

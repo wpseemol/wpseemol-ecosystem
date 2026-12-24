@@ -1,8 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import { FlairButton } from "@/components/FlairButton";
-import { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   downloadBlob,
   exportDocument,
@@ -13,27 +21,20 @@ import { useEditorStore } from "@/store/useEditorStore";
 export function ExportModal() {
   const open = useEditorStore((s) => s.exportOpen);
   const setOpen = useEditorStore((s) => s.setExportOpen);
+  const format = useEditorStore((s) => s.exportFormat);
+  const openExportAs = useEditorStore((s) => s.openExportAs);
   const doc = useEditorStore((s) =>
     s.documents.find((d) => d.id === s.activeDocumentId) ?? null,
   );
-  const panelRef = useRef<HTMLDivElement>(null);
-  const [format, setFormat] = useState<ExportFormat>("png");
   const [quality, setQuality] = useState(0.92);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (!open || !panelRef.current) return;
-    gsap.fromTo(
-      panelRef.current,
-      { opacity: 0, y: 10, scale: 0.97 },
-      { opacity: 1, y: 0, scale: 1, duration: 0.25, ease: "power3.out" },
-    );
-  }, [open]);
+  const [error, setError] = useState<string | null>(null);
 
   if (!open || !doc) return null;
 
   const run = async () => {
     setBusy(true);
+    setError(null);
     try {
       const blob = await exportDocument(doc, format, quality);
       const ext = format === "jpg" ? "jpg" : format;
@@ -41,90 +42,91 @@ export function ExportModal() {
       downloadBlob(blob, `${base}.${ext}`);
       setOpen(false);
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Export failed");
+      setError(err instanceof Error ? err.message : "Export failed.");
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-      <div
-        ref={panelRef}
-        className="w-full max-w-md rounded-2xl border border-line bg-elev p-5 shadow-2xl"
-      >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold">Export As</h2>
-          <button
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent size="sm">
+        <DialogHeader>
+          <DialogTitle>Export As</DialogTitle>
+          <DialogDescription>
+            {doc.name} · {doc.width} × {doc.height} px
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <div className="mb-4 grid grid-cols-3 gap-2">
+            {(
+              [
+                ["png", "PNG"],
+                ["jpg", "JPG"],
+                ["webp", "WEBP"],
+                ["pdf", "PDF"],
+                ["json", "JSON"],
+                ["wppsd", "WPPSD"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => openExportAs(id as ExportFormat)}
+                className={`rounded-xl border px-2 py-2.5 text-sm font-semibold transition ${
+                  format === id
+                    ? "border-brand-500 bg-brand-500/15 text-brand-ink"
+                    : "border-line bg-surface text-body hover:border-brand-500/60"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {(format === "jpg" || format === "webp") && (
+            <label className="mb-3 flex items-center justify-between gap-3 text-xs text-body">
+              Quality
+              <input
+                type="range"
+                min={0.1}
+                max={1}
+                step={0.01}
+                value={quality}
+                onChange={(e) => setQuality(+e.target.value)}
+                className="flex-1 accent-(--brand-500)"
+              />
+              <span className="w-10 text-right font-mono">{Math.round(quality * 100)}%</span>
+            </label>
+          )}
+
+          {(format === "json" || format === "wppsd") && (
+            <p className="text-xs text-body/75">
+              Saves the full multi-layer project for reopening in wpSketch.
+            </p>
+          )}
+
+          {error && <p className="mt-2 text-xs font-medium text-danger">{error}</p>}
+        </DialogBody>
+        <DialogFooter>
+          <FlairButton
             type="button"
+            variant="stroke"
+            className="px-4! py-2! text-sm! text-body"
             onClick={() => setOpen(false)}
-            className="rounded px-2 text-lg text-muted hover:bg-surface"
           >
-            ×
-          </button>
-        </div>
-
-        <p className="mb-3 text-xs text-muted">
-          {doc.name} · {doc.width} × {doc.height}px
-        </p>
-
-        <div className="mb-4 grid grid-cols-3 gap-2">
-          {(
-            [
-              ["png", "PNG"],
-              ["jpg", "JPG"],
-              ["webp", "WEBP"],
-              ["pdf", "PDF"],
-              ["json", "JSON"],
-              ["wppsd", "WPPSD"],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setFormat(id)}
-              className={`rounded-lg border px-2 py-2 text-sm font-semibold ${
-                format === id
-                  ? "border-brand bg-brand/10 text-brand-ink"
-                  : "border-line hover:bg-surface"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {(format === "jpg" || format === "webp") && (
-          <label className="mb-4 flex items-center justify-between gap-3 text-xs">
-            Quality
-            <input
-              type="range"
-              min={0.1}
-              max={1}
-              step={0.01}
-              value={quality}
-              onChange={(e) => setQuality(+e.target.value)}
-              className="flex-1"
-            />
-            <span className="w-10 font-mono">{Math.round(quality * 100)}%</span>
-          </label>
-        )}
-
-        {(format === "json" || format === "wppsd") && (
-          <p className="mb-4 text-xs text-muted">
-            Saves full multi-layer project for reopening in wpSketch.
-          </p>
-        )}
-
-        <FlairButton
-          disabled={busy}
-          onClick={() => void run()}
-          variant="primary"
-          className="w-full py-2.5! text-sm! disabled:opacity-60"
-        >
-          {busy ? "Exporting…" : "Export"}
-        </FlairButton>
-      </div>
-    </div>
+            Cancel
+          </FlairButton>
+          <FlairButton
+            disabled={busy}
+            onClick={() => void run()}
+            variant="primary"
+            className="px-5! py-2! text-sm! disabled:opacity-60"
+          >
+            {busy ? "Exporting…" : `Export .${format.toUpperCase()}`}
+          </FlairButton>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
