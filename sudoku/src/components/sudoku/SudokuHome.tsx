@@ -213,6 +213,168 @@ export function SudokuHome() {
           </FlairButton>
         </div>
       </section>
+
+      <section aria-labelledby="creator-heading" className="border-t border-line pt-8 sm:pt-12">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <div className="relative overflow-hidden rounded-3xl border border-line bg-elev p-6 sm:p-8">
+            <div className="relative flex items-center gap-4">
+              <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[#07090f] font-mono text-xl font-bold text-brand-300 ring-1 ring-white/10">
+                &gt;_
+              </span>
+              <div>
+                <p className="font-mono text-2xs tracking-widest text-brand-ink uppercase">
+                  Built by
+                </p>
+                <h2
+                  id="creator-heading"
+                  className="font-display text-2xl font-bold tracking-tight text-body sm:text-3xl"
+                >
+                  {CREATOR_NAME}
+                </h2>
+                <p className="text-sm text-muted">
+                  wpseemol · full-stack web developer
+                </p>
+              </div>
+            </div>
+            <p className="mt-5 text-[15px] leading-relaxed text-muted">
+              I design and build fast, SEO-ready web apps — including this
+              server-verified Sudoku Championship, real-time multiplayer games,
+              and shared Google sign-in. I work remotely with startups and
+              businesses in the{" "}
+              <strong className="font-semibold text-body">
+                US, UK, Canada, Australia and Europe
+              </strong>{" "}
+              on MVPs, SaaS dashboards, business sites and Shopify stores.
+            </p>
+            <ul className="mt-5 flex flex-wrap gap-2" aria-label="Tech stack">
+              {[
+                "Next.js",
+                "React",
+                "TypeScript",
+                "Node.js",
+                "Laravel",
+                "Shopify",
+                "PostgreSQL",
+              ].map((t) => (
+                <li
+                  key={t}
+                  className="rounded-full border border-line bg-surface px-3 py-1 font-mono text-2xs text-body"
+                >
+                  {t}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <FlairButton href={HIRE_URL} variant="primary">
+                Hire Seemol
+              </FlairButton>
+              <FlairButton href={PORTFOLIO_URL} variant="ghost" rel="author">
+                View portfolio
+              </FlairButton>
+            </div>
+          </div>
+
+          <div className="grid min-w-0 grid-cols-1 content-start gap-3">
+            <p className="font-mono text-2xs tracking-widest text-muted uppercase">
+              More free tools by wpseemol
+            </p>
+            {ECOSYSTEM.filter(
+              (a) => a.id !== "sudoku" && a.id !== "wpseemol",
+            ).map((a) => (
+              <a
+                key={a.id}
+                href={a.url}
+                className="group flex items-center gap-4 rounded-2xl border border-line bg-elev/70 p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-brand/50 hover:bg-elev"
+              >
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-surface font-display text-sm font-extrabold text-brand-ink transition-colors group-hover:border-brand group-hover:bg-brand group-hover:text-white">
+                  {a.name.slice(0, 1)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-display font-semibold text-body">
+                    {a.name}
+                  </span>
+                  <span className="block truncate text-sm text-muted">
+                    {a.about}
+                  </span>
+                </span>
+                <svg
+                  viewBox="0 0 16 16"
+                  className="size-4 shrink-0 text-muted transition-transform duration-300 group-hover:translate-x-1 group-hover:text-brand-ink"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  aria-hidden
+                >
+                  <path d="M3 8h10M9 4l4 4-4 4" />
+                </svg>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="faq-heading" className="border-t border-line pt-8 pb-4 sm:pt-12">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-14">
+          <div className="lg:sticky lg:top-24 lg:self-start">
+            <p className="font-mono text-2xs tracking-widest text-brand-ink uppercase">
+              FAQ
+            </p>
+            <h2
+              id="faq-heading"
+              className="mt-2 font-display text-3xl font-bold tracking-tight text-body sm:text-4xl"
+            >
+              About Sudoku Championship
+            </h2>
+            <p className="mt-4 text-sm leading-relaxed text-muted">
+              How Sudoku rules work, the 3-mistake tournament limit, Monthly &amp;
+              Yearly Champion rewards, and who built it.
+            </p>
+          </div>
+
+          <div className="grid gap-3">
+            {SUDOKU_FAQ.map((f, i) => (
+              <details
+                key={f.q}
+                name="sudoku-faq"
+                open={i === 0}
+                className="group rounded-2xl border border-line bg-elev/70 transition-colors open:border-brand/50 open:bg-elev hover:border-brand/30"
+              >
+                <summary className="flex cursor-pointer list-none items-center gap-4 p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
+                  <span className="font-mono text-xs text-muted group-open:text-brand-ink">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span className="flex-1 font-display text-base font-semibold text-body sm:text-lg">
+                    {f.q}
+                  </span>
+                  <span
+                    className="relative grid size-8 shrink-0 place-items-center rounded-full border border-line transition-all duration-300 group-open:rotate-45 group-open:border-brand group-open:bg-brand group-open:text-white"
+                    aria-hidden
+                  >
+                    <svg
+                      viewBox="0 0 16 16"
+                      className="size-3.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    >
+                      <path d="M8 3v10M3 8h10" />
+                    </svg>
+                  </span>
+                </summary>
+                <p className="px-4 pb-5 pl-13 text-sm leading-relaxed text-muted sm:px-5 sm:pl-14 sm:text-[15px]">
+                  {f.a}
+                </p>
+              </details>
+            ))}
+          </div>
+        </div>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        />
+      </section>
     </div>
   );
 }
