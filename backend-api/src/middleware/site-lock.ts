@@ -15,8 +15,19 @@ function lockOrigins(): string[] {
     .split(",")
     .map((s) => s.trim().replace(/\/+$/, ""))
     .filter(Boolean);
-  if (list.length) return list;
-  return [
+  for (const key of [
+    "FRONTEND_URL",
+    "FRONTEND_WPSEEMOL_URL",
+    "FRONTEND_LOCATE_URL",
+    "FRONTEND_TICTACTOE_URL",
+    "FRONTEND_ADMIN_URL",
+    "FRONTEND_SOCIAL_URL",
+    "FRONTEND_SUDOKU_URL",
+  ]) {
+    const v = process.env[key]?.trim().replace(/\/+$/, "");
+    if (v) list.push(v);
+  }
+  list.push(
     "https://www.wpseemol.site",
     "https://wpseemol.site",
     "https://locate.wpseemol.site",
@@ -25,7 +36,8 @@ function lockOrigins(): string[] {
     "https://social.wpseemol.site",
     "https://photoshop.wpseemol.site",
     "https://sudoku.wpseemol.site",
-  ];
+  );
+  return [...new Set(list)];
 }
 
 function originFromHeader(raw: string | undefined): string | null {
