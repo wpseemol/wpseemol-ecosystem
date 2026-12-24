@@ -199,7 +199,7 @@ function useActiveDoc() {
   return useEditorStore((s) => s.documents.find((d) => d.id === s.activeDocumentId) ?? null);
 }
 
-function HistoryList() {
+export function HistoryList() {
   const history = useEditorStore((s) => s.history);
   const historyIndex = useEditorStore((s) => s.historyIndex);
   const jumpHistory = useEditorStore((s) => s.jumpHistory);
@@ -225,7 +225,7 @@ function HistoryList() {
   );
 }
 
-function SwatchGrid() {
+export function SwatchGrid() {
   const foreground = useEditorStore((s) => s.foreground);
   const setForeground = useEditorStore((s) => s.setForeground);
   return (
@@ -264,7 +264,7 @@ function SwatchGrid() {
   );
 }
 
-function LayersPanel({ onFx, onAdjust }: { onFx: () => void; onAdjust: () => void }) {
+export function LayersPanel({ onFx, onAdjust }: { onFx: () => void; onAdjust: () => void }) {
   const doc = useActiveDoc();
   const addRasterLayer = useEditorStore((s) => s.addRasterLayer);
   const addGroup = useEditorStore((s) => s.addGroup);
@@ -458,7 +458,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function InfoPanel() {
+export function InfoPanel() {
   const doc = useActiveDoc();
   const zoom = useEditorStore((s) => s.viewport.zoom);
   if (!doc) return <p className="text-pp-dim">No document open</p>;
@@ -508,7 +508,7 @@ function PPButton({ children, onClick }: { children: ReactNode; onClick: () => v
   );
 }
 
-function AdjustPanel() {
+export function AdjustPanel() {
   const applyFilter = useEditorStore((s) => s.applyFilter);
   const [bright, setBright] = useState(0);
   const [contrast, setContrast] = useState(0);
@@ -560,7 +560,7 @@ function Slider({
   );
 }
 
-function BrushPanel() {
+export function BrushPanel() {
   const opts = useEditorStore((s) => s.toolOptions);
   const setOpts = useEditorStore((s) => s.setToolOptions);
   return (
@@ -584,7 +584,7 @@ function BrushPanel() {
   );
 }
 
-function CharacterPanel() {
+export function CharacterPanel() {
   const opts = useEditorStore((s) => s.toolOptions);
   const setOpts = useEditorStore((s) => s.setToolOptions);
   return (
@@ -612,7 +612,7 @@ function CharacterPanel() {
   );
 }
 
-function StylePanel() {
+export function StylePanel() {
   const doc = useActiveDoc();
   const setLayerEffects = useEditorStore((s) => s.setLayerEffects);
   const active = doc?.layers.find((l) => l.id === doc.activeLayerId);
