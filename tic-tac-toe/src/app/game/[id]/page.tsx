@@ -9,7 +9,7 @@ import { FlairButton } from "@/components/FlairButton";
 import { InlineAd } from "@/components/InlineAd";
 import { ShareGameButton } from "@/components/record/ShareGameButton";
 import { UserAvatar } from "@/components/UserAvatar";
-import { WinMoment } from "@/components/WinMoment";
+import { WinMoment, type MatchTally } from "@/components/WinMoment";
 import { ApiError, apiFetch } from "@/lib/auth";
 import { winnerOf } from "@/lib/local-game";
 import { getMatchNote, saveMatchNote } from "@/lib/match-notes";
@@ -81,6 +81,38 @@ function friendlyError(raw: string) {
     return "Could not reach the API. Check that the backend is running.";
   }
   return raw;
+}
+
+/** Wins / draws / losses over recent finished games of the same kind (same opponent online). */
+function matchTally(current: GameDto, recent: GameDto[], userId: string): MatchTally {
+  const opponentId = (g: GameDto) =>
+    g.playerX?.id === userId ? g.playerO?.id : g.playerX?.id;
+  const games = [current, ...recent.filter((g) => g.id !== current.id)]
+    .filter(
+      (g) =>
+        g.status === "finished" &&
+        g.mode === current.mode &&
+        (current.mode !== "pvp" || opponentId(g) === opponentId(current)),
+    )
+    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+
+  const result = (g: GameDto) => {
+    if (g.winner === "draw" || !g.winner) return "draw" as const;
+    const mine = g.playerX?.id === userId ? "X" : g.playerO?.id === userId ? "O" : null;
+    return g.winner === mine ? ("win" as const) : ("loss" as const);
+  };
+
+  const tally: MatchTally = { wins: 0, losses: 0, draws: 0, streak: 0 };
+  let streakOpen = true;
+  for (const g of games) {
+    const r = result(g);
+    if (r === "win") tally.wins++;
+    else if (r === "loss") tally.losses++;
+    else tally.draws++;
+    if (streakOpen && r === "win") tally.streak++;
+    else streakOpen = false;
+  }
+  return tally;
 }
 
 function sleep(ms: number) {
@@ -595,22 +627,50 @@ export default function GamePage() {
   const opponentPlayer =
     myMark === "X" ? game.playerO : myMark === "O" ? game.playerX : null;
   const rematchLabel =
-    game.mode === "ai_channel" ? "Start new channel game" : "Start new game";
+    game.mode === "ai_channel" ? "Next channel game" : "Play again";
   const finished = game.status === "finished";
   const over = game.status === "finished" || game.status === "abandoned";
   const hasMoves = (game.moveHistory?.length ?? game.board.filter(Boolean).length) > 0;
+  const opponentLabel =
+    game.aiPlaysAs && game.aiPlaysAs !== myMark ? "AI" : playerLabel(opponentPlayer);
+  const tally = finished && isPlayer ? matchTally(game, recent, user.id) : null;
+  const durationSec = Math.max(
+    0,
+    Math.round((new Date(game.updatedAt).getTime() - new Date(game.createdAt).getTime()) / 1000),
+  );
 
   return (
     <div className="shell py-6 sm:py-10">
       <WinMoment
         open={winOpen}
+        matchKey={game.id}
         outcome={winOutcome}
-        seconds={5}
-        rematchLabel={rematchLabel}
-        rematchBusy={busy}
-        onRematch={canRematch ? () => void startNewGame() : undefined}
-        onDone={closeWinMoment}
-        onDismiss={closeWinMoment}
+        opponentLabel={opponentLabel}
+        moves={game.moveHistory?.length ?? game.board.filter(Boolean).length}
+        durationSec={durationSec}
+        tally={tally}
+        autoNext={canRematch}
+        nextLabel={game.mode === "ai_channel" ? "Next channel game" : "Play again"}
+        nextBusy={busy}
+        onNext={canRematch ? () => void startNewGame() : undefined}
+        onClose={closeWinMoment}
+        actions={
+          !canRematch && isPlayer ? (
+            <>
+              {opponentPlayer ? (
+                <FlairButton
+                  variant="primary"
+                  className="min-h-11 px-4! py-2.5! text-sm!"
+                  disabled={busy}
+                  onClick={() => void challengeRematch(opponentPlayer.id)}
+                >
+                  {busy ? "Sending…" : rematchMsg ? "Challenge sent ✓" : "Challenge rematch"}
+                </FlairButton>
+              ) : null}
+              <ShareGameButton key={game.id} gameId={game.id} />
+            </>
+          ) : null
+        }
       />
       <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,18rem)] lg:items-start lg:gap-10">
         <section className="min-w-0">
