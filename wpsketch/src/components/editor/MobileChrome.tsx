@@ -27,7 +27,7 @@ import {
   StylePanel,
   SwatchGrid,
 } from "./RightPanels";
-import { type MenuEntry, useEditorMenus } from "./TopMenuBar";
+import { type MenuEntry, useEditorMenus } from "./menu";
 
 /** Phone app bar: home · document title · undo / redo · menu. */
 export function MobileTopBar() {
@@ -106,9 +106,9 @@ function MobileMenuSheet({ open, onOpenChange }: { open: boolean; onOpenChange: 
   const { theme, toggleTheme } = useTheme();
   const [expanded, setExpanded] = useState<string | null>(null);
 
-  const run = (action?: () => void, keepOpen?: boolean) => {
+  const run = (action?: () => void) => {
     if (!action) return;
-    if (!keepOpen) onOpenChange(false);
+    onOpenChange(false);
     action();
   };
 
@@ -130,7 +130,7 @@ function MobileMenuSheet({ open, onOpenChange }: { open: boolean; onOpenChange: 
                 setExpanded(isExp ? null : rowId);
                 return;
               }
-              run(entry.action, entry.keepOpen);
+              run(entry.action);
             }}
             className={`flex h-11 w-full items-center gap-2 border-b border-line pr-4 text-left text-sm last:border-b-0 active:bg-pp-raise disabled:opacity-40 ${
               depth > 0 ? "bg-elev/60 pl-8" : "pl-4"
