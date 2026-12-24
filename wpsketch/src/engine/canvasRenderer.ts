@@ -326,10 +326,6 @@ export function renderDocument(
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cssW, cssH);
 
-  // workspace backdrop
-  ctx.fillStyle = "#1a1d27";
-  ctx.fillRect(0, 0, cssW, cssH);
-
   ctx.save();
   ctx.translate(cssW / 2 + viewport.panX, cssH / 2 + viewport.panY);
   ctx.scale(viewport.zoom, viewport.zoom);

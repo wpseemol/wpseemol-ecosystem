@@ -151,26 +151,26 @@ export function EditorShell() {
   }, []);
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-ink text-body">
-      <TopMenuBar />
-      <div className="flex min-h-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col">
-          {screen === "hub" ? (
-            <StartHub />
-          ) : (
-            <>
-              <DocumentTabs />
-              <OptionsBar />
-              <div className="flex min-h-0 flex-1">
-                <LeftToolbar />
+    <div className="flex h-dvh overflow-hidden bg-pp-app text-body">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TopMenuBar />
+        {screen === "hub" ? (
+          <StartHub />
+        ) : (
+          <>
+            <OptionsBar />
+            <div className="flex min-h-0 flex-1">
+              <LeftToolbar />
+              <div className="flex min-w-0 flex-1 flex-col">
+                <DocumentTabs />
                 <CanvasViewport />
-                <RightPanels />
               </div>
-            </>
-          )}
-        </div>
-        <AdSidebar />
+              <RightPanels />
+            </div>
+          </>
+        )}
       </div>
+      <AdSidebar />
       <NewProjectModal />
       <ExportModal />
       <CloudProjectsDialog />

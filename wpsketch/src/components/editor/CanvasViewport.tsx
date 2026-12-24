@@ -544,7 +544,7 @@ export function CanvasViewport() {
 
   if (!doc) {
     return (
-      <div className="flex flex-1 items-center justify-center bg-[#1a1d27] text-sm text-zinc-400">
+      <div className="flex flex-1 items-center justify-center bg-pp-deep text-sm text-pp-dim">
         No document open
       </div>
     );
@@ -553,7 +553,7 @@ export function CanvasViewport() {
   return (
     <div
       ref={wrapRef}
-      className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-[#1a1d27]"
+      className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-pp-deep"
       onWheel={onWheel}
     >
       <canvas
@@ -575,7 +575,7 @@ export function CanvasViewport() {
         onPointerCancel={onPointerUp}
         onDoubleClick={onDoubleClick}
       />
-      <div className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/50 px-2 py-1 font-mono text-2xs text-white">
+      <div className="pointer-events-none absolute bottom-0 left-0 bg-pp-app/90 px-2 py-0.5 text-[12px] text-pp-text">
         {Math.round(viewport.zoom * 100)}% · {doc.width}×{doc.height}
       </div>
     </div>

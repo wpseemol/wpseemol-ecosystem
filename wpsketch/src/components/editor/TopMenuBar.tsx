@@ -7,6 +7,7 @@ import { FlairButton } from "@/components/FlairButton";
 import { Logo } from "@/components/Logo";
 import { signInKeepingWork } from "@/lib/sketch-cloud";
 import { useEditorStore } from "@/store/useEditorStore";
+import { Icon } from "./icons";
 
 type MenuKey =
   | "File"
@@ -23,6 +24,7 @@ type MenuKey =
 export function TopMenuBar() {
   const [open, setOpen] = useState<MenuKey>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
   const { user, label, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
@@ -48,7 +50,10 @@ export function TopMenuBar() {
 
   useEffect(() => {
     const onDoc = (e: MouseEvent) => {
-      if (!barRef.current?.contains(e.target as Node)) setOpen(null);
+      if (!barRef.current?.contains(e.target as Node)) {
+        setOpen(null);
+        setAccountOpen(false);
+      }
     };
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
@@ -124,10 +129,8 @@ export function TopMenuBar() {
     {
       key: "Window",
       items: [
-        { label: "Toggle History", action: () => togglePanel("history") },
-        { label: "Toggle Swatches", action: () => togglePanel("swatches") },
-        { label: "Toggle Adjustments", action: () => togglePanel("adjustments") },
-        { label: "Toggle Layers", action: () => togglePanel("layers") },
+        { label: "History & Swatches", action: () => togglePanel("history") },
+        { label: "Layers", action: () => togglePanel("layers") },
       ],
     },
     {
@@ -169,40 +172,46 @@ export function TopMenuBar() {
     else void document.exitFullscreen();
   };
 
+  const site = (process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.site").replace(/\/+$/, "");
+  const links = [
+    { label: "About", href: `${site}/about` },
+    { label: "Report a bug", href: `${site}/contact` },
+    { label: "Tools", href: `${site}/tools` },
+    { label: "Projects", href: `${site}/projects` },
+  ];
+
   return (
     <div
       ref={barRef}
-      className="relative z-40 flex h-10 shrink-0 items-center gap-1 border-b border-line bg-elev px-2 text-sm"
+      className="relative z-40 flex h-8.25 shrink-0 items-center bg-pp-app px-1 text-[13px] text-pp-text"
     >
       <button
         type="button"
         onClick={() => setScreen("hub")}
-        className="mr-1 flex items-center gap-2 rounded-md px-2 py-1 hover:bg-surface"
-        title="Home"
+        className="mr-1 grid h-6.5 w-7 place-items-center hover:bg-pp-raise"
+        title="wpSketch home"
+        aria-label="wpSketch home"
       >
-        <Logo className="size-5 shrink-0" />
-        <span className="hidden font-display text-xs font-semibold sm:inline">
-          wpSketch
-        </span>
+        <Logo className="size-4.5" />
       </button>
 
       {menus.map((menu) => (
         <div key={menu.key} className="relative">
           <button
             type="button"
-            className={`rounded px-2 py-1 text-xs ${open === menu.key ? "bg-brand/15 text-brand-ink" : "text-body hover:bg-surface"}`}
+            className={`h-5.75 px-1.5 ${open === menu.key ? "bg-pp-raise" : "hover:bg-pp-raise"}`}
             onClick={() => setOpen(open === menu.key ? null : menu.key)}
             onMouseEnter={() => open && setOpen(menu.key)}
           >
             {menu.key}
           </button>
           {open === menu.key && (
-            <div className="absolute left-0 top-full mt-0.5 min-w-55 rounded-lg border border-line bg-elev py-1 shadow-lg">
+            <div className="absolute top-full left-0 z-50 mt-1 min-w-55 border border-pp-deep bg-pp-app py-1 shadow-2xl">
               {menu.items.map((item) => (
                 <button
                   key={item.label}
                   type="button"
-                  className={`block w-full px-3 py-1.5 text-left text-xs hover:bg-surface ${item.danger ? "text-danger" : "text-body"}`}
+                  className={`block h-6.5 w-full px-4 text-left hover:bg-brand-600 hover:text-white disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-current ${item.danger ? "text-danger" : ""}`}
                   onClick={() => {
                     item.action();
                     setOpen(null);
@@ -217,70 +226,95 @@ export function TopMenuBar() {
         </div>
       ))}
 
-      <div className="ml-auto flex items-center gap-1">
-        {searchOpen ? (
-          <input
-            autoFocus
-            placeholder="Search tools…"
-            className="h-7 w-40 rounded-md border border-line bg-surface px-2 text-xs outline-none focus:border-brand"
-            onBlur={() => setSearchOpen(false)}
-          />
-        ) : (
-          <button
-            type="button"
-            className="rounded-md p-1.5 text-muted hover:bg-surface hover:text-body"
-            onClick={() => setSearchOpen(true)}
-            aria-label="Search"
-          >
-            <SearchIcon />
-          </button>
-        )}
-
-        <button
-          type="button"
-          className="rounded-md p-1.5 text-muted hover:bg-surface hover:text-body"
-          onClick={toggleFullscreen}
-          aria-label="Fullscreen"
-        >
-          <FullscreenIcon />
-        </button>
-
+      <span className="ml-2">
         {user ? (
-          <div className="flex items-center gap-2 pl-1">
-            <span className="hidden max-w-30 truncate text-xs text-muted sm:inline">
-              {label}
-            </span>
-            <FlairButton onClick={() => void logout()} variant="primary" className="px-3! py-1! text-xs!">
+          <span className="relative">
+            <FlairButton
+              onClick={() => setAccountOpen((o) => !o)}
+              variant="primary"
+              className="h-6.25! rounded-none! px-2! py-0! text-[13px]!"
+              title={label ?? undefined}
+            >
               Account
             </FlairButton>
-          </div>
+            {accountOpen && (
+              <div className="absolute top-full left-0 z-50 mt-1 min-w-55 border border-pp-deep bg-pp-app py-1 shadow-2xl">
+                <p className="truncate px-4 py-1 text-pp-dim">{label}</p>
+                {[
+                  { label: "Open from Cloud…", action: () => setCloudDialog("open") },
+                  ...(screen === "editor" ? [{ label: "Save to Cloud…", action: () => setCloudDialog("save") }] : []),
+                  { label: "Sign out", action: () => void logout() },
+                ].map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    className="block h-6.5 w-full px-4 text-left hover:bg-brand-600 hover:text-white"
+                    onClick={() => {
+                      item.action();
+                      setAccountOpen(false);
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </span>
         ) : (
           <FlairButton
             onClick={() => void signInKeepingWork(activeDocument())}
             variant="primary"
-            className="px-3! py-1! text-xs!"
+            className="h-6.25! rounded-none! px-2! py-0! text-[13px]!"
           >
-            Sign in
+            Account
           </FlairButton>
         )}
+      </span>
+
+      {searchOpen ? (
+        <input
+          autoFocus
+          placeholder="Search tools…"
+          className="pp-field ml-2 w-40"
+          onBlur={() => setSearchOpen(false)}
+        />
+      ) : (
+        <button
+          type="button"
+          className="ml-1.5 grid h-6.5 w-6.5 place-items-center hover:bg-pp-raise"
+          onClick={() => setSearchOpen(true)}
+          aria-label="Search"
+          title="Search"
+        >
+          <Icon name="search" size={17} strokeWidth={1.8} />
+        </button>
+      )}
+      <button
+        type="button"
+        className="grid h-6.5 w-6.5 place-items-center hover:bg-pp-raise"
+        onClick={toggleFullscreen}
+        aria-label="Fullscreen"
+        title="Fullscreen"
+      >
+        <Icon name="fullscreen" size={17} strokeWidth={1.8} />
+      </button>
+
+      <div className="ml-auto hidden items-center md:flex">
+        {links.map((l) => (
+          <a key={l.label} href={l.href} target="_blank" rel="noreferrer" className="flex h-5.75 items-center px-1.5 hover:bg-pp-raise">
+            {l.label}
+          </a>
+        ))}
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="ml-1 grid h-6.5 w-6.5 place-items-center hover:bg-pp-raise"
+          aria-label={theme === "dark" ? "Light theme" : "Dark theme"}
+          title={theme === "dark" ? "Light theme" : "Dark theme"}
+        >
+          <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
+        </button>
       </div>
     </div>
-  );
-}
-
-function SearchIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <circle cx="11" cy="11" r="7" />
-      <path d="M20 20l-3.5-3.5" />
-    </svg>
-  );
-}
-
-function FullscreenIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" />
-    </svg>
   );
 }

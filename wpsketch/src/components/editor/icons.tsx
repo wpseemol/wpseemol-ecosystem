@@ -248,6 +248,34 @@ const paths = {
       <circle cx="10" cy="10" r="3.5" />
     </>
   ),
+  home: <path d="M3 9.5 10 3.5l7 6M5 8v8.5h3.5V12h3v4.5H15V8" />,
+  monitor: (
+    <>
+      <rect x="2.5" y="3.5" width="15" height="10" rx="0.5" />
+      <path d="M7 17h6M10 13.5V17" />
+    </>
+  ),
+  cloud: <path d="M6 15.5h8.5a3.5 3.5 0 0 0 .4-7A5 5 0 0 0 5.3 8 3.8 3.8 0 0 0 6 15.5z" />,
+  drive: <path d="M7.3 3h5.4l5 8.7-2.7 4.8H5l-2.7-4.8zM7.3 3l5 8.7H17.7M5 16.5 10 7.8" />,
+  file: (
+    <>
+      <path d="M5 2.5h6.5L15 6v11.5H5z" />
+      <path d="M11.5 2.5V6H15" />
+    </>
+  ),
+  newDoc: (
+    <>
+      <path d="M4 3.5h8.5L16 7v9.5H4z" />
+      <path d="M12.5 3.5V7H16M10 9v5M7.5 11.5h5" />
+    </>
+  ),
+  image: (
+    <>
+      <rect x="2.5" y="4" width="15" height="12" rx="0.5" />
+      <circle cx="7" cy="8" r="1.4" />
+      <path d="m2.5 14 4.5-4 3.5 3 2.5-2 4.5 4" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof paths;

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { Logo } from "@/components/Logo";
 import { useEditorStore } from "@/store/useEditorStore";
+import { Icon, type IconName } from "./icons";
 import type { HubNav } from "@/types/editor";
 
 const FORMATS: { label: string; accept: string }[] = [
@@ -70,18 +71,18 @@ export function StartHub() {
     requestAnimationFrame(() => fileInputRef.current?.click());
   };
 
-  const navItems: { id: HubNav; label: string }[] = [
-    { id: "home", label: "Home" },
-    { id: "device", label: "This Device" },
-    { id: "vault", label: "My Cloud Projects" },
-    { id: "gdrive", label: "Google Drive" },
-    { id: "drop", label: "Drop any file" },
+  const navItems: { id: HubNav; label: string; icon: IconName }[] = [
+    { id: "home", label: "Home", icon: "home" },
+    { id: "device", label: "This Device", icon: "monitor" },
+    { id: "vault", label: "My Cloud Projects", icon: "cloud" },
+    { id: "gdrive", label: "Google Drive", icon: "drive" },
+    { id: "drop", label: "Pick any File", icon: "file" },
   ];
 
-  const modes: { id: HubNav; label: string }[] = [
-    { id: "raster", label: "Raster Studio" },
-    { id: "vector", label: "Vector Mode" },
-    { id: "templates", label: "Templates" },
+  const modes: { id: HubNav; label: string; icon: IconName }[] = [
+    { id: "raster", label: "Raster Studio", icon: "brush" },
+    { id: "vector", label: "Vector Mode", icon: "pen" },
+    { id: "templates", label: "Templates", icon: "swatches" },
   ];
 
   const onNav = (id: HubNav) => {
@@ -96,45 +97,27 @@ export function StartHub() {
 
   return (
     <div className="flex min-h-0 flex-1 overflow-hidden">
-      <aside className="flex w-55 shrink-0 flex-col border-r border-line bg-elev">
-        <nav className="flex flex-1 flex-col gap-0.5 p-2">
-          {navItems.map((item) => (
+      <aside className="flex w-52.5 shrink-0 flex-col bg-pp-deep pt-8 text-[13px] text-pp-text">
+        <nav className="flex flex-col">
+          {[...navItems, ...modes].map((item, i) => (
             <button
               key={item.id}
               type="button"
               onClick={() => onNav(item.id)}
-              className={`rounded-lg px-3 py-2 text-left text-sm transition ${
+              className={`flex h-9 items-center gap-3 px-4 text-left ${i === navItems.length ? "mt-4" : ""} ${
                 hubNav === item.id
-                  ? "bg-brand/15 font-semibold text-brand-ink"
-                  : "text-body hover:bg-surface"
+                  ? "bg-pp-app shadow-[inset_3px_0_0_var(--brand-500)]"
+                  : "hover:bg-pp-app/60"
               }`}
             >
+              <Icon name={item.icon} size={18} className="shrink-0" />
               {item.label}
             </button>
           ))}
         </nav>
-        <div className="border-t border-line p-2">
-          <p className="mb-1 px-2 text-2xs font-semibold uppercase tracking-[0.14em] text-muted">
-            Mode
-          </p>
-          {modes.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => onNav(m.id)}
-              className={`mb-0.5 w-full rounded-lg px-3 py-2 text-left text-sm ${
-                hubNav === m.id
-                  ? "bg-brand text-white"
-                  : "text-muted hover:bg-surface hover:text-body"
-              }`}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
       </aside>
 
-      <div className="relative flex min-w-0 flex-1 flex-col overflow-auto">
+      <div className="relative flex min-w-0 flex-1 flex-col overflow-auto bg-pp-deep">
         <div
           ref={heroRef}
           className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-6 py-10"
@@ -149,10 +132,10 @@ export function StartHub() {
 
           <div data-hub-anim className="relative mb-6 flex flex-col items-center text-center">
             <Logo className="mb-4 size-16 rounded-2xl shadow-lg shadow-brand/25" />
-            <h1 className="font-display text-4xl font-bold tracking-tight text-body sm:text-5xl">
+            <h1 className="font-display text-4xl font-bold tracking-tight text-pp-text sm:text-5xl">
               wpSketch
             </h1>
-            <p className="mt-2 max-w-md text-sm text-muted">
+            <p className="mt-2 max-w-md text-sm text-pp-dim">
               Multi-layer photo &amp; graphic editor in the browser — raster, vector, and templates.
             </p>
           </div>
@@ -217,14 +200,14 @@ export function StartHub() {
               if (e.dataTransfer.files?.length) void handleFiles(e.dataTransfer.files);
             }}
             onClick={() => openPicker()}
-            className={`relative flex w-full max-w-xl cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-14 transition ${
+            className={`relative flex w-full max-w-xl cursor-pointer flex-col items-center justify-center rounded-sm border px-6 py-14 transition ${
               dragging
                 ? "border-brand bg-brand/10"
-                : "border-line bg-elev/80 hover:border-brand/50 hover:bg-surface"
+                : "border-pp-raise hover:border-brand/60"
             }`}
           >
-            <p className="font-display text-lg text-body">Drop any files here</p>
-            <p className="mt-1 text-xs text-muted">
+            <p className="text-[15px] text-pp-dim">Drop any files here</p>
+            <p className="mt-1 text-xs text-pp-dim/80">
               PNG, JPG, WEBP, SVG, JSON project — opens straight into the canvas
             </p>
           </div>
@@ -235,7 +218,7 @@ export function StartHub() {
                 key={f.label}
                 type="button"
                 onClick={() => openPicker(f.accept)}
-                className="rounded-md border border-line bg-elev px-2.5 py-1 font-mono text-2xs font-semibold uppercase tracking-wide text-muted transition hover:border-brand hover:text-brand-ink"
+                className="rounded-sm border border-pp-raise px-2.5 py-1 font-mono text-2xs font-semibold uppercase tracking-wide text-pp-dim transition hover:border-brand hover:text-pp-text"
               >
                 {f.label}
               </button>
