@@ -10,7 +10,7 @@ import { InlineAd } from "@/components/InlineAd";
 import { ShareGameButton } from "@/components/record/ShareGameButton";
 import { UserAvatar } from "@/components/UserAvatar";
 import { WinMoment, type MatchTally } from "@/components/WinMoment";
-import { ApiError, apiFetch } from "@/lib/auth";
+import { ApiError, apiFetch, type AuthUser } from "@/lib/auth";
 import { winnerOf } from "@/lib/local-game";
 import { getMatchNote, saveMatchNote } from "@/lib/match-notes";
 import {
@@ -235,8 +235,36 @@ function PlayerChip({
 
 export default function GamePage() {
   const { id } = useParams<{ id: string }>();
-  const router = useRouter();
   const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <p className="shell py-12 font-mono text-sm text-muted sm:py-16">
+        Loading…
+      </p>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="shell py-12 text-center sm:py-16">
+        <p className="text-muted">Sign in to view this game.</p>
+        <FlairButton
+          href={`/login?next=${encodeURIComponent(`/game/${id}`)}`}
+          variant="primary"
+          className="mt-6"
+        >
+          Sign in
+        </FlairButton>
+      </div>
+    );
+  }
+
+  return <GameView key={`${user.id}:${id}`} id={id} user={user} />;
+}
+
+function GameView({ id, user }: { id: string; user: AuthUser }) {
+  const router = useRouter();
   const [game, setGame] = useState<GameDto | null>(null);
   const [displayBoard, setDisplayBoard] = useState<Cell[] | null>(null);
   const [recent, setRecent] = useState<GameDto[]>([]);
@@ -247,7 +275,7 @@ export default function GamePage() {
   const [redoStack, setRedoStack] = useState<number[]>([]);
   const [celebrate, setCelebrate] = useState(false);
   const [winOpen, setWinOpen] = useState(false);
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(() => getMatchNote(user.id, id));
   const [noteSaved, setNoteSaved] = useState(false);
   const moveLock = useRef(false);
   const prevStatus = useRef<string | null>(null);
@@ -269,23 +297,20 @@ export default function GamePage() {
   }, []);
 
   useEffect(() => {
-    if (!user || !id) return;
-    setGame(null);
-    setError("");
-    setRematchMsg("");
-    void load().catch((e) =>
-      setError(
-        friendlyError(e instanceof Error ? e.message : "Failed to load game"),
-      ),
-    );
-    void loadRecent().catch(() => undefined);
-  }, [user, id, load, loadRecent]);
+    const initial = window.setTimeout(() => {
+      void load().catch((e) =>
+        setError(
+          friendlyError(e instanceof Error ? e.message : "Failed to load game"),
+        ),
+      );
+      void loadRecent().catch(() => undefined);
+    }, 0);
+    return () => window.clearTimeout(initial);
+  }, [load, loadRecent]);
 
   // Only poll live multiplayer/channel games while the tab is visible; solo vs AI & finished games never change externally.
   const needsLivePoll = Boolean(
-    user &&
-      id &&
-      game &&
+    game &&
       game.mode !== "ai" &&
       (game.status === "waiting" || game.status === "active"),
   );
@@ -305,18 +330,7 @@ export default function GamePage() {
   }, [needsLivePoll, load]);
 
   useEffect(() => {
-    if (!user || !id) return;
-    setNote(getMatchNote(user.id, id));
-    setNoteSaved(false);
-    setRedoStack([]);
-    setCelebrate(false);
-    setWinOpen(false);
-    prevStatus.current = null;
-    celebratedKey.current = null;
-  }, [user, id]);
-
-  useEffect(() => {
-    if (!game || !user) return;
+    if (!game) return;
     const finished = game.status === "finished";
     const wasActive = prevStatus.current === "active";
     prevStatus.current = game.status;
@@ -333,7 +347,7 @@ export default function GamePage() {
         if (celebratedKey.current === key) setWinOpen(true);
       }, 950),
     );
-  }, [game, user]);
+  }, [game]);
 
   useEffect(() => {
     const list = winTimers.current;
@@ -341,20 +355,19 @@ export default function GamePage() {
       list.forEach((t) => window.clearTimeout(t));
       list.length = 0;
     };
-  }, [id]);
+  }, []);
 
   const closeWinMoment = useCallback(() => {
     setWinOpen(false);
   }, []);
 
   useEffect(() => {
-    if (!user || !id) return;
     const t = window.setTimeout(() => {
       saveMatchNote(user.id, id, note);
       setNoteSaved(true);
     }, 500);
     return () => window.clearTimeout(t);
-  }, [note, user, id]);
+  }, [note, user.id, id]);
 
   async function move(index: number, opts?: { fromRedo?: boolean }) {
     if (!game || game.status !== "active" || moveLock.current) return;
@@ -535,29 +548,6 @@ export default function GamePage() {
     } finally {
       setBusy(false);
     }
-  }
-
-  if (loading) {
-    return (
-      <p className="shell py-12 font-mono text-sm text-muted sm:py-16">
-        Loading…
-      </p>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="shell py-12 text-center sm:py-16">
-        <p className="text-muted">Sign in to view this game.</p>
-        <FlairButton
-          href={`/login?next=${encodeURIComponent(`/game/${id}`)}`}
-          variant="primary"
-          className="mt-6"
-        >
-          Sign in
-        </FlairButton>
-      </div>
-    );
   }
 
   if (!game) {

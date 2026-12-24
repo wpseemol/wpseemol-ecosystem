@@ -43,18 +43,13 @@ export default function PlayAiPage() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [difficulty, setDifficulty] = useState<AiDifficulty>("medium");
+  const [difficulty, setDifficulty] = useState<AiDifficulty>(() =>
+    typeof window === "undefined" ? "medium" : getSavedAiDifficulty(),
+  );
   const [recent, setRecent] = useState<GameDto[]>([]);
 
   useEffect(() => {
-    setDifficulty(getSavedAiDifficulty());
-  }, []);
-
-  useEffect(() => {
-    if (!user) {
-      setRecent([]);
-      return;
-    }
+    if (!user) return;
     let cancelled = false;
     void (async () => {
       try {

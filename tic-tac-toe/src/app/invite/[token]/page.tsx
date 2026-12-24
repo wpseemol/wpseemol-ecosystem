@@ -12,31 +12,55 @@ export default function InvitePage() {
   const { token } = useParams<{ token: string }>();
   const { user, loading, refresh } = useAuth();
   const router = useRouter();
-  const [from, setFrom] = useState<AuthUser | null>(null);
-  const [email, setEmail] = useState("");
-  const [acceptedAt, setAcceptedAt] = useState<string | null>(null);
-  const [inviteLoaded, setInviteLoaded] = useState(false);
-  const [error, setError] = useState("");
+  const [inviteState, setInviteState] = useState<{
+    forToken: string;
+    from: AuthUser | null;
+    email: string;
+    acceptedAt: string | null;
+    error: string;
+  } | null>(null);
+  const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    setInviteLoaded(false);
-    setError("");
+    let cancelled = false;
     void apiFetch<{
       invite: { email: string; from: AuthUser; acceptedAt: string | null };
     }>(`/v1/tictactoe/invites/${encodeURIComponent(token)}`)
       .then((d) => {
-        setFrom(d.invite.from);
-        setEmail(d.invite.email);
-        setAcceptedAt(d.invite.acceptedAt);
+        if (cancelled) return;
+        setInviteState({
+          forToken: token,
+          from: d.invite.from,
+          email: d.invite.email,
+          acceptedAt: d.invite.acceptedAt,
+          error: "",
+        });
       })
-      .catch((e) => setError(e instanceof Error ? e.message : "Invalid invite"))
-      .finally(() => setInviteLoaded(true));
+      .catch((e) => {
+        if (cancelled) return;
+        setInviteState({
+          forToken: token,
+          from: null,
+          email: "",
+          acceptedAt: null,
+          error: e instanceof Error ? e.message : "Invalid invite",
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [token]);
+
+  const inviteLoaded = inviteState?.forToken === token;
+  const from = inviteLoaded ? inviteState.from : null;
+  const email = inviteLoaded ? inviteState.email : "";
+  const acceptedAt = inviteLoaded ? inviteState.acceptedAt : null;
+  const error = actionError || (inviteLoaded ? inviteState.error : "");
 
   async function accept() {
     setBusy(true);
-    setError("");
+    setActionError("");
     try {
       await refresh();
       const data = await apiFetch<{ game?: GameDto; gameId?: string }>(
@@ -47,7 +71,7 @@ export default function InvitePage() {
       if (!targetId) throw new Error("Invited game could not be opened.");
       router.push(`/game/${targetId}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not accept");
+      setActionError(e instanceof Error ? e.message : "Could not accept");
     } finally {
       setBusy(false);
     }

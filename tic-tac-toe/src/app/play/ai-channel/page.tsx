@@ -21,10 +21,7 @@ export default function AiChannelPage() {
   const [openTables, setOpenTables] = useState<GameDto[]>([]);
 
   useEffect(() => {
-    if (!user) {
-      setOpenTables([]);
-      return;
-    }
+    if (!user) return;
     let cancelled = false;
     void (async () => {
       try {

@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { InlineAd } from "@/components/InlineAd";
-import { FlairButton } from "@/components/FlairButton";
 import { GuestModePage } from "@/components/GuestModePage";
 import {
   friendshipBadge,
@@ -20,14 +19,21 @@ export default function FriendsPage() {
   const { user, loading } = useAuth();
   const [rows, setRows] = useState<FriendRow[]>([]);
   const [query, setQuery] = useState("");
-  const [hits, setHits] = useState<SearchHit[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [searched, setSearched] = useState(false);
+  const [searchResult, setSearchResult] = useState<{
+    forQuery: string;
+    hits: SearchHit[];
+  } | null>(null);
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [profileId, setProfileId] = useState<string | null>(null);
   const [pymkKey, setPymkKey] = useState(0);
+
+  const trimmedQuery = query.trim();
+  const shortQuery = trimmedQuery.length < 2;
+  const searched = !shortQuery && searchResult?.forQuery === trimmedQuery;
+  const searching = !shortQuery && !searched;
+  const hits = searched ? searchResult.hits : [];
 
   const refresh = useCallback(async () => {
     const data = await apiFetch<{ friends: FriendRow[] }>(
@@ -45,40 +51,31 @@ export default function FriendsPage() {
 
   useEffect(() => {
     if (!user) return;
-    void refresh().catch((e) =>
-      setError(e instanceof Error ? e.message : "Failed to load friends"),
-    );
+    const initial = window.setTimeout(() => {
+      void refresh().catch((e) =>
+        setError(e instanceof Error ? e.message : "Failed to load friends"),
+      );
+    }, 0);
+    return () => window.clearTimeout(initial);
   }, [user, refresh]);
 
   useEffect(() => {
-    const q = query.trim();
-    if (q.length < 2) {
-      setHits([]);
-      setSearched(false);
-      setSearching(false);
-      return;
-    }
+    if (trimmedQuery.length < 2) return;
 
     let cancelled = false;
-    setSearching(true);
     const t = window.setTimeout(() => {
       void apiFetch<{ users: SearchHit[] }>(
-        `/v1/tictactoe/users/search?q=${encodeURIComponent(q)}`,
+        `/v1/tictactoe/users/search?q=${encodeURIComponent(trimmedQuery)}`,
       )
         .then((data) => {
           if (cancelled) return;
-          setHits(data.users);
-          setSearched(true);
+          setSearchResult({ forQuery: trimmedQuery, hits: data.users });
           setError("");
         })
         .catch((e) => {
           if (cancelled) return;
-          setHits([]);
-          setSearched(true);
+          setSearchResult({ forQuery: trimmedQuery, hits: [] });
           setError(e instanceof Error ? e.message : "Search failed");
-        })
-        .finally(() => {
-          if (!cancelled) setSearching(false);
         });
     }, 320);
 
@@ -86,7 +83,7 @@ export default function FriendsPage() {
       cancelled = true;
       window.clearTimeout(t);
     };
-  }, [query]);
+  }, [trimmedQuery]);
 
   async function addByUserId(userId: string) {
     setBusyId(userId);
@@ -117,29 +114,35 @@ export default function FriendsPage() {
         setMsg("Friend request sent.");
       }
       await refresh();
-      setHits((prev) =>
-        prev.map((h) => {
-          if (h.user.id !== userId) return h;
-          if (data.accepted) {
-            return {
-              ...h,
-              friendship: {
-                id: data.friendship?.id || h.friendship?.id || "accepted",
-                status: "accepted",
-                direction: "incoming",
-              },
-            };
-          }
-          if (data.cooldown) return h;
-          return {
-            ...h,
-            friendship: {
-              id: data.friendship?.id || h.friendship?.id || "pending",
-              status: data.friendship?.status || "pending",
-              direction: "outgoing",
-            },
-          };
-        }),
+      setSearchResult((prev) =>
+        prev
+          ? {
+              ...prev,
+              hits: prev.hits.map((h) => {
+                if (h.user.id !== userId) return h;
+                if (data.accepted) {
+                  return {
+                    ...h,
+                    friendship: {
+                      id:
+                        data.friendship?.id || h.friendship?.id || "accepted",
+                      status: "accepted",
+                      direction: "incoming",
+                    },
+                  };
+                }
+                if (data.cooldown) return h;
+                return {
+                  ...h,
+                  friendship: {
+                    id: data.friendship?.id || h.friendship?.id || "pending",
+                    status: data.friendship?.status || "pending",
+                    direction: "outgoing",
+                  },
+                };
+              }),
+            }
+          : prev,
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed");

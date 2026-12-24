@@ -56,9 +56,11 @@ export default function OnlinePlayPage() {
 
   useEffect(() => {
     if (!user) return;
-    void refresh().catch((e) =>
-      setError(e instanceof Error ? e.message : "Failed to load"),
-    );
+    const initial = window.setTimeout(() => {
+      void refresh().catch((e) =>
+        setError(e instanceof Error ? e.message : "Failed to load"),
+      );
+    }, 0);
     const tick = () => {
       if (document.visibilityState === "visible") {
         void refresh().catch(() => {});
@@ -73,6 +75,7 @@ export default function OnlinePlayPage() {
     document.addEventListener("visibilitychange", tick);
     navigator.serviceWorker?.addEventListener("message", onSwMessage);
     return () => {
+      window.clearTimeout(initial);
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", tick);
       navigator.serviceWorker?.removeEventListener("message", onSwMessage);
