@@ -43,6 +43,8 @@ export function CanvasViewport() {
   const guides = useRef<{ x?: number; y?: number }[]>([]);
   const draftPath = useRef<{ x: number; y: number }[] | null>(null);
   const polyLasso = useRef<{ x: number; y: number }[]>([]);
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ dist: number; midX: number; midY: number; zoom: number; panX: number; panY: number } | null>(null);
 
   const doc = useEditorStore((s) =>
     s.documents.find((d) => d.id === s.activeDocumentId) ?? null,
@@ -103,11 +105,32 @@ export function CanvasViewport() {
     return doc.layers.find((l) => l.id === doc.activeLayerId) ?? null;
   };
 
+  const pinchState = () => {
+    const [a, b] = [...touches.current.values()];
+    return {
+      dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+      midX: (a.x + b.x) / 2,
+      midY: (a.y + b.y) / 2,
+    };
+  };
+
   const onPointerDown = (e: React.PointerEvent) => {
     if (!doc) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     canvas.setPointerCapture(e.pointerId);
+    if (e.pointerType === "touch") {
+      touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.current.size === 2) {
+        // Two fingers: pinch-zoom / pan the view and drop the one-finger tool action.
+        dragMode.current = null;
+        draftPath.current = null;
+        pinch.current = { ...pinchState(), zoom: viewport.zoom, panX: viewport.panX, panY: viewport.panY };
+        paint();
+        return;
+      }
+      if (touches.current.size > 2 || pinch.current) return;
+    }
     const pt = getDocPoint(e);
     dragStart.current = pt;
     strokePts.current = [pt];
@@ -296,6 +319,19 @@ export function CanvasViewport() {
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
+    if (e.pointerType === "touch" && touches.current.has(e.pointerId)) {
+      touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const start = pinch.current;
+      if (start && touches.current.size === 2) {
+        const now = pinchState();
+        useEditorStore.getState().setViewport({
+          zoom: Math.min(8, Math.max(0.1, start.zoom * (now.dist / start.dist))),
+          panX: start.panX + (now.midX - start.midX),
+          panY: start.panY + (now.midY - start.midY),
+        });
+        return;
+      }
+    }
     if (!doc || !dragMode.current) return;
     const pt = getDocPoint(e);
 
@@ -434,7 +470,15 @@ export function CanvasViewport() {
     }
   };
 
-  const onPointerUp = () => {
+  const onPointerUp = (e?: React.PointerEvent) => {
+    if (e?.pointerType === "touch") {
+      touches.current.delete(e.pointerId);
+      if (pinch.current) {
+        if (touches.current.size === 0) pinch.current = null;
+        dragMode.current = null;
+        return;
+      }
+    }
     const mode = dragMode.current;
     const start = dragStart.current;
     const end = strokePts.current[strokePts.current.length - 1];
