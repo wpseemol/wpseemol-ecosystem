@@ -14,6 +14,7 @@ import {
   paintGradient,
   sampleColor,
 } from "@/engine/rasterTools";
+import { blockIds, isLayerShown } from "@/engine/layerTree";
 import { useEditorStore } from "@/store/useEditorStore";
 import type { EditorDocument, Guide, ViewportState } from "@/types/editor";
 
@@ -182,7 +183,13 @@ export function CanvasViewport() {
   const dragMode = useRef<DragMode>(null);
   const dragStart = useRef<{ x: number; y: number } | null>(null);
   const strokePts = useRef<{ x: number; y: number }[]>([]);
-  const moveOrigin = useRef<{ lx: number; ly: number; mx: number; my: number } | null>(null);
+  const moveOrigin = useRef<{
+    lx: number;
+    ly: number;
+    mx: number;
+    my: number;
+    children?: { id: string; x: number; y: number }[];
+  } | null>(null);
   const draggingGuideId = useRef<string | null>(null);
   const rulerGuide = useRef<{ axis: "x" | "y"; pos: number } | null>(null);
   const cursorDoc = useRef<{ x: number; y: number } | null>(null);
@@ -460,7 +467,7 @@ export function CanvasViewport() {
       if (toolOptions.autoSelect) {
         for (const l of doc.layers) {
           if (
-            l.visible &&
+            isLayerShown(doc.layers, l) &&
             !l.locked &&
             l.kind !== "group" &&
             pt.x >= l.x &&
@@ -476,7 +483,15 @@ export function CanvasViewport() {
         }
       }
       if (layer && !layer.locked) {
-        moveOrigin.current = { lx: layer.x, ly: layer.y, mx: pt.x, my: pt.y };
+        const children =
+          layer.kind === "group"
+            ? blockIds(doc.layers, layer.id)
+                .slice(1)
+                .map((id) => doc.layers.find((l) => l.id === id)!)
+                .filter((l) => l.kind !== "group" && !l.locked)
+                .map((l) => ({ id: l.id, x: l.x, y: l.y }))
+            : undefined;
+        moveOrigin.current = { lx: layer.x, ly: layer.y, mx: pt.x, my: pt.y, children };
         dragMode.current = "move";
       }
       return;
@@ -599,6 +614,13 @@ export function CanvasViewport() {
     if (dragMode.current === "move" && moveOrigin.current) {
       const layer = activeLayer();
       if (!layer) return;
+      if (moveOrigin.current.children) {
+        const dx = pt.x - moveOrigin.current.mx;
+        const dy = pt.y - moveOrigin.current.my;
+        const { updateLayer } = useEditorStore.getState();
+        for (const c of moveOrigin.current.children) updateLayer(c.id, { x: c.x + dx, y: c.y + dy });
+        return;
+      }
       let nx = moveOrigin.current.lx + (pt.x - moveOrigin.current.mx);
       let ny = moveOrigin.current.ly + (pt.y - moveOrigin.current.my);
       guides.current = [];
@@ -620,7 +642,7 @@ export function CanvasViewport() {
         }
         if (view.snapTo.layers) {
           for (const other of doc.layers) {
-            if (other.id === layer.id || !other.visible || other.kind === "group") continue;
+            if (other.id === layer.id || !isLayerShown(doc.layers, other) || other.kind === "group") continue;
             xTargets.push(
               { pos: other.x, smart: true },
               { pos: other.x + other.width / 2, smart: true },

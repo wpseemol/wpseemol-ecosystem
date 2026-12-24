@@ -91,6 +91,8 @@ export type Layer = {
   height: number;
   rotation: number;
   parentId: string | null;
+  /** Groups only: children hidden in the Layers panel */
+  collapsed?: boolean;
   effects: LayerEffect;
   text?: TextLayerData;
   shape?: ShapeLayerData;

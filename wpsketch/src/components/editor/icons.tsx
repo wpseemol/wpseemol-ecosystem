@@ -279,6 +279,7 @@ const paths = {
   undo: <path d="M7.5 4 3.5 8l4 4M3.5 8h8.5a4.5 4.5 0 0 1 0 9H9" />,
   redo: <path d="m12.5 4 4 4-4 4M16.5 8H8a4.5 4.5 0 0 0 0 9h3" />,
   menu: <path d="M3 5.5h14M3 10h14M3 14.5h14" />,
+  grip: <path d="M7.5 5h.01M12.5 5h.01M7.5 10h.01M12.5 10h.01M7.5 15h.01M12.5 15h.01" strokeWidth={2.6} />,
 } as const;
 
 export type IconName = keyof typeof paths;

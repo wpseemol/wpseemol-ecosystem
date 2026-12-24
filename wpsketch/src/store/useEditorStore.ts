@@ -13,6 +13,7 @@ import {
   setLayerCanvas,
 } from "@/engine/layerCanvas";
 import * as filters from "@/engine/filters";
+import { blockEnd, blockIds, type DropPosition, insertAboveActive, moveBlock, siblings } from "@/engine/layerTree";
 import type { ExportFormat } from "@/lib/exportDocument";
 import { uid } from "@/lib/id";
 import type {
@@ -315,6 +316,11 @@ type EditorState = {
   duplicateLayer: (id?: string) => void;
   deleteLayer: (id?: string) => void;
   reorderLayers: (from: number, to: number) => void;
+  /** Drag & drop in the Layers panel; a group moves with its children. */
+  moveLayer: (id: string, targetId: string, pos: DropPosition) => void;
+  /** Wraps a layer (or group) in a new group (Ctrl+G). */
+  groupLayer: (id?: string) => void;
+  toggleGroupCollapsed: (id: string) => void;
   arrangeLayer: (dir: "front" | "forward" | "backward" | "back") => void;
   mergeDown: () => void;
   flattenImage: () => void;
@@ -748,7 +754,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         screen: "editor",
         ...patchActive(s, (d) => ({
           ...d,
-          layers: [layer, ...d.layers],
+          layers: insertAboveActive(d.layers, d.activeLayerId, layer),
           activeLayerId: layerId,
           dirty: true,
         })),
@@ -1058,7 +1064,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set((s) =>
       patchActive(s, (d) => ({
         ...d,
-        layers: [layer, ...d.layers],
+        layers: insertAboveActive(d.layers, d.activeLayerId, layer),
         activeLayerId: id,
         dirty: true,
       })),
@@ -1098,7 +1104,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set((s) =>
       patchActive(s, (d) => ({
         ...d,
-        layers: [layer, ...d.layers],
+        layers: insertAboveActive(d.layers, d.activeLayerId, layer),
         activeLayerId: layer.id,
         dirty: true,
       })),
@@ -1135,7 +1141,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set((s) =>
       patchActive(s, (d) => ({
         ...d,
-        layers: [layer, ...d.layers],
+        layers: insertAboveActive(d.layers, d.activeLayerId, layer),
         activeLayerId: layer.id,
         dirty: true,
       })),
@@ -1163,7 +1169,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set((s) =>
       patchActive(s, (d) => ({
         ...d,
-        layers: [layer, ...d.layers],
+        layers: insertAboveActive(d.layers, d.activeLayerId, layer),
         activeLayerId: layer.id,
         dirty: true,
       })),
@@ -1177,14 +1183,25 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const sourceId = id ?? doc.activeLayerId;
     const source = doc.layers.find((l) => l.id === sourceId);
     if (!source) return;
-    const newId = uid("layer");
-    if (source.kind === "raster") cloneLayerCanvas(source.id, newId);
-    const copy: Layer = { ...source, id: newId, name: `${source.name} copy` };
+    const from = doc.layers.findIndex((l) => l.id === source.id);
+    const block = doc.layers.slice(from, blockEnd(doc.layers, from));
+    const ids = new Map(block.map((l) => [l.id, uid(l.kind === "group" ? "group" : "layer")]));
+    const copies = block.map((l, i): Layer => {
+      const newId = ids.get(l.id)!;
+      if (getLayerCanvas(l.id)) cloneLayerCanvas(l.id, newId);
+      return {
+        ...l,
+        id: newId,
+        name: i === 0 ? `${l.name} copy` : l.name,
+        parentId: i === 0 ? l.parentId : (ids.get(l.parentId ?? "") ?? l.parentId),
+      };
+    });
+    const newId = copies[0].id;
     set((s) =>
       patchActive(s, (d) => {
         const idx = d.layers.findIndex((l) => l.id === source.id);
         const layers = [...d.layers];
-        layers.splice(idx, 0, copy);
+        layers.splice(idx, 0, ...copies);
         return { ...d, layers, activeLayerId: newId, dirty: true };
       }),
     );
@@ -1193,22 +1210,72 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   deleteLayer: (id) => {
     const doc = getActive(get());
-    if (!doc || doc.layers.length <= 1) return;
+    if (!doc) return;
     const target = id ?? doc.activeLayerId;
     if (!target) return;
-    deleteLayerCanvas(target);
+    const remove = new Set(blockIds(doc.layers, target));
+    if (remove.size === 0 || remove.size >= doc.layers.length) return;
+    const idx = doc.layers.findIndex((l) => l.id === target);
+    remove.forEach((lid) => deleteLayerCanvas(lid));
     set((s) =>
       patchActive(s, (d) => {
-        const layers = d.layers.filter((l) => l.id !== target);
+        const layers = d.layers.filter((l) => !remove.has(l.id));
         return {
           ...d,
           layers,
-          activeLayerId: layers[0]?.id ?? null,
+          activeLayerId: (layers[Math.min(idx, layers.length - 1)] ?? layers[0])?.id ?? null,
           dirty: true,
         };
       }),
     );
     void get().pushHistory("Delete layer");
+  },
+
+  moveLayer: (id, targetId, pos) => {
+    const doc = getActive(get());
+    if (!doc) return;
+    const layers = moveBlock(doc.layers, id, targetId, pos);
+    if (!layers) return;
+    set((s) => patchActive(s, (d) => ({ ...d, layers, activeLayerId: id, dirty: true })));
+    void get().pushHistory(pos === "inside" ? "Move into group" : "Move layer");
+  },
+
+  groupLayer: (id) => {
+    const doc = getActive(get());
+    if (!doc) return;
+    const target = doc.layers.find((l) => l.id === (id ?? doc.activeLayerId));
+    if (!target) return;
+    const group: Layer = {
+      id: uid("group"),
+      name: "Group",
+      kind: "group",
+      visible: true,
+      locked: false,
+      opacity: 100,
+      blendMode: "normal",
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+      rotation: 0,
+      parentId: target.parentId,
+      effects: {},
+    };
+    set((s) =>
+      patchActive(s, (d) => {
+        const idx = d.layers.findIndex((l) => l.id === target.id);
+        const withGroup = [...d.layers];
+        withGroup.splice(idx, 0, group);
+        const layers = moveBlock(withGroup, target.id, group.id, "inside") ?? withGroup;
+        return { ...d, layers, activeLayerId: group.id, dirty: true };
+      }),
+    );
+    void get().pushHistory("Group layers");
+  },
+
+  toggleGroupCollapsed: (id) => {
+    const layer = getActive(get())?.layers.find((l) => l.id === id);
+    if (layer?.kind === "group") get().updateLayer(id, { collapsed: !layer.collapsed });
   },
 
   reorderLayers: (from, to) => {
@@ -1226,16 +1293,15 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   arrangeLayer: (dir) => {
     const doc = getActive(get());
     if (!doc?.activeLayerId) return;
-    const idx = doc.layers.findIndex((l) => l.id === doc.activeLayerId);
-    if (idx < 0) return;
-    const last = doc.layers.length - 1;
-    let next = idx;
-    if (dir === "front") next = 0;
-    else if (dir === "forward") next = Math.max(0, idx - 1);
-    else if (dir === "backward") next = Math.min(last, idx + 1);
-    else if (dir === "back") next = last;
-    if (next === idx) return;
-    get().reorderLayers(idx, next);
+    const layer = doc.layers.find((l) => l.id === doc.activeLayerId);
+    if (!layer) return;
+    const sibs = siblings(doc.layers, layer);
+    const idx = sibs.findIndex((l) => l.id === layer.id);
+    const last = sibs.length - 1;
+    if (dir === "front" && idx > 0) get().moveLayer(layer.id, sibs[0].id, "above");
+    else if (dir === "forward" && idx > 0) get().moveLayer(layer.id, sibs[idx - 1].id, "above");
+    else if (dir === "backward" && idx < last) get().moveLayer(layer.id, sibs[idx + 1].id, "below");
+    else if (dir === "back" && idx < last) get().moveLayer(layer.id, sibs[last].id, "below");
   },
 
   mergeDown: () => {
@@ -1245,7 +1311,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     if (idx < 0 || idx >= doc.layers.length - 1) return;
     const top = doc.layers[idx];
     const below = doc.layers[idx + 1];
-    if (below.kind === "group") return;
+    if (top.kind === "group" || below.kind === "group" || below.parentId !== top.parentId) return;
 
     const mergedId = uid("layer");
     const canvas = ensureLayerCanvas(mergedId, doc.width, doc.height);
@@ -1843,7 +1909,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set((s) =>
       patchActive(s, (d) => ({
         ...d,
-        layers: [layer, ...d.layers],
+        layers: insertAboveActive(d.layers, d.activeLayerId, layer),
         activeLayerId: newId,
         dirty: true,
       })),

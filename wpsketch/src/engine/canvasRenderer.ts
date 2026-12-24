@@ -8,6 +8,7 @@ import type {
   ViewportState,
 } from "@/types/editor";
 import { getLayerCanvas } from "./layerCanvas";
+import { renderStack } from "./layerTree";
 
 const BLEND_MAP: Record<BlendMode, GlobalCompositeOperation> = {
   normal: "source-over",
@@ -509,11 +510,7 @@ export function renderDocument(
     ctx.rect(0, 0, doc.width, doc.height);
     ctx.clip();
 
-    const stack = [...doc.layers].reverse();
-    for (const layer of stack) {
-      if (layer.kind === "group") continue;
-      drawLayer(ctx, layer);
-    }
+    for (const layer of renderStack(doc)) drawLayer(ctx, layer);
     ctx.restore();
   }
 
@@ -628,11 +625,7 @@ export function flattenDocument(doc: EditorDocument): HTMLCanvasElement {
     ctx.fillStyle = doc.background.color;
     ctx.fillRect(0, 0, doc.width, doc.height);
   }
-  const stack = [...doc.layers].reverse();
-  for (const layer of stack) {
-    if (layer.kind === "group" || !layer.visible) continue;
-    drawLayer(ctx, layer);
-  }
+  for (const layer of renderStack(doc)) drawLayer(ctx, layer);
   return canvas;
 }
 

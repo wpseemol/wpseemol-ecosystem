@@ -5,6 +5,7 @@ import { getLayerCanvas } from "@/engine/layerCanvas";
 import { useEditorStore } from "@/store/useEditorStore";
 import type { BlendMode, EditorDocument, Layer, LayerEffect } from "@/types/editor";
 import { IconBtn, RangeDrop } from "./controls";
+import { LayerList } from "./layers/LayerList";
 import { Icon, type IconName } from "./icons";
 
 const BLENDS: { id: BlendMode; label: string }[] = [
@@ -276,13 +277,9 @@ export function LayersPanel({ onFx, onAdjust, touch }: { onFx: () => void; onAdj
   const addGroup = useEditorStore((s) => s.addGroup);
   const duplicateLayer = useEditorStore((s) => s.duplicateLayer);
   const deleteLayer = useEditorStore((s) => s.deleteLayer);
-  const setActiveLayer = useEditorStore((s) => s.setActiveLayer);
-  const setLayerVisibility = useEditorStore((s) => s.setLayerVisibility);
   const setLayerLock = useEditorStore((s) => s.setLayerLock);
   const setLayerOpacity = useEditorStore((s) => s.setLayerOpacity);
   const setBlendMode = useEditorStore((s) => s.setBlendMode);
-  const reorderLayers = useEditorStore((s) => s.reorderLayers);
-  const [dragFrom, setDragFrom] = useState<number | null>(null);
 
   const active = doc?.layers.find((l) => l.id === doc.activeLayerId);
 
@@ -326,59 +323,7 @@ export function LayersPanel({ onFx, onAdjust, touch }: { onFx: () => void; onAdj
         </div>
       </div>
 
-      <ul className="min-h-0 flex-1 overflow-y-auto scrollbar-none">
-        {doc?.layers.map((layer, index) => {
-          const selected = layer.id === doc.activeLayerId;
-          return (
-            <li
-              key={layer.id}
-              draggable
-              onDragStart={() => setDragFrom(index)}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={() => {
-                if (dragFrom != null && dragFrom !== index) reorderLayers(dragFrom, index);
-                setDragFrom(null);
-              }}
-              className={`flex ${touch ? "h-12" : "h-7.25"} items-center border-b border-line ${selected ? "bg-pp-sel" : "hover:bg-pp-raise/40"}`}
-            >
-              <button
-                type="button"
-                className="grid h-full w-7 shrink-0 place-items-center"
-                onClick={() => setLayerVisibility(layer.id, !layer.visible)}
-                title={layer.visible ? "Hide layer" : "Show layer"}
-                aria-label={layer.visible ? "Hide layer" : "Show layer"}
-              >
-                {layer.visible && <Icon name="eye" size={16} />}
-              </button>
-              <button
-                type="button"
-                className="flex h-full min-w-0 flex-1 items-center text-left"
-                onClick={() => setActiveLayer(layer.id)}
-                onDoubleClick={() => {
-                  setActiveLayer(layer.id);
-                  useEditorStore.getState().setActiveDialog({ kind: "renameLayer" });
-                }}
-              >
-                <span className={`grid h-full w-10 shrink-0 place-items-center ${selected ? "bg-black/25" : ""}`}>
-                  <LayerThumb doc={doc} layer={layer} />
-                </span>
-                <span className="truncate px-1.75">{layer.name}</span>
-              </button>
-              {layer.locked && (
-                <button
-                  type="button"
-                  className="grid h-full w-5 shrink-0 place-items-center text-pp-dim hover:text-pp-text"
-                  onClick={() => setLayerLock(layer.id, false)}
-                  title="Unlock"
-                  aria-label="Unlock layer"
-                >
-                  <Icon name="lock" size={12} />
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      {doc && <LayerList doc={doc} touch={touch} />}
 
       <div className={`flex shrink-0 items-center justify-end border-t border-line pr-2 ${touch ? "h-13 gap-1" : "h-6.75 gap-1.5"}`}>
         <IconBtn icon="fx" title="Layer Style" size={touch ? 20 : 15} className={touch ? "size-11 rounded-xl" : "h-5.5 w-4.75"} disabled={!active} onClick={onFx} />
@@ -390,50 +335,6 @@ export function LayersPanel({ onFx, onAdjust, touch }: { onFx: () => void; onAdj
       </div>
     </div>
   );
-}
-
-const THUMB_W = 34;
-const THUMB_H = 20;
-
-function LayerThumb({ doc, layer }: { doc: EditorDocument; layer: Layer }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const tick = useEditorStore((s) => s.renderTick);
-
-  useEffect(() => {
-    const c = ref.current;
-    if (!c) return;
-    const dpr = window.devicePixelRatio || 1;
-    c.width = THUMB_W * dpr;
-    c.height = THUMB_H * dpr;
-    const ctx = c.getContext("2d");
-    if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, THUMB_W, THUMB_H);
-    const scale = Math.min(THUMB_W / doc.width, THUMB_H / doc.height);
-    const w = doc.width * scale;
-    const h = doc.height * scale;
-    const ox = (THUMB_W - w) / 2;
-    const oy = (THUMB_H - h) / 2;
-    for (let y = 0; y < h; y += 4) {
-      for (let x = 0; x < w; x += 4) {
-        ctx.fillStyle = ((x + y) / 4) % 2 ? "#cccccc" : "#ffffff";
-        ctx.fillRect(ox + x, oy + y, Math.min(4, w - x), Math.min(4, h - y));
-      }
-    }
-    const src = getLayerCanvas(layer.id);
-    if (src) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(ox, oy, w, h);
-      ctx.clip();
-      ctx.drawImage(src, ox + layer.x * scale, oy + layer.y * scale, layer.width * scale, layer.height * scale);
-      ctx.restore();
-    }
-  }, [doc.width, doc.height, layer.id, layer.x, layer.y, layer.width, layer.height, tick]);
-
-  if (layer.kind === "group") return <Icon name="folder" size={18} />;
-  if (layer.kind === "text") return <Icon name="text" size={18} />;
-  return <canvas ref={ref} style={{ width: THUMB_W, height: THUMB_H }} className="outline outline-line" />;
 }
 
 function ChannelsPanel() {

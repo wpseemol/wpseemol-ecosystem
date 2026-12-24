@@ -218,11 +218,7 @@ export function printDocument() {
 /** Puts the active layer into a new group (Ctrl+G). */
 export function groupActiveLayer() {
   const { layer } = activeLayer();
-  if (!layer || layer.kind === "group") return;
-  ed().addGroup();
-  const groupId = ed().activeDocument()?.activeLayerId;
-  if (!groupId) return;
-  ed().updateLayer(layer.id, { parentId: groupId });
+  if (layer) ed().groupLayer(layer.id);
 }
 
 export function duplicateInto(docId: string) {

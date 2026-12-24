@@ -122,7 +122,7 @@ export function layerMenu(c: MenuCtx): MenuEntry[] {
     { label: "Rasterize", disabled: !ops.canRasterize(), action: ops.rasterizeActiveLayer },
     { label: "Rasterize Layer Style", disabled: true },
     SEP,
-    { label: "Group Layers", shortcut: "Ctrl + G", disabled: noLayer || c.layer?.kind === "group", action: ops.groupActiveLayer },
+    { label: "Group Layers", shortcut: "Ctrl + G", disabled: noLayer, action: ops.groupActiveLayer },
     SEP,
     {
       label: "Arrange",
