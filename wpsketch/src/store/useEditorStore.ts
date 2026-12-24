@@ -1749,6 +1749,52 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       case "vignette":
         filters.vignette(layer.id, value || 0.55);
         break;
+      case "emboss":
+        filters.emboss(layer.id);
+        break;
+      case "findEdges":
+        filters.findEdges(layer.id);
+        break;
+      case "noise":
+        filters.addNoise(layer.id, value || 25);
+        break;
+      case "pixelate":
+        filters.pixelate(layer.id, value || 12);
+        break;
+      case "posterize":
+        filters.posterize(layer.id, value || 4);
+        break;
+      case "threshold":
+        filters.threshold(layer.id, value || 128);
+        break;
+      case "solarize":
+        filters.solarize(layer.id);
+        break;
+      case "autoTone":
+      case "autoColor":
+        filters.autoLevels(layer.id, true);
+        break;
+      case "autoContrast":
+        filters.autoLevels(layer.id, false);
+        break;
+      case "motionBlur":
+        filters.motionBlur(layer.id, value || 12);
+        break;
+      case "ripple":
+        filters.ripple(layer.id, value || 6, value ? value * 6 : 40);
+        break;
+      case "offset":
+        filters.offsetHalf(layer.id);
+        break;
+      case "highPass":
+        filters.highPass(layer.id, value || 6);
+        break;
+      case "tiltShift":
+        filters.tiltShift(layer.id, value || 10);
+        break;
+      case "clouds":
+        filters.clouds(layer.id, get().foreground, get().background);
+        break;
     }
     set({ lastFilter: { name, value } });
     get().bump();

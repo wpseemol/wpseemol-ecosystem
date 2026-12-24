@@ -168,6 +168,10 @@ export type ActiveDialog =
   | { kind: "fileInfo" }
   | { kind: "shortcuts" }
   | { kind: "renameLayer" }
+  | { kind: "fill" }
+  | { kind: "stroke" }
+  | { kind: "preferences" }
+  | { kind: "about" }
   | { kind: "textPrompt"; x: number; y: number; layerId?: string; initial?: string };
 
 export type FilterName =
@@ -180,7 +184,23 @@ export type FilterName =
   | "grayscale"
   | "invert"
   | "sepia"
-  | "vignette";
+  | "vignette"
+  | "emboss"
+  | "findEdges"
+  | "noise"
+  | "pixelate"
+  | "posterize"
+  | "threshold"
+  | "solarize"
+  | "autoTone"
+  | "autoContrast"
+  | "autoColor"
+  | "motionBlur"
+  | "ripple"
+  | "offset"
+  | "highPass"
+  | "tiltShift"
+  | "clouds";
 
 export type EditorDocument = {
   id: string;
