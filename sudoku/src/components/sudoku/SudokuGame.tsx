@@ -9,6 +9,7 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { FirstTimeRulesDialog } from "@/components/sudoku/FirstTimeRulesDialog";
 import { MonthlyWinnerHero } from "@/components/sudoku/MonthlyWinnerHero";
 import { SudokuBoard } from "@/components/sudoku/SudokuBoard";
+import { WinCelebration } from "@/components/sudoku/WinCelebration";
 import {
   IconBolt,
   IconBulb,
@@ -68,6 +69,7 @@ export function SudokuGame() {
   const [boardTab, setBoardTab] = useState<"monthly" | "yearly" | "champions">(
     "monthly",
   );
+  const [celebrate, setCelebrate] = useState<PublicSudokuGame | null>(null);
   const playRef = useRef<HTMLElement>(null);
   const [dockVisible, setDockVisible] = useState(true);
 
@@ -192,12 +194,9 @@ export function SudokuGame() {
           const refreshed = await fetchArena();
           setArena(refreshed);
         } else if (res.game.status === "solved") {
-          setBanner({
-            tone: "ok",
-            text:
-              res.game.message ||
-              `Solved! +${res.game.pointsAwarded} Championship points.`,
-          });
+          setBanner(null);
+          setSelected(null);
+          setCelebrate(res.game);
           const refreshed = await fetchArena();
           setArena(refreshed);
         } else if (res.game.message) {
@@ -862,6 +861,25 @@ export function SudokuGame() {
           </div>
         )}
       </section>
+
+      <WinCelebration
+        game={celebrate}
+        monthRank={arena?.myStanding?.monthRank ?? null}
+        monthPoints={arena?.myStanding?.monthPoints ?? null}
+        onClose={() => setCelebrate(null)}
+        onNext={() => {
+          const solved = celebrate;
+          setCelebrate(null);
+          if (solved?.nextGame) {
+            setGame(solved.nextGame);
+            setDifficulty(solved.nextGame.difficulty);
+            setSelected(null);
+            setBanner(null);
+          } else {
+            void startFresh(difficulty, false);
+          }
+        }}
+      />
 
       <FirstTimeRulesDialog
         open={rulesOpen}

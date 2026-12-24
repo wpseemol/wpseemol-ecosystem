@@ -27,6 +27,32 @@ function allowedOrigins(): string[] {
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
+  // Every ecosystem frontend is always allowed (its FRONTEND_*_URL), so a stale
+  // CORS_ORIGINS list can never make one app look "logged out" (blocked /auth/me).
+  for (const key of [
+    "FRONTEND_URL",
+    "FRONTEND_WPSEEMOL_URL",
+    "FRONTEND_LOCATE_URL",
+    "FRONTEND_TICTACTOE_URL",
+    "FRONTEND_ADMIN_URL",
+    "FRONTEND_SOCIAL_URL",
+    "FRONTEND_SUDOKU_URL",
+  ]) {
+    const v = process.env[key]?.trim().replace(/\/+$/, "");
+    if (v) list.push(v);
+  }
+  if (isProduction()) {
+    list.push(
+      "https://www.wpseemol.site",
+      "https://wpseemol.site",
+      "https://locate.wpseemol.site",
+      "https://tictactoe.wpseemol.site",
+      "https://admin.wpseemol.site",
+      "https://social.wpseemol.site",
+      "https://photoshop.wpseemol.site",
+      "https://sudoku.wpseemol.site",
+    );
+  }
   // Local dev: every ecosystem app (localhost:3000–3009) may call the API,
   // even when CORS_ORIGINS only lists some of them.
   if (!isProduction()) {
