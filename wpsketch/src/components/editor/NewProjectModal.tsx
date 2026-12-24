@@ -1,5 +1,6 @@
 "use client";
 
+import { FlairButton } from "@/components/FlairButton";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import gsap from "gsap";
 import { DEFAULT_PRESET_ID, PROJECT_PRESETS, TEMPLATES } from "@/data/presets";
@@ -406,13 +407,9 @@ export function NewProjectModal() {
           <p className="mb-4 rounded-md border border-line bg-elev px-2 py-1.5 text-sm">
             RGB 8-bit
           </p>
-          <button
-            type="button"
-            onClick={create}
-            className="mt-auto rounded-full bg-brand py-2.5 text-sm font-semibold text-white hover:bg-brand-600"
-          >
+          <FlairButton onClick={create} variant="primary" className="mt-auto w-full py-2.5! text-sm!">
             Create
-          </button>
+          </FlairButton>
         </div>
       </div>
     </div>

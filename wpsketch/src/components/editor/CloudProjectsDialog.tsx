@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import { FlairButton } from "@/components/FlairButton";
 import {
   Dialog,
   DialogBody,
@@ -27,10 +28,8 @@ import {
 import type { UploadProgress } from "@/lib/upload-with-progress";
 import { useEditorStore } from "@/store/useEditorStore";
 
-const btn =
-  "rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-body transition hover:border-brand hover:bg-brand/10 disabled:opacity-50";
-const primaryBtn =
-  "rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-600 disabled:opacity-50";
+const btn = "px-3! py-1.5! text-xs! text-body disabled:opacity-50";
+const primaryBtn = "px-4! py-2! text-sm! disabled:opacity-50";
 
 export function CloudProjectsDialog() {
   const mode = useEditorStore((s) => s.cloudDialog);
@@ -92,9 +91,9 @@ function SignInPrompt() {
         </p>
       </DialogBody>
       <DialogFooter>
-        <button
+        <FlairButton
           type="button"
-          className={primaryBtn}
+          variant="primary" className={primaryBtn}
           disabled={going}
           onClick={() => {
             setGoing(true);
@@ -102,7 +101,7 @@ function SignInPrompt() {
           }}
         >
           {going ? "Opening Google…" : "Sign in with Google"}
-        </button>
+        </FlairButton>
       </DialogFooter>
     </>
   );
@@ -213,13 +212,13 @@ function SavePanel({ onBusy, onDone }: { onBusy: (v: boolean) => void; onDone: (
       </DialogBody>
       <DialogFooter>
         {doc.cloudId && (
-          <button type="button" className={btn} disabled={saving} onClick={() => void save(true)}>
+          <FlairButton type="button" variant="stroke" className={btn} disabled={saving} onClick={() => void save(true)}>
             Save as new copy
-          </button>
+          </FlairButton>
         )}
-        <button type="submit" form="cloud-save-form" className={primaryBtn} disabled={saving}>
+        <FlairButton type="submit" form="cloud-save-form" variant="primary" className={primaryBtn} disabled={saving}>
           {saving ? "Saving…" : doc.cloudId ? "Save changes" : "Save to cloud"}
-        </button>
+        </FlairButton>
       </DialogFooter>
     </>
   );
@@ -343,12 +342,12 @@ function OpenPanel({ onBusy, onDone }: { onBusy: (v: boolean) => void; onDone: (
                           </p>
                         )}
                         <div className="mt-2 flex gap-2">
-                          <button type="submit" className={btn} disabled={working === p.id}>
+                          <FlairButton type="submit" variant="stroke" className={btn} disabled={working === p.id}>
                             Save name
-                          </button>
-                          <button type="button" className={btn} onClick={() => setRenaming(null)}>
+                          </FlairButton>
+                          <FlairButton type="button" variant="stroke" className={btn} onClick={() => setRenaming(null)}>
                             Cancel
-                          </button>
+                          </FlairButton>
                         </div>
                       </form>
                     ) : (
@@ -361,26 +360,26 @@ function OpenPanel({ onBusy, onDone }: { onBusy: (v: boolean) => void; onDone: (
                           {new Date(p.updatedAt).toLocaleDateString()}
                         </p>
                         <div className="mt-3 flex flex-wrap gap-2">
-                          <button
+                          <FlairButton
                             type="button"
-                            className="rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-600 disabled:opacity-50"
+                            variant="primary" className="px-3! py-1.5! text-xs! disabled:opacity-50"
                             disabled={working !== null}
                             onClick={() => void openProject(p)}
                           >
                             {working === p.id ? "Opening…" : "Open"}
-                          </button>
-                          <button
+                          </FlairButton>
+                          <FlairButton
                             type="button"
-                            className={btn}
+                            variant="stroke" className={btn}
                             disabled={working !== null}
                             onClick={() => setRenaming({ id: p.id, name: p.name, error: null })}
                           >
                             Rename
-                          </button>
+                          </FlairButton>
                           {confirmDelete === p.id ? (
-                            <button
+                            <FlairButton
                               type="button"
-                              className="rounded-full border border-red-500 bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-500 disabled:opacity-50"
+                              variant="stroke" className="px-3! py-1.5! text-xs! text-red-500 disabled:opacity-50"
                               disabled={working !== null}
                               onClick={() =>
                                 void run(p.id, async () => {
@@ -391,16 +390,16 @@ function OpenPanel({ onBusy, onDone }: { onBusy: (v: boolean) => void; onDone: (
                               }
                             >
                               Delete for good?
-                            </button>
+                            </FlairButton>
                           ) : (
-                            <button
+                            <FlairButton
                               type="button"
-                              className={btn}
+                              variant="stroke" className={btn}
                               disabled={working !== null}
                               onClick={() => setConfirmDelete(p.id)}
                             >
                               Delete
-                            </button>
+                            </FlairButton>
                           )}
                         </div>
                       </>
@@ -413,9 +412,9 @@ function OpenPanel({ onBusy, onDone }: { onBusy: (v: boolean) => void; onDone: (
         )}
       </DialogBody>
       <DialogFooter>
-        <button type="button" className={btn} onClick={onDone} disabled={working !== null}>
+        <FlairButton type="button" variant="stroke" className={btn} onClick={onDone} disabled={working !== null}>
           Close
-        </button>
+        </FlairButton>
       </DialogFooter>
     </>
   );

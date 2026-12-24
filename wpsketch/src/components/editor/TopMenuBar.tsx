@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { useTheme } from "@/components/ThemeProvider";
+import { FlairButton } from "@/components/FlairButton";
 import { Logo } from "@/components/Logo";
 import { signInKeepingWork } from "@/lib/sketch-cloud";
 import { useEditorStore } from "@/store/useEditorStore";
@@ -249,22 +250,18 @@ export function TopMenuBar() {
             <span className="hidden max-w-30 truncate text-xs text-muted sm:inline">
               {label}
             </span>
-            <button
-              type="button"
-              onClick={() => void logout()}
-              className="rounded-full bg-brand px-3 py-1 text-xs font-semibold text-white hover:bg-brand-600"
-            >
+            <FlairButton onClick={() => void logout()} variant="primary" className="px-3! py-1! text-xs!">
               Account
-            </button>
+            </FlairButton>
           </div>
         ) : (
-          <button
-            type="button"
+          <FlairButton
             onClick={() => void signInKeepingWork(activeDocument())}
-            className="rounded-full bg-brand px-3 py-1 text-xs font-semibold text-white hover:bg-brand-600"
+            variant="primary"
+            className="px-3! py-1! text-xs!"
           >
             Sign in
-          </button>
+          </FlairButton>
         )}
       </div>
     </div>

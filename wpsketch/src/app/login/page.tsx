@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { FlairButton } from "@/components/FlairButton";
 import { googleLoginUrl } from "@/lib/auth";
 
 const ERRORS: Record<string, string> = {
@@ -29,18 +29,12 @@ function LoginInner() {
           {message}
         </p>
       )}
-      <a
-        href={googleLoginUrl()}
-        className="mt-5 block rounded-full bg-brand py-2.5 text-sm font-semibold text-white hover:bg-brand-600"
-      >
+      <FlairButton href={googleLoginUrl()} variant="primary" className="mt-5 w-full py-2.5! text-sm!">
         Continue with Google
-      </a>
-      <Link
-        href="/"
-        className="mt-2 block rounded-full border border-line py-2.5 text-sm font-semibold text-body hover:bg-surface"
-      >
+      </FlairButton>
+      <FlairButton href="/" variant="stroke" className="mt-2 w-full py-2.5! text-sm! text-body">
         Back to the editor
-      </Link>
+      </FlairButton>
     </div>
   );
 }

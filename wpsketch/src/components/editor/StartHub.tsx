@@ -1,5 +1,6 @@
 "use client";
 
+import { FlairButton } from "@/components/FlairButton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { Logo } from "@/components/Logo";
@@ -269,17 +270,13 @@ function PrimaryBtn({
   tone?: "solid" | "ghost";
 }) {
   return (
-    <button
-      type="button"
+    <FlairButton
       onClick={onClick}
-      className={
-        tone === "solid"
-          ? "rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-brand/20 transition hover:bg-brand-600"
-          : "rounded-full border border-line bg-elev px-5 py-2.5 text-sm font-semibold text-body transition hover:border-brand hover:text-brand-ink"
-      }
+      variant={tone === "solid" ? "primary" : "stroke"}
+      className={`px-5! py-2.5! text-sm! ${tone === "solid" ? "shadow-md shadow-brand/20" : "text-body"}`}
     >
       {children}
-    </button>
+    </FlairButton>
   );
 }
 
@@ -291,12 +288,8 @@ function SecondaryBtn({
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="rounded-full bg-surface px-3.5 py-1.5 text-xs font-medium text-muted transition hover:bg-elev hover:text-body"
-    >
+    <FlairButton onClick={onClick} variant="ghost" className="px-3.5! py-1.5! text-xs! font-medium! text-muted">
       {children}
-    </button>
+    </FlairButton>
   );
 }

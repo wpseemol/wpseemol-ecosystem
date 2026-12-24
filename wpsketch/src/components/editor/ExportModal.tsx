@@ -1,5 +1,6 @@
 "use client";
 
+import { FlairButton } from "@/components/FlairButton";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import {
@@ -115,14 +116,14 @@ export function ExportModal() {
           </p>
         )}
 
-        <button
-          type="button"
+        <FlairButton
           disabled={busy}
           onClick={() => void run()}
-          className="w-full rounded-full bg-brand py-2.5 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-60"
+          variant="primary"
+          className="w-full py-2.5! text-sm! disabled:opacity-60"
         >
           {busy ? "Exporting…" : "Export"}
-        </button>
+        </FlairButton>
       </div>
     </div>
   );

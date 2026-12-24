@@ -16,23 +16,43 @@ const BLEND_MAP: Record<BlendMode, GlobalCompositeOperation> = {
   lighten: "lighten",
 };
 
-function drawCheckerboard(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  size = 8,
-) {
-  const light = "#d4d4d8";
-  const dark = "#a1a1aa";
-  for (let row = 0; row < h; row += size) {
-    for (let col = 0; col < w; col += size) {
-      const odd = ((row / size) | 0) % 2 !== ((col / size) | 0) % 2;
-      ctx.fillStyle = odd ? dark : light;
-      ctx.fillRect(x + col, y + row, size, size);
-    }
+/** Photoshop-style transparency grid: fixed-size screen squares (white / light grey). */
+const CHECK_CELL = 8; // CSS px per square, independent of zoom
+let checkTile: { dpr: number; pattern: CanvasPattern } | null = null;
+
+function checkerPattern(ctx: CanvasRenderingContext2D, dpr: number): CanvasPattern | null {
+  if (checkTile && checkTile.dpr === dpr) return checkTile.pattern;
+  const cell = Math.max(1, Math.round(CHECK_CELL * dpr));
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = cell * 2;
+  const t = tile.getContext("2d");
+  if (!t) return null;
+  t.fillStyle = "#ffffff";
+  t.fillRect(0, 0, cell * 2, cell * 2);
+  t.fillStyle = "#cccccc";
+  t.fillRect(cell, 0, cell, cell);
+  t.fillRect(0, cell, cell, cell);
+  const pattern = ctx.createPattern(tile, "repeat");
+  if (!pattern) return null;
+  checkTile = { dpr, pattern };
+  return pattern;
+}
+
+/** Fill the document rectangle (current transform) with the grid, in screen space. */
+function drawCheckerboard(ctx: CanvasRenderingContext2D, w: number, h: number, dpr: number) {
+  const m = ctx.getTransform();
+  const pattern = checkerPattern(ctx, dpr);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (pattern) {
+    // anchor the grid to the canvas corner so it doesn't swim while panning
+    pattern.setTransform(new DOMMatrix().translate(Math.round(m.e), Math.round(m.f)));
+    ctx.fillStyle = pattern;
+  } else {
+    ctx.fillStyle = "#ffffff";
   }
+  ctx.fillRect(m.e, m.f, w * m.a, h * m.d);
+  ctx.restore();
 }
 
 function drawTextLayer(ctx: CanvasRenderingContext2D, layer: Layer) {
@@ -324,7 +344,7 @@ export function renderDocument(
 
   // background
   if (doc.background.mode === "transparent") {
-    drawCheckerboard(ctx, 0, 0, doc.width, doc.height);
+    drawCheckerboard(ctx, doc.width, doc.height, dpr);
   } else if (doc.background.mode === "white") {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, doc.width, doc.height);
