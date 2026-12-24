@@ -21,12 +21,11 @@ type MenuKey =
   | "More"
   | null;
 
-export function TopMenuBar() {
-  const [open, setOpen] = useState<MenuKey>(null);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
-  const barRef = useRef<HTMLDivElement>(null);
-  const { user, label, logout } = useAuth();
+export type MenuItem = { label: string; action: () => void; danger?: boolean };
+export type EditorMenu = { key: Exclude<MenuKey, null>; items: MenuItem[] };
+
+/** Menu bar items, shared by the desktop menu bar and the phone menu sheet. */
+export function useEditorMenus() {
   const { theme, toggleTheme } = useTheme();
 
   const screen = useEditorStore((s) => s.screen);
@@ -34,7 +33,6 @@ export function TopMenuBar() {
   const setNewProjectOpen = useEditorStore((s) => s.setNewProjectOpen);
   const setExportOpen = useEditorStore((s) => s.setExportOpen);
   const setCloudDialog = useEditorStore((s) => s.setCloudDialog);
-  const activeDocument = useEditorStore((s) => s.activeDocument);
   const undo = useEditorStore((s) => s.undo);
   const redo = useEditorStore((s) => s.redo);
   const addRasterLayer = useEditorStore((s) => s.addRasterLayer);
@@ -48,18 +46,7 @@ export function TopMenuBar() {
   const deleteSelectionPixels = useEditorStore((s) => s.deleteSelectionPixels);
   const togglePanel = useEditorStore((s) => s.togglePanel);
 
-  useEffect(() => {
-    const onDoc = (e: MouseEvent) => {
-      if (!barRef.current?.contains(e.target as Node)) {
-        setOpen(null);
-        setAccountOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
-  }, []);
-
-  const menus: { key: Exclude<MenuKey, null>; items: { label: string; action: () => void; danger?: boolean }[] }[] = [
+  const menus: EditorMenu[] = [
     {
       key: "File",
       items: [
@@ -166,6 +153,34 @@ export function TopMenuBar() {
       ],
     },
   ];
+
+  return menus;
+}
+
+export function TopMenuBar() {
+  const [open, setOpen] = useState<MenuKey>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const barRef = useRef<HTMLDivElement>(null);
+  const { user, label, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const menus = useEditorMenus();
+
+  const screen = useEditorStore((s) => s.screen);
+  const setScreen = useEditorStore((s) => s.setScreen);
+  const setCloudDialog = useEditorStore((s) => s.setCloudDialog);
+  const activeDocument = useEditorStore((s) => s.activeDocument);
+
+  useEffect(() => {
+    const onDoc = (e: MouseEvent) => {
+      if (!barRef.current?.contains(e.target as Node)) {
+        setOpen(null);
+        setAccountOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, []);
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) void document.documentElement.requestFullscreen();
