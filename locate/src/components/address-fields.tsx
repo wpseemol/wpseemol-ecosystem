@@ -165,11 +165,11 @@ export function AddressFields({
   onCopyBlockChange,
 }: Props) {
   const [values, setValues] = useState<EditableMap>({});
-
-  useEffect(() => {
-    if (loading) return;
+  const [seededFrom, setSeededFrom] = useState<{ coords: Props["coords"]; address: Props["address"] } | null>(null);
+  if (!loading && (seededFrom?.coords !== coords || seededFrom?.address !== address)) {
+    setSeededFrom({ coords, address });
     setValues(seedFromAddress(coords, address));
-  }, [coords, address, loading]);
+  }
 
   const fields = useMemo(() => {
     return FIELD_DEFS.map((def) => ({

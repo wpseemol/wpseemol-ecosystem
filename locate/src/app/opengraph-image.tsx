@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const alt =
-  "Locate by wpSeemol — find your current location, GPS coordinates and checkout address. Made by Seemol Chakroborti.";
+  "Locate by WPSeemol — find my current location, GPS latitude and longitude, and address. Developed by WPSeemol.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

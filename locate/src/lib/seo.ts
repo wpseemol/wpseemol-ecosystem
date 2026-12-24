@@ -4,63 +4,47 @@ export const LOCATE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL || "https://locate.wpseemol.site"
 ).replace(/\/+$/, "");
 
-export { NAME_SPELLINGS, PERSON_ID, PORTFOLIO_URL } from "@/lib/brand-seo";
+export { PERSON_ID, PORTFOLIO_URL } from "@/lib/brand-seo";
 
-export const SITE_NAME = "Locate by wpSeemol";
+export const SITE_NAME = "Locate by WPSeemol";
 export const DEFAULT_TITLE =
-  "Find My Current Location — GPS Lat Long & Address | Locate by Seemol (wpseemol)";
+  "Find My Location — Current GPS Location, Latitude & Longitude Finder";
 export const DEFAULT_DESCRIPTION =
-  "Free location finder by Seemol Chakroborti (wpseemol): see where you are on the map, get GPS latitude and longitude, and copy your full address for checkout and delivery forms.";
+  "Free online location finder: see your current location on the map, get your GPS coordinates (latitude and longitude) and copy your address. No install. Developed by WPSeemol.";
 
+/** Product keywords from root KEYWORDS.md (Locate subdomain), then everyday phrasings. */
 export const KEYWORDS = [
-  "find my location",
-  "my current location",
-  "my location now",
+  "Locate",
+  "My Location",
+  "Find My Location",
+  "Current Location",
+  "Location Finder",
+  "GPS Location",
+  "Online Location Finder",
+  "Find My Current Location",
+  "My Current GPS Location",
+  "Latitude and Longitude Finder",
+  "Get Current Coordinates",
+  "GPS Coordinates Finder",
+  "Find Latitude and Longitude",
+  "IP Location Finder",
+  "My Location on Map",
+  "Current Location Online",
+  "GPS Location Finder Online",
+  "Location Finder Bangladesh",
   "where am i",
-  "where am i right now",
-  "what is my location",
   "what is my address",
-  "my address now",
-  "current address",
-  "location finder",
-  "location search",
-  "gps location",
-  "gps coordinates",
-  "my gps coordinates",
-  "latitude and longitude",
   "lat long finder",
-  "lat lng",
-  "latitude longitude finder",
   "coordinates to address",
-  "reverse geocoding",
-  "address from gps",
-  "checkout address",
   "delivery address finder",
-  "copy address for delivery",
-  "postcode finder",
-  "zip code from location",
-  "my location Bangladesh",
-  "amar location",
-  "locate me",
-  "locate",
-  "Seemol locate",
-  "Seemol location",
-  "Seemol location search",
-  "Seemol location finder",
-  "wpseemol locate",
-  "wpseemol location",
-  "wpseemol location search",
   "locate.wpseemol.site",
-  "Seemol tools",
-  "wpseemol tools",
-  "Seemol Chakroborti projects",
   ...BRAND_KEYWORDS,
 ];
 
 export const FAQ = [
   {
     q: "Who made Locate?",
-    a: "Locate was built by Seemol Chakroborti, also known as Seemol or wpseemol (often searched as Seemol Chakraborty or Seemol Chakrobortty). He is a full-stack web developer from Khulna, Bangladesh. His official website is www.wpseemol.site.",
+    a: "Locate was developed by WPSeemol — Seemol Chakroborti (সীমল চক্রবর্তী), a full-stack web developer from Khulna, Bangladesh. His official website is www.wpseemol.site.",
   },
   {
     q: "How do I find my current location?",

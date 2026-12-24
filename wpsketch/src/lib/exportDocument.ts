@@ -24,7 +24,7 @@ export async function exportDocument(
     return new Blob([JSON.stringify(payload)], { type: "application/json" });
   }
 
-  const flat = flattenDocument(doc);
+  const flat = flattenDocument(doc, format === "jpg" || format === "pdf" ? "#ffffff" : undefined);
 
   if (format === "pdf") {
     // Minimal single-page PDF embedding a JPEG of the canvas

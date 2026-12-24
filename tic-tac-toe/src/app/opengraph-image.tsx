@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const alt =
-  "Tic-Tac-Toe by wpseemol — play online vs AI or friends. Made by Seemol Chakroborti.";
+  "Tic Tac Toe by WPSeemol — free online XO game vs the computer or friends. Created by Seemol Chakroborti.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

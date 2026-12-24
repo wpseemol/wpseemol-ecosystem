@@ -480,9 +480,7 @@ export function renderDocument(
     const totalY = startRow * doc.height;
     const totalW = (endCol - startCol) * doc.width;
     const totalH = (endRow - startRow) * doc.height;
-    if (doc.background.mode === "transparent") {
-      drawCheckerboard(ctx, totalX, totalY, totalW, totalH, dpr);
-    }
+    drawCheckerboard(ctx, totalX, totalY, totalW, totalH, dpr);
 
     for (let r = startRow; r < endRow; r++) {
       for (let c = startCol; c < endCol; c++) {
@@ -495,18 +493,8 @@ export function renderDocument(
     ctx.strokeRect(0, 0, doc.width, doc.height);
     ctx.restore();
   } else {
-    if (doc.background.mode === "transparent") {
-      drawCheckerboard(ctx, 0, 0, doc.width, doc.height, dpr);
-    } else if (doc.background.mode === "white") {
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, doc.width, doc.height);
-    } else if (doc.background.mode === "black") {
-      ctx.fillStyle = "#000000";
-      ctx.fillRect(0, 0, doc.width, doc.height);
-    } else {
-      ctx.fillStyle = doc.background.color;
-      ctx.fillRect(0, 0, doc.width, doc.height);
-    }
+    // Like Photoshop: only layers have color; anything they don't cover is transparent.
+    drawCheckerboard(ctx, 0, 0, doc.width, doc.height, dpr);
 
     ctx.save();
     ctx.beginPath();
@@ -610,22 +598,17 @@ export function renderDocument(
   ctx.restore();
 }
 
-/** Flatten document to an offscreen canvas for export. */
-export function flattenDocument(doc: EditorDocument): HTMLCanvasElement {
+/**
+ * Flatten document to an offscreen canvas for export. Uncovered areas stay transparent;
+ * pass `matte` for formats without alpha (JPEG / PDF).
+ */
+export function flattenDocument(doc: EditorDocument, matte?: string): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = doc.width;
   canvas.height = doc.height;
   const ctx = canvas.getContext("2d")!;
-  if (doc.background.mode === "transparent") {
-    // leave transparent
-  } else if (doc.background.mode === "white") {
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, doc.width, doc.height);
-  } else if (doc.background.mode === "black") {
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, doc.width, doc.height);
-  } else {
-    ctx.fillStyle = doc.background.color;
+  if (matte) {
+    ctx.fillStyle = matte;
     ctx.fillRect(0, 0, doc.width, doc.height);
   }
   for (const layer of renderStack(doc)) drawLayer(ctx, layer);

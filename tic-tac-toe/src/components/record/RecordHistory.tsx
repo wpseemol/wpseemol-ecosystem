@@ -126,7 +126,7 @@ export function RecordHistory({ user }: { user: AuthUser }) {
 
   const shareText =
     share?.kind === "game"
-      ? `${OUTCOME_LABEL[share.game.outcome ?? "draw"]} vs ${opponentPhrase(share.game)} on Tic-Tac-Toe by wpseemol`
+      ? `${OUTCOME_LABEL[share.game.outcome ?? "draw"]} vs ${opponentPhrase(share.game)} on Tic Tac Toe by WPSeemol`
       : record
         ? `My Tic-Tac-Toe record: ${record.overall.wins}W ${record.overall.draws}D ${record.overall.losses}L (${record.overall.winRate}% wins)`
         : "My Tic-Tac-Toe record";

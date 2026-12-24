@@ -102,7 +102,11 @@ export function SiteHeader() {
         return () => window.removeEventListener("scroll", onScroll);
     }, []);
 
-    useEffect(() => setMenuOpen(false), [pathname]);
+    const [menuPath, setMenuPath] = useState(pathname);
+    if (menuPath !== pathname) {
+        setMenuPath(pathname);
+        setMenuOpen(false);
+    }
 
     return (
         <>

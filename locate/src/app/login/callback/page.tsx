@@ -8,12 +8,14 @@ function CallbackInner() {
   const params = useSearchParams();
   const router = useRouter();
   const { loginWithToken } = useAuth();
-  const [message, setMessage] = useState("Finishing Google sign-in…");
+  const token = params.get("token");
+  const [failure, setFailure] = useState<string | null>(null);
+  const message = !token
+    ? "Missing token from Google callback."
+    : (failure ?? "Finishing Google sign-in…");
 
   useEffect(() => {
-    const token = params.get("token");
     if (!token) {
-      setMessage("Missing token from Google callback.");
       router.replace("/login?error=missing_code");
       return;
     }
@@ -33,11 +35,11 @@ function CallbackInner() {
         }
         router.replace(next);
       } catch {
-        setMessage("Could not complete sign-in.");
+        setFailure("Could not complete sign-in.");
         router.replace("/login?error=google_failed");
       }
     })();
-  }, [loginWithToken, params, router]);
+  }, [loginWithToken, token, router]);
 
   return (
     <section className="shell flex min-h-[60vh] items-center justify-center py-24">

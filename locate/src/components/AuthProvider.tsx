@@ -48,8 +48,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    let cancelled = false;
+    fetchMe()
+      .then(({ user: next }) => {
+        if (!cancelled) setUser(next);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        clearToken();
+        setUser(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Re-check when returning to this tab (logout from another tool ends shared session)
   useEffect(() => {

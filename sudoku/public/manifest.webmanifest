@@ -1,6 +1,6 @@
 {
-  "name": "Sudoku — Monthly & Yearly Champions",
-  "short_name": "Sudoku",
+  "name": "WPSudoku — Free Sudoku Online",
+  "short_name": "WPSudoku",
   "description": "Play server-verified Easy, Medium, and Hard Sudoku puzzles and compete for Monthly & Yearly titles.",
   "start_url": "/play",
   "scope": "/",

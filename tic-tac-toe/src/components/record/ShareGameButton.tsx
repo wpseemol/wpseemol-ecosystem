@@ -49,7 +49,7 @@ export function ShareGameButton({ gameId, className }: { gameId: string; classNa
   }
 
   const text = current.data
-    ? `${OUTCOME_LABEL[current.data.game.outcome ?? "draw"]} vs ${opponentPhrase(current.data.game)} on Tic-Tac-Toe by wpseemol`
+    ? `${OUTCOME_LABEL[current.data.game.outcome ?? "draw"]} vs ${opponentPhrase(current.data.game)} on Tic Tac Toe by WPSeemol`
     : "My Tic-Tac-Toe result";
 
   return (

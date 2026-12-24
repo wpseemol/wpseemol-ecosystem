@@ -60,9 +60,9 @@ export default function HomePage() {
                                 id="hero-heading"
                                 className="mt-6 font-display text-[clamp(2.5rem,6.5vw,4.25rem)] font-extrabold leading-[0.98] tracking-[-0.035em] text-body"
                             >
-                                Tic-Tac-Toe
+                                Tic Tac Toe
                                 <span className="mt-1 block text-[0.42em] font-semibold tracking-[-0.02em] text-brand-ink sm:mt-1.5">
-                                    Multiplayer arena
+                                    Play online free — XO game
                                 </span>
                             </h1>
 
@@ -73,13 +73,13 @@ export default function HomePage() {
                                 suite.
                             </p>
                             <p className="mt-3 max-w-xl text-sm text-muted">
-                                A free online tic tac toe game by{" "}
+                                Free online Tic Tac Toe, no download.{" "}
                                 <a
                                     href={PORTFOLIO_URL}
                                     rel="author"
                                     className="text-brand-ink underline-offset-4 hover:underline"
                                 >
-                                    Seemol Chakroborti (wpseemol)
+                                    Created by Seemol Chakroborti
                                 </a>
                                 .
                             </p>

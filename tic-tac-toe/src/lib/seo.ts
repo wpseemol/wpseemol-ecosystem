@@ -7,49 +7,43 @@ export const SITE_URL = (
 
 export { PERSON_ID, PORTFOLIO_URL } from "@/lib/brand-seo";
 
-export const SITE_NAME = "Tic-Tac-Toe by wpseemol";
+export const SITE_NAME = "Tic Tac Toe by WPSeemol";
 export const DEFAULT_TITLE =
-  "Tic-Tac-Toe Online — Play vs AI or Friends | Seemol (wpseemol)";
+  "Play Tic Tac Toe Online Free — XO Game vs Computer or Friends";
 export const DEFAULT_DESCRIPTION =
-  "Play tic-tac-toe online free: vs an unbeatable AI, against friends, or at the live AI table. A tic tac toe game by Seemol Chakroborti (wpseemol).";
+  "Free online Tic Tac Toe (XO game) in your browser: play vs the computer AI, two player with friends, or multiplayer online — no download. Created by Seemol Chakroborti (WPSeemol).";
 
+/** Product keywords from root KEYWORDS.md (Tic Tac Toe subdomain), then US / UK names and typos. */
 export const KEYWORDS = Array.from(
   new Set([
-    "tic tac toe",
+    "Tic Tac Toe",
+    "TicTacToe",
+    "Online Tic Tac Toe",
+    "Tic Tac Toe Game",
+    "Play Tic Tac Toe Online",
+    "Free Tic Tac Toe",
+    "XO Game",
+    "X and O Game",
+    "Two Player Tic Tac Toe",
+    "Tic Tac Toe Multiplayer",
+    "Tic Tac Toe for Kids",
+    "Play XO Online",
+    "Classic Tic Tac Toe",
+    "Tic Tac Toe AI",
+    "Tic Tac Toe vs Computer",
+    "Tic Tac Toe Without Download",
+    "Browser Tic Tac Toe Game",
+    "Free Online XO Game",
     "tic-tac-toe",
-    "tictactoe",
-    "tic tac toe online",
-    "tic tac toe game",
-    "play tic tac toe free",
-    "tic tac toe vs computer",
-    "tic tac toe against computer",
-    "tic tac toe with friends",
-    "tic tac toe 2 player",
-    "tic tac toe online multiplayer",
-    "multiplayer tic tac toe",
     "unbeatable tic tac toe AI",
-    "impossible tic tac toe",
     "how to win tic tac toe",
     "tic tac toe strategy",
-    "tic tac toe tricks",
     "noughts and crosses",
     "noughts and crosses online",
-    "play noughts and crosses",
-    "noughts and crosses strategy",
     "Xs and Os",
-    "x o game",
     "OXO game",
-    "three in a row game",
-    "tick tack toe",
     "tik tak toe",
     "tic tak toe",
-    "taic toc toe",
-    "free online board game",
-    "Seemol tic tac toe",
-    "Seemol tictactoe",
-    "wpseemol tic tac toe",
-    "wpseemol game",
-    "wpseemol arena",
     "tictactoe.wpseemol.site",
     ...BRAND_KEYWORDS,
   ]),
@@ -78,7 +72,7 @@ export const FAQ = [
   },
   {
     q: "Who made this tic-tac-toe game?",
-    a: "Tic-Tac-Toe by wpseemol was built by Seemol Chakroborti (also searched as Seemol, Semol, wpseemol or Seemol Chakraborty), a full-stack web developer from Khulna, Bangladesh who works remotely with clients in the US, UK and Europe. Portfolio: www.wpseemol.site.",
+    a: "Tic Tac Toe by WPSeemol was created by Seemol Chakroborti (সীমল চক্রবর্তী), known online as WPSeemol — a full-stack web developer from Khulna, Bangladesh who works remotely with clients in the US, UK and Europe. Portfolio: www.wpseemol.site.",
   },
   ...CREATOR_FACTS.slice(1),
 ];

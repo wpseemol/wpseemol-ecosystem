@@ -82,7 +82,12 @@ export default function AccountPage() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
-  const [tab, setTab] = useState<Tab>("overview");
+  // Only read after auth has loaded (the first render is the loading screen), so no hydration mismatch.
+  const [tab, setTab] = useState<Tab>(() =>
+    typeof window === "undefined"
+      ? "overview"
+      : (parseTabParam(new URLSearchParams(window.location.search).get("tab")) ?? "overview"),
+  );
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -93,8 +98,9 @@ export default function AccountPage() {
     }
   }, [loading, user, router]);
 
-  useEffect(() => {
-    if (!user) return;
+  const [formUser, setFormUser] = useState<typeof user>(null);
+  if (user && user !== formUser) {
+    setFormUser(user);
     setUsername(user.username || "");
     if (user.firstName || user.lastName) {
       setFirstName(user.firstName || "");
@@ -110,14 +116,7 @@ export default function AccountPage() {
     }
     setFirstNameError(null);
     setLastNameError(null);
-  }, [user]);
-
-  useEffect(() => {
-    const fromUrl = parseTabParam(
-      new URLSearchParams(window.location.search).get("tab"),
-    );
-    if (fromUrl) setTab(fromUrl);
-  }, []);
+  }
 
   if (loading || !user) {
     return (

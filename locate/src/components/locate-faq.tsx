@@ -58,7 +58,7 @@ export function LocateFaq() {
             rel="author"
             className="text-brand-ink underline-offset-2 hover:underline"
           >
-            Seemol Chakroborti (wpseemol)
+            Seemol Chakroborti (WPSeemol)
           </a>
           , full-stack web developer.
         </p>

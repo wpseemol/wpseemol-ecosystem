@@ -153,7 +153,7 @@ export function CreatorCard() {
                             <h2 id="creator-heading" className="font-display text-2xl font-bold tracking-tight text-body sm:text-3xl">
                                 {CREATOR_NAME}
                             </h2>
-                            <p className="text-sm text-muted">wpseemol · full-stack web developer</p>
+                            <p className="text-sm text-muted">WPSeemol · full stack web developer</p>
                         </div>
                     </div>
                     <p className="relative mt-6 text-[15px] leading-relaxed text-muted">
@@ -183,7 +183,7 @@ export function CreatorCard() {
 
             <div className="grid min-w-0 grid-cols-1 content-start gap-3">
                 <p className="font-mono text-2xs uppercase tracking-widest text-muted">
-                    More free tools by wpseemol
+                    More free tools by WPSeemol
                 </p>
                 {others.map((a, i) => (
                     <a
@@ -196,7 +196,7 @@ export function CreatorCard() {
                             {a.name.slice(0, 1)}
                         </span>
                         <span className="min-w-0 flex-1">
-                            <span className="block font-display font-semibold text-body">{a.name}</span>
+                            <span className="block font-display font-semibold text-body">{a.linkText}</span>
                             <span className="block truncate text-sm text-muted">{a.about}</span>
                         </span>
                         <svg viewBox="0 0 16 16" className="size-4 shrink-0 text-muted transition-transform duration-300 group-hover:translate-x-1 group-hover:text-brand-ink" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>

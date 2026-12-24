@@ -3,7 +3,7 @@ import { publicPage } from "@/lib/seo";
 
 export const metadata = publicPage(
   "Tic-Tac-Toe AI Channel — Live Public Table",
-  "Join a shared public tic-tac-toe table hosted by the arena AI. Free online tic tac toe game by Seemol (wpseemol).",
+  "Join a shared public tic-tac-toe table hosted by the arena AI. Free online Tic Tac Toe (XO game).",
   "/play/ai-channel",
 );
 

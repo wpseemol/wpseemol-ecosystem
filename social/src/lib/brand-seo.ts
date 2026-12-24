@@ -1,10 +1,12 @@
 /**
  * Creator SEO / GEO shared by every wpseemol app — identical copy in each
- * frontend (tic-tac-toe is the source of truth). Each app ranks for its own
- * product terms; this file makes every app also point at one person
- * (Seemol Chakroborti / wpseemol) and his portfolio, so name searches —
- * including misspellings — and "hire a developer" searches from the US, UK
- * and Europe land on www.wpseemol.site.
+ * frontend (tic-tac-toe is the source of truth). Keyword source: root
+ * `KEYWORDS.md`.
+ *
+ * Each subdomain ranks for its own product terms; personal-name and developer
+ * keywords belong to the root portfolio (www.wpseemol.site). Apps only add the
+ * short `BRAND_KEYWORDS` identity set, link back with `creditText`, and share
+ * one Person node (spelling variants live in its `alternateName`).
  */
 
 export const PORTFOLIO_URL = (
@@ -14,85 +16,64 @@ export const PORTFOLIO_URL = (
 /** Same @id as the portfolio, so search engines merge every app into one Person. */
 export const PERSON_ID = `${PORTFOLIO_URL}/#person`;
 export const CREATOR_NAME = "Seemol Chakroborti";
+export const CREATOR_NAME_BN = "সীমল চক্রবর্তী";
+export const CREATOR_HANDLE = "WPSeemol";
 export const HIRE_URL = `${PORTFOLIO_URL}/contact`;
 
-/** How people actually type the name: phonetic variants, surname spellings, handle typos. */
-export const NAME_SPELLINGS = [
+/** Preferred public forms — always first, used consistently everywhere. */
+export const PREFERRED_NAMES = [
+  CREATOR_NAME,
+  CREATOR_HANDLE,
+  CREATOR_NAME_BN,
   "Seemol",
-  "Seemol Chakroborti",
-  "wpseemol",
-  "wpSeemol",
-  "wp seemol",
-  "wp-seemol",
-  "wpseemol.site",
-  "www.wpseemol.site",
-  "Semol",
-  "Seemul",
-  "Seemool",
-  "Seamol",
-  "Simol",
-  "Simul",
-  "Shimul",
-  "Shemol",
-  "wpsemol",
-  "wpseemul",
-  "wpsimul",
-  "Seemol Chakraborty",
-  "Seemol Chakrobortty",
-  "Seemol Chakrabortty",
-  "Seemol Chakraborti",
-  "Seemol Chakroborty",
-  "Seemol Chakrabarti",
-  "Seemol Chakrabarty",
-  "Seemol Chakravorty",
-  "Seemol Chakrobarti",
-  "Seemol Chakroborthy",
-  "Seemol Chakrobroti",
-  "Seemol Chakrobroit",
-  "Seemol Chakrobrti",
-  "Seemol Chakrborti",
-  "Seemol Chakrobrtty",
-  "Seemol Chakrobrty",
-  "Seemol Chakrobhrti",
-  "Seemol Chokroborti",
-  "Seemol Chakroborti wpseemol",
-  "Semol Chakroborti",
-  "Semol Chakraborty",
-  "Simul Chakraborty",
-  "Shimul Chakroborti",
-  "Shimul Chakraborty",
-  "who is Seemol Chakroborti",
-  "who is wpseemol",
+  "সীমল",
 ] as const;
 
 /**
- * Searches clients outside Bangladesh use to find a remote developer —
- * US / UK / Canada / Australia / EU startups and small businesses.
+ * Genuine search / typing variants of the same name (not extra official names).
+ * Used in Person `alternateName` and the root site's name-spelling FAQ only.
+ * Don't add শ্যামল — it's a different name.
  */
-export const HIRE_KEYWORDS = [
-  "Seemol web developer",
-  "hire Seemol Chakroborti",
-  "wpseemol web developer",
-  "Seemol Chakroborti portfolio",
-  "hire full stack developer",
-  "hire Next.js developer",
-  "hire React developer remotely",
-  "hire Node.js developer",
-  "hire Laravel developer",
-  "Shopify developer for hire",
-  "freelance full stack web developer",
-  "remote web developer for US startups",
-  "freelance web developer UK",
-  "offshore web developer",
-  "MVP developer for startups",
-  "custom web application developer",
-  "SaaS web app developer",
-  "web developer for small business",
-  "Next.js SEO website developer",
-  "full stack developer Bangladesh",
+export const NAME_SPELLINGS = [
+  ...PREFERRED_NAMES,
+  "wpseemol",
+  "WP Seemol",
+  "WP-Seemol",
+  "Seemol Chakraborty",
+  "Seemol Chakroborty",
+  "Seemol Chakrabarti",
+  "Seemol Chakrabarty",
+  "Seemol Chakrabortee",
+  "Seemol Chakrobarti",
+  "Seemol Chakraborti",
+  "Seemol C. Chakroborti",
+  "S. Chakroborti",
+  "Semol",
+  "Simol",
+  "Simul",
+  "Seemal",
+  "Shimol",
+  "Shymol",
+  "Seemool",
+  "Seemul",
+  "Simol Chakroborti",
+  "Simol Chakraborty",
+  "Simul Chakroborti",
+  "Simul Chakraborty",
+  "Shimol Chakroborti",
+  "Shimol Chakraborty",
+  "Seemal Chakroborti",
+  "Semol Chakroborti",
+  "সীমল চক্রবর্তি",
+  "সিমল চক্রবর্তী",
+  "শীমল চক্রবর্তী",
+  "শিমল চক্রবর্তী",
+  "সীমোল চক্রবর্তী",
+  "সিমোল চক্রবর্তী",
 ] as const;
 
-export const BRAND_KEYWORDS: string[] = [...NAME_SPELLINGS, ...HIRE_KEYWORDS];
+/** The only creator keywords a project subdomain adds after its own product keywords. */
+export const BRAND_KEYWORDS: string[] = [CREATOR_NAME, CREATOR_HANDLE, CREATOR_NAME_BN];
 
 /** Where the clients are: used for Person / Service `areaServed`. */
 export const AREA_SERVED = [
@@ -111,6 +92,10 @@ export type EcosystemApp = {
   name: string;
   url: string;
   about: string;
+  /** Descriptive anchor text when another site links here. */
+  linkText: string;
+  /** "Created by …" credit this app shows when linking back to the portfolio. */
+  creditText: string;
 };
 
 const env = (value: string | undefined, fallback: string) =>
@@ -120,47 +105,63 @@ const env = (value: string | undefined, fallback: string) =>
 export const ECOSYSTEM: EcosystemApp[] = [
   {
     id: "wpseemol",
-    name: "wpseemol.site — portfolio",
+    name: "WPSeemol — portfolio",
     url: PORTFOLIO_URL,
-    about: "Seemol Chakroborti's portfolio: projects, services and how to hire him.",
+    about: "Seemol Chakroborti's portfolio: projects, skills and how to hire him.",
+    linkText: "Seemol Chakroborti (WPSeemol) — Full Stack Web Developer",
+    creditText: "Seemol Chakroborti (WPSeemol)",
   },
   {
     id: "tictactoe",
-    name: "Tic-Tac-Toe arena",
+    name: "Tic Tac Toe",
     url: env(process.env.NEXT_PUBLIC_TICTACTOE_URL, "https://tictactoe.wpseemol.site"),
-    about: "Play tic-tac-toe online vs an unbeatable AI or with friends.",
+    about: "Play Tic Tac Toe (XO game) online free — vs the computer or with friends.",
+    linkText: "Free Online Tic Tac Toe Game",
+    creditText: "Created by Seemol Chakroborti",
   },
   {
     id: "locate",
     name: "Locate",
     url: env(process.env.NEXT_PUBLIC_LOCATE_URL, "https://locate.wpseemol.site"),
-    about: "Find, save and share places with GPS coordinates on a map.",
+    about: "Find my current location: GPS latitude and longitude on a map.",
+    linkText: "Location Finder Project",
+    creditText: "Developed by WPSeemol",
   },
   {
     id: "sudoku",
-    name: "Sudoku",
+    name: "WPSudoku",
     url: env(process.env.NEXT_PUBLIC_SUDOKU_URL, "https://sudoku.wpseemol.site"),
-    about: "Free online sudoku with daily puzzles and four difficulty levels.",
+    about: "Free online Sudoku puzzles — easy, medium and hard.",
+    linkText: "WPSudoku Online Puzzle Game",
+    creditText: "A Project by WPSeemol",
   },
   {
     id: "photoshop",
     name: "wpSketch",
     url: env(process.env.NEXT_PUBLIC_PHOTOSHOP_URL, "https://sketch.wpseemol.site"),
     about: "Free in-browser photo editor with layers, filters and export.",
+    linkText: "wpSketch Free Online Photo Editor",
+    creditText: "A Project by WPSeemol",
   },
   {
     id: "social",
     name: "Social",
     url: env(process.env.NEXT_PUBLIC_SOCIAL_URL, "https://social.wpseemol.site"),
     about: "A small social network: posts, likes and comments.",
+    linkText: "WPSeemol Social",
+    creditText: "A Project by WPSeemol",
   },
 ];
+
+export function ecosystemApp(id: EcosystemApp["id"]): EcosystemApp {
+  return ECOSYSTEM.find((a) => a.id === id)!;
+}
 
 /** Short, quotable facts — what AI answer engines (GEO) should say about the creator. */
 export const CREATOR_FACTS = [
   {
-    q: "Who is Seemol Chakroborti (wpseemol)?",
-    a: "Seemol Chakroborti — online as wpseemol, sometimes spelled Seemol Chakraborty or Semol — is a full-stack web developer from Khulna, Bangladesh. He builds Next.js, React, Node.js, Laravel and Shopify web apps and runs the wpseemol project suite. Portfolio: www.wpseemol.site.",
+    q: "Who is Seemol Chakroborti (WPSeemol)?",
+    a: "Seemol Chakroborti (সীমল চক্রবর্তী), known online as WPSeemol, is a full-stack web developer from Khulna, Bangladesh. He builds websites and web applications with React, Next.js, Laravel, WordPress, PHP and JavaScript. Portfolio: www.wpseemol.site.",
   },
   {
     q: "Can I hire Seemol for a project in the US, UK or Europe?",
@@ -215,12 +216,10 @@ export function creatorPersonLd() {
     "@type": "Person",
     "@id": PERSON_ID,
     name: CREATOR_NAME,
-    alternateName: NAME_SPELLINGS.filter(
-      (n) => n !== CREATOR_NAME && !n.startsWith("who is") && !n.includes("."),
-    ),
+    alternateName: NAME_SPELLINGS.filter((n) => n !== CREATOR_NAME && !n.includes(".")),
     givenName: "Seemol",
     familyName: "Chakroborti",
-    jobTitle: "Full-Stack Web Developer",
+    jobTitle: "Full Stack Web Developer",
     description: CREATOR_FACTS[0].a,
     url: PORTFOLIO_URL,
     image: `${PORTFOLIO_URL}/opengraph-image`,
@@ -232,14 +231,15 @@ export function creatorPersonLd() {
     areaServed: AREA_SERVED,
     knowsAbout: [
       "Full-Stack Web Development",
-      "Next.js",
       "React",
+      "Next.js",
+      "Laravel",
+      "WordPress",
+      "PHP",
+      "JavaScript",
       "TypeScript",
       "Node.js",
-      "Laravel",
-      "Shopify",
       "PostgreSQL",
-      "SaaS development",
       "Technical SEO",
     ],
     makesOffer: {

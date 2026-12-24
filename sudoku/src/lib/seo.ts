@@ -4,31 +4,37 @@ export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL || "https://sudoku.wpseemol.site"
 ).replace(/\/+$/, "");
 
-export const SITE_NAME = "Sudoku by wpseemol";
+export const SITE_NAME = "WPSudoku";
 
 export const DEFAULT_TITLE =
-  "Sudoku — Play Free Online · Monthly & Yearly Champions | wpseemol";
+  "WPSudoku — Play Free Sudoku Online · Daily Sudoku Puzzles";
 
 export const DEFAULT_DESCRIPTION =
-  "Play server-verified Easy, Medium, and Hard Sudoku online free — 3-mistake disqualification, Monthly & Yearly Champions, Free Winner Ad rewards, and first-solver pattern credit. Built by Seemol Chakroborti (wpseemol).";
+  "Play free Sudoku online with WPSudoku: easy, medium and hard Sudoku puzzles in your browser, server-checked moves, monthly champions and no download. A Project by WPSeemol.";
 
+/** Product keywords from root KEYWORDS.md (Sudoku subdomain). */
 export const KEYWORDS = [
-  "sudoku",
-  "sudoku online",
-  "free sudoku",
-  "play sudoku online free",
-  "sudoku championship",
-  "monthly sudoku leaderboard",
-  "daily sudoku",
-  "sudoku puzzles",
-  "easy sudoku",
-  "medium sudoku",
-  "hard sudoku",
-  "number puzzle game",
+  "Sudoku",
+  "WPSudoku",
+  "Sudoku Online",
+  "Free Sudoku",
+  "Online Sudoku Game",
+  "Play Sudoku",
+  "Sudoku Puzzle",
+  "Sudoku Daily Puzzle",
+  "Easy Sudoku",
+  "Medium Sudoku",
+  "Hard Sudoku",
+  "Sudoku for Beginners",
+  "Sudoku Number Puzzle",
+  "Free Online Sudoku Puzzle",
+  "Classic Sudoku",
+  "Daily Sudoku Challenge",
+  "Sudoku Brain Game",
+  "Play Sudoku Without Download",
   "how to play sudoku",
   "sudoku rules",
-  "Seemol sudoku",
-  "wpseemol sudoku",
+  "sudoku leaderboard",
   "sudoku.wpseemol.site",
   ...BRAND_KEYWORDS,
 ];
@@ -36,7 +42,7 @@ export const KEYWORDS = [
 export const SUDOKU_FAQ: { q: string; a: string }[] = [
   {
     q: "Who made this Sudoku game?",
-    a: "Sudoku Championship (sudoku.wpseemol.site) was designed and built by Seemol Chakroborti — also known as Seemol and wpseemol (and sometimes spelled Semol or Seemol Chakraborty) — a full-stack web developer whose portfolio is at www.wpseemol.site.",
+    a: "WPSudoku (sudoku.wpseemol.site) is a project by WPSeemol — Seemol Chakroborti (সীমল চক্রবর্তী), a full-stack web developer whose portfolio is at www.wpseemol.site.",
   },
   {
     q: "How do you play Sudoku and what are the rules?",

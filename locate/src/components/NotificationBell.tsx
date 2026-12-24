@@ -103,15 +103,16 @@ export default function NotificationBell({
   const btnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [readIds, setReadIds] = useState<Set<string>>(() => new Set());
+  const [readIds, setReadIds] = useState<Set<string>>(loadReadIds);
+  const [readFor, setReadFor] = useState(user.id);
+  if (readFor !== user.id) {
+    setReadFor(user.id);
+    setReadIds(loadReadIds());
+  }
 
   const notices = buildAccountNotices(user);
   const unread = notices.filter((n) => !readIds.has(n.id));
   const unreadCount = unread.length;
-
-  useEffect(() => {
-    setReadIds(loadReadIds());
-  }, [user.id]);
 
   useEffect(() => {
     if (!open) return;

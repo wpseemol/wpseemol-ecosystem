@@ -5,6 +5,8 @@ alwaysApply: true
 
 # Creator SEO / GEO (every app)
 
+**Main target keywords live in the root `KEYWORDS.md`** (name spellings, Bengali forms, per-subdomain keyword map, internal-link anchors, checklist). Read it before changing any app's keywords / metadata, and keep `brand-seo.ts` and `wpseemol/data/seo.json` in line with it.
+
 Every project ranks for its own product terms **and** points at one person — Seemol Chakroborti (wpseemol) — so name searches (including misspellings like Semol, Seemol Chakraborty, Chakrobroit) and "hire a developer" searches from the US / UK / Europe end on `https://www.wpseemol.site`.
 
 ## Shared file (identical copies — `tic-tac-toe` is the source of truth)

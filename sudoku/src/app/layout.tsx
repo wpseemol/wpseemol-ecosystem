@@ -38,27 +38,27 @@ const mono = JetBrains_Mono({
 
 const jsonLd = appJsonLd({
   url: SITE_URL,
-  name: "Sudoku Championship by wpseemol",
+  name: SITE_NAME,
   description: DEFAULT_DESCRIPTION,
   category: "GameApplication",
-  alternateName: ["Seemol Sudoku", "wpseemol Sudoku", SITE_NAME],
+  alternateName: ["WPSudoku", "Sudoku Online", "Free Sudoku"],
 });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     default: DEFAULT_TITLE,
-    template: "%s | Sudoku by wpseemol",
+    template: "%s | WPSudoku",
   },
   description: DEFAULT_DESCRIPTION,
   keywords: KEYWORDS,
   applicationName: SITE_NAME,
   authors: [
     { name: CREATOR_NAME, url: PORTFOLIO_URL },
-    { name: "wpseemol", url: PORTFOLIO_URL },
+    { name: "WPSeemol", url: PORTFOLIO_URL },
   ],
   creator: CREATOR_NAME,
-  publisher: "wpseemol",
+  publisher: "WPSeemol",
   category: "games",
   alternates: { canonical: "/" },
   robots: {
@@ -77,7 +77,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "Sudoku",
+    title: "WPSudoku",
     statusBarStyle: "black-translucent",
   },
   icons: {

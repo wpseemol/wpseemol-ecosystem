@@ -65,7 +65,7 @@ export function SudokuHome() {
               Server-Verified Sudoku Championship
             </p>
             <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-body sm:text-5xl lg:text-6xl">
-              Play. Qualify.
+              Play Free Sudoku Online.
               <br />
               <span className="text-brand-ink">Win the Month &amp; Year.</span>
             </h1>
@@ -76,13 +76,13 @@ export function SudokuHome() {
               your own Free Winner Ad across our ecosystem.
             </p>
             <p className="mt-3 max-w-xl text-sm text-muted">
-              A free online Sudoku Championship by{" "}
+              WPSudoku — free online Sudoku puzzles.{" "}
               <a
                 href={PORTFOLIO_URL}
                 rel="author"
                 className="text-brand-ink underline-offset-4 hover:underline"
               >
-                {CREATOR_NAME} (wpseemol)
+                A Project by WPSeemol
               </a>
               .
             </p>
@@ -232,7 +232,7 @@ export function SudokuHome() {
                   {CREATOR_NAME}
                 </h2>
                 <p className="text-sm text-muted">
-                  wpseemol · full-stack web developer
+                  WPSeemol · full stack web developer
                 </p>
               </div>
             </div>
@@ -276,7 +276,7 @@ export function SudokuHome() {
 
           <div className="grid min-w-0 grid-cols-1 content-start gap-3">
             <p className="font-mono text-2xs tracking-widest text-muted uppercase">
-              More free tools by wpseemol
+              More free tools by WPSeemol
             </p>
             {ECOSYSTEM.filter(
               (a) => a.id !== "sudoku" && a.id !== "wpseemol",
@@ -291,7 +291,7 @@ export function SudokuHome() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-display font-semibold text-body">
-                    {a.name}
+                    {a.linkText}
                   </span>
                   <span className="block truncate text-sm text-muted">
                     {a.about}

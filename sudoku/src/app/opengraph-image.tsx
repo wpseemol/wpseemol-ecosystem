@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const alt =
-  "Sudoku Championship by wpseemol — server-verified Easy, Medium & Hard puzzles, Monthly & Yearly Champions. Made by Seemol Chakroborti.";
+  "WPSudoku — play free Sudoku online: easy, medium and hard puzzles, monthly champions. A Project by WPSeemol.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

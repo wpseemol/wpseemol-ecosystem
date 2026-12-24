@@ -207,7 +207,7 @@ export async function copyImageToClipboard() {
 export function printDocument() {
   const doc = ed().activeDocument();
   if (!doc) return;
-  const dataUrl = flattenDocument(doc).toDataURL("image/png");
+  const dataUrl = flattenDocument(doc, "#ffffff").toDataURL("image/png");
   const w = window.open("", "_blank", "width=900,height=700");
   if (!w) return;
   const title = doc.name.replace(/[<>&"]/g, "");

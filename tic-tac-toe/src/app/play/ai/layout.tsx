@@ -3,7 +3,7 @@ import { publicPage } from "@/lib/seo";
 
 export const metadata = publicPage(
   "Play Tic-Tac-Toe vs AI — Unbeatable Computer",
-  "Play tic tac toe against the computer: easy, medium, or an unbeatable minimax AI. Free tic-tac-toe game by Seemol (wpseemol).",
+  "Play tic tac toe against the computer: easy, medium, or an unbeatable minimax AI. Free Tic Tac Toe vs computer — no download.",
   "/play/ai",
 );
 
