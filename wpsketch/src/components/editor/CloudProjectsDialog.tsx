@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import {
   Dialog,
@@ -234,19 +234,22 @@ function OpenPanel({ onBusy, onDone }: { onBusy: (v: boolean) => void; onDone: (
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; name: string; error: string | null } | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const data = await listCloudProjects();
-      setProjects(data.projects);
-      setLimit(data.limit);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load your projects.");
-    }
-  }, []);
-
   useEffect(() => {
-    void load();
-  }, [load]);
+    let cancelled = false;
+    listCloudProjects().then(
+      (data) => {
+        if (cancelled) return;
+        setProjects(data.projects);
+        setLimit(data.limit);
+      },
+      (e) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : "Could not load your projects.");
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const run = async (id: string, fn: () => Promise<void>) => {
     setError(null);
