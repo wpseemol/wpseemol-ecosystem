@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import { Logo } from "@/components/Logo";
 import { useEditorStore } from "@/store/useEditorStore";
 import type { HubNav } from "@/types/editor";
 
@@ -146,9 +147,7 @@ export function StartHub() {
           />
 
           <div data-hub-anim className="relative mb-6 flex flex-col items-center text-center">
-            <div className="mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-brand shadow-lg shadow-brand/25">
-              <span className="font-display text-2xl font-bold text-white">PS</span>
-            </div>
+            <Logo className="mb-4 size-16 rounded-2xl shadow-lg shadow-brand/25" />
             <h1 className="font-display text-4xl font-bold tracking-tight text-body sm:text-5xl">
               wpSketch
             </h1>

@@ -38,7 +38,7 @@ Browser apps send **`X-Api-Public-Key`** (and **`X-App-Level`**) on API calls. T
 
 New frontends must set the public key + send `X-App-Level` / `X-Api-Public-Key` like the existing apps. Levels: `locate` | `wpseemol` | `tictactoe` | `admin` | `social` | `sudoku`.
 
-`wpsketch` reuses **`wpseemol`** AppLevel (same derived public key as `wpseemol`). Do not paste another app’s key into its env — key and `X-App-Level` must match.
+`wpsketch` reuses **`wpseemol`** AppLevel (same derived public key as `wpseemol`). Do not paste another app’s key into its env — key and `X-App-Level` must match. Its Google login uses `GET /v1/auth/google?level=wpseemol&app=sketch` so the callback returns to `FRONTEND_SKETCH_URL` (allow-list `RETURN_APPS` in `src/lib/oauth-state.ts`), not the portfolio.
 
 ## Google OAuth (remember for new projects)
 

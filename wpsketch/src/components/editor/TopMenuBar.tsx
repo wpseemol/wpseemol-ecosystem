@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { useTheme } from "@/components/ThemeProvider";
+import { Logo } from "@/components/Logo";
 import { signInKeepingWork } from "@/lib/sketch-cloud";
 import { useEditorStore } from "@/store/useEditorStore";
 
@@ -178,9 +179,7 @@ export function TopMenuBar() {
         className="mr-1 flex items-center gap-2 rounded-md px-2 py-1 hover:bg-surface"
         title="Home"
       >
-        <span className="grid h-5 w-5 place-items-center rounded bg-brand text-[10px] font-bold text-white">
-          PS
-        </span>
+        <Logo className="size-5 shrink-0" />
         <span className="hidden font-display text-xs font-semibold sm:inline">
           wpSketch
         </span>
