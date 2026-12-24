@@ -167,6 +167,7 @@ type EditorState = {
   renderTick: number;
   newProjectOpen: boolean;
   exportOpen: boolean;
+  cloudDialog: "open" | "save" | null;
   adCollapsed: boolean;
   panelsCollapsed: { history: boolean; swatches: boolean; adjustments: boolean; layers: boolean };
   clipboard: { kind: "layer"; layer: Layer; dataUrl: string | null } | null;
@@ -188,6 +189,7 @@ type EditorState = {
   setViewport: (v: Partial<ViewportState>) => void;
   setNewProjectOpen: (v: boolean) => void;
   setExportOpen: (v: boolean) => void;
+  setCloudDialog: (v: "open" | "save" | null) => void;
   setAdCollapsed: (v: boolean) => void;
   togglePanel: (key: keyof EditorState["panelsCollapsed"]) => void;
   setMarqueeMode: (m: "rect" | "ellipse") => void;
@@ -207,6 +209,8 @@ type EditorState = {
   openTemplate: (tpl: TemplateCard) => void;
   openImageFile: (file: File) => Promise<void>;
   openProjectJson: (file: File) => Promise<void>;
+  openProjectText: (text: string, opts?: { name?: string; cloudId?: string | null }) => Promise<void>;
+  setDocumentCloud: (docId: string, cloudId: string, name: string) => void;
   closeDocument: (id: string) => void;
   setActiveDocument: (id: string) => void;
   updateActiveDocument: (fn: (doc: EditorDocument) => EditorDocument) => void;
@@ -286,6 +290,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   renderTick: 0,
   newProjectOpen: false,
   exportOpen: false,
+  cloudDialog: null,
   adCollapsed: false,
   panelsCollapsed: {
     history: false,
@@ -314,6 +319,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   setViewport: (v) => set((s) => ({ viewport: { ...s.viewport, ...v } })),
   setNewProjectOpen: (newProjectOpen) => set({ newProjectOpen }),
   setExportOpen: (exportOpen) => set({ exportOpen }),
+  setCloudDialog: (cloudDialog) => set({ cloudDialog }),
   setAdCollapsed: (adCollapsed) => {
     try {
       sessionStorage.setItem("ops-ads-collapsed", adCollapsed ? "1" : "0");
@@ -445,11 +451,15 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   openProjectJson: async (file) => {
-    const text = await file.text();
+    await get().openProjectText(await file.text(), { name: file.name, cloudId: null });
+  },
+
+  openProjectText: async (text, opts = {}) => {
     const parsed = JSON.parse(text) as EditorDocument & { version?: number };
     const doc = await restoreSnapshot(JSON.stringify(parsed));
     doc.id = uid("doc");
-    doc.name = parsed.name || file.name;
+    doc.name = parsed.name || opts.name || "Untitled";
+    doc.cloudId = opts.cloudId === undefined ? (parsed.cloudId ?? null) : opts.cloudId;
     set((s) => ({
       documents: [...s.documents, doc],
       activeDocumentId: doc.id,
@@ -461,6 +471,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     }));
     await get().pushHistory("Open project");
   },
+
+  setDocumentCloud: (docId, cloudId, name) =>
+    set((s) => ({
+      documents: s.documents.map((d) => (d.id === docId ? { ...d, cloudId, name, dirty: false } : d)),
+    })),
 
   closeDocument: (id) => {
     const state = get();

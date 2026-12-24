@@ -125,6 +125,8 @@ export type EditorDocument = {
   activeLayerId: string | null;
   selection: SelectionState;
   dirty: boolean;
+  /** Set when the document was opened from / saved to the user's cloud projects. */
+  cloudId?: string | null;
 };
 
 export type HistoryEntry = {

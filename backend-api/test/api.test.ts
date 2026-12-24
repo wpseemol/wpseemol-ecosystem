@@ -22,6 +22,8 @@ const { createApp } = await import("@/app");
 const { prisma } = await import("@/db");
 const { expectedPublicKey } = await import("@/lib/api-keys");
 const { createLoginSession } = await import("@/lib/session");
+const { deleteObject } = await import("@/lib/storage");
+const { gzipSync, gunzipSync } = await import("node:zlib");
 
 const ADMIN = { id: "apitest_admin", email: "apitest-admin@example.test", googleId: "apitest-g-admin" };
 const USER = { id: "apitest_user", email: "apitest-user@example.test", googleId: "apitest-g-user" };
@@ -106,6 +108,12 @@ async function restoreVisits(s: Snapshot) {
 }
 
 async function cleanupFixtures() {
+  const sketches = await prisma.sketchProject.findMany({ where: { userId: { in: TEST_IDS } } });
+  for (const p of sketches) {
+    await deleteObject(p.fileKey).catch(() => undefined);
+    await deleteObject(p.thumbKey).catch(() => undefined);
+  }
+  await prisma.sketchProject.deleteMany({ where: { userId: { in: TEST_IDS } } });
   await prisma.sudokuChampionAward.deleteMany({ where: { winnerUserId: { in: TEST_IDS } } });
   await prisma.sudokuGame.deleteMany({ where: { userId: { in: TEST_IDS } } });
   await prisma.notification.deleteMany({ where: { userId: { in: TEST_IDS } } });
@@ -1338,6 +1346,176 @@ describe("sudoku championship (easy/medium/hard tables, 3-mistake disqualify, wi
     assert.equal(adsFeed.status, 200);
     const feedIds = (adsFeed.json.ads as { id: string }[]).map((a) => a.id);
     assert.ok(!feedIds.includes(adId), "expired winner ad is excluded from ecosystem feed");
+  });
+});
+
+describe("wpSketch cloud projects (/v1/sketch/projects)", () => {
+  const sketchTokens: Record<string, string> = {};
+  const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1]);
+  const doc = (width = 640, height = 480) => ({
+    version: 1,
+    name: "Poster",
+    width,
+    height,
+    layers: [{ id: "layer_bg", name: "Background", kind: "raster" }],
+  });
+
+  before(async () => {
+    sketchTokens.p1 = (await createLoginSession({ userId: P1.id, level: "wpseemol" })).token;
+    sketchTokens.p2 = (await createLoginSession({ userId: P2.id, level: "wpseemol" })).token;
+  });
+
+  function form(opts: { name?: string; file?: Uint8Array | null; thumb?: Uint8Array | null } = {}) {
+    const f = new FormData();
+    if (opts.name !== undefined) f.append("name", opts.name);
+    const file = opts.file === undefined ? new Uint8Array(gzipSync(JSON.stringify(doc()))) : opts.file;
+    if (file) f.append("file", new Blob([file], { type: "application/gzip" }), "project.json.gz");
+    const thumb = opts.thumb === undefined ? JPEG : opts.thumb;
+    if (thumb) f.append("thumb", new Blob([thumb], { type: "image/jpeg" }), "thumb.jpg");
+    return f;
+  }
+
+  async function sk(
+    path: string,
+    opts: { token?: string; method?: string; form?: FormData; level?: AppLevel; body?: unknown } = {},
+  ) {
+    const level = opts.level ?? "wpseemol";
+    const headers: Record<string, string> = {
+      Origin: ORIGIN,
+      "X-App-Level": level,
+      "X-Api-Public-Key": expectedPublicKey(level) ?? "",
+    };
+    if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
+    let body: BodyInit | undefined = opts.form;
+    if (opts.body !== undefined) {
+      headers["Content-Type"] = "application/json";
+      body = JSON.stringify(opts.body);
+    }
+    const res = await fetch(`${base}/v1/sketch/projects${path}`, {
+      method: opts.method ?? (body ? "POST" : "GET"),
+      headers,
+      body,
+    });
+    const buf = Buffer.from(await res.arrayBuffer());
+    let json: Record<string, unknown> = {};
+    try {
+      json = JSON.parse(buf.toString("utf8"));
+    } catch {
+      /* binary */
+    }
+    return { status: res.status, json, buf, type: res.headers.get("content-type") || "" };
+  }
+
+  test("gates: login, app level, bad / unknown ids", async () => {
+    assert.equal((await sk("")).status, 401);
+    assert.equal((await sk("", { token: sketchTokens.p1, level: "tictactoe" })).status, 403);
+    for (const method of ["GET", "PATCH", "DELETE"]) {
+      const path = method === "GET" ? "/x'%20OR%201=1/file" : "/x'%20OR%201=1";
+      const bad = await sk(path, { token: sketchTokens.p1, method, body: method === "PATCH" ? { name: "a" } : undefined });
+      assert.equal(bad.status, 404, `${method} malformed id`);
+    }
+    const unknown = await sk("/apitest_nope/file", { token: sketchTokens.p1 });
+    assert.equal(unknown.status, 404);
+    assert.equal(unknown.json.ok, false);
+    assert.equal((await sk("/apitest_nope", { token: sketchTokens.p1, method: "PUT", form: form({ name: "x" }) })).status, 404);
+    assert.equal((await sk("/apitest_nope", { token: sketchTokens.p1, method: "DELETE" })).status, 404);
+  });
+
+  test("hostile input is rejected with JSON errors", async () => {
+    const t = sketchTokens.p1;
+    const cases: [string, FormData][] = [
+      ["script name", form({ name: "<script>alert(1)</script>" })],
+      ["missing name", form({})],
+      ["10k name", form({ name: "a".repeat(10_000) })],
+      ["not gzip", form({ name: "x", file: new TextEncoder().encode(JSON.stringify(doc())) })],
+      ["gzip but not a document", form({ name: "x", file: new Uint8Array(gzipSync("'; DROP TABLE \"User\"; --")) })],
+      ["huge canvas", form({ name: "x", file: new Uint8Array(gzipSync(JSON.stringify(doc(99_999, 10)))) })],
+      ["thumb not an image", form({ name: "x", thumb: new TextEncoder().encode("<svg onload=alert(1)>hello world") })],
+      ["no thumb", form({ name: "x", thumb: null })],
+    ];
+    for (const [label, f] of cases) {
+      const r = await sk("", { token: t, form: f });
+      assert.equal(r.status, 400, label);
+      assert.equal(r.json.ok, false, label);
+      assert.equal(typeof r.json.error, "string", label);
+    }
+    const json = await sk("", { token: t, body: { name: "x" } });
+    assert.equal(json.status, 400);
+    assert.equal(((await sk("", { token: t })).json.projects as unknown[]).length, 0);
+  });
+
+  test("Google login can return to wpSketch only via the allow-listed app", async () => {
+    const google = (q: string) =>
+      fetch(`${base}/v1/auth/google?${q}`, {
+        redirect: "manual",
+        headers: { Origin: ORIGIN, "X-App-Level": "wpseemol", "X-Api-Public-Key": expectedPublicKey("wpseemol") ?? "" },
+      });
+    const ok = await google("level=wpseemol&app=sketch");
+    if (ok.status === 503) return; // Google not configured on this machine
+    assert.equal(ok.status, 302);
+    assert.equal((await google("level=wpseemol&app=https://evil.example")).status, 400);
+    assert.equal((await google("level=tictactoe&app=sketch")).status, 400);
+  });
+
+  test("generic upload route refuses the sketch folder", async () => {
+    const f = new FormData();
+    f.append("file", new Blob([JPEG], { type: "image/jpeg" }), "x.jpg");
+    const r = await fetch(`${base}/v1/uploads/sketch-projects`, {
+      method: "POST",
+      headers: {
+        Origin: ORIGIN,
+        "X-App-Level": "wpseemol",
+        "X-Api-Public-Key": expectedPublicKey("wpseemol") ?? "",
+        Authorization: `Bearer ${sketchTokens.p1}`,
+      },
+      body: f,
+    });
+    assert.equal(r.status, 403);
+  });
+
+  test("save → list → open → rename → overwrite → delete; others can't touch it", async () => {
+    const created = await sk("", { token: sketchTokens.p1, form: form({ name: "  My   poster  " }) });
+    assert.equal(created.status, 201);
+    const project = created.json.project as { id: string; name: string; width: number; height: number; thumbUrl: string };
+    assert.equal(project.name, "My poster");
+    assert.equal(project.width, 640);
+    assert.equal(project.height, 480);
+    assert.ok(project.thumbUrl.startsWith("http"));
+    assert.equal("fileKey" in project, false);
+
+    const list = await sk("", { token: sketchTokens.p1 });
+    assert.deepEqual((list.json.projects as { id: string }[]).map((p) => p.id), [project.id]);
+
+    const file = await sk(`/${project.id}/file`, { token: sketchTokens.p1 });
+    assert.equal(file.status, 200);
+    assert.match(file.type, /application\/gzip/);
+    assert.equal(JSON.parse(gunzipSync(file.buf).toString("utf8")).width, 640);
+
+    // Another user sees nothing and can't read, rename, overwrite or delete it.
+    assert.equal(((await sk("", { token: sketchTokens.p2 })).json.projects as unknown[]).length, 0);
+    assert.equal((await sk(`/${project.id}/file`, { token: sketchTokens.p2 })).status, 404);
+    assert.equal((await sk(`/${project.id}`, { token: sketchTokens.p2, method: "PATCH", body: { name: "mine" } })).status, 404);
+    assert.equal((await sk(`/${project.id}`, { token: sketchTokens.p2, method: "PUT", form: form({ name: "mine" }) })).status, 404);
+    assert.equal((await sk(`/${project.id}`, { token: sketchTokens.p2, method: "DELETE" })).status, 404);
+
+    const renamed = await sk(`/${project.id}`, { token: sketchTokens.p1, method: "PATCH", body: { name: "Renamed" } });
+    assert.equal(renamed.status, 200);
+    assert.equal((renamed.json.project as { name: string }).name, "Renamed");
+    assert.equal((await sk(`/${project.id}`, { token: sketchTokens.p1, method: "PATCH", body: { name: "<b>x</b>" } })).status, 400);
+
+    const before = await prisma.sketchProject.findUniqueOrThrow({ where: { id: project.id } });
+    const saved = await sk(`/${project.id}`, {
+      token: sketchTokens.p1,
+      method: "PUT",
+      form: form({ name: "Bigger", file: new Uint8Array(gzipSync(JSON.stringify(doc(1920, 1080)))) }),
+    });
+    assert.equal(saved.status, 200);
+    assert.equal((saved.json.project as { width: number }).width, 1920);
+    const after = await prisma.sketchProject.findUniqueOrThrow({ where: { id: project.id } });
+    assert.notEqual(after.fileKey, before.fileKey);
+
+    assert.equal((await sk(`/${project.id}`, { token: sketchTokens.p1, method: "DELETE" })).status, 200);
+    assert.equal((await sk(`/${project.id}/file`, { token: sketchTokens.p1 })).status, 404);
   });
 });
 

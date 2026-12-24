@@ -37,6 +37,7 @@ function allowedOrigins(): string[] {
     "FRONTEND_ADMIN_URL",
     "FRONTEND_SOCIAL_URL",
     "FRONTEND_SUDOKU_URL",
+    "FRONTEND_SKETCH_URL",
   ]) {
     const v = process.env[key]?.trim().replace(/\/+$/, "");
     if (v) list.push(v);
