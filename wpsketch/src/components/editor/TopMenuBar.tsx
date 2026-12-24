@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { useTheme } from "@/components/ThemeProvider";
-import { googleLoginUrl } from "@/lib/auth";
+import { signInKeepingWork } from "@/lib/sketch-cloud";
 import { useEditorStore } from "@/store/useEditorStore";
 
 type MenuKey =
@@ -29,6 +29,8 @@ export function TopMenuBar() {
   const setScreen = useEditorStore((s) => s.setScreen);
   const setNewProjectOpen = useEditorStore((s) => s.setNewProjectOpen);
   const setExportOpen = useEditorStore((s) => s.setExportOpen);
+  const setCloudDialog = useEditorStore((s) => s.setCloudDialog);
+  const activeDocument = useEditorStore((s) => s.activeDocument);
   const undo = useEditorStore((s) => s.undo);
   const redo = useEditorStore((s) => s.redo);
   const addRasterLayer = useEditorStore((s) => s.addRasterLayer);
@@ -56,8 +58,12 @@ export function TopMenuBar() {
       items: [
         { label: "New Project…", action: () => setNewProjectOpen(true) },
         { label: "Open…", action: () => document.getElementById("ps-file-input")?.click() },
+        { label: "Open from Cloud…", action: () => setCloudDialog("open") },
+        ...(screen === "editor"
+          ? [{ label: "Save to Cloud… (Ctrl+S)", action: () => setCloudDialog("save") }]
+          : []),
         { label: "Home Hub", action: () => setScreen("hub") },
-        { label: "Export As…", action: () => setExportOpen(true) },
+        { label: "Export As… (Ctrl+Shift+S)", action: () => setExportOpen(true) },
       ],
     },
     {
@@ -253,12 +259,13 @@ export function TopMenuBar() {
             </button>
           </div>
         ) : (
-          <a
-            href={googleLoginUrl("wpseemol")}
+          <button
+            type="button"
+            onClick={() => void signInKeepingWork(activeDocument())}
             className="rounded-full bg-brand px-3 py-1 text-xs font-semibold text-white hover:bg-brand-600"
           >
-            Account
-          </a>
+            Sign in
+          </button>
         )}
       </div>
     </div>

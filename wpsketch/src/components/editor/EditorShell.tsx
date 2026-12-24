@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
+import { useAuth } from "@/components/AuthProvider";
+import { takePendingDoc } from "@/lib/pending-doc";
 import { useEditorStore } from "@/store/useEditorStore";
 import { AdSidebar } from "./AdSidebar";
 import { CanvasViewport } from "./CanvasViewport";
+import { CloudProjectsDialog } from "./CloudProjectsDialog";
 import { DocumentTabs } from "./DocumentTabs";
 import { ExportModal } from "./ExportModal";
 import { LeftToolbar } from "./LeftToolbar";
@@ -36,6 +39,23 @@ const KEY_TOOLS: Record<string, ToolId> = {
 
 export function EditorShell() {
   const screen = useEditorStore((s) => s.screen);
+  const { user, loading } = useAuth();
+
+  // After the Google sign-in redirect: bring back the canvas that was open, then offer to save it.
+  useEffect(() => {
+    if (loading) return;
+    let cancelled = false;
+    void (async () => {
+      const text = await takePendingDoc();
+      if (!text || cancelled) return;
+      const store = useEditorStore.getState();
+      await store.openProjectText(text);
+      if (user) store.setCloudDialog("save");
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [loading, user]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -77,7 +97,8 @@ export function EditorShell() {
       }
       if (meta && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        store.setExportOpen(true);
+        if (e.shiftKey) store.setExportOpen(true);
+        else if (store.activeDocument()) store.setCloudDialog("save");
         return;
       }
       if (meta && e.key === "0") {
@@ -152,6 +173,7 @@ export function EditorShell() {
       </div>
       <NewProjectModal />
       <ExportModal />
+      <CloudProjectsDialog />
     </div>
   );
 }

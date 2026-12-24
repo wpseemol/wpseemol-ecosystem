@@ -20,6 +20,7 @@ export function StartHub() {
   const hubNav = useEditorStore((s) => s.hubNav);
   const setHubNav = useEditorStore((s) => s.setHubNav);
   const setNewProjectOpen = useEditorStore((s) => s.setNewProjectOpen);
+  const setCloudDialog = useEditorStore((s) => s.setCloudDialog);
   const openImageFile = useEditorStore((s) => s.openImageFile);
   const openProjectJson = useEditorStore((s) => s.openProjectJson);
   const dropRef = useRef<HTMLDivElement>(null);
@@ -70,7 +71,7 @@ export function StartHub() {
   const navItems: { id: HubNav; label: string }[] = [
     { id: "home", label: "Home" },
     { id: "device", label: "This Device" },
-    { id: "vault", label: "Local Vault / PeaDrive" },
+    { id: "vault", label: "My Cloud Projects" },
     { id: "gdrive", label: "Google Drive" },
     { id: "drop", label: "Drop any file" },
   ];
@@ -88,9 +89,7 @@ export function StartHub() {
     if (id === "gdrive") {
       alert("Google Drive connector stub — connect OAuth in a later release.");
     }
-    if (id === "vault") {
-      alert("Local Vault / PeaDrive: browser IndexedDB storage coming soon.");
-    }
+    if (id === "vault") setCloudDialog("open");
   };
 
   return (
