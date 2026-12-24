@@ -317,7 +317,7 @@ export function NewProjectModal() {
             </select>
           </label>
           <p className="mb-1 text-xs text-muted">Background contents</p>
-          <div className="mb-2 grid grid-cols-3 gap-1">
+          <div className="mb-2 flex gap-1">
             {(
               [
                 ["white", "White"],
@@ -330,7 +330,7 @@ export function NewProjectModal() {
                 type="button"
                 aria-pressed={bgMode === mode}
                 onClick={() => setBgMode(mode)}
-                className={`flex min-w-0 flex-col items-center gap-1 rounded-md border px-1 py-1.5 text-2xs font-semibold ${
+                className={`flex flex-auto flex-col items-center gap-1 rounded-md border px-1.5 py-1.5 text-2xs font-semibold ${
                   bgMode === mode
                     ? "border-brand bg-brand/10 text-body"
                     : "border-line bg-elev text-muted hover:text-body"
@@ -340,7 +340,7 @@ export function NewProjectModal() {
                   className="h-4 w-full rounded-sm border border-line"
                   style={bgStyle(mode, bgColor)}
                 />
-                <span className="max-w-full truncate tracking-normal">{label}</span>
+                <span className="tracking-normal">{label}</span>
               </button>
             ))}
           </div>
