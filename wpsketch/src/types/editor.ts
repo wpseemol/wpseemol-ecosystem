@@ -113,6 +113,75 @@ export type DocumentBackground = {
   color: string;
 };
 
+export type Guide = {
+  id: string;
+  /** `"x"` = vertical guide at x px; `"y"` = horizontal guide at y px */
+  axis: "x" | "y";
+  pos: number;
+};
+
+export type Slice = {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+};
+
+export type ViewShowOptions = {
+  layerEdges: boolean;
+  selectionEdges: boolean;
+  targetPath: boolean;
+  guides: boolean;
+  grid: boolean;
+  smartGuides: boolean;
+  slices: boolean;
+};
+
+export type SnapToOptions = {
+  guides: boolean;
+  grid: boolean;
+  layers: boolean;
+  docBounds: boolean;
+  slices: boolean;
+};
+
+export type ViewSettings = {
+  extras: boolean;
+  show: ViewShowOptions;
+  rulers: boolean;
+  snap: boolean;
+  snapTo: SnapToOptions;
+  lockGuides: boolean;
+  patternPreview: boolean;
+  screenMode: "standard" | "menubar";
+};
+
+export type RightFlyout = "info" | "adjust" | "brush" | "character" | "style";
+
+export type ActiveDialog =
+  | null
+  | { kind: "addGuides" }
+  | { kind: "canvasSize" }
+  | { kind: "imageSize" }
+  | { kind: "fileInfo" }
+  | { kind: "shortcuts" }
+  | { kind: "renameLayer" }
+  | { kind: "textPrompt"; x: number; y: number; layerId?: string; initial?: string };
+
+export type FilterName =
+  | "brightness"
+  | "contrast"
+  | "hue"
+  | "saturation"
+  | "blur"
+  | "sharpen"
+  | "grayscale"
+  | "invert"
+  | "sepia"
+  | "vignette";
+
 export type EditorDocument = {
   id: string;
   name: string;
@@ -124,6 +193,8 @@ export type EditorDocument = {
   layers: Layer[];
   activeLayerId: string | null;
   selection: SelectionState;
+  guides?: Guide[];
+  slices?: Slice[];
   dirty: boolean;
   /** Set when the document was opened from / saved to the user's cloud projects. */
   cloudId?: string | null;

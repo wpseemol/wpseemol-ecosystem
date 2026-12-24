@@ -1,30 +1,42 @@
 "use client";
 
 import { create } from "zustand";
+import { drawLayer, flattenDocument } from "@/engine/canvasRenderer";
 import {
   cloneLayerCanvas,
   deleteLayerCanvas,
   ensureLayerCanvas,
   fillLayer,
+  getLayerCanvas,
   hydrateLayerFromDataUrl,
   layerToDataUrl,
+  setLayerCanvas,
 } from "@/engine/layerCanvas";
 import * as filters from "@/engine/filters";
+import type { ExportFormat } from "@/lib/exportDocument";
 import { uid } from "@/lib/id";
 import type {
+  ActiveDialog,
   BlendMode,
   DocumentBackground,
   EditorDocument,
   EditorScreen,
+  FilterName,
+  Guide,
   HistoryEntry,
   HubNav,
   Layer,
   LayerEffect,
+  RightFlyout,
   SelectionState,
+  Slice,
+  SnapToOptions,
   TemplateCard,
   ToolId,
   ToolOptions,
   ViewportState,
+  ViewSettings,
+  ViewShowOptions,
 } from "@/types/editor";
 
 const MAX_HISTORY = 40;
@@ -51,6 +63,31 @@ const defaultTools: ToolOptions = {
   fillTolerance: 32,
   wandTolerance: 32,
   cropAspect: "free",
+};
+
+const defaultView: ViewSettings = {
+  extras: true,
+  show: {
+    layerEdges: false,
+    selectionEdges: true,
+    targetPath: true,
+    guides: true,
+    grid: false,
+    smartGuides: true,
+    slices: true,
+  },
+  rulers: false,
+  snap: true,
+  snapTo: {
+    guides: true,
+    grid: false,
+    layers: true,
+    docBounds: true,
+    slices: true,
+  },
+  lockGuides: false,
+  patternPreview: false,
+  screenMode: "standard",
 };
 
 const emptySelection = (): SelectionState => ({
@@ -112,6 +149,8 @@ function createBlankDocument(input: {
     layers: [bgLayer],
     activeLayerId: bgLayer.id,
     selection: emptySelection(),
+    guides: [],
+    slices: [],
     dirty: false,
   };
 }
@@ -145,6 +184,8 @@ async function restoreSnapshot(raw: string): Promise<EditorDocument> {
   }
   return {
     ...doc,
+    guides: doc.guides ?? [],
+    slices: doc.slices ?? [],
     layers: doc.layers.map((layer) => ({
       ...layer,
       imageDataUrl: null,
@@ -159,18 +200,28 @@ type EditorState = {
   activeDocumentId: string | null;
   tool: ToolId;
   toolOptions: ToolOptions;
+  view: ViewSettings;
   foreground: string;
   background: string;
   viewport: ViewportState;
+  viewportBox: { width: number; height: number };
   history: HistoryEntry[];
   historyIndex: number;
   renderTick: number;
   newProjectOpen: boolean;
   exportOpen: boolean;
+  exportFormat: ExportFormat;
   cloudDialog: "open" | "save" | null;
+  activeDialog: ActiveDialog;
   adCollapsed: boolean;
   panelsCollapsed: { history: boolean; swatches: boolean; adjustments: boolean; layers: boolean };
+  activeFlyout: RightFlyout | null;
+  topTab: "history" | "swatches";
+  layerTab: "layers" | "channels" | "paths";
+  panelsHidden: boolean;
   clipboard: { kind: "layer"; layer: Layer; dataUrl: string | null } | null;
+  lastSelection: SelectionState | null;
+  lastFilter: { name: FilterName; value?: number } | null;
   cloneSource: { x: number; y: number } | null;
   cropBox: { x: number; y: number; w: number; h: number } | null;
   marqueeMode: "rect" | "ellipse";
@@ -181,17 +232,43 @@ type EditorState = {
   setScreen: (s: EditorScreen) => void;
   setHubNav: (n: HubNav) => void;
   setTool: (t: ToolId) => void;
-  setToolOptions: ( partial: Partial<ToolOptions>) => void;
+  setToolOptions: (partial: Partial<ToolOptions>) => void;
   setForeground: (c: string) => void;
   setBackground: (c: string) => void;
   swapColors: () => void;
   resetColors: () => void;
   setViewport: (v: Partial<ViewportState>) => void;
+  setViewportBox: (box: { width: number; height: number }) => void;
+  zoomIn: () => void;
+  zoomOut: () => void;
+  fitTheArea: () => void;
+  pixelToPixel: () => void;
+
+  setView: (patch: Partial<ViewSettings>) => void;
+  toggleExtras: () => void;
+  toggleShow: (key: keyof ViewShowOptions) => void;
+  setAllShow: (enabled: boolean) => void;
+  toggleRulers: () => void;
+  toggleSnap: () => void;
+  toggleSnapTo: (key: keyof SnapToOptions) => void;
+  toggleLockGuides: () => void;
+  togglePatternPreview: () => void;
+  setScreenMode: (mode: ViewSettings["screenMode"]) => void;
+
   setNewProjectOpen: (v: boolean) => void;
   setExportOpen: (v: boolean) => void;
+  openExportAs: (format?: ExportFormat) => void;
   setCloudDialog: (v: "open" | "save" | null) => void;
+  setActiveDialog: (d: ActiveDialog) => void;
   setAdCollapsed: (v: boolean) => void;
   togglePanel: (key: keyof EditorState["panelsCollapsed"]) => void;
+  setActiveFlyout: (f: RightFlyout | null) => void;
+  setTopTab: (t: "history" | "swatches") => void;
+  setLayerTab: (t: "layers" | "channels" | "paths") => void;
+  setPanelsHidden: (v: boolean) => void;
+  resetPanels: () => void;
+  ensureEditorOpen: () => void;
+
   setMarqueeMode: (m: "rect" | "ellipse") => void;
   setLassoMode: (m: "free" | "polygon") => void;
   setSpacePan: (v: boolean) => void;
@@ -208,16 +285,28 @@ type EditorState = {
   }) => void;
   openTemplate: (tpl: TemplateCard) => void;
   openImageFile: (file: File) => Promise<void>;
+  placeImageFile: (file: File) => Promise<void>;
   openProjectJson: (file: File) => Promise<void>;
   openProjectText: (text: string, opts?: { name?: string; cloudId?: string | null }) => Promise<void>;
   setDocumentCloud: (docId: string, cloudId: string, name: string) => void;
   closeDocument: (id: string) => void;
+  closeAllDocuments: () => void;
   setActiveDocument: (id: string) => void;
   updateActiveDocument: (fn: (doc: EditorDocument) => EditorDocument) => void;
   pushHistory: (label: string) => Promise<void>;
   undo: () => Promise<void>;
   redo: () => Promise<void>;
   jumpHistory: (index: number) => Promise<void>;
+
+  addGuide: (axis: "x" | "y", pos: number) => void;
+  addGuides: (items: { axis: "x" | "y"; pos: number }[], replace?: boolean) => void;
+  updateGuide: (id: string, pos: number) => void;
+  removeGuide: (id: string) => void;
+  clearGuides: () => void;
+  guidesFromActiveLayer: () => void;
+  slicesFromGuides: () => void;
+  sliceFromActiveLayer: () => void;
+  clearSlices: () => void;
 
   addRasterLayer: (name?: string) => void;
   addTextLayer: (x: number, y: number, content?: string) => void;
@@ -226,6 +315,9 @@ type EditorState = {
   duplicateLayer: (id?: string) => void;
   deleteLayer: (id?: string) => void;
   reorderLayers: (from: number, to: number) => void;
+  arrangeLayer: (dir: "front" | "forward" | "backward" | "back") => void;
+  mergeDown: () => void;
+  flattenImage: () => void;
   updateLayer: (id: string, patch: Partial<Layer>) => void;
   setLayerVisibility: (id: string, visible: boolean) => void;
   setLayerLock: (id: string, locked: boolean) => void;
@@ -234,25 +326,26 @@ type EditorState = {
   setLayerEffects: (id: string, effects: LayerEffect) => void;
   setActiveLayer: (id: string) => void;
   alignActiveLayer: (edge: "left" | "center" | "right" | "top" | "middle" | "bottom") => void;
+  fillActiveLayer: (color: string) => void;
+  rotateLayer: (deg: number) => void;
+  flipLayer: (dir: "h" | "v") => void;
+
+  resizeCanvas: (width: number, height: number, anchorX?: -1 | 0 | 1, anchorY?: -1 | 0 | 1) => void;
+  resizeImage: (width: number, height: number, dpi: number) => void;
+  rotateCanvas: (mode: "90cw" | "90ccw" | "180" | "fliph" | "flipv") => void;
+  cropToSelection: () => void;
+  trimTransparentPixels: () => void;
 
   setSelection: (sel: SelectionState) => void;
+  selectAll: () => void;
   clearSelection: () => void;
+  reselect: () => void;
+  selectLayerBounds: () => void;
+  modifySelection: (delta: number) => void;
   deleteSelectionPixels: () => void;
 
-  applyFilter: (
-    name:
-      | "brightness"
-      | "contrast"
-      | "hue"
-      | "saturation"
-      | "blur"
-      | "sharpen"
-      | "grayscale"
-      | "invert"
-      | "sepia"
-      | "vignette",
-    value?: number,
-  ) => Promise<void>;
+  applyFilter: (name: FilterName, value?: number) => Promise<void>;
+  repeatLastFilter: () => Promise<void>;
 
   copyLayer: () => void;
   pasteLayer: () => void;
@@ -282,15 +375,19 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   activeDocumentId: null,
   tool: "move",
   toolOptions: defaultTools,
+  view: defaultView,
   foreground: "#000000",
   background: "#ffffff",
   viewport: { zoom: 1, panX: 0, panY: 0 },
+  viewportBox: { width: 960, height: 640 },
   history: [],
   historyIndex: -1,
   renderTick: 0,
   newProjectOpen: false,
   exportOpen: false,
+  exportFormat: "png",
   cloudDialog: null,
+  activeDialog: null,
   adCollapsed: false,
   panelsCollapsed: {
     history: false,
@@ -298,7 +395,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     adjustments: false,
     layers: false,
   },
+  activeFlyout: null,
+  topTab: "history",
+  layerTab: "layers",
+  panelsHidden: false,
   clipboard: null,
+  lastSelection: null,
+  lastFilter: null,
   cloneSource: null,
   cropBox: null,
   marqueeMode: "rect",
@@ -317,9 +420,120 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set((s) => ({ foreground: s.background, background: s.foreground })),
   resetColors: () => set({ foreground: "#000000", background: "#ffffff" }),
   setViewport: (v) => set((s) => ({ viewport: { ...s.viewport, ...v } })),
+  setViewportBox: (viewportBox) => set({ viewportBox }),
+
+  zoomIn: () =>
+    set((s) => ({
+      screen: s.documents.length ? "editor" : s.screen,
+      viewport: {
+        ...s.viewport,
+        zoom: Math.min(16, (s.viewport.zoom || 1) * 1.25),
+      },
+    })),
+
+  zoomOut: () =>
+    set((s) => ({
+      screen: s.documents.length ? "editor" : s.screen,
+      viewport: {
+        ...s.viewport,
+        zoom: Math.max(0.05, (s.viewport.zoom || 1) / 1.25),
+      },
+    })),
+
+  fitTheArea: () => {
+    const s = get();
+    const doc = getActive(s);
+    if (!doc) return;
+    const zoom = computeFitZoom(doc.width, doc.height, s.viewportBox);
+    set({
+      screen: "editor",
+      viewport: { zoom, panX: 0, panY: 0 },
+    });
+  },
+
+  pixelToPixel: () =>
+    set((s) => ({
+      screen: s.documents.length ? "editor" : s.screen,
+      viewport: { zoom: 1, panX: 0, panY: 0 },
+    })),
+
+  setView: (patch) =>
+    set((s) => ({ view: { ...s.view, ...patch }, renderTick: s.renderTick + 1 })),
+  toggleExtras: () =>
+    set((s) => ({
+      view: { ...s.view, extras: !s.view.extras },
+      renderTick: s.renderTick + 1,
+    })),
+  toggleShow: (key) =>
+    set((s) => {
+      const next = !s.view.show[key];
+      return {
+        view: {
+          ...s.view,
+          extras: next ? true : s.view.extras,
+          show: { ...s.view.show, [key]: next },
+        },
+        renderTick: s.renderTick + 1,
+      };
+    }),
+  setAllShow: (enabled) =>
+    set((s) => ({
+      view: {
+        ...s.view,
+        extras: enabled ? true : s.view.extras,
+        show: {
+          layerEdges: enabled,
+          selectionEdges: enabled,
+          targetPath: enabled,
+          guides: enabled,
+          grid: enabled,
+          smartGuides: enabled,
+          slices: enabled,
+        },
+      },
+      renderTick: s.renderTick + 1,
+    })),
+  toggleRulers: () =>
+    set((s) => ({
+      view: { ...s.view, rulers: !s.view.rulers },
+      renderTick: s.renderTick + 1,
+    })),
+  toggleSnap: () =>
+    set((s) => ({ view: { ...s.view, snap: !s.view.snap } })),
+  toggleSnapTo: (key) =>
+    set((s) => {
+      const next = !s.view.snapTo[key];
+      return {
+        view: {
+          ...s.view,
+          snap: next ? true : s.view.snap,
+          snapTo: { ...s.view.snapTo, [key]: next },
+        },
+      };
+    }),
+  toggleLockGuides: () =>
+    set((s) => ({ view: { ...s.view, lockGuides: !s.view.lockGuides } })),
+  togglePatternPreview: () =>
+    set((s) => ({
+      screen: s.documents.length ? "editor" : s.screen,
+      view: { ...s.view, patternPreview: !s.view.patternPreview },
+      renderTick: s.renderTick + 1,
+    })),
+  setScreenMode: (screenMode) =>
+    set((s) => ({
+      screen: s.documents.length ? "editor" : s.screen,
+      view: { ...s.view, screenMode },
+    })),
+
   setNewProjectOpen: (newProjectOpen) => set({ newProjectOpen }),
   setExportOpen: (exportOpen) => set({ exportOpen }),
+  openExportAs: (format) =>
+    set((s) => ({
+      exportFormat: format ?? s.exportFormat,
+      exportOpen: true,
+    })),
   setCloudDialog: (cloudDialog) => set({ cloudDialog }),
+  setActiveDialog: (activeDialog) => set({ activeDialog }),
   setAdCollapsed: (adCollapsed) => {
     try {
       sessionStorage.setItem("ops-ads-collapsed", adCollapsed ? "1" : "0");
@@ -330,11 +544,56 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
   togglePanel: (key) =>
     set((s) => ({
+      panelsHidden: false,
       panelsCollapsed: {
         ...s.panelsCollapsed,
         [key]: !s.panelsCollapsed[key],
       },
     })),
+  setActiveFlyout: (activeFlyout) => set({ activeFlyout }),
+  setTopTab: (topTab) =>
+    set((s) => ({
+      topTab,
+      panelsHidden: false,
+      panelsCollapsed: { ...s.panelsCollapsed, history: false },
+    })),
+  setLayerTab: (layerTab) =>
+    set((s) => ({
+      layerTab,
+      panelsHidden: false,
+      panelsCollapsed: { ...s.panelsCollapsed, layers: false },
+    })),
+  setPanelsHidden: (panelsHidden) => set({ panelsHidden }),
+  resetPanels: () =>
+    set({
+      panelsHidden: false,
+      activeFlyout: null,
+      topTab: "history",
+      layerTab: "layers",
+      panelsCollapsed: {
+        history: false,
+        swatches: false,
+        adjustments: false,
+        layers: false,
+      },
+      view: { ...get().view, screenMode: "standard" },
+    }),
+
+  ensureEditorOpen: () => {
+    const s = get();
+    if (s.documents.length > 0) {
+      if (s.screen !== "editor") set({ screen: "editor" });
+      return;
+    }
+    s.createDocument({
+      name: "New Project",
+      width: 1920,
+      height: 1080,
+      dpi: 72,
+      background: { mode: "white", color: "#ffffff" },
+    });
+  },
+
   setMarqueeMode: (marqueeMode) => set({ marqueeMode }),
   setLassoMode: (lassoMode) => set({ lassoMode }),
   setSpacePan: (spacePan) => set({ spacePan }),
@@ -352,7 +611,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       newProjectOpen: false,
       history: [],
       historyIndex: -1,
-      viewport: { zoom: fitZoom(doc.width, doc.height), panX: 0, panY: 0 },
+      viewport: { zoom: computeFitZoom(doc.width, doc.height, s.viewportBox), panX: 0, panY: 0 },
       renderTick: s.renderTick + 1,
     }));
     void get().pushHistory("New document");
@@ -383,6 +642,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       layers,
       activeLayerId: layers[layers.length - 1]?.id ?? bgLayer.id,
       selection: emptySelection(),
+      guides: [],
+      slices: [],
       dirty: false,
     };
     set((s) => ({
@@ -392,7 +653,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       newProjectOpen: false,
       history: [],
       historyIndex: -1,
-      viewport: { zoom: fitZoom(doc.width, doc.height), panX: 0, panY: 0 },
+      viewport: { zoom: computeFitZoom(doc.width, doc.height, s.viewportBox), panX: 0, panY: 0 },
       renderTick: s.renderTick + 1,
     }));
     void get().pushHistory("Open template");
@@ -433,6 +694,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         layers: [layer],
         activeLayerId: layer.id,
         selection: emptySelection(),
+        guides: [],
+        slices: [],
         dirty: false,
       };
       set((s) => ({
@@ -441,10 +704,56 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         screen: "editor",
         history: [],
         historyIndex: -1,
-        viewport: { zoom: fitZoom(doc.width, doc.height), panX: 0, panY: 0 },
+        viewport: { zoom: computeFitZoom(doc.width, doc.height, s.viewportBox), panX: 0, panY: 0 },
         renderTick: s.renderTick + 1,
       }));
       await get().pushHistory("Open image");
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  },
+
+  placeImageFile: async (file) => {
+    const doc = getActive(get());
+    if (!doc) {
+      await get().openImageFile(file);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await loadImage(url);
+      const scale = Math.min(1, doc.width / img.width, doc.height / img.height);
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const layerId = uid("layer");
+      const canvas = ensureLayerCanvas(layerId, w, h);
+      canvas.getContext("2d")?.drawImage(img, 0, 0, w, h);
+      const layer: Layer = {
+        id: layerId,
+        name: file.name.replace(/\.[^.]+$/, "") || "Placed Image",
+        kind: "raster",
+        visible: true,
+        locked: false,
+        opacity: 100,
+        blendMode: "normal",
+        x: Math.round((doc.width - w) / 2),
+        y: Math.round((doc.height - h) / 2),
+        width: w,
+        height: h,
+        rotation: 0,
+        parentId: null,
+        effects: {},
+      };
+      set((s) => ({
+        screen: "editor",
+        ...patchActive(s, (d) => ({
+          ...d,
+          layers: [layer, ...d.layers],
+          activeLayerId: layerId,
+          dirty: true,
+        })),
+      }));
+      await get().pushHistory("Place image");
     } finally {
       URL.revokeObjectURL(url);
     }
@@ -466,7 +775,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       screen: "editor",
       history: [],
       historyIndex: -1,
-      viewport: { zoom: fitZoom(doc.width, doc.height), panX: 0, panY: 0 },
+      viewport: { zoom: computeFitZoom(doc.width, doc.height, s.viewportBox), panX: 0, panY: 0 },
       renderTick: s.renderTick + 1,
     }));
     await get().pushHistory("Open project");
@@ -490,6 +799,19 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       documents,
       activeDocumentId,
       screen: documents.length ? "editor" : "hub",
+      history: [],
+      historyIndex: -1,
+      renderTick: state.renderTick + 1,
+    });
+  },
+
+  closeAllDocuments: () => {
+    const state = get();
+    state.documents.forEach((doc) => doc.layers.forEach((l) => deleteLayerCanvas(l.id)));
+    set({
+      documents: [],
+      activeDocumentId: null,
+      screen: "hub",
       history: [],
       historyIndex: -1,
       renderTick: state.renderTick + 1,
@@ -555,6 +877,163 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     }));
   },
 
+  addGuide: (axis, pos) => {
+    const rounded = Math.round(pos);
+    set((s) => ({
+      view: {
+        ...s.view,
+        extras: true,
+        show: { ...s.view.show, guides: true },
+      },
+      ...patchActive(s, (d) => ({
+        ...d,
+        guides: [...(d.guides ?? []), { id: uid("guide"), axis, pos: rounded }],
+        dirty: true,
+      })),
+    }));
+  },
+
+  addGuides: (items, replace = false) => {
+    const nextGuides: Guide[] = items.map((g) => ({
+      id: uid("guide"),
+      axis: g.axis,
+      pos: Math.round(g.pos),
+    }));
+    set((s) => ({
+      view: {
+        ...s.view,
+        extras: true,
+        show: { ...s.view.show, guides: true },
+      },
+      ...patchActive(s, (d) => ({
+        ...d,
+        guides: replace ? nextGuides : [...(d.guides ?? []), ...nextGuides],
+        dirty: true,
+      })),
+    }));
+  },
+
+  updateGuide: (id, pos) =>
+    set((s) =>
+      patchActive(s, (d) => ({
+        ...d,
+        guides: (d.guides ?? []).map((g) => (g.id === id ? { ...g, pos: Math.round(pos) } : g)),
+        dirty: true,
+      })),
+    ),
+
+  removeGuide: (id) =>
+    set((s) =>
+      patchActive(s, (d) => ({
+        ...d,
+        guides: (d.guides ?? []).filter((g) => g.id !== id),
+        dirty: true,
+      })),
+    ),
+
+  clearGuides: () =>
+    set((s) =>
+      patchActive(s, (d) => ({
+        ...d,
+        guides: [],
+        dirty: true,
+      })),
+    ),
+
+  guidesFromActiveLayer: () => {
+    const doc = getActive(get());
+    if (!doc?.activeLayerId) return;
+    const layer = doc.layers.find((l) => l.id === doc.activeLayerId);
+    if (!layer || layer.kind === "group") return;
+    get().addGuides([
+      { axis: "x", pos: layer.x },
+      { axis: "x", pos: layer.x + layer.width },
+      { axis: "y", pos: layer.y },
+      { axis: "y", pos: layer.y + layer.height },
+    ]);
+  },
+
+  slicesFromGuides: () => {
+    const doc = getActive(get());
+    if (!doc) return;
+    const xs = Array.from(
+      new Set([
+        0,
+        ...(doc.guides ?? [])
+          .filter((g) => g.axis === "x" && g.pos > 0 && g.pos < doc.width)
+          .map((g) => Math.round(g.pos)),
+        doc.width,
+      ]),
+    ).sort((a, b) => a - b);
+    const ys = Array.from(
+      new Set([
+        0,
+        ...(doc.guides ?? [])
+          .filter((g) => g.axis === "y" && g.pos > 0 && g.pos < doc.height)
+          .map((g) => Math.round(g.pos)),
+        doc.height,
+      ]),
+    ).sort((a, b) => a - b);
+
+    const slices: Slice[] = [];
+    for (let ry = 0; ry < ys.length - 1; ry++) {
+      for (let cx = 0; cx < xs.length - 1; cx++) {
+        slices.push({
+          id: uid("slice"),
+          name: "",
+          x: xs[cx],
+          y: ys[ry],
+          w: xs[cx + 1] - xs[cx],
+          h: ys[ry + 1] - ys[ry],
+        });
+      }
+    }
+    set((s) => ({
+      view: {
+        ...s.view,
+        extras: true,
+        show: { ...s.view.show, slices: true },
+      },
+      ...patchActive(s, (d) => ({ ...d, slices, dirty: true })),
+    }));
+  },
+
+  sliceFromActiveLayer: () => {
+    const doc = getActive(get());
+    if (!doc?.activeLayerId) return;
+    const layer = doc.layers.find((l) => l.id === doc.activeLayerId);
+    if (!layer || layer.kind === "group") return;
+    const slice: Slice = {
+      id: uid("slice"),
+      name: layer.name,
+      x: Math.round(layer.x),
+      y: Math.round(layer.y),
+      w: Math.max(1, Math.round(layer.width)),
+      h: Math.max(1, Math.round(layer.height)),
+    };
+    set((s) => ({
+      view: {
+        ...s.view,
+        extras: true,
+        show: { ...s.view.show, slices: true },
+      },
+      ...patchActive(s, (d) => ({
+        ...d,
+        slices: [...(d.slices ?? []), slice],
+        dirty: true,
+      })),
+    }));
+  },
+
+  clearSlices: () =>
+    set((s) =>
+      patchActive(s, (d) => ({
+        ...d,
+        slices: [],
+        dirty: true,
+      })),
+    ),
+
   addRasterLayer: (name) => {
     const doc = getActive(get());
     if (!doc) return;
@@ -589,9 +1068,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   addTextLayer: (x, y, content = "Text") => {
     const opts = get().toolOptions;
+    const lines = content.split("\n");
+    const longest = Math.max(...lines.map((l) => l.length), 4);
     const layer: Layer = {
       id: uid("layer"),
-      name: "Text",
+      name: content.slice(0, 24) || "Text",
       kind: "text",
       visible: true,
       locked: false,
@@ -599,8 +1080,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       blendMode: "normal",
       x,
       y,
-      width: 400,
-      height: opts.fontSize * 1.5,
+      width: Math.max(160, Math.round(longest * opts.fontSize * 0.65)),
+      height: Math.max(opts.fontSize * 1.4, Math.round(lines.length * opts.fontSize * 1.3)),
       rotation: 0,
       parentId: null,
       effects: {},
@@ -742,6 +1223,100 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     void get().pushHistory("Reorder layers");
   },
 
+  arrangeLayer: (dir) => {
+    const doc = getActive(get());
+    if (!doc?.activeLayerId) return;
+    const idx = doc.layers.findIndex((l) => l.id === doc.activeLayerId);
+    if (idx < 0) return;
+    const last = doc.layers.length - 1;
+    let next = idx;
+    if (dir === "front") next = 0;
+    else if (dir === "forward") next = Math.max(0, idx - 1);
+    else if (dir === "backward") next = Math.min(last, idx + 1);
+    else if (dir === "back") next = last;
+    if (next === idx) return;
+    get().reorderLayers(idx, next);
+  },
+
+  mergeDown: () => {
+    const doc = getActive(get());
+    if (!doc?.activeLayerId) return;
+    const idx = doc.layers.findIndex((l) => l.id === doc.activeLayerId);
+    if (idx < 0 || idx >= doc.layers.length - 1) return;
+    const top = doc.layers[idx];
+    const below = doc.layers[idx + 1];
+    if (below.kind === "group") return;
+
+    const mergedId = uid("layer");
+    const canvas = ensureLayerCanvas(mergedId, doc.width, doc.height);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    drawLayer(ctx, below);
+    drawLayer(ctx, top);
+
+    deleteLayerCanvas(top.id);
+    deleteLayerCanvas(below.id);
+
+    const merged: Layer = {
+      id: mergedId,
+      name: below.name,
+      kind: "raster",
+      visible: true,
+      locked: false,
+      opacity: 100,
+      blendMode: "normal",
+      x: 0,
+      y: 0,
+      width: doc.width,
+      height: doc.height,
+      rotation: 0,
+      parentId: below.parentId,
+      effects: {},
+    };
+    set((s) =>
+      patchActive(s, (d) => {
+        const layers = [...d.layers];
+        layers.splice(idx, 2, merged);
+        return { ...d, layers, activeLayerId: mergedId, dirty: true };
+      }),
+    );
+    void get().pushHistory("Merge down");
+  },
+
+  flattenImage: () => {
+    const doc = getActive(get());
+    if (!doc) return;
+    const flat = flattenDocument(doc);
+    doc.layers.forEach((l) => deleteLayerCanvas(l.id));
+    const id = uid("layer");
+    setLayerCanvas(id, flat);
+    const bgLayer: Layer = {
+      id,
+      name: "Background",
+      kind: "raster",
+      visible: true,
+      locked: false,
+      opacity: 100,
+      blendMode: "normal",
+      x: 0,
+      y: 0,
+      width: doc.width,
+      height: doc.height,
+      rotation: 0,
+      parentId: null,
+      effects: {},
+    };
+    set((s) =>
+      patchActive(s, (d) => ({
+        ...d,
+        layers: [bgLayer],
+        activeLayerId: id,
+        dirty: true,
+      })),
+    );
+    void get().pushHistory("Flatten image");
+  },
+
   updateLayer: (id, patch) => {
     set((s) =>
       patchActive(s, (d) => ({
@@ -776,9 +1351,341 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     void get().pushHistory(`Align ${edge}`);
   },
 
+  fillActiveLayer: (color) => {
+    const doc = getActive(get());
+    if (!doc?.activeLayerId) return;
+    const layer = doc.layers.find((l) => l.id === doc.activeLayerId);
+    if (!layer || layer.locked) return;
+    if (layer.kind === "shape" && layer.shape) {
+      get().updateLayer(layer.id, { shape: { ...layer.shape, fill: color } });
+      void get().pushHistory("Fill shape");
+      return;
+    }
+    if (layer.kind === "text" && layer.text) {
+      get().updateLayer(layer.id, { text: { ...layer.text, color } });
+      void get().pushHistory("Fill text");
+      return;
+    }
+    if (layer.kind !== "raster") return;
+    const canvas = ensureLayerCanvas(layer.id, layer.width, layer.height);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.save();
+    ctx.fillStyle = color;
+    if (doc.selection.kind !== "none" && doc.selection.bounds) {
+      const b = doc.selection.bounds;
+      const lx = b.x - layer.x;
+      const ly = b.y - layer.y;
+      if (doc.selection.kind === "ellipse") {
+        ctx.beginPath();
+        ctx.ellipse(lx + b.w / 2, ly + b.h / 2, Math.abs(b.w) / 2, Math.abs(b.h) / 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillRect(lx, ly, b.w, b.h);
+      }
+    } else {
+      ctx.fillRect(0, 0, layer.width, layer.height);
+    }
+    ctx.restore();
+    get().bump();
+    void get().pushHistory("Fill");
+  },
+
+  rotateLayer: (deg) => {
+    const doc = getActive(get());
+    if (!doc?.activeLayerId) return;
+    const layer = doc.layers.find((l) => l.id === doc.activeLayerId);
+    if (!layer || layer.locked) return;
+    get().updateLayer(layer.id, { rotation: (layer.rotation + deg) % 360 });
+    void get().pushHistory(`Rotate ${deg}°`);
+  },
+
+  flipLayer: (dir) => {
+    const doc = getActive(get());
+    if (!doc?.activeLayerId) return;
+    const layer = doc.layers.find((l) => l.id === doc.activeLayerId);
+    if (!layer || layer.locked || layer.kind !== "raster") return;
+    const src = getLayerCanvas(layer.id);
+    if (!src) return;
+    const dst = document.createElement("canvas");
+    dst.width = src.width;
+    dst.height = src.height;
+    const ctx = dst.getContext("2d");
+    if (!ctx) return;
+    ctx.save();
+    if (dir === "h") {
+      ctx.translate(src.width, 0);
+      ctx.scale(-1, 1);
+    } else {
+      ctx.translate(0, src.height);
+      ctx.scale(1, -1);
+    }
+    ctx.drawImage(src, 0, 0);
+    ctx.restore();
+    setLayerCanvas(layer.id, dst);
+    get().bump();
+    void get().pushHistory(dir === "h" ? "Flip horizontal" : "Flip vertical");
+  },
+
+  resizeCanvas: (width, height, anchorX = 0, anchorY = 0) => {
+    const doc = getActive(get());
+    if (!doc) return;
+    const w = Math.max(1, Math.round(width));
+    const h = Math.max(1, Math.round(height));
+    const dx = anchorX === -1 ? 0 : anchorX === 1 ? w - doc.width : Math.round((w - doc.width) / 2);
+    const dy = anchorY === -1 ? 0 : anchorY === 1 ? h - doc.height : Math.round((h - doc.height) / 2);
+
+    set((s) =>
+      patchActive(s, (d) => ({
+        ...d,
+        width: w,
+        height: h,
+        layers: d.layers.map((l) => ({ ...l, x: l.x + dx, y: l.y + dy })),
+        guides: (d.guides ?? []).map((g) => ({
+          ...g,
+          pos: g.axis === "x" ? g.pos + dx : g.pos + dy,
+        })),
+        dirty: true,
+      })),
+    );
+    void get().pushHistory("Canvas size");
+  },
+
+  resizeImage: (width, height, dpi) => {
+    const doc = getActive(get());
+    if (!doc) return;
+    const w = Math.max(1, Math.round(width));
+    const h = Math.max(1, Math.round(height));
+    const sx = w / doc.width;
+    const sy = h / doc.height;
+
+    const layers = doc.layers.map((l) => {
+      const nw = Math.max(1, Math.round(l.width * sx));
+      const nh = Math.max(1, Math.round(l.height * sy));
+      if (l.kind === "raster") {
+        const src = getLayerCanvas(l.id);
+        if (src) {
+          const dst = document.createElement("canvas");
+          dst.width = nw;
+          dst.height = nh;
+          dst.getContext("2d")?.drawImage(src, 0, 0, nw, nh);
+          setLayerCanvas(l.id, dst);
+        }
+      }
+      return {
+        ...l,
+        x: Math.round(l.x * sx),
+        y: Math.round(l.y * sy),
+        width: nw,
+        height: nh,
+        text: l.text ? { ...l.text, fontSize: Math.max(6, Math.round(l.text.fontSize * sy)) } : undefined,
+      };
+    });
+
+    set((s) =>
+      patchActive(s, (d) => ({
+        ...d,
+        width: w,
+        height: h,
+        dpi: Math.max(1, Math.round(dpi)),
+        layers,
+        guides: (d.guides ?? []).map((g) => ({
+          ...g,
+          pos: Math.round(g.pos * (g.axis === "x" ? sx : sy)),
+        })),
+        dirty: true,
+      })),
+    );
+    void get().pushHistory("Image size");
+  },
+
+  rotateCanvas: (mode) => {
+    const doc = getActive(get());
+    if (!doc) return;
+    const swap = mode === "90cw" || mode === "90ccw";
+    const newW = swap ? doc.height : doc.width;
+    const newH = swap ? doc.width : doc.height;
+
+    const layers = doc.layers.map((l) => {
+      if (l.kind === "raster") {
+        const src = getLayerCanvas(l.id);
+        if (src) {
+          const dst = document.createElement("canvas");
+          dst.width = swap ? src.height : src.width;
+          dst.height = swap ? src.width : src.height;
+          const ctx = dst.getContext("2d")!;
+          ctx.save();
+          if (mode === "90cw") {
+            ctx.translate(dst.width, 0);
+            ctx.rotate(Math.PI / 2);
+          } else if (mode === "90ccw") {
+            ctx.translate(0, dst.height);
+            ctx.rotate(-Math.PI / 2);
+          } else if (mode === "180") {
+            ctx.translate(dst.width, dst.height);
+            ctx.rotate(Math.PI);
+          } else if (mode === "fliph") {
+            ctx.translate(dst.width, 0);
+            ctx.scale(-1, 1);
+          } else if (mode === "flipv") {
+            ctx.translate(0, dst.height);
+            ctx.scale(1, -1);
+          }
+          ctx.drawImage(src, 0, 0);
+          ctx.restore();
+          setLayerCanvas(l.id, dst);
+        }
+      }
+      let nx = l.x;
+      let ny = l.y;
+      const nw = swap ? l.height : l.width;
+      const nh = swap ? l.width : l.height;
+      if (mode === "90cw") {
+        nx = doc.height - (l.y + l.height);
+        ny = l.x;
+      } else if (mode === "90ccw") {
+        nx = l.y;
+        ny = doc.width - (l.x + l.width);
+      } else if (mode === "180") {
+        nx = doc.width - (l.x + l.width);
+        ny = doc.height - (l.y + l.height);
+      } else if (mode === "fliph") {
+        nx = doc.width - (l.x + l.width);
+      } else if (mode === "flipv") {
+        ny = doc.height - (l.y + l.height);
+      }
+      return { ...l, x: nx, y: ny, width: nw, height: nh };
+    });
+
+    set((s) =>
+      patchActive(s, (d) => ({
+        ...d,
+        width: newW,
+        height: newH,
+        layers,
+        dirty: true,
+      })),
+    );
+    void get().pushHistory(`Image rotation: ${mode}`);
+  },
+
+  cropToSelection: () => {
+    const s = get();
+    const doc = getActive(s);
+    if (!doc) return;
+    const box = s.cropBox ?? doc.selection.bounds;
+    if (!box || box.w < 2 || box.h < 2) return;
+    set((st) => ({
+      cropBox: null,
+      ...patchActive(st, (d) => ({
+        ...d,
+        width: Math.round(box.w),
+        height: Math.round(box.h),
+        layers: d.layers.map((l) => ({
+          ...l,
+          x: l.x - box.x,
+          y: l.y - box.y,
+        })),
+        selection: emptySelection(),
+        dirty: true,
+      })),
+    }));
+    void get().pushHistory("Crop");
+  },
+
+  trimTransparentPixels: () => {
+    const doc = getActive(get());
+    if (!doc) return;
+    const flat = flattenDocument(doc);
+    const ctx = flat.getContext("2d");
+    if (!ctx) return;
+    const { width, height } = flat;
+    const data = ctx.getImageData(0, 0, width, height).data;
+    let minX = width;
+    let minY = height;
+    let maxX = -1;
+    let maxY = -1;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if (data[(y * width + x) * 4 + 3] > 0) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX < minX || maxY < minY) return;
+    const w = maxX - minX + 1;
+    const h = maxY - minY + 1;
+    if (w === width && h === height) return;
+    set((s) =>
+      patchActive(s, (d) => ({
+        ...d,
+        width: w,
+        height: h,
+        layers: d.layers.map((l) => ({ ...l, x: l.x - minX, y: l.y - minY })),
+        dirty: true,
+      })),
+    );
+    void get().pushHistory("Trim transparent pixels");
+  },
+
   setSelection: (selection) =>
     set((s) => patchActive(s, (d) => ({ ...d, selection }))),
-  clearSelection: () => get().setSelection(emptySelection()),
+
+  selectAll: () => {
+    const doc = getActive(get());
+    if (!doc) return;
+    get().setSelection({
+      kind: "rect",
+      bounds: { x: 0, y: 0, w: doc.width, h: doc.height },
+      path: null,
+      maskDataUrl: null,
+    });
+  },
+
+  clearSelection: () => {
+    const doc = getActive(get());
+    if (doc && doc.selection.kind !== "none") {
+      set({ lastSelection: doc.selection });
+    }
+    get().setSelection(emptySelection());
+  },
+
+  reselect: () => {
+    const last = get().lastSelection;
+    if (!last || last.kind === "none") return;
+    get().setSelection(last);
+  },
+
+  selectLayerBounds: () => {
+    const doc = getActive(get());
+    if (!doc?.activeLayerId) return;
+    const layer = doc.layers.find((l) => l.id === doc.activeLayerId);
+    if (!layer || layer.kind === "group") return;
+    get().setSelection({
+      kind: "rect",
+      bounds: { x: layer.x, y: layer.y, w: layer.width, h: layer.height },
+      path: null,
+      maskDataUrl: null,
+    });
+  },
+
+  modifySelection: (delta) => {
+    const doc = getActive(get());
+    if (!doc || !doc.selection.bounds) return;
+    const b = doc.selection.bounds;
+    const nx = Math.max(0, b.x - delta);
+    const ny = Math.max(0, b.y - delta);
+    const nw = Math.min(doc.width - nx, b.w + delta * 2);
+    const nh = Math.min(doc.height - ny, b.h + delta * 2);
+    if (nw < 1 || nh < 1) return;
+    get().setSelection({
+      ...doc.selection,
+      bounds: { x: nx, y: ny, w: nw, h: nh },
+    });
+  },
 
   deleteSelectionPixels: () => {
     const doc = getActive(get());
@@ -843,8 +1750,15 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         filters.vignette(layer.id, value || 0.55);
         break;
     }
+    set({ lastFilter: { name, value } });
     get().bump();
     await get().pushHistory(`Filter: ${name}`);
+  },
+
+  repeatLastFilter: async () => {
+    const last = get().lastFilter;
+    if (!last) return;
+    await get().applyFilter(last.name, last.value);
   },
 
   copyLayer: () => {
@@ -895,11 +1809,20 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set((s) => patchActive(s, (d) => ({ ...d, name, dirty: true }))),
 }));
 
-function fitZoom(w: number, h: number) {
-  if (typeof window === "undefined") return 0.5;
-  const availW = Math.max(320, window.innerWidth - 560);
-  const availH = Math.max(240, window.innerHeight - 160);
-  return Math.min(1, Math.min(availW / w, availH / h) * 0.9);
+function computeFitZoom(
+  w: number,
+  h: number,
+  box?: { width: number; height: number },
+) {
+  let availW = box?.width ?? 0;
+  let availH = box?.height ?? 0;
+  if ((!availW || !availH) && typeof window !== "undefined") {
+    availW = Math.max(320, window.innerWidth - 560);
+    availH = Math.max(240, window.innerHeight - 160);
+  }
+  if (!availW || !availH) return 0.5;
+  const raw = Math.min(availW / w, availH / h) * 0.88;
+  return Math.min(8, Math.max(0.05, raw));
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {

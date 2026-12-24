@@ -1,8 +1,10 @@
 import type {
   BlendMode,
   EditorDocument,
+  Guide,
   Layer,
   SelectionState,
+  Slice,
   ViewportState,
 } from "@/types/editor";
 import { getLayerCanvas } from "./layerCanvas";
@@ -38,20 +40,26 @@ function checkerPattern(ctx: CanvasRenderingContext2D, dpr: number): CanvasPatte
   return pattern;
 }
 
-/** Fill the document rectangle (current transform) with the grid, in screen space. */
-function drawCheckerboard(ctx: CanvasRenderingContext2D, w: number, h: number, dpr: number) {
+/** Fill a document-space rectangle with the screen-space transparency grid. */
+function drawCheckerboard(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  dpr: number,
+) {
   const m = ctx.getTransform();
   const pattern = checkerPattern(ctx, dpr);
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (pattern) {
-    // anchor the grid to the canvas corner so it doesn't swim while panning
     pattern.setTransform(new DOMMatrix().translate(Math.round(m.e), Math.round(m.f)));
     ctx.fillStyle = pattern;
   } else {
     ctx.fillStyle = "#ffffff";
   }
-  ctx.fillRect(m.e, m.f, w * m.a, h * m.d);
+  ctx.fillRect(m.e + x * m.a, m.f + y * m.d, w * m.a, h * m.d);
   ctx.restore();
 }
 
@@ -208,7 +216,7 @@ function drawRasterLayer(ctx: CanvasRenderingContext2D, layer: Layer) {
   ctx.restore();
 }
 
-function drawLayer(ctx: CanvasRenderingContext2D, layer: Layer) {
+export function drawLayer(ctx: CanvasRenderingContext2D, layer: Layer) {
   if (!layer.visible) return;
   const paint = () => {
     if (layer.kind === "text") drawTextLayer(ctx, layer);
@@ -222,13 +230,15 @@ function drawMarchingAnts(
   ctx: CanvasRenderingContext2D,
   selection: SelectionState,
   phase: number,
+  zoom: number,
 ) {
   if (selection.kind === "none" || (!selection.bounds && !selection.path)) return;
+  const dash = 4 / zoom;
   ctx.save();
-  ctx.setLineDash([4, 4]);
-  ctx.lineDashOffset = -phase;
+  ctx.setLineDash([dash, dash]);
+  ctx.lineDashOffset = -phase / zoom;
   ctx.strokeStyle = "#fff";
-  ctx.lineWidth = 1;
+  ctx.lineWidth = 1 / zoom;
   ctx.beginPath();
   if (selection.path && selection.path.length > 1) {
     selection.path.forEach((p, i) => {
@@ -254,7 +264,7 @@ function drawMarchingAnts(
   }
   ctx.stroke();
   ctx.strokeStyle = "#000";
-  ctx.lineDashOffset = -phase + 4;
+  ctx.lineDashOffset = (-phase + 4) / zoom;
   ctx.stroke();
   ctx.restore();
 }
@@ -284,7 +294,6 @@ function drawTransformHandles(
     ctx.fillRect(px - hs / 2, py - hs / 2, hs, hs);
     ctx.strokeRect(px - hs / 2, py - hs / 2, hs, hs);
   }
-  // rotation handle
   const rx = layer.x + layer.width / 2;
   const ry = layer.y - 24 / zoom;
   ctx.beginPath();
@@ -298,11 +307,124 @@ function drawTransformHandles(
   ctx.restore();
 }
 
+function drawGrid(ctx: CanvasRenderingContext2D, w: number, h: number, zoom: number) {
+  const major = 64;
+  const minor = 16;
+  ctx.save();
+  ctx.lineWidth = 1 / zoom;
+
+  if (minor * zoom >= 6) {
+    ctx.strokeStyle = "rgba(128, 140, 165, 0.22)";
+    ctx.beginPath();
+    for (let x = minor; x < w; x += minor) {
+      if (x % major === 0) continue;
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+    }
+    for (let y = minor; y < h; y += minor) {
+      if (y % major === 0) continue;
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+    }
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = "rgba(95, 130, 210, 0.45)";
+  ctx.beginPath();
+  for (let x = major; x < w; x += major) {
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, h);
+  }
+  for (let y = major; y < h; y += major) {
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+  }
+  ctx.stroke();
+
+  if (zoom >= 8) {
+    ctx.strokeStyle = "rgba(128, 140, 165, 0.25)";
+    ctx.beginPath();
+    for (let x = 1; x < w; x += 1) {
+      if (x % minor === 0) continue;
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+    }
+    for (let y = 1; y < h; y += 1) {
+      if (y % minor === 0) continue;
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawUserGuides(
+  ctx: CanvasRenderingContext2D,
+  guides: Guide[],
+  doc: EditorDocument,
+  zoom: number,
+  activeGuideId?: string | null,
+) {
+  if (!guides.length) return;
+  const reach = 12000 / zoom;
+  ctx.save();
+  ctx.lineWidth = 1 / zoom;
+  for (const g of guides) {
+    ctx.strokeStyle = g.id === activeGuideId ? "#38bdf8" : "#00d4ff";
+    ctx.beginPath();
+    if (g.axis === "x") {
+      ctx.moveTo(g.pos, -reach);
+      ctx.lineTo(g.pos, doc.height + reach);
+    } else {
+      ctx.moveTo(-reach, g.pos);
+      ctx.lineTo(doc.width + reach, g.pos);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawSlices(ctx: CanvasRenderingContext2D, slices: Slice[], zoom: number) {
+  if (!slices.length) return;
+  ctx.save();
+  ctx.lineWidth = 1 / zoom;
+  const fontPx = Math.max(9, 11 / zoom);
+  ctx.font = `600 ${fontPx}px ui-monospace, monospace`;
+  ctx.textBaseline = "top";
+
+  slices.forEach((s, idx) => {
+    ctx.strokeStyle = "#f59e0b";
+    ctx.strokeRect(s.x, s.y, s.w, s.h);
+    const label = `${String(idx + 1).padStart(2, "0")}${s.name ? ` ${s.name}` : ""}`;
+    const padX = 4 / zoom;
+    const padY = 2 / zoom;
+    const tagW = Math.min(s.w, ctx.measureText(label).width + padX * 2);
+    const tagH = fontPx + padY * 2;
+    ctx.fillStyle = "rgba(245, 158, 11, 0.9)";
+    ctx.fillRect(s.x, s.y, tagW, tagH);
+    ctx.fillStyle = "#0a1020";
+    ctx.fillText(label, s.x + padX, s.y + padY);
+  });
+  ctx.restore();
+}
+
 export type RenderOverlay = {
+  /** Pink smart-alignment guides while dragging */
   guides?: { x?: number; y?: number }[];
+  /** Persistent cyan user guides */
+  userGuides?: Guide[];
+  activeGuideId?: string | null;
+  /** Temporary guide being dragged from a ruler */
+  previewGuide?: { axis: "x" | "y"; pos: number } | null;
+  slices?: Slice[];
   cropBox?: { x: number; y: number; w: number; h: number } | null;
   draftPath?: { x: number; y: number }[] | null;
   showTransform?: boolean;
+  showGrid?: boolean;
+  showLayerEdges?: boolean;
+  showSelectionEdges?: boolean;
+  patternPreview?: boolean;
   antsPhase?: number;
 };
 
@@ -331,42 +453,104 @@ export function renderDocument(
   ctx.scale(viewport.zoom, viewport.zoom);
   ctx.translate(-doc.width / 2, -doc.height / 2);
 
-  // document shadow
-  ctx.shadowColor = "rgba(0,0,0,0.35)";
-  ctx.shadowBlur = 24 / viewport.zoom;
-  ctx.fillStyle = "#000";
-  ctx.fillRect(0, 0, doc.width, doc.height);
-  ctx.shadowBlur = 0;
+  if (!overlay.patternPreview) {
+    ctx.shadowColor = "rgba(0,0,0,0.35)";
+    ctx.shadowBlur = 24 / viewport.zoom;
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, doc.width, doc.height);
+    ctx.shadowBlur = 0;
+  }
 
-  // background
-  if (doc.background.mode === "transparent") {
-    drawCheckerboard(ctx, doc.width, doc.height, dpr);
-  } else if (doc.background.mode === "white") {
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, doc.width, doc.height);
-  } else if (doc.background.mode === "black") {
-    ctx.fillStyle = "#000000";
-    ctx.fillRect(0, 0, doc.width, doc.height);
+  if (overlay.patternPreview) {
+    const flat = flattenDocument(doc);
+    const minX = (-cssW / 2 - viewport.panX) / viewport.zoom + doc.width / 2;
+    const maxX = (cssW / 2 - viewport.panX) / viewport.zoom + doc.width / 2;
+    const minY = (-cssH / 2 - viewport.panY) / viewport.zoom + doc.height / 2;
+    const maxY = (cssH / 2 - viewport.panY) / viewport.zoom + doc.height / 2;
+    const startCol = Math.max(-6, Math.floor(minX / doc.width));
+    const endCol = Math.min(6, Math.ceil(maxX / doc.width));
+    const startRow = Math.max(-6, Math.floor(minY / doc.height));
+    const endRow = Math.min(6, Math.ceil(maxY / doc.height));
+
+    const totalX = startCol * doc.width;
+    const totalY = startRow * doc.height;
+    const totalW = (endCol - startCol) * doc.width;
+    const totalH = (endRow - startRow) * doc.height;
+    if (doc.background.mode === "transparent") {
+      drawCheckerboard(ctx, totalX, totalY, totalW, totalH, dpr);
+    }
+
+    for (let r = startRow; r < endRow; r++) {
+      for (let c = startCol; c < endCol; c++) {
+        ctx.drawImage(flat, c * doc.width, r * doc.height);
+      }
+    }
+    ctx.save();
+    ctx.strokeStyle = "rgba(27, 99, 255, 0.7)";
+    ctx.lineWidth = 1.5 / viewport.zoom;
+    ctx.strokeRect(0, 0, doc.width, doc.height);
+    ctx.restore();
   } else {
-    ctx.fillStyle = doc.background.color;
-    ctx.fillRect(0, 0, doc.width, doc.height);
+    if (doc.background.mode === "transparent") {
+      drawCheckerboard(ctx, 0, 0, doc.width, doc.height, dpr);
+    } else if (doc.background.mode === "white") {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, doc.width, doc.height);
+    } else if (doc.background.mode === "black") {
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, doc.width, doc.height);
+    } else {
+      ctx.fillStyle = doc.background.color;
+      ctx.fillRect(0, 0, doc.width, doc.height);
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, doc.width, doc.height);
+    ctx.clip();
+
+    const stack = [...doc.layers].reverse();
+    for (const layer of stack) {
+      if (layer.kind === "group") continue;
+      drawLayer(ctx, layer);
+    }
+    ctx.restore();
   }
 
-  // clip to document
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 0, doc.width, doc.height);
-  ctx.clip();
-
-  const stack = [...doc.layers].reverse();
-  for (const layer of stack) {
-    if (layer.kind === "group") continue;
-    drawLayer(ctx, layer);
+  if (overlay.showGrid) {
+    drawGrid(ctx, doc.width, doc.height, viewport.zoom);
   }
-  ctx.restore();
 
-  // overlays in doc space
-  if (overlay.guides) {
+  if (overlay.showLayerEdges && doc.activeLayerId) {
+    const active = doc.layers.find((l) => l.id === doc.activeLayerId);
+    if (active && active.kind !== "group") {
+      ctx.save();
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1 / viewport.zoom;
+      ctx.strokeRect(active.x, active.y, active.width, active.height);
+      ctx.restore();
+    }
+  }
+
+  if (overlay.slices && overlay.slices.length > 0) {
+    drawSlices(ctx, overlay.slices, viewport.zoom);
+  }
+
+  if (overlay.userGuides && overlay.userGuides.length > 0) {
+    drawUserGuides(ctx, overlay.userGuides, doc, viewport.zoom, overlay.activeGuideId);
+  }
+
+  if (overlay.previewGuide) {
+    drawUserGuides(
+      ctx,
+      [{ id: "__preview__", axis: overlay.previewGuide.axis, pos: overlay.previewGuide.pos }],
+      doc,
+      viewport.zoom,
+      "__preview__",
+    );
+  }
+
+  if (overlay.guides && overlay.guides.length > 0) {
     ctx.save();
     ctx.strokeStyle = "#ff3d8a";
     ctx.lineWidth = 1 / viewport.zoom;
@@ -387,7 +571,9 @@ export function renderDocument(
     ctx.restore();
   }
 
-  drawMarchingAnts(ctx, doc.selection, overlay.antsPhase ?? 0);
+  if (overlay.showSelectionEdges !== false) {
+    drawMarchingAnts(ctx, doc.selection, overlay.antsPhase ?? 0, viewport.zoom);
+  }
 
   if (overlay.cropBox) {
     const b = overlay.cropBox;
