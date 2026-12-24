@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { getLayerCanvas } from "@/engine/layerCanvas";
 import { useEditorStore } from "@/store/useEditorStore";
-import type { BlendMode, EditorDocument, Layer, LayerEffect } from "@/types/editor";
+import type { BlendMode, LayerEffect } from "@/types/editor";
 import { IconBtn, RangeDrop } from "./controls";
 import { LayerList } from "./layers/LayerList";
 import { Icon, type IconName } from "./icons";
