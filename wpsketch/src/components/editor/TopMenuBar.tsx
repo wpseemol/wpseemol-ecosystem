@@ -73,10 +73,11 @@ export function useEditorMenus(): EditorMenu[] {
   const docCount = useEditorStore((s) => s.documents.length);
   const historyIndex = useEditorStore((s) => s.historyIndex);
   const historyLen = useEditorStore((s) => s.history.length);
-  const clipboardLayer = useEditorStore((s) => s.clipboardLayer);
+  const clipboard = useEditorStore((s) => s.clipboard);
   const lastSelection = useEditorStore((s) => s.lastSelection);
   const lastFilter = useEditorStore((s) => s.lastFilter);
   const cropBox = useEditorStore((s) => s.cropBox);
+  const showTransform = useEditorStore((s) => s.toolOptions.showTransform);
 
   const view = useEditorStore((s) => s.view);
   const toggleExtras = useEditorStore((s) => s.toggleExtras);
@@ -152,35 +153,52 @@ export function useEditorMenus(): EditorMenu[] {
   const togglePanel = useEditorStore((s) => s.togglePanel);
   const resetPanels = useEditorStore((s) => s.resetPanels);
   const adCollapsed = useEditorStore((s) => s.adCollapsed);
-  const toggleAdSidebar = useEditorStore((s) => s.toggleAdSidebar);
+  const setAdCollapsed = useEditorStore((s) => s.setAdCollapsed);
 
   const activeLayer = doc?.layers.find((l) => l.id === doc.activeLayerId) ?? null;
   const activeIdx = doc ? doc.layers.findIndex((l) => l.id === doc.activeLayerId) : -1;
   const guidesCount = doc?.guides?.length ?? 0;
   const slicesCount = doc?.slices?.length ?? 0;
   const hasSelection = !!doc && doc.selection.kind !== "none";
+  const hasAnyEffect = Boolean(
+    activeLayer &&
+      (activeLayer.effects.dropShadow?.enabled ||
+        activeLayer.effects.stroke?.enabled ||
+        activeLayer.effects.outerGlow?.enabled),
+  );
 
   const inEditor = (fn: () => void) => () => {
     ensureEditorOpen();
     fn();
   };
 
-  const toggleEffect = (type: "shadow" | "stroke" | "glow") => {
+  const toggleEffect = (type: "dropShadow" | "stroke" | "outerGlow") => {
     ensureEditorOpen();
     const curDoc = useEditorStore.getState().activeDocument();
     const layer = curDoc?.layers.find((l) => l.id === curDoc.activeLayerId);
     if (!layer) return;
-    const exists = layer.effects.find((e) => e.type === type);
-    const next = exists
-      ? layer.effects.map((e) => (e.type === type ? { ...e, enabled: !e.enabled } : e))
-      : [
-          ...layer.effects,
-          type === "shadow"
-            ? { type: "shadow" as const, enabled: true, color: "#000000", blur: 16, offsetX: 0, offsetY: 8, size: 0 }
-            : type === "stroke"
-              ? { type: "stroke" as const, enabled: true, color: "#1b63ff", blur: 0, offsetX: 0, offsetY: 0, size: 3 }
-              : { type: "glow" as const, enabled: true, color: "#1b63ff", blur: 24, offsetX: 0, offsetY: 0, size: 0 },
-        ];
+    const cur = layer.effects;
+    const next =
+      type === "dropShadow"
+        ? {
+            ...cur,
+            dropShadow: cur.dropShadow
+              ? { ...cur.dropShadow, enabled: !cur.dropShadow.enabled }
+              : { enabled: true, color: "#000000", blur: 16, offsetX: 0, offsetY: 8, opacity: 0.55 },
+          }
+        : type === "stroke"
+          ? {
+              ...cur,
+              stroke: cur.stroke
+                ? { ...cur.stroke, enabled: !cur.stroke.enabled }
+                : { enabled: true, color: "#1b63ff", width: 3 },
+            }
+          : {
+              ...cur,
+              outerGlow: cur.outerGlow
+                ? { ...cur.outerGlow, enabled: !cur.outerGlow.enabled }
+                : { enabled: true, color: "#1b63ff", blur: 24, opacity: 0.7 },
+            };
     updateLayer(layer.id, { effects: next });
     void pushHistory("Layer style");
   };
@@ -290,7 +308,7 @@ export function useEditorMenus(): EditorMenu[] {
         {
           label: "Paste Layer",
           shortcut: "Ctrl + V",
-          disabled: !clipboardLayer,
+          disabled: !clipboard,
           action: inEditor(() => pasteLayer()),
         },
         {
@@ -329,10 +347,10 @@ export function useEditorMenus(): EditorMenu[] {
         {
           label: "Free Transform",
           shortcut: "Ctrl + T",
-          checked: useEditorStore.getState().toolOptions.showTransform,
+          checked: showTransform,
           action: inEditor(() => {
             setTool("move");
-            setToolOptions({ showTransform: true });
+            setToolOptions({ showTransform: !showTransform });
           }),
         },
         {
@@ -384,12 +402,12 @@ export function useEditorMenus(): EditorMenu[] {
         {
           label: "Transform",
           children: [
-            { label: "Rotate 90° CW", action: inEditor(() => rotateCanvas(90)) },
-            { label: "Rotate 90° CCW", action: inEditor(() => rotateCanvas(-90)) },
-            { label: "Rotate 180°", action: inEditor(() => rotateCanvas(180)) },
+            { label: "Rotate 90° CW", action: inEditor(() => rotateCanvas("90cw")) },
+            { label: "Rotate 90° CCW", action: inEditor(() => rotateCanvas("90ccw")) },
+            { label: "Rotate 180°", action: inEditor(() => rotateCanvas("180")) },
             { type: "separator" },
-            { label: "Flip Horizontally", action: inEditor(() => rotateCanvas("flipH")) },
-            { label: "Flip Vertically", action: inEditor(() => rotateCanvas("flipV")) },
+            { label: "Flip Horizontally", action: inEditor(() => rotateCanvas("fliph")) },
+            { label: "Flip Vertically", action: inEditor(() => rotateCanvas("flipv")) },
           ],
         },
         { type: "separator" },
@@ -454,26 +472,26 @@ export function useEditorMenus(): EditorMenu[] {
             { type: "separator" },
             {
               label: "Drop Shadow",
-              checked: !!activeLayer?.effects.find((e) => e.type === "shadow" && e.enabled),
-              action: () => toggleEffect("shadow"),
+              checked: !!activeLayer?.effects.dropShadow?.enabled,
+              action: () => toggleEffect("dropShadow"),
             },
             {
               label: "Stroke",
-              checked: !!activeLayer?.effects.find((e) => e.type === "stroke" && e.enabled),
+              checked: !!activeLayer?.effects.stroke?.enabled,
               action: () => toggleEffect("stroke"),
             },
             {
               label: "Outer Glow",
-              checked: !!activeLayer?.effects.find((e) => e.type === "glow" && e.enabled),
-              action: () => toggleEffect("glow"),
+              checked: !!activeLayer?.effects.outerGlow?.enabled,
+              action: () => toggleEffect("outerGlow"),
             },
             { type: "separator" },
             {
               label: "Clear Layer Style",
-              disabled: !activeLayer?.effects.length,
+              disabled: !hasAnyEffect,
               action: inEditor(() => {
                 if (!activeLayer) return;
-                updateLayer(activeLayer.id, { effects: [] });
+                updateLayer(activeLayer.id, { effects: {} });
                 void pushHistory("Clear layer style");
               }),
             },
@@ -571,7 +589,7 @@ export function useEditorMenus(): EditorMenu[] {
       key: "Filter",
       items: [
         {
-          label: lastFilter ? `Last Filter (${lastFilter.filter})` : "Last Filter",
+          label: lastFilter ? `Last Filter (${lastFilter.name})` : "Last Filter",
           shortcut: "Alt + Ctrl + F",
           disabled: !lastFilter,
           action: inEditor(() => void repeatLastFilter()),
@@ -635,14 +653,12 @@ export function useEditorMenus(): EditorMenu[] {
             },
             {
               label: "Full Screen",
-              checked: view.screenMode === "fullscreen",
+              checked: typeof document !== "undefined" && !!document.fullscreenElement,
               action: () => {
                 if (typeof document === "undefined") return;
                 if (!document.fullscreenElement) {
-                  setScreenMode("fullscreen");
                   void document.documentElement.requestFullscreen();
                 } else {
-                  setScreenMode("standard");
                   void document.exitFullscreen();
                 }
               },
@@ -797,7 +813,7 @@ export function useEditorMenus(): EditorMenu[] {
             {
               label: "Ads Column",
               checked: !adCollapsed,
-              action: () => toggleAdSidebar(),
+              action: () => setAdCollapsed(!adCollapsed),
             },
           ],
         },

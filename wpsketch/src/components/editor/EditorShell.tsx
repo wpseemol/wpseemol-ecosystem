@@ -8,6 +8,7 @@ import { AdSidebar } from "./AdSidebar";
 import { CanvasViewport } from "./CanvasViewport";
 import { CloudProjectsDialog } from "./CloudProjectsDialog";
 import { DocumentTabs } from "./DocumentTabs";
+import { EditorDialogs } from "./EditorDialogs";
 import { ExportModal } from "./ExportModal";
 import { LeftToolbar } from "./LeftToolbar";
 import { MobileToolDock, MobileTopBar } from "./MobileChrome";
@@ -40,6 +41,11 @@ const KEY_TOOLS: Record<string, ToolId> = {
 
 export function EditorShell() {
   const screen = useEditorStore((s) => s.screen);
+  const screenMode = useEditorStore((s) => s.view.screenMode);
+  const openImageFile = useEditorStore((s) => s.openImageFile);
+  const placeImageFile = useEditorStore((s) => s.placeImageFile);
+  const openProjectJson = useEditorStore((s) => s.openProjectJson);
+  const ensureEditorOpen = useEditorStore((s) => s.ensureEditorOpen);
   const { user, loading } = useAuth();
 
   // After the Google sign-in redirect: bring back the canvas that was open, then offer to save it.
@@ -62,49 +68,159 @@ export function EditorShell() {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (useEditorStore.getState().activeDialog) return;
 
       const store = useEditorStore.getState();
       const meta = e.metaKey || e.ctrlKey;
+      const lower = e.key.toLowerCase();
 
       if (e.code === "Space" && !e.repeat) {
         e.preventDefault();
         store.setSpacePan(true);
       }
 
-      if (meta && e.key.toLowerCase() === "z" && !e.shiftKey) {
+      if (meta && e.altKey && lower === "n") {
+        e.preventDefault();
+        store.setNewProjectOpen(true);
+        return;
+      }
+      if (meta && e.altKey && lower === "c") {
+        e.preventDefault();
+        store.ensureEditorOpen();
+        store.setActiveDialog({ kind: "canvasSize" });
+        return;
+      }
+      if (meta && e.altKey && lower === "i") {
+        e.preventDefault();
+        store.ensureEditorOpen();
+        store.setActiveDialog({ kind: "imageSize" });
+        return;
+      }
+      if (meta && e.altKey && lower === "f") {
+        e.preventDefault();
+        store.ensureEditorOpen();
+        void store.repeatLastFilter();
+        return;
+      }
+
+      if (meta && lower === "o") {
+        e.preventDefault();
+        document.getElementById("ps-global-open-input")?.click();
+        return;
+      }
+      if (meta && lower === "z" && !e.shiftKey) {
         e.preventDefault();
         void store.undo();
         return;
       }
-      if (meta && (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey))) {
+      if (meta && (lower === "y" || (lower === "z" && e.shiftKey))) {
         e.preventDefault();
         void store.redo();
         return;
       }
-      if (meta && e.key.toLowerCase() === "d") {
+      if (meta && lower === "a") {
         e.preventDefault();
-        store.clearSelection();
+        store.ensureEditorOpen();
+        store.selectAll();
         return;
       }
-      if (meta && e.key.toLowerCase() === "c") {
+      if (meta && lower === "d") {
+        e.preventDefault();
+        if (e.shiftKey) store.reselect();
+        else store.clearSelection();
+        return;
+      }
+      if (meta && lower === "c") {
         e.preventDefault();
         store.copyLayer();
         return;
       }
-      if (meta && e.key.toLowerCase() === "v") {
+      if (meta && lower === "v") {
         e.preventDefault();
         store.pasteLayer();
         return;
       }
-      if (meta && e.key.toLowerCase() === "s") {
+      if (meta && lower === "j") {
+        e.preventDefault();
+        store.ensureEditorOpen();
+        store.duplicateLayer();
+        return;
+      }
+      if (meta && lower === "e") {
+        e.preventDefault();
+        store.mergeDown();
+        return;
+      }
+      if (meta && lower === "i") {
+        e.preventDefault();
+        store.ensureEditorOpen();
+        void store.applyFilter("invert");
+        return;
+      }
+      if (meta && lower === "s") {
         e.preventDefault();
         if (e.shiftKey) store.setExportOpen(true);
         else if (store.activeDocument()) store.setCloudDialog("save");
         return;
       }
+      if (meta && lower === "h") {
+        e.preventDefault();
+        store.ensureEditorOpen();
+        store.toggleExtras();
+        return;
+      }
+      if (meta && lower === "r") {
+        e.preventDefault();
+        store.ensureEditorOpen();
+        store.toggleRulers();
+        return;
+      }
+      if (meta && e.key === "'") {
+        e.preventDefault();
+        store.ensureEditorOpen();
+        store.toggleShow("grid");
+        return;
+      }
+      if (meta && e.key === ";") {
+        e.preventDefault();
+        store.ensureEditorOpen();
+        store.toggleSnap();
+        return;
+      }
+      if (meta && (e.key === "=" || e.key === "+")) {
+        e.preventDefault();
+        store.ensureEditorOpen();
+        store.zoomIn();
+        return;
+      }
+      if (meta && e.key === "-") {
+        e.preventDefault();
+        store.ensureEditorOpen();
+        store.zoomOut();
+        return;
+      }
       if (meta && e.key === "0") {
         e.preventDefault();
-        store.setViewport({ zoom: 1, panX: 0, panY: 0 });
+        store.ensureEditorOpen();
+        store.fitTheArea();
+        return;
+      }
+      if (meta && e.key === "1") {
+        e.preventDefault();
+        store.ensureEditorOpen();
+        store.pixelToPixel();
+        return;
+      }
+      if (e.key === "F7") {
+        e.preventDefault();
+        store.ensureEditorOpen();
+        store.setPanelsHidden(false);
+        store.togglePanel("layers");
+        return;
+      }
+      if (e.key === "Tab" && store.screen === "editor") {
+        e.preventDefault();
+        store.setPanelsHidden(!store.panelsHidden);
         return;
       }
       if (e.key === "Delete" || e.key === "Backspace") {
@@ -116,20 +232,20 @@ export function EditorShell() {
       }
       if (e.key === "Enter" && store.cropBox) {
         e.preventDefault();
-        applyCrop();
+        store.cropToSelection();
         return;
       }
-      if (e.key.toLowerCase() === "x" && !meta) {
+      if (lower === "x" && !meta) {
         store.swapColors();
         return;
       }
-      if (e.key.toLowerCase() === "d" && !meta) {
+      if (lower === "d" && !meta) {
         store.resetColors();
         return;
       }
 
       if (!meta && !e.altKey) {
-        const tool = KEY_TOOLS[e.key.toLowerCase()];
+        const tool = KEY_TOOLS[lower];
         if (tool) {
           e.preventDefault();
           store.setTool(tool);
@@ -151,6 +267,36 @@ export function EditorShell() {
     };
   }, []);
 
+  const handleGlobalOpen = async (files: FileList | null) => {
+    if (!files?.length) return;
+    for (const file of Array.from(files)) {
+      const name = file.name.toLowerCase();
+      if (name.endsWith(".json") || name.endsWith(".wppsd")) {
+        await openProjectJson(file);
+      } else if (
+        file.type.startsWith("image/") ||
+        /\.(png|jpe?g|webp|svg|gif|bmp)$/i.test(name)
+      ) {
+        await openImageFile(file);
+      }
+    }
+  };
+
+  const handleGlobalPlace = async (files: FileList | null) => {
+    if (!files?.length) return;
+    ensureEditorOpen();
+    for (const file of Array.from(files)) {
+      if (
+        file.type.startsWith("image/") ||
+        /\.(png|jpe?g|webp|svg|gif|bmp)$/i.test(file.name)
+      ) {
+        await placeImageFile(file);
+      }
+    }
+  };
+
+  const menuOnly = screenMode === "menubar";
+
   return (
     <div className="flex h-dvh overflow-hidden bg-pp-app text-body">
       <div className="flex min-w-0 flex-1 flex-col">
@@ -164,20 +310,26 @@ export function EditorShell() {
           <StartHub />
         ) : (
           <>
-            <div className="hidden md:block">
-              <OptionsBar />
-            </div>
-            <div className="flex min-h-0 flex-1">
-              <div className="hidden md:flex">
-                <LeftToolbar />
+            {!menuOnly && (
+              <div className="hidden md:block">
+                <OptionsBar />
               </div>
+            )}
+            <div className="flex min-h-0 flex-1">
+              {!menuOnly && (
+                <div className="hidden md:flex">
+                  <LeftToolbar />
+                </div>
+              )}
               <div className="flex min-w-0 flex-1 flex-col">
                 <DocumentTabs />
                 <CanvasViewport />
               </div>
-              <div className="hidden md:flex">
-                <RightPanels />
-              </div>
+              {!menuOnly && (
+                <div className="hidden md:flex">
+                  <RightPanels />
+                </div>
+              )}
             </div>
             <div className="md:hidden">
               <MobileToolDock />
@@ -189,28 +341,30 @@ export function EditorShell() {
       <NewProjectModal />
       <ExportModal />
       <CloudProjectsDialog />
+      <EditorDialogs />
+
+      <input
+        id="ps-global-open-input"
+        type="file"
+        accept="image/*,.json,.wppsd,.svg"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          void handleGlobalOpen(e.target.files);
+          e.target.value = "";
+        }}
+      />
+      <input
+        id="ps-global-place-input"
+        type="file"
+        accept="image/*,.svg"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          void handleGlobalPlace(e.target.files);
+          e.target.value = "";
+        }}
+      />
     </div>
   );
-}
-
-function applyCrop() {
-  const store = useEditorStore.getState();
-  const doc = store.activeDocument();
-  const box = store.cropBox;
-  if (!doc || !box || box.w < 2 || box.h < 2) return;
-
-  // Shift all layers relative to crop origin and resize document
-  store.updateActiveDocument((d) => ({
-    ...d,
-    width: Math.round(box.w),
-    height: Math.round(box.h),
-    layers: d.layers.map((l) => ({
-      ...l,
-      x: l.x - box.x,
-      y: l.y - box.y,
-    })),
-    dirty: true,
-  }));
-  store.setCropBox(null);
-  void store.pushHistory("Crop");
 }

@@ -65,13 +65,20 @@ export function NewProjectModal() {
   const [withShapes, setWithShapes] = useState(false);
 
   useEffect(() => {
-    if (!open || !panelRef.current) return;
-    gsap.fromTo(
-      panelRef.current,
-      { opacity: 0, scale: 0.96, y: 12 },
-      { opacity: 1, scale: 1, y: 0, duration: 0.28, ease: "power3.out" },
-    );
-  }, [open]);
+    if (!open) return;
+    if (panelRef.current) {
+      gsap.fromTo(
+        panelRef.current,
+        { opacity: 0, scale: 0.96, y: 12 },
+        { opacity: 1, scale: 1, y: 0, duration: 0.28, ease: "power3.out" },
+      );
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, setOpen]);
 
   const presets = useMemo(
     () => PROJECT_PRESETS.filter((p) => p.category === category),
@@ -129,7 +136,12 @@ export function NewProjectModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm md:items-center md:p-4">
+    <div
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) setOpen(false);
+      }}
+      className="fixed inset-0 z-1200 flex items-end justify-center bg-black/50 backdrop-blur-sm md:items-center md:p-4"
+    >
       <div
         ref={panelRef}
         className="flex h-[92dvh] w-full max-w-6xl flex-col overflow-y-auto rounded-t-3xl border border-line bg-elev shadow-2xl md:h-[min(720px,90vh)] md:flex-row md:overflow-hidden md:rounded-2xl"

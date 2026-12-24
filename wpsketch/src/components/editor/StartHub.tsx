@@ -29,6 +29,7 @@ export function StartHub() {
   const dropRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [acceptFilter, setAcceptFilter] = useState(FORMATS[FORMATS.length - 1].accept);
 
@@ -43,6 +44,7 @@ export function StartHub() {
 
   const handleFiles = useCallback(
     async (files: FileList | File[]) => {
+      setNotice(null);
       const list = Array.from(files);
       for (const file of list) {
         const name = file.name.toLowerCase();
@@ -53,13 +55,10 @@ export function StartHub() {
           /\.(png|jpe?g|webp|svg|gif|bmp)$/i.test(name)
         ) {
           await openImageFile(file);
-        } else if (name.endsWith(".psd")) {
-          // Smart fallback: open as blank + notify
-          alert(
-            "Basic PSD import: binary PSD parsing is limited. Try exporting layers as PNG/JSON, or open a raster preview if available.",
+        } else if (name.endsWith(".psd") || name.endsWith(".pdf")) {
+          setNotice(
+            `Direct ${name.endsWith(".psd") ? "PSD" : "PDF"} import is limited — export layers as PNG, WEBP, SVG, or WPPSD/JSON to open directly.`,
           );
-        } else if (name.endsWith(".pdf")) {
-          alert("PDF pages open as images in a future update. Export as PNG for now.");
         }
       }
     },
@@ -75,7 +74,7 @@ export function StartHub() {
     { id: "home", label: "Home", icon: "home" },
     { id: "device", label: "This Device", icon: "monitor" },
     { id: "vault", label: "My Cloud Projects", icon: "cloud" },
-    { id: "gdrive", label: "Google Drive", icon: "drive" },
+    { id: "gdrive", label: "Cloud Drive", icon: "drive" },
     { id: "drop", label: "Pick any File", icon: "file" },
   ];
 
@@ -89,10 +88,15 @@ export function StartHub() {
     setHubNav(id);
     if (id === "device" || id === "drop") openPicker();
     if (id === "templates") setNewProjectOpen(true);
-    if (id === "gdrive") {
-      alert("Google Drive connector stub — connect OAuth in a later release.");
+    if (id === "vault" || id === "gdrive") setCloudDialog("open");
+    if (id === "raster") {
+      useEditorStore.getState().ensureEditorOpen();
+      useEditorStore.getState().setTool("brush");
     }
-    if (id === "vault") setCloudDialog("open");
+    if (id === "vector") {
+      useEditorStore.getState().ensureEditorOpen();
+      useEditorStore.getState().setTool("pen");
+    }
   };
 
   return (
@@ -153,10 +157,10 @@ export function StartHub() {
           <div data-hub-anim className="relative mb-8 flex flex-wrap justify-center gap-2">
             <SecondaryBtn
               onClick={() => {
-                alert("PWA install: use your browser’s Install App prompt when available.");
+                useEditorStore.getState().setActiveDialog({ kind: "shortcuts" });
               }}
             >
-              Install App (PWA)
+              Keyboard Shortcuts
             </SecondaryBtn>
             <SecondaryBtn
               onClick={() => {
@@ -185,6 +189,19 @@ export function StartHub() {
               Quick Effects
             </SecondaryBtn>
           </div>
+
+          {notice && (
+            <div className="relative mb-4 flex max-w-xl items-center justify-between gap-3 rounded-xl border border-line bg-elev px-4 py-2.5 text-xs text-body">
+              <span>{notice}</span>
+              <button
+                type="button"
+                onClick={() => setNotice(null)}
+                className="rounded-md border border-line px-2 py-0.5 text-xs hover:bg-surface"
+              >
+                OK
+              </button>
+            </div>
+          )}
 
           <div
             ref={dropRef}
