@@ -23,13 +23,22 @@ export function RangeDrop({
   onCommit?: (v: number) => void;
   width?: string;
 }) {
-  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
+  const open = pos !== null;
   const wrap = useRef<HTMLSpanElement>(null);
+
+  const toggle = () => {
+    if (open || !wrap.current) return setPos(null);
+    const r = wrap.current.getBoundingClientRect();
+    const left = Math.min(r.left, window.innerWidth - 176);
+    // fixed, so the scrolling options bar can't clip it; flips up near the bottom (phone dock)
+    setPos(r.bottom + 60 > window.innerHeight ? { left, bottom: window.innerHeight - r.top + 4 } : { left, top: r.bottom + 4 });
+  };
 
   useEffect(() => {
     if (!open) return;
     const close = (e: PointerEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+      if (!wrap.current?.contains(e.target as Node)) setPos(null);
     };
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
@@ -38,7 +47,7 @@ export function RangeDrop({
   const clamp = (v: number) => Math.min(max, Math.max(min, Math.round(v)));
 
   return (
-    <span ref={wrap} className="relative flex items-center gap-1 whitespace-nowrap">
+    <span ref={wrap} className="flex items-center gap-1 whitespace-nowrap">
       {label && <span>{label}:</span>}
       <span className="flex items-center">
         <input
@@ -56,14 +65,17 @@ export function RangeDrop({
         <button
           type="button"
           aria-label={`${label ?? "Value"} slider`}
-          onClick={() => setOpen((o) => !o)}
+          onClick={toggle}
           className="grid h-6.5 w-3.5 place-items-center text-pp-text hover:text-brand-400"
         >
           <Icon name="chevronDown" size={11} strokeWidth={2.2} />
         </button>
       </span>
-      {open && (
-        <span className="absolute top-full left-0 z-50 mt-1 flex items-center border border-line bg-pp-app px-2 py-2 shadow-lg">
+      {pos && (
+        <span
+          className="fixed z-1100 flex items-center border border-line bg-pp-app px-2 py-2 shadow-lg"
+          style={{ left: pos.left, top: pos.top, bottom: pos.bottom }}
+        >
           <input
             type="range"
             min={min}

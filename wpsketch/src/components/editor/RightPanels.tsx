@@ -264,7 +264,7 @@ export function SwatchGrid() {
   );
 }
 
-export function LayersPanel({ onFx, onAdjust }: { onFx: () => void; onAdjust: () => void }) {
+export function LayersPanel({ onFx, onAdjust, touch }: { onFx: () => void; onAdjust: () => void; touch?: boolean }) {
   const doc = useActiveDoc();
   const addRasterLayer = useEditorStore((s) => s.addRasterLayer);
   const addGroup = useEditorStore((s) => s.addGroup);
@@ -333,7 +333,7 @@ export function LayersPanel({ onFx, onAdjust }: { onFx: () => void; onAdjust: ()
                 if (dragFrom != null && dragFrom !== index) reorderLayers(dragFrom, index);
                 setDragFrom(null);
               }}
-              className={`flex h-7.25 items-center border-b border-line ${selected ? "bg-pp-sel" : "hover:bg-pp-raise/40"}`}
+              className={`flex ${touch ? "h-12" : "h-7.25"} items-center border-b border-line ${selected ? "bg-pp-sel" : "hover:bg-pp-raise/40"}`}
             >
               <button
                 type="button"
@@ -370,13 +370,13 @@ export function LayersPanel({ onFx, onAdjust }: { onFx: () => void; onAdjust: ()
         })}
       </ul>
 
-      <div className="flex h-6.75 shrink-0 items-center justify-end gap-1.5 border-t border-line pr-2">
-        <IconBtn icon="fx" title="Layer Style" size={15} className="h-5.5 w-4.75" disabled={!active} onClick={onFx} />
-        <IconBtn icon="adjust" title="Adjustments" size={15} className="h-5.5 w-4.75" disabled={!active} onClick={onAdjust} />
-        <IconBtn icon="folder" title="New Folder" size={15} className="h-5.5 w-4.75" onClick={() => addGroup()} />
-        <IconBtn icon="duplicate" title="Duplicate Layer" size={15} className="h-5.5 w-4.75" disabled={!active} onClick={() => duplicateLayer()} />
-        <IconBtn icon="newLayer" title="New Layer" size={15} className="h-5.5 w-4.75" onClick={() => addRasterLayer()} />
-        <IconBtn icon="trash" title="Delete" size={15} className="h-5.5 w-4.75" disabled={!active} onClick={() => deleteLayer()} />
+      <div className={`flex shrink-0 items-center justify-end border-t border-line pr-2 ${touch ? "h-13 gap-1" : "h-6.75 gap-1.5"}`}>
+        <IconBtn icon="fx" title="Layer Style" size={touch ? 20 : 15} className={touch ? "size-11 rounded-xl" : "h-5.5 w-4.75"} disabled={!active} onClick={onFx} />
+        <IconBtn icon="adjust" title="Adjustments" size={touch ? 20 : 15} className={touch ? "size-11 rounded-xl" : "h-5.5 w-4.75"} disabled={!active} onClick={onAdjust} />
+        <IconBtn icon="folder" title="New Folder" size={touch ? 20 : 15} className={touch ? "size-11 rounded-xl" : "h-5.5 w-4.75"} onClick={() => addGroup()} />
+        <IconBtn icon="duplicate" title="Duplicate Layer" size={touch ? 20 : 15} className={touch ? "size-11 rounded-xl" : "h-5.5 w-4.75"} disabled={!active} onClick={() => duplicateLayer()} />
+        <IconBtn icon="newLayer" title="New Layer" size={touch ? 20 : 15} className={touch ? "size-11 rounded-xl" : "h-5.5 w-4.75"} onClick={() => addRasterLayer()} />
+        <IconBtn icon="trash" title="Delete" size={touch ? 20 : 15} className={touch ? "size-11 rounded-xl" : "h-5.5 w-4.75"} disabled={!active} onClick={() => deleteLayer()} />
       </div>
     </div>
   );

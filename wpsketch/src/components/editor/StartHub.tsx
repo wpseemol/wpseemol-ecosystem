@@ -96,8 +96,8 @@ export function StartHub() {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 overflow-hidden">
-      <aside className="flex w-52.5 shrink-0 flex-col border-r border-line bg-pp-app pt-8 text-[13px] text-pp-text">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
+      <aside className="hidden w-52.5 shrink-0 flex-col border-r border-line bg-pp-app pt-8 md:flex text-[13px] text-pp-text">
         <nav className="flex flex-col">
           {[...navItems, ...modes].map((item, i) => (
             <button
@@ -226,6 +226,42 @@ export function StartHub() {
           </div>
         </div>
       </div>
+
+      <nav
+        aria-label="Start"
+        className="grid shrink-0 grid-cols-5 border-t border-line bg-pp-app pb-[env(safe-area-inset-bottom)] text-pp-text md:hidden"
+      >
+        {(
+          [
+            { id: "home", label: "Home", icon: "home" },
+            { id: "device", label: "Open", icon: "monitor" },
+            { id: "new", label: "New", icon: "newDoc" },
+            { id: "vault", label: "Cloud", icon: "cloud" },
+            { id: "templates", label: "Templates", icon: "swatches" },
+          ] as const
+        ).map((t) =>
+          t.id === "new" ? (
+            <button key={t.id} type="button" onClick={() => setNewProjectOpen(true)} className="flex flex-col items-center justify-center" aria-label="New project">
+              <span className="-mt-5 grid size-13 place-items-center rounded-2xl bg-brand-600 text-white shadow-lg shadow-brand/40 ring-4 ring-pp-app active:scale-95">
+                <Icon name="newDoc" size={24} />
+              </span>
+              <span className="mt-0.5 text-2xs font-semibold">New</span>
+            </button>
+          ) : (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => onNav(t.id)}
+              className={`flex h-15 flex-col items-center justify-center gap-1 text-2xs font-semibold ${
+                hubNav === t.id ? "text-brand-400" : "text-pp-dim"
+              }`}
+            >
+              <Icon name={t.icon} size={22} />
+              {t.label}
+            </button>
+          ),
+        )}
+      </nav>
 
       <input
         id="ps-file-input"

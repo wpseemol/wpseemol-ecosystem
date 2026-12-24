@@ -10,7 +10,7 @@ export function DocumentTabs() {
   const close = useEditorStore((s) => s.closeDocument);
 
   return (
-    <div className="flex h-8.5 shrink-0 items-center gap-1 overflow-x-auto border-b border-line bg-pp-deep px-1 text-[13px] scrollbar-none">
+    <div className={`${documents.length < 2 ? "hidden md:flex" : "flex"} h-8.5 shrink-0 items-center gap-1 overflow-x-auto border-b border-line bg-pp-deep px-1 text-[13px] scrollbar-none`}>
       {documents.map((doc) => {
         const active = doc.id === activeId;
         return (

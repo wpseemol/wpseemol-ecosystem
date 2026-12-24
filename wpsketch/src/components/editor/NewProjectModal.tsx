@@ -129,13 +129,13 @@ export function NewProjectModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm md:items-center md:p-4">
       <div
         ref={panelRef}
-        className="flex h-[min(720px,90vh)] w-full max-w-6xl overflow-hidden rounded-2xl border border-line bg-elev shadow-2xl"
+        className="flex h-[92dvh] w-full max-w-6xl flex-col overflow-y-auto rounded-t-3xl border border-line bg-elev shadow-2xl md:h-[min(720px,90vh)] md:flex-row md:overflow-hidden md:rounded-2xl"
       >
         {/* Templates */}
-        <div className="flex w-70 shrink-0 flex-col border-r border-line bg-surface">
+        <div className="hidden w-70 shrink-0 flex-col border-r border-line bg-surface md:flex">
           <div className="border-b border-line p-3">
             <p className="mb-2 font-display text-sm font-semibold">Templates</p>
             <input
@@ -185,8 +185,8 @@ export function NewProjectModal() {
         </div>
 
         {/* Presets */}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex items-center gap-1 overflow-x-auto border-b border-line px-3 py-2">
+        <div className="flex min-w-0 shrink-0 flex-col md:flex-1 md:shrink">
+          <div className="sticky top-0 z-10 flex items-center gap-1 overflow-x-auto border-b border-line bg-elev px-3 py-2 md:static">
             {CATEGORIES.map((c) => (
               <button
                 key={c}
@@ -203,14 +203,14 @@ export function NewProjectModal() {
             ))}
             <button
               type="button"
-              className="ml-auto rounded-md px-2 py-1 text-lg text-muted hover:bg-surface"
+              className="sticky right-0 ml-auto rounded-md bg-elev px-2 py-1 text-lg text-muted shadow-[-12px_0_12px_var(--c-elev)] hover:bg-surface"
               onClick={() => setOpen(false)}
               aria-label="Close"
             >
               ×
             </button>
           </div>
-          <div className="grid flex-1 grid-cols-2 gap-2 overflow-y-auto p-3 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-3 md:flex-1 md:overflow-y-auto">
             {presets.map((p) => (
               <button
                 key={p.id}
@@ -252,7 +252,7 @@ export function NewProjectModal() {
         </div>
 
         {/* Settings */}
-        <div className="flex w-65 shrink-0 flex-col border-l border-line bg-surface p-4">
+        <div className="flex w-full shrink-0 flex-col border-t border-line bg-surface p-4 md:w-65 md:border-t-0 md:border-l">
           <p className="mb-3 font-display text-sm font-semibold">Document</p>
           <label className="mb-3 block text-xs text-muted">
             Name
@@ -407,8 +407,15 @@ export function NewProjectModal() {
           <p className="mb-4 rounded-md border border-line bg-elev px-2 py-1.5 text-sm">
             RGB 8-bit
           </p>
-          <FlairButton onClick={create} variant="primary" className="mt-auto w-full py-2.5! text-sm!">
-            Create
+          <div className="mt-auto hidden md:block">
+            <FlairButton onClick={create} variant="primary" className="w-full py-2.5! text-sm!">
+              Create
+            </FlairButton>
+          </div>
+        </div>
+        <div className="sticky bottom-0 mt-auto border-t border-line bg-elev px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden">
+          <FlairButton onClick={create} variant="primary" className="w-full py-3! text-sm!">
+            Create {width} × {height}
           </FlairButton>
         </div>
       </div>

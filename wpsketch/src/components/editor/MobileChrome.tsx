@@ -58,17 +58,15 @@ export function MobileTopBar() {
         {editing && (
           <>
             <BarBtn label="Undo" disabled={historyIndex <= 0} onClick={() => void undo()}>
-              <Icon name="history" size={20} />
+              <Icon name="undo" size={20} />
             </BarBtn>
             <BarBtn label="Redo" disabled={historyIndex >= historyLen - 1} onClick={() => void redo()}>
-              <Icon name="history" size={20} className="-scale-x-100" />
+              <Icon name="redo" size={20} />
             </BarBtn>
           </>
         )}
         <BarBtn label="Menu" onClick={() => setMenuOpen(true)}>
-          <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden>
-            <path d="M3 5.5h14M3 10h14M3 14.5h14" />
-          </svg>
+          <Icon name="menu" size={22} />
         </BarBtn>
       </div>
       <MobileMenuSheet open={menuOpen} onOpenChange={setMenuOpen} />
@@ -267,7 +265,7 @@ function MobilePanelsSheet({ tab, onTab }: { tab: SheetTab | null; onTab: (t: Sh
         </div>
         {tab === "layers" ? (
           <div className="flex h-[55dvh] flex-col border-t border-line bg-pp-app px-1 pb-[env(safe-area-inset-bottom)] text-[14px] text-pp-text">
-            <LayersPanel onFx={() => onTab("style")} onAdjust={() => onTab("adjust")} />
+            <LayersPanel touch onFx={() => onTab("style")} onAdjust={() => onTab("adjust")} />
           </div>
         ) : (
           <DialogBody className="min-h-[40dvh] border-t border-line pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-[14px] text-pp-text">

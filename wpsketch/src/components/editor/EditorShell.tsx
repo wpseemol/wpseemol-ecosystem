@@ -10,6 +10,7 @@ import { CloudProjectsDialog } from "./CloudProjectsDialog";
 import { DocumentTabs } from "./DocumentTabs";
 import { ExportModal } from "./ExportModal";
 import { LeftToolbar } from "./LeftToolbar";
+import { MobileToolDock, MobileTopBar } from "./MobileChrome";
 import { NewProjectModal } from "./NewProjectModal";
 import { OptionsBar } from "./OptionsBar";
 import { RightPanels } from "./RightPanels";
@@ -153,19 +154,33 @@ export function EditorShell() {
   return (
     <div className="flex h-dvh overflow-hidden bg-pp-app text-body">
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopMenuBar />
+        <div className="hidden md:block">
+          <TopMenuBar />
+        </div>
+        <div className="md:hidden">
+          <MobileTopBar />
+        </div>
         {screen === "hub" ? (
           <StartHub />
         ) : (
           <>
-            <OptionsBar />
+            <div className="hidden md:block">
+              <OptionsBar />
+            </div>
             <div className="flex min-h-0 flex-1">
-              <LeftToolbar />
+              <div className="hidden md:flex">
+                <LeftToolbar />
+              </div>
               <div className="flex min-w-0 flex-1 flex-col">
                 <DocumentTabs />
                 <CanvasViewport />
               </div>
-              <RightPanels />
+              <div className="hidden md:flex">
+                <RightPanels />
+              </div>
+            </div>
+            <div className="md:hidden">
+              <MobileToolDock />
             </div>
           </>
         )}
