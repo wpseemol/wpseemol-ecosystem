@@ -74,6 +74,24 @@ export function bestMove(board: Cell[], ai: Mark = "O"): number {
   return minimax(board, ai, ai, 0).index;
 }
 
+/** Same rules as backend-api `pickAiMove(…, "easy")`: mostly random, sometimes wins / blocks. */
+export function easyMove(board: Cell[], ai: Mark = "O"): number {
+  const empties = board.map((c, i) => (c ? -1 : i)).filter((i) => i >= 0);
+  if (empties.length === 0) return -1;
+  const human: Mark = ai === "X" ? "O" : "X";
+  const winning = (mark: Mark) =>
+    empties.find((i) => {
+      const next = board.slice() as Cell[];
+      next[i] = mark;
+      return winnerOf(next).mark === mark;
+    }) ?? -1;
+  const winNow = winning(ai);
+  if (winNow >= 0 && Math.random() < 0.4) return winNow;
+  const block = winning(human);
+  if (block >= 0 && Math.random() < 0.25) return block;
+  return empties[Math.floor(Math.random() * empties.length)]!;
+}
+
 /** Soft move for demo variety — prefers center/corners, sometimes imperfect. */
 export function softMove(board: Cell[], mark: Mark): number {
   const empties = board

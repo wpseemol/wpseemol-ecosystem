@@ -1,13 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { Board } from "@/components/Board";
 import { BrandAdSlot } from "@/components/BrandAdSlot";
+import { GuestAiGame } from "@/components/GuestAiGame";
 import { InlineAd } from "@/components/InlineAd";
 import { FlairButton } from "@/components/FlairButton";
-import type { Cell } from "@/lib/ttt";
 
 export type GuestModeKey = "ai" | "online" | "ai-channel" | "friends";
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </svg>
+  );
+}
 
 
 function LoginCtas({
@@ -32,58 +48,58 @@ function LoginCtas({
   );
 }
 
-/** vs AI — large board hero, duel framing */
+/** vs AI — guests play Easy right here; Medium / Hard unlock with sign-in. */
 function GuestAi() {
-  const board: Cell[] = ["X", "O", "X", "", "O", "", "", "", "X"];
   return (
-    <div className="shell py-8 sm:py-12">
-      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
-        <div>
+    <div className="shell py-6 sm:py-12">
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-10">
+        <div className="order-2 lg:order-1">
           <p className="font-mono text-2xs uppercase tracking-[0.18em] text-brand-ink">
-            Solo duel · /play/ai
+            Solo duel · no sign-up needed
           </p>
-          <h1 className="mt-3 font-display text-4xl font-extrabold tracking-tight sm:text-5xl">
-            Beat the machine
-            <span className="mt-1 block text-[0.45em] font-semibold tracking-normal text-muted">
-              or force the draw
+          <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight sm:text-5xl">
+            Play tic-tac-toe vs AI
+            <span className="mt-1 block text-[0.5em] font-semibold tracking-normal text-muted">
+              free, right now — noughts and crosses in your browser
             </span>
           </h1>
           <p className="mt-4 max-w-lg text-sm leading-relaxed text-muted sm:text-[15px]">
-            You are X. Server-side minimax plays O — no soft AI, no random
-            blunders. Sign in so every match saves and you can resume.
+            You are X. Easy mode is open to everyone — just tap a square.
+            Sign in with Google (free, one tap) to unlock Medium and the
+            unbeatable Hard AI, save every match, and challenge friends online.
           </p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            {["Perfect minimax", "Saved history", "Shared Google login"].map(
-              (t) => (
+          <ul className="mt-6 grid gap-2 text-sm sm:grid-cols-2">
+            {[
+              ["Easy", "Free · play as a guest", true],
+              ["Medium", "Sign in · slips sometimes", false],
+              ["Hard", "Sign in · perfect minimax", false],
+              ["Saved history", "Sign in · resume any match", false],
+            ].map(([t, d, open]) => (
+              <li
+                key={String(t)}
+                className="flex items-center gap-3 rounded-xl border border-line bg-elev px-3.5 py-2.5"
+              >
                 <span
-                  key={t}
-                  className="rounded-full border border-line bg-elev px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-muted"
+                  className={`grid size-8 shrink-0 place-items-center rounded-lg ${
+                    open ? "bg-signal/15 text-signal" : "bg-brand-500/10 text-brand-ink"
+                  }`}
                 >
-                  {t}
+                  {open ? <CheckIcon /> : <LockIcon />}
                 </span>
-              ),
-            )}
-          </div>
-          <div className="mt-8">
-            <LoginCtas next="/play/ai" primary="Sign in to start a duel" />
+                <span className="min-w-0">
+                  <span className="block font-display text-sm font-semibold">{t}</span>
+                  <span className="block truncate text-xs text-muted">{d}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-6">
+            <LoginCtas next="/play/ai" primary="Sign in to unlock all levels" />
           </div>
         </div>
 
-        <div className="rounded-card border border-line bg-elev p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-2">
-            <p className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
-              Preview board
-            </p>
-            <span className="rounded-full bg-brand/15 px-2 py-0.5 font-mono text-[10px] text-brand-ink">
-              You X · AI O
-            </span>
-          </div>
-          <div className="mx-auto mt-4 max-w-[16rem]">
-            <Board board={board} disabled />
-          </div>
-          <p className="mt-3 text-center text-xs text-muted">
-            Sample position — interactive after sign-in
-          </p>
+        <div className="order-1 lg:order-2">
+          <GuestAiGame />
         </div>
       </div>
 
@@ -91,16 +107,16 @@ function GuestAi() {
         <div className="grid gap-4 sm:grid-cols-3">
           {[
             {
+              t: "How do I win?",
+              d: "Get three X marks in a row — across, down or diagonally — before the AI gets three O marks.",
+            },
+            {
               t: "Why sign in?",
-              d: "Matches persist on your account — continue or review later.",
+              d: "Medium and Hard AI, matches saved on your account, and online games with friends.",
             },
             {
-              t: "Fair fight",
-              d: "Same rules as online: one mark per turn, server validates.",
-            },
-            {
-              t: "Warm-up",
-              d: "Practice before you challenge friends in online mode.",
+              t: "Is it free?",
+              d: "Yes. Guests play Easy free; a Google account (also free) unlocks everything.",
             },
           ].map((x) => (
             <div
