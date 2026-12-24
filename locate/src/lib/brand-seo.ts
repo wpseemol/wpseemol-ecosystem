@@ -144,8 +144,8 @@ export const ECOSYSTEM: EcosystemApp[] = [
   },
   {
     id: "photoshop",
-    name: "Online Photoshop",
-    url: env(process.env.NEXT_PUBLIC_PHOTOSHOP_URL, "https://photoshop.wpseemol.site"),
+    name: "wpSketch",
+    url: env(process.env.NEXT_PUBLIC_PHOTOSHOP_URL, "https://sketch.wpseemol.site"),
     about: "Free in-browser photo editor with layers, filters and export.",
   },
   {

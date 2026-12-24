@@ -28,7 +28,7 @@ const PREFERRED_PORTS = {
   'tic-tac-toe': 3002,
   'admin-dashboard': 3003,
   social: 3004,
-  'online-photoshop': 3005,
+  'wpsketch': 3005,
   sudoku: 3006,
   'backend-api': 4000,
 };

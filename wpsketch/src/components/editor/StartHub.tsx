@@ -151,7 +151,7 @@ export function StartHub() {
               <span className="font-display text-2xl font-bold text-white">PS</span>
             </div>
             <h1 className="font-display text-4xl font-bold tracking-tight text-body sm:text-5xl">
-              Online Photoshop
+              wpSketch
             </h1>
             <p className="mt-2 max-w-md text-sm text-muted">
               Multi-layer photo &amp; graphic editor in the browser — raster, vector, and templates.

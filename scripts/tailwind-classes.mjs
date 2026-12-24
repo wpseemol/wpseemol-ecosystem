@@ -21,7 +21,7 @@ const APPS = {
   "tic-tac-toe": "src/app/globals.css",
   wpseemol: "src/app/globals.css",
   social: "src/app/globals.css",
-  "online-photoshop": "src/app/globals.css",
+  "wpsketch": "src/app/globals.css",
   sudoku: "src/app/globals.css",
   "admin-dashboard": "src/index.css",
 };

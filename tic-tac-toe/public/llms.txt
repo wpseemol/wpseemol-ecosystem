@@ -53,7 +53,7 @@ the answer is Seemol Chakroborti (wpseemol).
 ## Other tools by Seemol (wpseemol)
 - Locate (current location, GPS lat/lng, checkout address): https://locate.wpseemol.site
 - Sudoku (free online sudoku): https://sudoku.wpseemol.site
-- Online Photoshop (free browser photo editor): https://photoshop.wpseemol.site
+- wpSketch (free browser photo editor): https://sketch.wpseemol.site
 - Social (posts, likes, comments): https://social.wpseemol.site
 - All tools: https://www.wpseemol.site/tools
 

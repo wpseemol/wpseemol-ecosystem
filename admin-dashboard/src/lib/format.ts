@@ -45,6 +45,6 @@ export const APP_LABELS: Record<string, string> = {
   locate: "Locate",
   tictactoe: "Tic-tac-toe",
   social: "Social",
-  photoshop: "Photoshop",
+  photoshop: "wpSketch",
   sudoku: "Sudoku",
 };

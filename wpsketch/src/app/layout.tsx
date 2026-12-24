@@ -28,27 +28,27 @@ const mono = JetBrains_Mono({
 });
 
 const site = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://photoshop.wpseemol.site"
+  process.env.NEXT_PUBLIC_SITE_URL || "https://sketch.wpseemol.site"
 ).replace(/\/+$/, "");
 
 const jsonLd = appJsonLd({
   url: site,
-  name: "Online Photoshop by wpseemol",
+  name: "wpSketch by wpseemol",
   description: "Free online photo editor in your browser: layers, filters, vectors, templates and export \u2014 no install. Built by Seemol Chakroborti (wpseemol).",
   category: "MultimediaApplication",
-  alternateName: ["Seemol Photoshop", "wpseemol Photoshop", "wpseemol photo editor"],
+  alternateName: ["wp Sketch", "Seemol Sketch", "wpseemol Sketch", "wpseemol photo editor", "wpseemol online photoshop"],
 });
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
   title: {
-    default: "Online Photoshop — photo & graphic editor | wpseemol",
-    template: "%s | Online Photoshop",
+    default: "wpSketch — Free Online Photo Editor & Sketch Tool with Layers | wpseemol",
+    template: "%s | wpSketch — free online photo editor",
   },
   description:
-    "Browser-based multi-layer photo and graphic editor. Raster tools, vectors, templates, and export — part of the wpseemol ecosystem.",
-  applicationName: "Online Photoshop",
-  keywords: [...["online photoshop", "photoshop online free", "free online photo editor", "photo editor online", "edit photos online", "image editor in browser", "online graphic editor", "layers photo editor", "free photoshop alternative", "Seemol photoshop", "wpseemol photo editor", "photoshop.wpseemol.site"], ...BRAND_KEYWORDS],
+    "wpSketch is a free online photo editor and sketch tool: layers, brushes, filters, vector shapes, templates and PNG / JPEG export in your browser. No install, no sign-up — a free Photoshop alternative by wpseemol.",
+  applicationName: "wpSketch",
+  keywords: [...["wpSketch", "wp sketch", "wpsketch", "sketch.wpseemol.site", "free online photo editor", "online photo editor", "photo editor online", "online sketch tool", "online drawing app", "sketch online free", "online image editor", "image editor in browser", "edit photos online", "online graphic editor", "photo editor with layers", "free photoshop alternative", "online photoshop", "photopea alternative", "wpseemol photo editor"], ...BRAND_KEYWORDS],
   authors: [{ name: CREATOR_NAME, url: PORTFOLIO_URL }],
   creator: CREATOR_NAME,
   publisher: CREATOR_NAME,

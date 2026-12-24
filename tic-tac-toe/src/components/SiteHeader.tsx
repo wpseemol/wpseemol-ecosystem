@@ -339,7 +339,7 @@ export function SiteHeader() {
         <p className="mt-5 px-3 pb-2 font-mono text-2xs uppercase tracking-[0.16em] text-muted">wpseemol</p>
         <div className="grid gap-1">
           <DrawerLink href={portfolioUrl} label="Portfolio site" hint="Seemol Chakroborti" index={navLinks.length} external />
-          <DrawerLink href={`${portfolioUrl}/tools`} label="All tools" hint="Locate, Sudoku, Photoshop…" index={navLinks.length + 1} external />
+          <DrawerLink href={`${portfolioUrl}/tools`} label="All tools" hint="Locate, Sudoku, wpSketch…" index={navLinks.length + 1} external />
         </div>
       </MobileDrawer>
     </header>

@@ -9,7 +9,7 @@ Every project ranks for its own product terms **and** points at one person — S
 
 ## Shared file (identical copies — `tic-tac-toe` is the source of truth)
 
-`src/lib/brand-seo.ts` in `tic-tac-toe`, `locate`, `social`, `sudoku`, `online-photoshop`:
+`src/lib/brand-seo.ts` in `tic-tac-toe`, `locate`, `social`, `sudoku`, `wpsketch`:
 
 - `NAME_SPELLINGS`, `HIRE_KEYWORDS`, `BRAND_KEYWORDS` → add to the app's `metadata.keywords` after its own product keywords.
 - `creatorPersonLd()` → the only Person node in JSON-LD (same `@id` as the portfolio: `${PORTFOLIO_URL}/#person`), with `areaServed` US / UK / CA / AU / EU and `makesOffer` → `/contact`.

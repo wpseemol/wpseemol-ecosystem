@@ -21,7 +21,7 @@ const TOOL_ENV_URL: Record<string, string> = {
   locate: "NEXT_PUBLIC_LOCATE_URL",
   "tic-tac-toe": "NEXT_PUBLIC_TICTACTOE_URL",
   social: "NEXT_PUBLIC_SOCIAL_URL",
-  "online-photoshop": "NEXT_PUBLIC_PHOTOSHOP_URL",
+  "wpsketch": "NEXT_PUBLIC_PHOTOSHOP_URL",
   sudoku: "NEXT_PUBLIC_SUDOKU_URL",
 };
 

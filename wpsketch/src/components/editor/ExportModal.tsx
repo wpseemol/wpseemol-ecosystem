@@ -111,7 +111,7 @@ export function ExportModal() {
 
         {(format === "json" || format === "wppsd") && (
           <p className="mb-4 text-xs text-muted">
-            Saves full multi-layer project for reopening in Online Photoshop.
+            Saves full multi-layer project for reopening in wpSketch.
           </p>
         )}
 

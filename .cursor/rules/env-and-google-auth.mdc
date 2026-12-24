@@ -22,7 +22,7 @@ Never commit real `.env.dev` / `.env.pro` secrets.
 Loaders:
 
 - `backend-api` → `src/load-env.ts` + `node --env-file=.env.dev|pro`
-- `wpseemol` / `locate` / `tic-tac-toe` / `social` / `online-photoshop` / `sudoku` → `scripts/load-env-file.cjs` from `next.config`
+- `wpseemol` / `locate` / `tic-tac-toe` / `social` / `wpsketch` / `sudoku` → `scripts/load-env-file.cjs` from `next.config`
 - `admin-dashboard` (Vite) → loads `.env.dev` / `.env.pro` from `vite.config.ts` (`VITE_*`)
 
 When adding a **new** app in this ecosystem, create the same pair of files and wire the loader.
@@ -38,7 +38,7 @@ Browser apps send **`X-Api-Public-Key`** (and **`X-App-Level`**) on API calls. T
 
 New frontends must set the public key + send `X-App-Level` / `X-Api-Public-Key` like the existing apps. Levels: `locate` | `wpseemol` | `tictactoe` | `admin` | `social` | `sudoku`.
 
-`online-photoshop` reuses **`wpseemol`** AppLevel (same derived public key as `wpseemol`). Do not paste another app’s key into its env — key and `X-App-Level` must match.
+`wpsketch` reuses **`wpseemol`** AppLevel (same derived public key as `wpseemol`). Do not paste another app’s key into its env — key and `X-App-Level` must match.
 
 ## Google OAuth (remember for new projects)
 
@@ -85,7 +85,7 @@ Profile privacy: `emailPublic`, `phonePublic`, `birthDatePublic` all default **f
 | `tic-tac-toe` | `https://tictactoe.wpseemol.site` |
 | `admin-dashboard` | `https://admin.wpseemol.site` |
 | `social` | `https://social.wpseemol.site` |
-| `online-photoshop` | `https://photoshop.wpseemol.site` |
+| `wpsketch` | `https://sketch.wpseemol.site` |
 | `sudoku` | `https://sudoku.wpseemol.site` |
 | `backend-api` | `https://api.wpseemol.site` |
 

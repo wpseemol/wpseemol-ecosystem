@@ -180,7 +180,7 @@ export type HubNav =
 export type ProjectPreset = {
   id: string;
   name: string;
-  category: "Social" | "Print" | "Photo" | "Screen" | "Mobile" | "Ads";
+  category: "Popular" | "Social" | "Print" | "Photo" | "Screen" | "Mobile" | "Ads";
   width: number;
   height: number;
 };

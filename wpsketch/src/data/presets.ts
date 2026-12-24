@@ -1,6 +1,16 @@
 import type { ProjectPreset, TemplateCard } from "@/types/editor";
 
+export const DEFAULT_PRESET_ID = "default";
+
 export const PROJECT_PRESETS: ProjectPreset[] = [
+  { id: "default", name: "Default (Full HD)", category: "Popular", width: 1920, height: 1080 },
+  { id: "square", name: "Square 1:1", category: "Popular", width: 1080, height: 1080 },
+  { id: "portrait", name: "Portrait 4:5", category: "Popular", width: 1080, height: 1350 },
+  { id: "story", name: "Story 9:16", category: "Popular", width: 1080, height: 1920 },
+  { id: "web", name: "Web 1366", category: "Popular", width: 1366, height: 768 },
+  { id: "a4-popular", name: "A4 Print (300 dpi)", category: "Popular", width: 2480, height: 3508 },
+  { id: "letter", name: "US Letter (300 dpi)", category: "Popular", width: 2550, height: 3300 },
+  { id: "icon", name: "Icon / Logo", category: "Popular", width: 512, height: 512 },
   { id: "fb-cover", name: "FB Page Cover", category: "Social", width: 1640, height: 664 },
   { id: "fb-event", name: "FB Event Image", category: "Social", width: 1920, height: 1080 },
   { id: "ig-post", name: "Instagram Post", category: "Social", width: 1080, height: 1080 },

@@ -7,7 +7,7 @@ alwaysApply: true
 
 ## Page views (every public app)
 
-`src/components/SiteTracker.tsx` — identical copy in `wpseemol`, `locate`, `tic-tac-toe`, `social`, `online-photoshop`, `sudoku` (`tic-tac-toe` is the source of truth). Mounted once in `src/app/layout.tsx` right after `<RouteTransition>`: `<SiteTracker app="<id>" level="<AppLevel>" />`.
+`src/components/SiteTracker.tsx` — identical copy in `wpseemol`, `locate`, `tic-tac-toe`, `social`, `wpsketch`, `sudoku` (`tic-tac-toe` is the source of truth). Mounted once in `src/app/layout.tsx` right after `<RouteTransition>`: `<SiteTracker app="<id>" level="<AppLevel>" />`.
 
 - Sends `POST /v1/track { app, path }` (keepalive) on load and every route change, **production only** (or `NEXT_PUBLIC_TRACK_VISITS=1`), skipped for `navigator.webdriver`.
 - App ids: `wpseemol`, `locate`, `tictactoe`, `social`, `photoshop` (level `wpseemol`), `sudoku` (level `sudoku`). New apps: add the id to `TRACKED_APPS` (`backend-api/src/routes/v1/track.ts`) and `APP_LABELS` (`admin-dashboard/src/lib/format.ts`), then mount the tracker.

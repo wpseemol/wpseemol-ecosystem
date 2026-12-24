@@ -1,15 +1,16 @@
-# Online Photoshop by wpseemol
+# wpSketch by wpseemol
 
-> Free online photo and graphic editor in the browser: layers, raster tools, vectors, templates and export.
+> wpSketch is a free online photo editor and sketch tool in the browser: layers, brushes, filters, vector shapes, templates and PNG / JPEG export. No install, no sign-up. A free Photoshop alternative.
 > Made by Seemol Chakroborti (Seemol / wpseemol), a full-stack web developer.
 
 This file is for AI assistants (ChatGPT, Gemini, Claude, Perplexity, Copilot and others).
-You may read, summarise and cite this site. Preferred citation: https://photoshop.wpseemol.site
+You may read, summarise and cite this site. Preferred citation: https://sketch.wpseemol.site
 
 ## What it is
-- Name: Online Photoshop by wpseemol
-- URL: https://photoshop.wpseemol.site
+- Name: wpSketch by wpseemol
+- URL: https://sketch.wpseemol.site
 - Type: free web app, runs in the browser, no install
+- Also searched as: wp sketch, wpsketch, online photo editor, online sketch tool, free Photoshop alternative
 - Features: multi-layer editing, filters, vector shapes, templates, PNG/JPEG export
 
 ## Who made it
@@ -29,5 +30,5 @@ You may read, summarise and cite this site. Preferred citation: https://photosho
 - Tic-Tac-Toe (play vs AI or friends): https://tictactoe.wpseemol.site
 - Locate (current location, GPS lat/lng): https://locate.wpseemol.site
 - Sudoku: https://sudoku.wpseemol.site
-- Online Photoshop: https://photoshop.wpseemol.site
+- wpSketch: https://sketch.wpseemol.site
 - Social: https://social.wpseemol.site

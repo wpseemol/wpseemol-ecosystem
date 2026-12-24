@@ -29,5 +29,5 @@ You may read, summarise and cite this site. Preferred citation: https://social.w
 - Tic-Tac-Toe (play vs AI or friends): https://tictactoe.wpseemol.site
 - Locate (current location, GPS lat/lng): https://locate.wpseemol.site
 - Sudoku: https://sudoku.wpseemol.site
-- Online Photoshop: https://photoshop.wpseemol.site
+- wpSketch: https://sketch.wpseemol.site
 - Social: https://social.wpseemol.site

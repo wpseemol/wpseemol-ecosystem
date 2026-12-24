@@ -184,13 +184,13 @@ export function adProjects(): AdProject[] {
     },
     {
       id: "photoshop",
-      name: "Online Photoshop",
+      name: "wpSketch",
       kind: "tool",
       hostKey: "NEXT_PUBLIC_PHOTOSHOP_URL",
-      fallbackHost: "https://photoshop.wpseemol.site",
+      fallbackHost: "https://sketch.wpseemol.site",
       paths: [{ path: "/", label: "Studio" }],
       hooks: [
-        "Online Photoshop in the browser",
+        "wpSketch in the browser",
         "Layers · brushes · export",
         "Signal Blue studio",
         "Edit without installing",

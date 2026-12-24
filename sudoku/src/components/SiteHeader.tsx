@@ -409,7 +409,7 @@ export function SiteHeader() {
           <DrawerLink
             href={`${portfolioUrl}/tools`}
             label="All tools"
-            hint="Locate, Tic-Tac-Toe, Social, Photoshop…"
+            hint="Locate, Tic-Tac-Toe, Social, wpSketch…"
             index={navLinks.length + 1}
             external
           />

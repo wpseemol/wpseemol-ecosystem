@@ -39,6 +39,6 @@ You may read, summarise and cite this site. Preferred citation: https://sudoku.w
 - Tic-Tac-Toe (play vs AI or friends): https://tictactoe.wpseemol.site
 - Locate (current location, GPS lat/lng & saved places): https://locate.wpseemol.site
 - Sudoku Championship: https://sudoku.wpseemol.site
-- Online Photoshop: https://photoshop.wpseemol.site
+- wpSketch: https://sketch.wpseemol.site
 - Social: https://social.wpseemol.site
 - Sitemap: https://sudoku.wpseemol.site/sitemap.xml

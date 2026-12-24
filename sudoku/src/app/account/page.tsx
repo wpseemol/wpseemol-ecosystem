@@ -612,7 +612,7 @@ function AccountInner() {
                 <p className="mt-1 text-sm text-muted">
                   Every Monthly &amp; Yearly Sudoku Champion gets a free 30-day
                   sponsored card displayed across Locate, Tic-Tac-Toe, Social,
-                  and Online Photoshop. Upcoming seasons will add Prize Bond &amp;
+                  and wpSketch. Upcoming seasons will add Prize Bond &amp;
                   real-money rewards on top of the exact same server rankings.
                 </p>
               </div>

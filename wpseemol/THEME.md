@@ -1,6 +1,6 @@
 # wpseemol Theme
 
-Canonical design system for the portfolio and sibling apps (locate, tic-tac-toe, social, sudoku, online-photoshop).
+Canonical design system for the portfolio and sibling apps (locate, tic-tac-toe, social, sudoku, wpsketch).
 
 Live CSS: [`src/app/globals.css`](./src/app/globals.css)
 

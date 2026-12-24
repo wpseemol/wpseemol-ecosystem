@@ -176,7 +176,7 @@ export function TopMenuBar() {
           PS
         </span>
         <span className="hidden font-display text-xs font-semibold sm:inline">
-          Online Photoshop
+          wpSketch
         </span>
       </button>
 

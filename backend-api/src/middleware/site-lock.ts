@@ -34,7 +34,7 @@ function lockOrigins(): string[] {
     "https://tictactoe.wpseemol.site",
     "https://admin.wpseemol.site",
     "https://social.wpseemol.site",
-    "https://photoshop.wpseemol.site",
+    "https://sketch.wpseemol.site",
     "https://sudoku.wpseemol.site",
   );
   return [...new Set(list)];
