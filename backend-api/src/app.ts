@@ -208,6 +208,8 @@ export function createApp(): Express {
         tttHistory:
           "GET /v1/tictactoe/stats · GET /v1/tictactoe/history?page&pageSize&result&mode&difficulty · POST /v1/tictactoe/games/:id/share · POST /v1/tictactoe/stats/share · GET /v1/tictactoe/shares · GET /v1/tictactoe/shares/:id (public) · DELETE /v1/tictactoe/shares/:id",
         tttNotifications: "GET /v1/tictactoe/notifications?limit= · POST /v1/tictactoe/notifications/read { ids? }",
+        sketchProjects:
+          "GET|POST /v1/sketch/projects (multipart name, file gzip JSON, thumb) · PUT|PATCH|DELETE /v1/sketch/projects/:id · GET /v1/sketch/projects/:id/file",
         sudoku:
           "GET /v1/sudoku/arena · POST /v1/sudoku/rules-ack · POST /v1/sudoku/games/start · POST /v1/sudoku/games/:id/move|resign · GET /v1/sudoku/users/:userId · GET|POST /v1/sudoku/notifications(/read) · POST /v1/sudoku/winner-ad",
         ads: "GET /v1/ads?exclude=<advertiser>&limit= (random active ads for the shared ad kit)",
