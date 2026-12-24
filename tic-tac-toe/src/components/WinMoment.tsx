@@ -30,6 +30,8 @@ type Props = {
   moves: number;
   durationSec: number;
   tally: MatchTally | null;
+  /** What the tally covers, shown after the match stats. */
+  tallyNote?: string;
   /** Auto-start the next round when the countdown ends (vs AI / AI channel). */
   autoNext: boolean;
   seconds?: number;
@@ -162,6 +164,7 @@ function Body({
   moves,
   durationSec,
   tally,
+  tallyNote = "recent games",
   autoNext,
   seconds,
   nextLabel,
@@ -245,7 +248,7 @@ function Body({
 
         <p className="relative mt-3 font-mono text-2xs text-muted">
           {moves} moves · {formatClock(durationSec)} match
-          {tally ? " · recent games" : ""}
+          {tally ? ` · ${tallyNote}` : ""}
         </p>
 
         {counting ? (

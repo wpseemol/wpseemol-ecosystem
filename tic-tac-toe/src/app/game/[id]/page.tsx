@@ -252,6 +252,7 @@ export default function GamePage() {
   const moveLock = useRef(false);
   const prevStatus = useRef<string | null>(null);
   const celebratedKey = useRef<string | null>(null);
+  const winTimers = useRef<number[]>([]);
 
   const load = useCallback(async () => {
     const data = await apiFetch<{ game: GameDto }>(`/v1/tictactoe/games/${encodeURIComponent(id)}`);
@@ -326,13 +327,21 @@ export default function GamePage() {
     if (celebratedKey.current === key) return;
     celebratedKey.current = key;
     // Let the winning line glow on the board before the popup covers it.
-    const t1 = window.setTimeout(() => setCelebrate(true), 0);
-    const t2 = window.setTimeout(() => setWinOpen(true), 950);
-    return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-    };
+    winTimers.current.push(
+      window.setTimeout(() => setCelebrate(true), 0),
+      window.setTimeout(() => {
+        if (celebratedKey.current === key) setWinOpen(true);
+      }, 950),
+    );
   }, [game, user]);
+
+  useEffect(() => {
+    const list = winTimers.current;
+    return () => {
+      list.forEach((t) => window.clearTimeout(t));
+      list.length = 0;
+    };
+  }, [id]);
 
   const closeWinMoment = useCallback(() => {
     setWinOpen(false);
