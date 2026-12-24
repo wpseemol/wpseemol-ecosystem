@@ -82,6 +82,11 @@ export function isLayerShown(layers: Layer[], layer: Layer): boolean {
   return layer.visible && ancestors(byId(layers), layer).every((a) => a.visible);
 }
 
+/** Locked itself or inside a locked group. */
+export function isLayerLocked(layers: Layer[], layer: Layer): boolean {
+  return layer.locked || ancestors(byId(layers), layer).some((a) => a.locked);
+}
+
 /** Moves a layer (with its children when it is a group) next to or into `targetId`. */
 export function moveBlock(layers: Layer[], id: string, targetId: string, pos: DropPosition): Layer[] | null {
   if (id === targetId) return null;

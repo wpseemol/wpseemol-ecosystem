@@ -97,6 +97,13 @@ const CODE_KEYS: Record<string, string> = {
   Semicolon: ";",
 };
 
+const ARROWS: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
 function keyOf(e: KeyboardEvent) {
   if (e.code.startsWith("Key")) return e.code.slice(3).toLowerCase();
   if (e.code.startsWith("Digit")) return e.code.slice(5);
@@ -151,6 +158,14 @@ export function useEditorShortcuts() {
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const arrow = ARROWS[e.key];
+      if (arrow && s.tool === "move" && s.screen === "editor") {
+        e.preventDefault();
+        const step = e.shiftKey ? 10 : 1;
+        ops.nudge(arrow[0] * step, arrow[1] * step);
+        return;
+      }
 
       const key = keyOf(e);
       if (key === "x") return s.swapColors();

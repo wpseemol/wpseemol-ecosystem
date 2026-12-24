@@ -9,6 +9,7 @@ import type {
 } from "@/types/editor";
 import { getLayerCanvas } from "./layerCanvas";
 import { renderStack } from "./layerTree";
+import { handlePoints, type Handle } from "./move/transformBox";
 
 const BLEND_MAP: Record<BlendMode, GlobalCompositeOperation> = {
   normal: "source-over",
@@ -275,34 +276,36 @@ function drawTransformHandles(
   layer: Layer,
   zoom: number,
 ) {
+  const hp = handlePoints(layer, zoom);
+  if (!hp) return;
+  const { points, box } = hp;
   const hs = 6 / zoom;
+  const px = 1 / zoom;
   ctx.save();
   ctx.strokeStyle = "#1b63ff";
-  ctx.lineWidth = 1 / zoom;
+  ctx.lineWidth = px;
   ctx.fillStyle = "#fff";
-  ctx.strokeRect(layer.x, layer.y, layer.width, layer.height);
-  const points = [
-    [layer.x, layer.y],
-    [layer.x + layer.width / 2, layer.y],
-    [layer.x + layer.width, layer.y],
-    [layer.x + layer.width, layer.y + layer.height / 2],
-    [layer.x + layer.width, layer.y + layer.height],
-    [layer.x + layer.width / 2, layer.y + layer.height],
-    [layer.x, layer.y + layer.height],
-    [layer.x, layer.y + layer.height / 2],
-  ];
-  for (const [px, py] of points) {
-    ctx.fillRect(px - hs / 2, py - hs / 2, hs, hs);
-    ctx.strokeRect(px - hs / 2, py - hs / 2, hs, hs);
-  }
-  const rx = layer.x + layer.width / 2;
-  const ry = layer.y - 24 / zoom;
+
   ctx.beginPath();
-  ctx.moveTo(layer.x + layer.width / 2, layer.y);
-  ctx.lineTo(rx, ry);
+  (["nw", "ne", "se", "sw"] as const).forEach((h, i) => (i ? ctx.lineTo(points[h].x, points[h].y) : ctx.moveTo(points[h].x, points[h].y)));
+  ctx.closePath();
   ctx.stroke();
+
   ctx.beginPath();
-  ctx.arc(rx, ry, hs, 0, Math.PI * 2);
+  ctx.moveTo(points.n.x, points.n.y);
+  ctx.lineTo(points.rotate.x, points.rotate.y);
+  ctx.stroke();
+
+  const squares: Handle[] = ["nw", "ne", "se", "sw"];
+  if (box.w * zoom >= 24) squares.push("n", "s");
+  if (box.h * zoom >= 24) squares.push("e", "w");
+  for (const h of squares) {
+    const p = points[h];
+    ctx.fillRect(p.x - hs / 2, p.y - hs / 2, hs, hs);
+    ctx.strokeRect(p.x - hs / 2, p.y - hs / 2, hs, hs);
+  }
+  ctx.beginPath();
+  ctx.arc(points.rotate.x, points.rotate.y, hs, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.restore();

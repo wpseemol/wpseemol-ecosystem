@@ -4,6 +4,8 @@ import {
   getLayerCanvas,
   layerToDataUrl,
 } from "@/engine/layerCanvas";
+import { moversFor } from "@/engine/move/movers";
+import { beginPixelMove, canPixelMove, movedSelection, updatePixelMove } from "@/engine/move/pixelMove";
 import { downloadBlob, exportDocument } from "@/lib/exportDocument";
 import { useEditorStore } from "@/store/useEditorStore";
 import type { Layer } from "@/types/editor";
@@ -274,4 +276,29 @@ export function openWebsite(path = "") {
 export function toggleFullscreen() {
   if (!document.fullscreenElement) void document.documentElement.requestFullscreen();
   else void document.exitFullscreen();
+}
+
+let nudgeTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Arrow keys with the Move tool: shifts the selected pixels, or else the picked layers, by whole pixels. */
+export function nudge(dx: number, dy: number) {
+  const s = ed();
+  const doc = s.activeDocument();
+  if (!doc) return;
+  const active = doc.layers.find((l) => l.id === doc.activeLayerId);
+
+  if (doc.selection.kind !== "none" && doc.selection.bounds && canPixelMove(active)) {
+    const pm = beginPixelMove(active, doc.selection);
+    if (!pm) return;
+    updatePixelMove(pm, dx, dy, false);
+    s.updateActiveDocument((d) => ({ ...d, selection: movedSelection(doc.selection, dx, dy) }));
+    s.bump();
+  } else {
+    const movers = moversFor(doc);
+    if (movers.length === 0) return;
+    s.updateLayers(Object.fromEntries(movers.map((m) => [m.id, { x: Math.round(m.x) + dx, y: Math.round(m.y) + dy }])));
+  }
+  // Holding a key fires many nudges: one history step once it settles.
+  clearTimeout(nudgeTimer);
+  nudgeTimer = setTimeout(() => void ed().pushHistory("Nudge"), 400);
 }

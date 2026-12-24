@@ -14,8 +14,10 @@ import {
   paintGradient,
   sampleColor,
 } from "@/engine/rasterTools";
-import { blockIds, isLayerShown } from "@/engine/layerTree";
 import { useEditorStore } from "@/store/useEditorStore";
+import { useMoveTool } from "./canvas/useMoveTool";
+import { handlePoints } from "@/engine/move/transformBox";
+import { layerBox } from "@/engine/move/contentBounds";
 import type { EditorDocument, Guide, ViewportState } from "@/types/editor";
 
 type DragMode =
@@ -175,6 +177,12 @@ function paintVerticalRuler(
   }
 }
 
+// TEMP-TEST-EXPOSE
+if (typeof window !== "undefined") {
+  (window as unknown as { __wps: unknown }).__wps = useEditorStore;
+  (window as unknown as { __eng: unknown }).__eng = { handlePoints, layerBox };
+}
+
 export function CanvasViewport() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hRulerRef = useRef<HTMLCanvasElement>(null);
@@ -183,13 +191,6 @@ export function CanvasViewport() {
   const dragMode = useRef<DragMode>(null);
   const dragStart = useRef<{ x: number; y: number } | null>(null);
   const strokePts = useRef<{ x: number; y: number }[]>([]);
-  const moveOrigin = useRef<{
-    lx: number;
-    ly: number;
-    mx: number;
-    my: number;
-    children?: { id: string; x: number; y: number }[];
-  } | null>(null);
   const draggingGuideId = useRef<string | null>(null);
   const rulerGuide = useRef<{ axis: "x" | "y"; pos: number } | null>(null);
   const cursorDoc = useRef<{ x: number; y: number } | null>(null);
@@ -201,6 +202,7 @@ export function CanvasViewport() {
   const touches = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ dist: number; midX: number; midY: number; zoom: number; panX: number; panY: number } | null>(null);
   const [hoverGuideAxis, setHoverGuideAxis] = useState<"x" | "y" | null>(null);
+  const [moveCursor, setMoveCursor] = useState("default");
 
   const doc = useEditorStore((s) =>
     s.documents.find((d) => d.id === s.activeDocumentId) ?? null,
@@ -249,6 +251,13 @@ export function CanvasViewport() {
     });
     paintRulers();
   }, [doc, viewport, view, cropBox, tool, toolOptions.showTransform, paintRulers]);
+
+  const moveTool = useMoveTool({
+    paint,
+    setGuides: (g) => {
+      guides.current = g;
+    },
+  });
 
   useEffect(() => {
     paint();
@@ -354,6 +363,7 @@ export function CanvasViewport() {
     if (e.pointerType === "touch") {
       touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (touches.current.size === 2) {
+        moveTool.end();
         dragMode.current = null;
         draftPath.current = null;
         pinch.current = { ...pinchState(), zoom: viewport.zoom, panX: viewport.panX, panY: viewport.panY };
@@ -463,37 +473,7 @@ export function CanvasViewport() {
         return;
       }
 
-      const layer = activeLayer();
-      if (toolOptions.autoSelect) {
-        for (const l of doc.layers) {
-          if (
-            isLayerShown(doc.layers, l) &&
-            !l.locked &&
-            l.kind !== "group" &&
-            pt.x >= l.x &&
-            pt.x <= l.x + l.width &&
-            pt.y >= l.y &&
-            pt.y <= l.y + l.height
-          ) {
-            useEditorStore.getState().setActiveLayer(l.id);
-            moveOrigin.current = { lx: l.x, ly: l.y, mx: pt.x, my: pt.y };
-            dragMode.current = "move";
-            return;
-          }
-        }
-      }
-      if (layer && !layer.locked) {
-        const children =
-          layer.kind === "group"
-            ? blockIds(doc.layers, layer.id)
-                .slice(1)
-                .map((id) => doc.layers.find((l) => l.id === id)!)
-                .filter((l) => l.kind !== "group" && !l.locked)
-                .map((l) => ({ id: l.id, x: l.x, y: l.y }))
-            : undefined;
-        moveOrigin.current = { lx: layer.x, ly: layer.y, mx: pt.x, my: pt.y, children };
-        dragMode.current = "move";
-      }
+      if (moveTool.begin(e, pt)) dragMode.current = "move";
       return;
     }
 
@@ -589,6 +569,8 @@ export function CanvasViewport() {
         const hit = findGuideNear(pt);
         const nextAxis = hit?.axis ?? null;
         if (nextAxis !== hoverGuideAxis) setHoverGuideAxis(nextAxis);
+        const nextCursor = hit ? "default" : moveTool.cursorAt(e, pt);
+        if (nextCursor !== moveCursor) setMoveCursor(nextCursor);
       } else if (hoverGuideAxis !== null) {
         setHoverGuideAxis(null);
       }
@@ -611,94 +593,8 @@ export function CanvasViewport() {
       return;
     }
 
-    if (dragMode.current === "move" && moveOrigin.current) {
-      const layer = activeLayer();
-      if (!layer) return;
-      if (moveOrigin.current.children) {
-        const dx = pt.x - moveOrigin.current.mx;
-        const dy = pt.y - moveOrigin.current.my;
-        const { updateLayer } = useEditorStore.getState();
-        for (const c of moveOrigin.current.children) updateLayer(c.id, { x: c.x + dx, y: c.y + dy });
-        return;
-      }
-      let nx = moveOrigin.current.lx + (pt.x - moveOrigin.current.mx);
-      let ny = moveOrigin.current.ly + (pt.y - moveOrigin.current.my);
-      guides.current = [];
-
-      if (view.snap && !e.ctrlKey) {
-        const tol = 6 / viewport.zoom;
-        const xTargets: { pos: number; smart?: boolean }[] = [];
-        const yTargets: { pos: number; smart?: boolean }[] = [];
-
-        if (view.snapTo.docBounds) {
-          xTargets.push({ pos: 0, smart: true }, { pos: doc.width / 2, smart: true }, { pos: doc.width, smart: true });
-          yTargets.push({ pos: 0, smart: true }, { pos: doc.height / 2, smart: true }, { pos: doc.height, smart: true });
-        }
-        if (view.snapTo.guides) {
-          for (const g of doc.guides ?? []) {
-            if (g.axis === "x") xTargets.push({ pos: g.pos });
-            else yTargets.push({ pos: g.pos });
-          }
-        }
-        if (view.snapTo.layers) {
-          for (const other of doc.layers) {
-            if (other.id === layer.id || !isLayerShown(doc.layers, other) || other.kind === "group") continue;
-            xTargets.push(
-              { pos: other.x, smart: true },
-              { pos: other.x + other.width / 2, smart: true },
-              { pos: other.x + other.width, smart: true },
-            );
-            yTargets.push(
-              { pos: other.y, smart: true },
-              { pos: other.y + other.height / 2, smart: true },
-              { pos: other.y + other.height, smart: true },
-            );
-          }
-        }
-        if (view.snapTo.slices) {
-          for (const s of doc.slices ?? []) {
-            xTargets.push({ pos: s.x }, { pos: s.x + s.w });
-            yTargets.push({ pos: s.y }, { pos: s.y + s.h });
-          }
-        }
-        if (view.snapTo.grid) {
-          const gStep = 16;
-          xTargets.push({ pos: Math.round(nx / gStep) * gStep });
-          yTargets.push({ pos: Math.round(ny / gStep) * gStep });
-        }
-
-        const snapAxis = (
-          startVal: number,
-          size: number,
-          targets: { pos: number; smart?: boolean }[],
-        ): { val: number; line?: number } => {
-          const anchors = [0, size / 2, size];
-          let bestDelta = tol + 1;
-          let bestVal = startVal;
-          let bestLine: number | undefined;
-          for (const a of anchors) {
-            const cur = startVal + a;
-            for (const t of targets) {
-              const d = Math.abs(cur - t.pos);
-              if (d <= tol && d < bestDelta) {
-                bestDelta = d;
-                bestVal = t.pos - a;
-                bestLine = t.smart ? t.pos : undefined;
-              }
-            }
-          }
-          return { val: bestVal, line: bestLine };
-        };
-
-        const sx = snapAxis(nx, layer.width, xTargets);
-        const sy = snapAxis(ny, layer.height, yTargets);
-        nx = sx.val;
-        ny = sy.val;
-        if (sx.line != null) guides.current.push({ x: sx.line });
-        if (sy.line != null) guides.current.push({ y: sy.line });
-      }
-
-      useEditorStore.getState().updateLayer(layer.id, { x: nx, y: ny });
+    if (dragMode.current === "move") {
+      moveTool.drag(e, pt);
       return;
     }
 
@@ -837,9 +733,7 @@ export function CanvasViewport() {
       }
       draggingGuideId.current = null;
     }
-    if (mode === "move") {
-      void useEditorStore.getState().pushHistory("Move layer");
-    }
+    if (mode === "move") moveTool.end();
     if (mode === "brush" || mode === "clone" || mode === "heal" || mode === "blur") {
       void useEditorStore.getState().pushHistory(
         mode === "brush" ? (tool === "eraser" ? "Erase" : "Brush") : mode,
@@ -901,7 +795,6 @@ export function CanvasViewport() {
     dragMode.current = null;
     dragStart.current = null;
     strokePts.current = [];
-    moveOrigin.current = null;
     panOrigin.current = null;
     guides.current = [];
     draftPath.current = null;
@@ -965,7 +858,9 @@ export function CanvasViewport() {
         ? "ew-resize"
         : hoverGuideAxis === "y"
           ? "ns-resize"
-          : tool === "zoom"
+          : tool === "move"
+            ? moveCursor
+            : tool === "zoom"
             ? "zoom-in"
             : tool === "text"
               ? "text"

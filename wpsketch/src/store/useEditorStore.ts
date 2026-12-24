@@ -13,6 +13,7 @@ import {
   setLayerCanvas,
 } from "@/engine/layerCanvas";
 import * as filters from "@/engine/filters";
+import { setBoundsTick } from "@/engine/move/contentBounds";
 import {
   blockEnd,
   blockIds,
@@ -59,6 +60,7 @@ const defaultTools: ToolOptions = {
   brushOpacity: 100,
   brushFlow: 100,
   autoSelect: true,
+  autoSelectMode: "layer",
   showTransform: true,
   shapeType: "rect",
   shapeFill: "#1b63ff",
@@ -338,6 +340,8 @@ type EditorState = {
   mergeDown: () => void;
   flattenImage: () => void;
   updateLayer: (id: string, patch: Partial<Layer>) => void;
+  /** Several layers in one update (drags, nudges) */
+  updateLayers: (patches: Record<string, Partial<Layer>>) => void;
   setLayerVisibility: (id: string, visible: boolean) => void;
   setLayerLock: (id: string, locked: boolean) => void;
   setLayerOpacity: (id: string, opacity: number) => void;
@@ -1440,6 +1444,16 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     );
   },
 
+  updateLayers: (patches) => {
+    set((s) =>
+      patchActive(s, (d) => ({
+        ...d,
+        layers: d.layers.map((l) => (patches[l.id] ? { ...l, ...patches[l.id] } : l)),
+        dirty: true,
+      })),
+    );
+  },
+
   setLayerVisibility: (id, visible) => get().updateLayer(id, { visible }),
   setLayerLock: (id, locked) => get().updateLayer(id, { locked }),
   setLayerOpacity: (id, opacity) => get().updateLayer(id, { opacity }),
@@ -1992,3 +2006,8 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     img.src = src;
   });
 }
+
+// Layer content boxes (Move tool) are cached until the document changes.
+useEditorStore.subscribe((s, prev) => {
+  if (s.renderTick !== prev.renderTick) setBoundsTick(s.renderTick);
+});

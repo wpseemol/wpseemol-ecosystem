@@ -244,6 +244,8 @@ export type ToolOptions = {
   brushOpacity: number;
   brushFlow: number;
   autoSelect: boolean;
+  /** Auto-Select picks the layer under the cursor, or the folder it sits in */
+  autoSelectMode: "layer" | "group";
   showTransform: boolean;
   shapeType: ShapeType;
   shapeFill: string;

@@ -39,6 +39,17 @@ export function OptionsBar() {
             <Check checked={opts.autoSelect} onChange={(v) => setOpts({ autoSelect: v })}>
               Auto-Select
             </Check>
+            <select
+              value={opts.autoSelectMode}
+              disabled={!opts.autoSelect}
+              onChange={(e) => setOpts({ autoSelectMode: e.target.value as "layer" | "group" })}
+              className="pp-field w-20"
+              aria-label="Auto-Select target"
+              title="Auto-Select: pick the layer under the cursor, or the folder it is in"
+            >
+              <option value="layer">Layer</option>
+              <option value="group">Group</option>
+            </select>
             <Check checked={opts.showTransform} onChange={(v) => setOpts({ showTransform: v })}>
               Transform controls
             </Check>
