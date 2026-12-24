@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Popover } from "radix-ui";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { UserAvatar } from "@/components/UserAvatar";
 import { apiFetch, avatarSrc, displayName } from "@/lib/auth";
 import type { AppNotification } from "@/lib/friends";
@@ -28,7 +28,7 @@ export function NotificationBell() {
   const [items, setItems] = useState<AppNotification[]>([]);
   const [unread, setUnread] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
-  const loaded = useRef(false);
+  const [loaded, setLoaded] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -37,14 +37,14 @@ export function NotificationBell() {
       );
       setItems(data.notifications);
       setUnread(data.unread);
-      loaded.current = true;
+      setLoaded(true);
     } catch {
       /* offline / signed out — keep the last state */
     }
   }, []);
 
   useEffect(() => {
-    void load();
+    const initial = window.setTimeout(() => void load(), 0);
     const tick = () => {
       if (document.visibilityState === "visible") void load();
     };
@@ -58,6 +58,7 @@ export function NotificationBell() {
     window.addEventListener(NOTIFICATIONS_EVENT, tick);
     navigator.serviceWorker?.addEventListener("message", onSwMessage);
     return () => {
+      window.clearTimeout(initial);
       window.clearInterval(id);
       window.removeEventListener("focus", tick);
       window.removeEventListener(NOTIFICATIONS_EVENT, tick);
@@ -141,7 +142,7 @@ export function NotificationBell() {
             </Link>
           </div>
           <ul className="max-h-[min(28rem,70vh)] overflow-y-auto scrollbar-none">
-            {loaded.current && items.length === 0 ? (
+            {loaded && items.length === 0 ? (
               <li className="px-4 py-10 text-center text-sm text-body/70">
                 No notifications yet. Friend requests and challenges show up here.
               </li>
