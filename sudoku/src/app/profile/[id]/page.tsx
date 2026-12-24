@@ -38,27 +38,27 @@ export default function ProfilePage() {
 
   if (error && !data) {
     return (
-      <main className="shell py-16 text-center">
+      <div className="shell py-16 text-center">
         <p className="text-danger">{error}</p>
         <Link href="/play" className="mt-4 inline-block text-brand-ink">
           ← Back to Playground
         </Link>
-      </main>
+      </div>
     );
   }
 
   if (!data) {
     return (
-      <main className="shell py-16">
+      <div className="shell py-16">
         <div className="h-44 animate-pulse rounded-2xl bg-surface" />
-      </main>
+      </div>
     );
   }
 
   const { isMe, profile, stats, awards, firstSolvedPatterns, recentGames } = data;
 
   return (
-    <main className="shell flex flex-col gap-8 py-8 sm:py-10">
+    <div className="shell flex flex-col gap-8 py-8 sm:py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/play" className="font-mono text-sm text-brand-ink">
           ← Playground
@@ -209,6 +209,6 @@ export default function ProfilePage() {
           </ul>
         )}
       </section>
-    </main>
+    </div>
   );
 }

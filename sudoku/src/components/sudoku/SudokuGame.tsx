@@ -308,7 +308,7 @@ export function SudokuGame() {
       : "winner_ad";
 
   return (
-    <main className="shell flex flex-col gap-5 py-4 sm:gap-8 sm:py-10">
+    <div className="shell flex flex-col gap-5 py-4 sm:gap-8 sm:py-10">
       {arena ? (
         <MonthlyWinnerHero
           arena={arena}
@@ -601,7 +601,12 @@ export function SudokuGame() {
                 <button
                   key={d}
                   type="button"
-                  disabled={locked || selected == null || busy}
+                  disabled={
+                    locked ||
+                    selected == null ||
+                    busy ||
+                    (digitCounts[d]! >= 9 && !noteMode)
+                  }
                   onClick={() =>
                     selected != null && toggleNoteOrPlace(selected, d)
                   }
@@ -888,7 +893,7 @@ export function SudokuGame() {
         rewardMode={rewardMode}
         onAcknowledge={handleAckRules}
       />
-    </main>
+    </div>
   );
 }
 

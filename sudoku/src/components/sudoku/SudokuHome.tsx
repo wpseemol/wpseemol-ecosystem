@@ -1,6 +1,18 @@
 import { FlairButton } from "@/components/FlairButton";
 import { HowToPlayStory } from "@/components/sudoku/HowToPlayStory";
 import { IconShield, IconTrophy, IconWarning, IconBolt } from "@/components/sudoku/icons";
+import { CREATOR_NAME, ECOSYSTEM, HIRE_URL, PORTFOLIO_URL } from "@/lib/brand-seo";
+import { SUDOKU_FAQ } from "@/lib/seo";
+
+const faqJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: SUDOKU_FAQ.map((f) => ({
+    "@type": "Question",
+    name: f.q,
+    acceptedAnswer: { "@type": "Answer", text: f.a },
+  })),
+};
 
 const FEATURE_ICONS = [IconShield, IconWarning, IconTrophy, IconBolt];
 
@@ -62,6 +74,17 @@ export function SudokuHome() {
               on the server. Avoid the 3-mistake disqualification, claim permanent
               first-solver credit, and top the Monthly or Yearly Playground to run
               your own Free Winner Ad across our ecosystem.
+            </p>
+            <p className="mt-3 max-w-xl text-sm text-muted">
+              A free online Sudoku Championship by{" "}
+              <a
+                href={PORTFOLIO_URL}
+                rel="author"
+                className="text-brand-ink underline-offset-4 hover:underline"
+              >
+                {CREATOR_NAME} (wpseemol)
+              </a>
+              .
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <FlairButton href="/play" variant="primary">

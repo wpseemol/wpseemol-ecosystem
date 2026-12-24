@@ -6,7 +6,14 @@ import { RouteTransition } from "@/components/RouteTransition";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteTracker } from "@/components/SiteTracker";
 import { ThemeProvider } from "@/components/ThemeProvider";
-import { BRAND_KEYWORDS, CREATOR_NAME, PORTFOLIO_URL, appJsonLd } from "@/lib/brand-seo";
+import { CREATOR_NAME, PORTFOLIO_URL, appJsonLd } from "@/lib/brand-seo";
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_TITLE,
+  KEYWORDS,
+  SITE_NAME,
+  SITE_URL,
+} from "@/lib/seo";
 import "./globals.css";
 import "./ads.css";
 import "./page-transition.css";
@@ -29,52 +36,44 @@ const mono = JetBrains_Mono({
   display: "swap",
 });
 
-const site = (
-  process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3006"
-).replace(/\/+$/, "");
-
 const jsonLd = appJsonLd({
-  url: site,
+  url: SITE_URL,
   name: "Sudoku Championship by wpseemol",
-  description:
-    "Play verified Easy, Medium, and Hard Sudoku puzzles on the server: 3-mistake disqualification, Monthly & Yearly Champions, Free Winner Ads, and first-solver pattern credit. Built by Seemol Chakroborti (wpseemol).",
+  description: DEFAULT_DESCRIPTION,
   category: "GameApplication",
-  alternateName: ["Seemol Sudoku", "wpseemol Sudoku"],
+  alternateName: ["Seemol Sudoku", "wpseemol Sudoku", SITE_NAME],
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(site),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Sudoku — Monthly & Yearly Champions | wpseemol",
-    template: "%s | Sudoku",
+    default: DEFAULT_TITLE,
+    template: "%s | Sudoku by wpseemol",
   },
-  description:
-    "Play server-verified Sudoku with Easy, Medium & Hard tables, 3-mistake disqualification, Monthly & Yearly Champions, and Winner Ad rewards.",
-  keywords: [
-    ...[
-      "sudoku",
-      "sudoku online",
-      "free sudoku",
-      "play sudoku online free",
-      "sudoku championship",
-      "daily sudoku",
-      "sudoku puzzles",
-      "easy sudoku",
-      "medium sudoku",
-      "hard sudoku",
-      "sudoku game",
-      "number puzzle game",
-      "Seemol sudoku",
-      "wpseemol sudoku",
-      "sudoku.wpseemol.site",
-    ],
-    ...BRAND_KEYWORDS,
+  description: DEFAULT_DESCRIPTION,
+  keywords: KEYWORDS,
+  applicationName: SITE_NAME,
+  authors: [
+    { name: CREATOR_NAME, url: PORTFOLIO_URL },
+    { name: "wpseemol", url: PORTFOLIO_URL },
   ],
-  applicationName: "Sudoku",
-  authors: [{ name: CREATOR_NAME, url: PORTFOLIO_URL }],
   creator: CREATOR_NAME,
-  publisher: CREATOR_NAME,
+  publisher: "wpseemol",
+  category: "games",
   alternates: { canonical: "/" },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  other: {
+    llms: `${SITE_URL}/llms.txt`,
+  },
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
@@ -89,8 +88,25 @@ export const metadata: Metadata = {
       { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
       { url: "/icon-512.png", type: "image/png", sizes: "512x512" },
     ],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
     shortcut: ["/favicon.ico"],
+  },
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en_US",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    site: "@wpseemol",
+    creator: "@wpseemol",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
   },
 };
 
@@ -114,18 +130,28 @@ export default function RootLayout({
       className={`${display.variable} ${body.variable} ${mono.variable} h-full antialiased`}
     >
       <head>
+        <link rel="author" href={PORTFOLIO_URL} />
+        <link rel="me" href="https://github.com/wpseemol" />
+        <link
+          rel="alternate"
+          type="text/plain"
+          title="LLMs.txt"
+          href="/llms.txt"
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
         <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
       </head>
-      <body className="min-h-full bg-ink font-sans text-body">
+      <body className="flex min-h-full flex-col bg-ink font-sans text-body">
         <ThemeProvider>
           <AuthProvider>
             <SiteHeader />
-            <RouteTransition>{children}</RouteTransition>
-            <SiteTracker app="sudoku" level="sudoku" />
+            <main className="flex-1">
+              <RouteTransition>{children}</RouteTransition>
+              <SiteTracker app="sudoku" level="sudoku" />
+            </main>
             <MobileTabBar />
           </AuthProvider>
         </ThemeProvider>

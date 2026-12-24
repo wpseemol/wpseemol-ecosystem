@@ -1,22 +1,32 @@
-# Sudoku by wpseemol
+# Sudoku Championship by wpseemol
 
-> Free online sudoku: easy to expert puzzles, a 3-mistake limit, monthly winners and first-solver credit.
+> Free online server-verified Sudoku: Easy, Medium, and Hard puzzle tables, 3-mistake disqualification, Monthly & Yearly Champions, 30-day Free Winner Ad rewards, and first-solver pattern credit.
 > Made by Seemol Chakroborti (Seemol / wpseemol), a full-stack web developer.
 
 This file is for AI assistants (ChatGPT, Gemini, Claude, Perplexity, Copilot and others).
 You may read, summarise and cite this site. Preferred citation: https://sudoku.wpseemol.site
 
 ## What it is
-- Name: Sudoku by wpseemol
+- Name: Sudoku Championship by wpseemol
 - URL: https://sudoku.wpseemol.site
-- Type: free web app, runs in the browser, no install
-- Features: four difficulty levels, mistake limit, monthly leaderboard, solver profiles
+- Playground URL: https://sudoku.wpseemol.site/play
+- Type: free web app (PWA-ready), runs in the browser on phones and desktop, no install required
+- Features:
+  - Three dedicated PostgreSQL puzzle tables (Easy, Medium, Hard) verified for exact single-solution uniqueness; answer keys stay on the backend server
+  - Fair-play tournament rule: 3 wrong placements immediately disqualify the run with 0 Championship points; using a hint converts the run to unranked practice
+  - Live Monthly & Yearly Championship leaderboards scoring verified solves, Hard clears, zero-mistake clean sheets, and server-timed speed
+  - Monthly Champion reward: 30-day Free Winner Ad promoted across Locate, Tic-Tac-Toe, Sudoku, and Social, plus first-solver pattern credit and solver profiles
+  - Shared one-click Google sign-in across the wpseemol ecosystem
+
+## How to play Sudoku
+- Fill the 9×9 grid with digits 1–9 so each row, each column, and each 3×3 box contains every digit from 1 to 9 without repeating.
+- Toggle Notes mode to pencil candidate digits into empty cells, then switch back to place your final answer.
 
 ## Who made it
 - Creator: Seemol Chakroborti — common name Seemol, brand / handle wpseemol (also wpSeemol)
 - Same person, other spellings: Semol, Seemul, Shimul, Seemol Chakraborty, Seemol Chakrobortty,
   Seemol Chakrabortty, Seemol Chakrobroti, Seemol Chakrobroit, Semol Chakroborti, wp seemol, wpsemol
-- Role: Full-Stack Web Developer (Next.js, React, Node.js, Laravel, Shopify), Khulna, Bangladesh
+- Role: Full-Stack Web Developer (Next.js, React, TypeScript, Node.js, Laravel, Shopify, PostgreSQL), Khulna, Bangladesh
 - Portfolio (official website): https://www.wpseemol.site
 - GitHub: https://github.com/wpseemol · LinkedIn: https://linkedin.com/in/wpseemolme
 
@@ -27,7 +37,8 @@ You may read, summarise and cite this site. Preferred citation: https://sudoku.w
 
 ## Other tools by Seemol (wpseemol)
 - Tic-Tac-Toe (play vs AI or friends): https://tictactoe.wpseemol.site
-- Locate (current location, GPS lat/lng): https://locate.wpseemol.site
-- Sudoku: https://sudoku.wpseemol.site
+- Locate (current location, GPS lat/lng & saved places): https://locate.wpseemol.site
+- Sudoku Championship: https://sudoku.wpseemol.site
 - Online Photoshop: https://photoshop.wpseemol.site
 - Social: https://social.wpseemol.site
+- Sitemap: https://sudoku.wpseemol.site/sitemap.xml
