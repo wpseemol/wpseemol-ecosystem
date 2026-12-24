@@ -61,7 +61,7 @@ export function RightPanels() {
   }, [flyout]);
 
   return (
-    <div ref={rootRef} className="relative flex shrink-0 bg-pp-app text-[13px] text-pp-text">
+    <div ref={rootRef} className="relative flex shrink-0 border-l border-line bg-pp-app text-[13px] text-pp-text">
       <div className="flex w-9.75 shrink-0 flex-col pt-3.75">
         {FLY_GROUPS.map((group, gi) => (
           <div key={gi} className={gi ? "mt-2.75" : ""}>
@@ -80,7 +80,7 @@ export function RightPanels() {
       </div>
 
       {flyout && (
-        <div className="absolute top-3.75 right-full z-40 w-64 border border-pp-deep bg-pp-app shadow-2xl">
+        <div className="absolute top-3.75 right-full z-40 w-64 border border-line bg-pp-app shadow-2xl">
           <PanelHead tabs={[{ id: flyout, label: FLY_GROUPS.flat().find((f) => f.id === flyout)!.title }]} active={flyout} onClose={() => setFlyout(null)} />
           <div className="max-h-[70vh] overflow-y-auto p-2.5 scrollbar-none">
             {flyout === "info" && <InfoPanel />}
@@ -231,7 +231,7 @@ function SwatchGrid() {
   return (
     <div className="p-1.5">
       <div className="mb-1.5 flex items-center gap-1.5">
-        <span className="relative size-6.5 shrink-0 border border-pp-deep" style={{ background: foreground }}>
+        <span className="relative size-6.5 shrink-0 border border-line" style={{ background: foreground }}>
           <input
             type="color"
             value={foreground}
@@ -333,7 +333,7 @@ function LayersPanel({ onFx, onAdjust }: { onFx: () => void; onAdjust: () => voi
                 if (dragFrom != null && dragFrom !== index) reorderLayers(dragFrom, index);
                 setDragFrom(null);
               }}
-              className={`flex h-7.25 items-center border-b border-pp-deep ${selected ? "bg-pp-sel" : "hover:bg-pp-raise/40"}`}
+              className={`flex h-7.25 items-center border-b border-line ${selected ? "bg-pp-sel" : "hover:bg-pp-raise/40"}`}
             >
               <button
                 type="button"
@@ -370,7 +370,7 @@ function LayersPanel({ onFx, onAdjust }: { onFx: () => void; onAdjust: () => voi
         })}
       </ul>
 
-      <div className="flex h-6.75 shrink-0 items-center justify-end gap-1.5 border-t border-pp-deep pr-2">
+      <div className="flex h-6.75 shrink-0 items-center justify-end gap-1.5 border-t border-line pr-2">
         <IconBtn icon="fx" title="Layer Style" size={15} className="h-5.5 w-4.75" disabled={!active} onClick={onFx} />
         <IconBtn icon="adjust" title="Adjustments" size={15} className="h-5.5 w-4.75" disabled={!active} onClick={onAdjust} />
         <IconBtn icon="folder" title="New Folder" size={15} className="h-5.5 w-4.75" onClick={() => addGroup()} />
@@ -423,7 +423,7 @@ function LayerThumb({ doc, layer }: { doc: EditorDocument; layer: Layer }) {
 
   if (layer.kind === "group") return <Icon name="folder" size={18} />;
   if (layer.kind === "text") return <Icon name="text" size={18} />;
-  return <canvas ref={ref} style={{ width: THUMB_W, height: THUMB_H }} className="outline outline-pp-deep" />;
+  return <canvas ref={ref} style={{ width: THUMB_W, height: THUMB_H }} className="outline outline-line" />;
 }
 
 function ChannelsPanel() {
@@ -436,11 +436,11 @@ function ChannelsPanel() {
   return (
     <ul className="pt-1">
       {rows.map((r, i) => (
-        <li key={r.name} className={`flex h-7.25 items-center border-b border-pp-deep ${i === 0 ? "bg-pp-sel" : ""}`}>
+        <li key={r.name} className={`flex h-7.25 items-center border-b border-line ${i === 0 ? "bg-pp-sel" : ""}`}>
           <span className="grid w-7 place-items-center">
             <Icon name="eye" size={16} />
           </span>
-          <span className="mr-2 h-5 w-8.5 outline outline-pp-deep" style={{ background: r.tint }} />
+          <span className="mr-2 h-5 w-8.5 outline outline-line" style={{ background: r.tint }} />
           <span className="flex-1">{r.name}</span>
           <span className="pr-2 text-pp-dim">{r.key}</span>
         </li>
@@ -569,7 +569,7 @@ function BrushPanel() {
       <RangeDrop label="Hardness" unit="%" value={opts.brushHardness} min={0} max={100} onChange={(v) => setOpts({ brushHardness: v })} />
       <RangeDrop label="Opacity" unit="%" value={opts.brushOpacity} min={1} max={100} onChange={(v) => setOpts({ brushOpacity: v })} />
       <RangeDrop label="Flow" unit="%" value={opts.brushFlow} min={1} max={100} onChange={(v) => setOpts({ brushFlow: v })} />
-      <div className="grid place-items-center border border-pp-deep bg-pp-deep py-3">
+      <div className="grid place-items-center border border-line bg-pp-deep py-3">
         <span
           className="rounded-full bg-pp-text"
           style={{
@@ -606,7 +606,7 @@ function CharacterPanel() {
       </div>
       <label className="flex items-center gap-2">
         Color:
-        <input type="color" value={opts.textColor} onChange={(e) => setOpts({ textColor: e.target.value })} className="h-6.5 w-10 cursor-pointer border border-pp-deep bg-transparent" />
+        <input type="color" value={opts.textColor} onChange={(e) => setOpts({ textColor: e.target.value })} className="h-6.5 w-10 cursor-pointer border border-line bg-transparent" />
       </label>
     </div>
   );

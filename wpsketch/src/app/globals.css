@@ -45,14 +45,14 @@
   --c-line: rgb(10 16 32 / 0.13);
   --c-brand-ink: var(--brand-700);
 
-  /* Editor chrome (Photopea layout, brand-tinted greys) */
-  --pp-app: #dfe3ea;
-  --pp-deep: #c3c9d4;
-  --pp-raise: #eef1f6;
-  --pp-field: #f7f8fb;
-  --pp-text: #1d2230;
-  --pp-dim: #5b6478;
-  --pp-sel: color-mix(in srgb, var(--brand-500) 22%, var(--pp-app));
+  /* Editor chrome: the shared ecosystem tokens (same as wpseemol / tic-tac-toe) */
+  --pp-app: var(--c-elev);
+  --pp-deep: var(--c-bg);
+  --pp-raise: color-mix(in srgb, var(--c-text) 8%, var(--c-elev));
+  --pp-field: var(--c-surface);
+  --pp-text: var(--c-text);
+  --pp-dim: var(--c-muted);
+  --pp-sel: color-mix(in srgb, var(--brand-500) 22%, var(--c-elev));
 
   --container-shell: 100rem;
   --radius-card: 1.125rem;
@@ -72,13 +72,8 @@
   --c-line: rgb(255 255 255 / 0.1);
   --c-brand-ink: var(--brand-300);
 
-  --pp-app: #42454e;
-  --pp-deep: #23252b;
-  --pp-raise: #575b67;
-  --pp-field: #23252b;
-  --pp-text: #d6dae3;
-  --pp-dim: #9aa1b2;
-  --pp-sel: color-mix(in srgb, var(--brand-500) 38%, var(--pp-app));
+  --pp-raise: color-mix(in srgb, var(--c-text) 10%, var(--c-elev));
+  --pp-sel: color-mix(in srgb, var(--brand-500) 34%, var(--c-elev));
 
   --button-flair: #ffffff;
   --button-flair-ink: var(--solid-black);
@@ -295,7 +290,7 @@
 
 .pp-field {
   height: 26px;
-  border: 1px solid var(--pp-deep);
+  border: 1px solid var(--c-line);
   border-radius: 2px;
   background: var(--pp-field);
   color: var(--pp-text);

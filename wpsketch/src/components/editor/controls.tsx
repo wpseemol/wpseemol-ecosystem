@@ -63,7 +63,7 @@ export function RangeDrop({
         </button>
       </span>
       {open && (
-        <span className="absolute top-full left-0 z-50 mt-1 flex items-center border border-pp-deep bg-pp-app px-2 py-2 shadow-lg">
+        <span className="absolute top-full left-0 z-50 mt-1 flex items-center border border-line bg-pp-app px-2 py-2 shadow-lg">
           <input
             type="range"
             min={min}

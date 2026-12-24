@@ -183,7 +183,7 @@ export function TopMenuBar() {
   return (
     <div
       ref={barRef}
-      className="relative z-40 flex h-8.25 shrink-0 items-center bg-pp-app px-1 text-[13px] text-pp-text"
+      className="relative z-40 flex h-8.25 shrink-0 items-center border-b border-line bg-pp-app px-1 text-[13px] text-pp-text"
     >
       <button
         type="button"
@@ -206,7 +206,7 @@ export function TopMenuBar() {
             {menu.key}
           </button>
           {open === menu.key && (
-            <div className="absolute top-full left-0 z-50 mt-1 min-w-55 border border-pp-deep bg-pp-app py-1 shadow-2xl">
+            <div className="absolute top-full left-0 z-50 mt-1 min-w-55 border border-line bg-pp-app py-1 shadow-2xl">
               {menu.items.map((item) => (
                 <button
                   key={item.label}
@@ -238,7 +238,7 @@ export function TopMenuBar() {
               Account
             </FlairButton>
             {accountOpen && (
-              <div className="absolute top-full left-0 z-50 mt-1 min-w-55 border border-pp-deep bg-pp-app py-1 shadow-2xl">
+              <div className="absolute top-full left-0 z-50 mt-1 min-w-55 border border-line bg-pp-app py-1 shadow-2xl">
                 <p className="truncate px-4 py-1 text-pp-dim">{label}</p>
                 {[
                   { label: "Open from Cloud…", action: () => setCloudDialog("open") },

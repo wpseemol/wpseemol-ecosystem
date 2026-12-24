@@ -28,7 +28,7 @@ export function OptionsBar() {
     tool === "brush" || tool === "eraser" || tool === "heal" || tool === "clone" || tool === "blur" || tool === "sharpen";
 
   return (
-    <div className="flex h-8 shrink-0 items-center bg-pp-app text-[13px] text-pp-text">
+    <div className="flex h-8 shrink-0 items-center border-b border-line bg-pp-app text-[13px] text-pp-text">
       <div className="grid h-full w-11 shrink-0 place-items-center">
         <Icon name={TOOL_ICON[tool]} />
       </div>
@@ -179,7 +179,7 @@ function ColorChip({ label, value, onChange }: { label: string; value: string; o
   return (
     <label className="flex items-center gap-1 whitespace-nowrap">
       {label}:
-      <span className="relative size-5.5 border border-pp-deep" style={{ background: value }}>
+      <span className="relative size-5.5 border border-line" style={{ background: value }}>
         <input
           type="color"
           value={value}

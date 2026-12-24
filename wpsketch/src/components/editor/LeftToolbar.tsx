@@ -47,7 +47,7 @@ export function LeftToolbar() {
   const resetColors = useEditorStore((s) => s.resetColors);
 
   return (
-    <div className="flex w-9.5 shrink-0 flex-col overflow-y-auto bg-pp-app pt-1 scrollbar-none">
+    <div className="flex w-9.5 shrink-0 flex-col overflow-y-auto border-r border-line bg-pp-app pt-1 scrollbar-none">
       {TOOLS.map((t) => {
         const active = tool === t.id;
         return (

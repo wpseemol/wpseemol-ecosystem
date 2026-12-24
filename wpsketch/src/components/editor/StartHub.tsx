@@ -97,7 +97,7 @@ export function StartHub() {
 
   return (
     <div className="flex min-h-0 flex-1 overflow-hidden">
-      <aside className="flex w-52.5 shrink-0 flex-col bg-pp-deep pt-8 text-[13px] text-pp-text">
+      <aside className="flex w-52.5 shrink-0 flex-col border-r border-line bg-pp-app pt-8 text-[13px] text-pp-text">
         <nav className="flex flex-col">
           {[...navItems, ...modes].map((item, i) => (
             <button
@@ -106,8 +106,8 @@ export function StartHub() {
               onClick={() => onNav(item.id)}
               className={`flex h-9 items-center gap-3 px-4 text-left ${i === navItems.length ? "mt-4" : ""} ${
                 hubNav === item.id
-                  ? "bg-pp-app shadow-[inset_3px_0_0_var(--brand-500)]"
-                  : "hover:bg-pp-app/60"
+                  ? "bg-pp-sel shadow-[inset_3px_0_0_var(--brand-500)]"
+                  : "hover:bg-pp-raise"
               }`}
             >
               <Icon name={item.icon} size={18} className="shrink-0" />
