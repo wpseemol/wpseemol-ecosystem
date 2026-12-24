@@ -293,8 +293,13 @@ export default function GamePage() {
     const key = `${game.id}:${game.winner ?? "none"}`;
     if (celebratedKey.current === key) return;
     celebratedKey.current = key;
-    setCelebrate(true);
-    setWinOpen(true);
+    // Let the winning line glow on the board before the popup covers it.
+    const t1 = window.setTimeout(() => setCelebrate(true), 0);
+    const t2 = window.setTimeout(() => setWinOpen(true), 950);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
   }, [game, user]);
 
   const closeWinMoment = useCallback(() => {

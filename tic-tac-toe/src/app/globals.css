@@ -387,75 +387,106 @@
   animation: win-mark-pop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
-@keyframes win-burst-fly {
+/* Match-end popup: confetti rain, pulsing rings, rotating light rays. */
+@keyframes win-confetti-fall {
   0% {
-    opacity: 0;
-    transform: translate(0, 0) scale(0.4) rotate(0deg);
+    transform: translate3d(0, -12vh, 0) rotate(0deg);
+    opacity: 1;
   }
-  18% {
+  85% {
     opacity: 1;
   }
   100% {
+    transform: translate3d(var(--dx), 112vh, 0) rotate(var(--rot));
     opacity: 0;
-    transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--rot));
   }
 }
 
-.win-burst__bit {
+.win-confetti {
   position: absolute;
-  top: 48%;
-  left: 50%;
-  width: var(--size);
-  height: var(--size);
-  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  top: 0;
+  left: var(--x);
+  width: var(--w);
+  height: var(--h);
+  background: var(--c);
   border-radius: 2px;
-  background: oklch(0.72 0.16 var(--hue));
-  animation: win-burst-fly 0.95s cubic-bezier(0.16, 1, 0.3, 1) var(--delay) both;
+  animation: win-confetti-fall var(--dur) cubic-bezier(0.25, 0.6, 0.4, 1) var(--delay) both;
 }
 
-@keyframes win-title-in {
+@keyframes win-ring-pulse {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.win-ring {
+  animation: win-ring-pulse 2.4s ease-out infinite;
+}
+
+@keyframes win-rays-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.win-rays {
+  background: repeating-conic-gradient(
+    from 0deg,
+    color-mix(in oklab, var(--brand-500) 28%, transparent) 0deg 8deg,
+    transparent 8deg 24deg
+  );
+  mask-image: radial-gradient(circle, #000 0%, transparent 68%);
+  animation: win-rays-spin 24s linear infinite;
+}
+
+@keyframes win-pop-in {
+  0% {
+    transform: scale(0.4) rotate(-12deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.12) rotate(4deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+.win-pop {
+  animation: win-pop-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+@keyframes win-rise-in {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.94);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
-.win-moment__title {
-  animation: win-title-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+.win-rise {
+  animation: win-rise-in 0.45s ease-out 0.15s both;
 }
 
-@keyframes win-count-pop {
-  from {
-    opacity: 0.35;
-    transform: scale(0.7);
+@media (prefers-reduced-motion: reduce) {
+  .win-confetti {
+    display: none;
   }
-  to {
-    opacity: 1;
-    transform: scale(1);
+  .win-ring,
+  .win-rays,
+  .win-pop,
+  .win-rise {
+    animation: none;
   }
-}
-
-.win-moment__count {
-  animation: win-count-pop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1) both;
-}
-
-@keyframes win-card-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.win-moment__card {
-  animation: win-card-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes hero-copy-in {
