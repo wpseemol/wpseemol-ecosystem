@@ -146,8 +146,16 @@ export function frontendRedirectBase(): string {
   return frontendRedirectBaseForLevel("wpseemol");
 }
 
+/** A level, or a return app that borrows a level (wpSketch uses `wpseemol`). */
+export type FrontendTarget = FrontendLevel | "sketch";
+
 /** OAuth success/error redirects must land on the app that started login. */
-export function frontendRedirectBaseForLevel(level: FrontendLevel): string {
+export function frontendRedirectBaseForLevel(level: FrontendTarget): string {
+  if (level === "sketch") {
+    return (
+      process.env.FRONTEND_SKETCH_URL?.trim() || "http://localhost:3005"
+    ).replace(/\/+$/, "");
+  }
   if (level === "locate") {
     return (
       process.env.FRONTEND_LOCATE_URL?.trim() ||

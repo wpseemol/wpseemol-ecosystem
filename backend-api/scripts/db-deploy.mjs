@@ -118,6 +118,7 @@ const MARKERS = {
     table('SudokuGame'),
     table('SudokuChampionAward'),
   ],
+  '20261224090000_sketch_projects': [table('SketchProject')],
 };
 
 async function adoptExistingDatabase() {

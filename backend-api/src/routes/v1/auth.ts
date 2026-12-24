@@ -9,8 +9,9 @@ import {
   googleAuthUrl,
   googleConfigured,
   type FrontendLevel,
+  type FrontendTarget,
 } from "@/lib/google-oauth";
-import { createOAuthState, parseOAuthState } from "@/lib/oauth-state";
+import { createOAuthState, parseOAuthState, RETURN_APPS } from "@/lib/oauth-state";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { roleForEmail } from "@/lib/roles";
 import { composeFullName, splitFullName } from "@/lib/person-name";
@@ -183,7 +184,7 @@ function clientMeta(req: AuthedRequest) {
 function redirectWithError(
   res: { redirect: (url: string) => void },
   message: string,
-  level: FrontendLevel = "wpseemol",
+  level: FrontendTarget = "wpseemol",
 ) {
   const base = frontendRedirectBaseForLevel(level);
   const url = new URL("/login", base);
@@ -191,10 +192,11 @@ function redirectWithError(
   res.redirect(url.toString());
 }
 
-/** Best-effort level from OAuth state (before parse may fail). */
-function levelFromStateParam(stateRaw: string | null): FrontendLevel {
+/** Best-effort redirect target from OAuth state (before parse may fail). */
+function levelFromStateParam(stateRaw: string | null): FrontendTarget {
   if (!stateRaw) return "wpseemol";
   const state = parseOAuthState(stateRaw);
+  if (state?.app) return state.app;
   if (
     state?.level === "locate" ||
     state?.level === "tictactoe" ||
@@ -228,7 +230,13 @@ authRouter.get("/google", (req, res) => {
       return;
     }
 
-    const state = createOAuthState(levelParsed.data);
+    const appParsed = z.enum(RETURN_APPS).optional().safeParse(req.query.app);
+    if (!appParsed.success || (appParsed.data && levelParsed.data !== "wpseemol")) {
+      res.status(400).json({ ok: false, error: "Invalid app." });
+      return;
+    }
+
+    const state = createOAuthState(levelParsed.data, appParsed.data);
     res.redirect(googleAuthUrl(state));
   } catch (err) {
     console.error("[auth/google]", err);
@@ -270,7 +278,7 @@ authRouter.get("/google/callback", async (req, res) => {
       return;
     }
 
-    const level = state.level as FrontendLevel;
+    const level: FrontendTarget = state.app ?? (state.level as FrontendLevel);
 
     const profile = await exchangeGoogleCode(code);
     if (!profile.emailVerified) {

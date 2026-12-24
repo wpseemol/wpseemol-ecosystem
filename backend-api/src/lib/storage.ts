@@ -1,10 +1,11 @@
 import {
   DeleteObjectCommand,
+  GetObjectCommand,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
 import { randomBytes } from "node:crypto";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -148,6 +149,7 @@ export function assertImageMime(mime: string) {
 }
 
 function extForMime(mime: string): string {
+  if (mime === "application/gzip") return "json.gz";
   if (mime === "image/png") return "png";
   if (mime === "image/webp") return "webp";
   if (mime === "image/gif") return "gif";
@@ -225,6 +227,22 @@ export async function uploadObject(opts: {
     kind: opts.kind,
     folder,
   };
+}
+
+/** Read an object's bytes (private files streamed through the API, e.g. sketch projects). */
+export async function readObject(key: string): Promise<Buffer> {
+  const clean = key.replace(/^\/+/, "");
+  if (!clean || clean.includes("..")) throw new Error("Invalid object key.");
+
+  if (storageDriver() === "local") {
+    return readFile(join(uploadsDir(), clean));
+  }
+
+  const out = await getS3Client().send(
+    new GetObjectCommand({ Bucket: await ensureBucket(), Key: clean }),
+  );
+  if (!out.Body) throw new Error("Empty object.");
+  return Buffer.from(await out.Body.transformToByteArray());
 }
 
 /** Best-effort delete; a missing object is not an error. */

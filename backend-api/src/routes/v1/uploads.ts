@@ -10,6 +10,7 @@ import {
 } from "@/lib/storage";
 import {
   ADMIN_ONLY_UPLOAD_KINDS,
+  ROUTE_ONLY_UPLOAD_KINDS,
   UPLOAD_KINDS,
   uploadKindMeta,
   uploadKindSchema,
@@ -211,6 +212,10 @@ uploadsRouter.post("/:kind", requireAuth, uploadLimit, (req: AuthedRequest, res)
   }
   if (ADMIN_ONLY_UPLOAD_KINDS.includes(parsed.data)) {
     res.status(403).json({ ok: false, error: "This upload kind is admin only." });
+    return;
+  }
+  if (ROUTE_ONLY_UPLOAD_KINDS.includes(parsed.data)) {
+    res.status(403).json({ ok: false, error: "Upload this kind through its own API." });
     return;
   }
 

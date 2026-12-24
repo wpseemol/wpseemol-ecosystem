@@ -42,10 +42,19 @@ export const UPLOAD_KINDS = {
     label: "Ad posters and banners (admin only)",
     maxBytes: 1536 * 1024,
   },
+  "sketch-projects": {
+    folder: "sketch-projects",
+    label: "wpSketch cloud projects (gzip JSON + JPEG thumbnail)",
+    /** Vercel caps request bodies at 4.5 MB — file + thumbnail must fit in one request. */
+    maxBytes: 4 * 1024 * 1024,
+  },
 } as const;
 
 /** Kinds only the admin dashboard may upload (`POST /v1/admin-dashboard/ads/image`). */
 export const ADMIN_ONLY_UPLOAD_KINDS: readonly UploadKind[] = ["ad-images"];
+
+/** Kinds written only by their own project routes — never through `POST /v1/uploads/:kind`. */
+export const ROUTE_ONLY_UPLOAD_KINDS: readonly UploadKind[] = ["sketch-projects"];
 
 export type UploadKind = keyof typeof UPLOAD_KINDS;
 
