@@ -19,7 +19,8 @@ import {
   markSudokuNotificationsRead,
   type SudokuNotification,
 } from "@/lib/api-client";
-import type { AuthUser } from "@/lib/auth";
+import { apiFetch, type AuthUser } from "@/lib/auth";
+import { liveWaitPath, useLiveNotifications, type LiveWaitResult } from "@/lib/live-notifications";
 import { cn } from "@/lib/utils";
 
 const POLL_MS = 30_000;
@@ -174,6 +175,12 @@ export function NotificationBell({ onNavigate }: { onNavigate?: (href: string) =
       window.removeEventListener(SUDOKU_NOTIFICATIONS_EVENT, tick);
     };
   }, [user, load]);
+
+  useLiveNotifications(
+    Boolean(user),
+    (since, signal) => apiFetch<LiveWaitResult>(liveWaitPath(since), { signal }),
+    () => window.dispatchEvent(new Event(SUDOKU_NOTIFICATIONS_EVENT)),
+  );
 
   if (!user) return null;
 

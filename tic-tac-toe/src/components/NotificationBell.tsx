@@ -15,6 +15,7 @@ import {
 import { UserAvatar } from "@/components/UserAvatar";
 import { apiFetch, avatarSrc, displayName } from "@/lib/auth";
 import type { AppNotification } from "@/lib/friends";
+import { liveWaitPath, useLiveNotifications, type LiveWaitResult } from "@/lib/live-notifications";
 import { cn } from "@/lib/utils";
 
 const POLL_MS = 30_000;
@@ -90,6 +91,12 @@ export function NotificationBell() {
       navigator.serviceWorker?.removeEventListener("message", onSwMessage);
     };
   }, [load]);
+
+  useLiveNotifications(
+    true,
+    (since, signal) => apiFetch<LiveWaitResult>(liveWaitPath(since), { signal }),
+    () => window.dispatchEvent(new Event(NOTIFICATIONS_EVENT)),
+  );
 
   async function markAllRead() {
     if (unread === 0) return;

@@ -11,7 +11,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { AuthUser } from "@/lib/auth";
+import { authFetch, type AuthUser } from "@/lib/auth";
+import { liveWaitPath, useLiveNotifications, type LiveWaitResult } from "@/lib/live-notifications";
 import {
   INBOX_CHANGED_EVENT,
   listInbox,
@@ -177,6 +178,11 @@ export default function NotificationBell({ user, className = "" }: Props) {
   }
 
   const shares = useInboxShares(user.id);
+  useLiveNotifications(
+    true,
+    (since, signal) => authFetch<LiveWaitResult>(liveWaitPath(since), { signal }),
+    () => window.dispatchEvent(new Event(INBOX_CHANGED_EVENT)),
+  );
   const accountNotices = buildAccountNotices(user);
   const notices = [
     ...shares.slice(0, MAX_SHARES).map(shareNotice),

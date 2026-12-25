@@ -677,6 +677,62 @@ describe("web push (/v1/push)", () => {
   });
 });
 
+describe("live notifications (/v1/notifications/wait)", () => {
+  const wait = (qs: string, token?: string, level: AppLevel = "tictactoe") =>
+    call(`/v1/notifications/wait${qs}`, { level, token });
+
+  test("needs login", async () => {
+    const r = await wait("?wait=0");
+    assert.equal(r.status, 401);
+    assert.equal(typeof r.json.error, "string");
+  });
+
+  test("rejects hostile query", async () => {
+    for (const qs of [
+      "?wait=0&since=%3Cscript%3E",
+      "?wait=0&since='%3B%20DROP%20TABLE%20users",
+      `?wait=0&since=${"a".repeat(200)}`,
+      "?wait=99",
+      "?wait=-1",
+      "?wait=abc",
+      "?wait=0&extra=1",
+    ]) {
+      const r = await wait(qs, tokens[P1.id]);
+      assert.equal(r.status, 400, qs);
+      assert.equal(typeof r.json.error, "string", qs);
+    }
+  });
+
+  test("cursor changes when a notification arrives", async () => {
+    const first = await wait("?wait=0", tokens[P1.id]);
+    assert.equal(first.status, 200);
+    assert.equal(first.json.live, true);
+    const cursor = String(first.json.cursor);
+
+    const same = await wait(`?wait=0&since=${encodeURIComponent(cursor)}`, tokens[P1.id]);
+    assert.equal(same.json.changed, false);
+    assert.equal(same.json.cursor, cursor);
+
+    await prisma.notification.create({
+      data: { userId: P1.id, actorId: P2.id, type: "friend_request", app: "tictactoe" },
+    });
+    const after = await wait(`?wait=3&since=${encodeURIComponent(cursor)}`, tokens[P1.id]);
+    assert.equal(after.json.changed, true);
+    assert.notEqual(after.json.cursor, cursor);
+
+    // Another user's cursor is unaffected.
+    const other = await wait("?wait=0", tokens[P3.id]);
+    const otherAgain = await wait(`?wait=0&since=${encodeURIComponent(String(other.json.cursor))}`, tokens[P3.id]);
+    assert.equal(otherAgain.json.changed, false);
+  });
+
+  test("apps without server notifications are not live", async () => {
+    const r = await wait("?wait=0", tokens.adminOnWpseemol, "wpseemol");
+    assert.equal(r.status, 200);
+    assert.equal(r.json.live, false);
+  });
+});
+
 describe("tic-tac-toe record, history, shares + admin games", () => {
   const ttt = (p: { id: string }, path: string, opts: Opts = {}) =>
     call(`/v1/tictactoe${path}`, { level: "tictactoe", token: tokens[p.id], ...opts });

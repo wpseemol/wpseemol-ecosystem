@@ -204,6 +204,8 @@ export function createApp(): Express {
           "GET /v1/tictactoe/friends/suggestions?limit= (people you may know + mutual friends) · POST /v1/tictactoe/friends/suggestions/:userId/dismiss · GET /v1/tictactoe/users/:userId (public profile)",
         push:
           "GET /v1/push/public-key · POST /v1/push/subscribe { endpoint, keys } · POST /v1/push/unsubscribe { endpoint } · GET /v1/push/status · POST /v1/push/test",
+        notifications:
+          "GET /v1/notifications/wait?since=<cursor>&wait=0-25 (long poll for the calling app: tictactoe/sudoku notifications, locate shared places → { live, cursor, changed })",
         tttFriendLink:
           "GET /v1/tictactoe/friend-link · POST /v1/tictactoe/friend-link/reset · GET /v1/tictactoe/friend-link/:code (public) · POST /v1/tictactoe/friend-link/:code/accept",
         tttHistory:

@@ -6,6 +6,7 @@ import { PhotoGallery } from "./photo-gallery";
 import { WithFeedAds } from "./places-ads";
 import UserAvatar from "./UserAvatar";
 import {
+    INBOX_CHANGED_EVENT,
     listInbox,
     markInboxSeen,
     removeFromInbox,
@@ -157,7 +158,12 @@ export function SharedWithMe() {
 
     useEffect(() => {
         const t = window.setTimeout(() => void load(), 0);
-        return () => window.clearTimeout(t);
+        const onChanged = () => void load();
+        window.addEventListener(INBOX_CHANGED_EVENT, onChanged);
+        return () => {
+            window.clearTimeout(t);
+            window.removeEventListener(INBOX_CHANGED_EVENT, onChanged);
+        };
     }, [load]);
 
     if (error) {
