@@ -17,7 +17,6 @@ import {
     encodeWithinBudget,
     formatBytes,
     loadImageFromFile,
-    resizeCropToAspect,
     type CropRect,
 } from "@/lib/image-save-for-web";
 import type {
@@ -82,48 +81,57 @@ type Props = {
     ) => void | Promise<void>;
 };
 
-type Fit = { left: number; top: number; width: number; height: number };
+type Frame = { left: number; top: number; width: number; height: number };
 
-type DragMode =
-    | {
-          kind: "move";
-          pointerId: number;
-          startX: number;
-          startY: number;
-          crop: CropRect;
-          fit: Fit;
-      }
-    | {
-          kind: "resize";
-          pointerId: number;
-          corner: "nw" | "ne" | "sw" | "se";
-          startX: number;
-          startY: number;
-          crop: CropRect;
-          fit: Fit;
-      };
+type Gesture =
+    | { kind: "pan"; pointerId: number; x: number; y: number }
+    | { kind: "pinch"; dist: number; zoom: number; fx: number; fy: number };
 
 type Phase = "compressing" | "uploading" | "finishing";
 
 const QUALITY_MIN = 10;
 const QUALITY_MAX = 95;
 const QUALITY_STEP = 5;
+const FRAME_PAD = 16;
+const ZOOM_STEP = 1.25;
 
-function containFit(
-    stageW: number,
-    stageH: number,
-    imgW: number,
-    imgH: number,
-): Fit {
-    const scale = Math.min(stageW / imgW, stageH / imgH);
-    const width = imgW * scale;
-    const height = imgH * scale;
+/** The fixed crop frame: largest `aspect` box centered in the stage. */
+function frameFor(stageW: number, stageH: number, aspect: number): Frame {
+    const maxW = Math.max(40, stageW - FRAME_PAD * 2);
+    const maxH = Math.max(40, stageH - FRAME_PAD * 2);
+    const width = Math.min(maxW, maxH * aspect);
+    const height = width / aspect;
     return {
         width,
         height,
         left: (stageW - width) / 2,
         top: (stageH - height) / 2,
     };
+}
+
+/** Deepest zoom still leaves ~96 source px across the frame. */
+function maxZoomFor(img: HTMLImageElement, full: CropRect) {
+    return Math.max(1, Math.min(8, (full.w * img.naturalWidth) / 96));
+}
+
+/** `crop` at zoom `z` (1 = whole photo fits), keeping frame point (fx, fy) still. */
+function zoomedCrop(
+    img: HTMLImageElement,
+    full: CropRect,
+    crop: CropRect,
+    z: number,
+    fx: number,
+    fy: number,
+): CropRect {
+    const next = Math.min(maxZoomFor(img, full), Math.max(1, z));
+    const w = full.w / next;
+    const h = full.h / next;
+    return clampCrop(img, {
+        x: crop.x + fx * (crop.w - w),
+        y: crop.y + fy * (crop.h - h),
+        w,
+        h,
+    });
 }
 
 function clampInt(n: number, min: number, max: number) {
@@ -155,7 +163,7 @@ const ICONS = {
     zoomIn: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4M11 8v6M8 11h6",
     zoomOut: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4M8 11h6",
     move: "M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3",
-    corner: "M4 9V4h5M20 15v5h-5",
+    reset: "M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4",
     sliders:
         "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4",
     chevron: "m6 9 6 6 6-6",
@@ -281,14 +289,17 @@ export default function ImageSaveForWebModal({
     const heightFor = (w: number) => Math.round(w / ASPECT);
     const [showAdjust, setShowAdjust] = useState(!preset.simple);
     const stageRef = useRef<HTMLDivElement>(null);
-    const dragRef = useRef<DragMode | null>(null);
+    const gestureRef = useRef<Gesture | null>(null);
+    const pointersRef = useRef(new Map<number, { x: number; y: number }>());
     const previewUrlRef = useRef<string | null>(null);
 
     const sourceError = useMemo(() => validateProfileSourceFile(file), [file]);
     const [img, setImg] = useState<HTMLImageElement | null>(null);
     const [objectUrl, setObjectUrl] = useState<string | null>(null);
     const [crop, setCrop] = useState<CropRect | null>(null);
-    const [fit, setFit] = useState<Fit | null>(null);
+    const [stageSize, setStageSize] = useState<{ w: number; h: number } | null>(
+        null,
+    );
     const [outW, setOutW] = useState(preset.defaultWidth);
     const [outH, setOutH] = useState(() =>
         Math.round(preset.defaultWidth / preset.aspect),
@@ -352,14 +363,7 @@ export default function ImageSaveForWebModal({
         if (!stage || !img) return;
         const measure = () => {
             const r = stage.getBoundingClientRect();
-            setFit(
-                containFit(
-                    r.width,
-                    r.height,
-                    img.naturalWidth,
-                    img.naturalHeight,
-                ),
-            );
+            setStageSize({ w: r.width, h: r.height });
         };
         measure();
         const ro = new ResizeObserver(measure);
@@ -421,88 +425,117 @@ export default function ImageSaveForWebModal({
         setMode("preview");
     };
 
-    const onMoveDown = (e: ReactPointerEvent) => {
-        if (!img || !crop || !fit || e.button !== 0 || saving) return;
-        e.preventDefault();
-        e.stopPropagation();
-        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-        dragRef.current = {
-            kind: "move",
-            pointerId: e.pointerId,
-            startX: e.clientX,
-            startY: e.clientY,
-            crop,
-            fit,
+    const frame = stageSize
+        ? frameFor(stageSize.w, stageSize.h, ASPECT)
+        : null;
+    const fullCrop = useMemo(
+        () => (img ? centeredAspectCrop(img, ASPECT) : null),
+        [img, ASPECT],
+    );
+    const maxZoom = img && fullCrop ? maxZoomFor(img, fullCrop) : 1;
+    const zoom = crop && fullCrop ? fullCrop.w / crop.w : 1;
+
+    const zoomAround = (z: number, fx = 0.5, fy = 0.5) => {
+        if (!img || !fullCrop) return;
+        setCrop((c) => (c ? zoomedCrop(img, fullCrop, c, z, fx, fy) : c));
+    };
+
+    const frameFraction = (clientX: number, clientY: number) => {
+        const stage = stageRef.current;
+        if (!stage || !frame) return { fx: 0.5, fy: 0.5 };
+        const r = stage.getBoundingClientRect();
+        const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+        return {
+            fx: clamp01((clientX - r.left - frame.left) / frame.width),
+            fy: clamp01((clientY - r.top - frame.top) / frame.height),
         };
     };
 
-    const onResizeDown =
-        (corner: "nw" | "ne" | "sw" | "se") => (e: ReactPointerEvent) => {
-            if (!img || !crop || !fit || e.button !== 0 || saving) return;
-            e.preventDefault();
-            e.stopPropagation();
-            (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-            dragRef.current = {
-                kind: "resize",
-                corner,
-                pointerId: e.pointerId,
-                startX: e.clientX,
-                startY: e.clientY,
-                crop,
-                fit,
+    const startGesture = () => {
+        const pts = [...pointersRef.current.entries()];
+        if (pts.length >= 2) {
+            const [[, a], [, b]] = pts;
+            const { fx, fy } = frameFraction((a.x + b.x) / 2, (a.y + b.y) / 2);
+            gestureRef.current = {
+                kind: "pinch",
+                dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+                zoom,
+                fx,
+                fy,
             };
-        };
+        } else if (pts.length === 1) {
+            const [[pointerId, p]] = pts;
+            gestureRef.current = { kind: "pan", pointerId, x: p.x, y: p.y };
+        } else {
+            gestureRef.current = null;
+        }
+    };
+
+    const onPointerDown = (e: ReactPointerEvent) => {
+        if (!img || !crop || !frame || saving || mode !== "crop") return;
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        e.preventDefault();
+        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        startGesture();
+    };
 
     const onPointerMove = (e: ReactPointerEvent) => {
-        const drag = dragRef.current;
-        if (!drag || drag.pointerId !== e.pointerId || !img) return;
+        const pointers = pointersRef.current;
+        if (!pointers.has(e.pointerId) || !img || !frame) return;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        const g = gestureRef.current;
+        if (!g) return;
 
-        if (drag.kind === "move") {
-            const dx = (e.clientX - drag.startX) / drag.fit.width;
-            const dy = (e.clientY - drag.startY) / drag.fit.height;
-            setCrop(
-                clampCrop(img, {
-                    ...drag.crop,
-                    x: drag.crop.x + dx,
-                    y: drag.crop.y + dy,
-                }),
+        if (g.kind === "pan" && g.pointerId === e.pointerId) {
+            const dx = e.clientX - g.x;
+            const dy = e.clientY - g.y;
+            g.x = e.clientX;
+            g.y = e.clientY;
+            setCrop((c) =>
+                c
+                    ? clampCrop(img, {
+                          ...c,
+                          x: c.x - (dx / frame.width) * c.w,
+                          y: c.y - (dy / frame.height) * c.h,
+                      })
+                    : c,
             );
             return;
         }
 
-        const dx = (e.clientX - drag.startX) / drag.fit.width;
-        const dy = (e.clientY - drag.startY) / drag.fit.height;
-        const c = drag.crop;
-        const iw = img.naturalWidth;
-        const ih = img.naturalHeight;
-
-        let delta = 0;
-        if (drag.corner === "se") delta = (dx * iw + dy * ih) / 2;
-        if (drag.corner === "nw") delta = (-dx * iw - dy * ih) / 2;
-        if (drag.corner === "ne") delta = (dx * iw - dy * ih) / 2;
-        if (drag.corner === "sw") delta = (-dx * iw + dy * ih) / 2;
-
-        const side0 = c.w * iw;
-        const side = Math.max(16, side0 + delta);
-        const w = side / iw;
-        const h = side / ASPECT / ih;
-
-        let x = c.x;
-        let y = c.y;
-        if (drag.corner.includes("w")) x = c.x + c.w - w;
-        if (drag.corner.includes("n")) y = c.y + c.h - h;
-
-        setCrop(clampCrop(img, { x, y, w, h }));
+        if (g.kind === "pinch" && pointers.size >= 2) {
+            const [a, b] = [...pointers.values()];
+            const dist = Math.hypot(a.x - b.x, a.y - b.y);
+            zoomAround((g.zoom * dist) / g.dist, g.fx, g.fy);
+        }
     };
 
-    const endDrag = (e: ReactPointerEvent) => {
-        if (dragRef.current?.pointerId === e.pointerId) dragRef.current = null;
+    const endPointer = (e: ReactPointerEvent) => {
+        if (!pointersRef.current.delete(e.pointerId)) return;
+        startGesture();
     };
 
-    const zoomCrop = (delta: number) => {
-        if (!img || !crop) return;
-        setCrop(resizeCropToAspect(img, crop, ASPECT, 1 + delta));
-    };
+    useEffect(() => {
+        const stage = stageRef.current;
+        if (!stage || !img || !fullCrop) return;
+        const onWheel = (e: WheelEvent) => {
+            e.preventDefault();
+            const r = stage.getBoundingClientRect();
+            const f = frameFor(r.width, r.height, ASPECT);
+            const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+            const fx = clamp01((e.clientX - r.left - f.left) / f.width);
+            const fy = clamp01((e.clientY - r.top - f.top) / f.height);
+            const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
+            setCrop((c) =>
+                c
+                    ? zoomedCrop(img, fullCrop, c, (fullCrop.w / c.w) * factor, fx, fy)
+                    : c,
+            );
+        };
+        stage.addEventListener("wheel", onWheel, { passive: false });
+        return () => stage.removeEventListener("wheel", onWheel);
+    }, [img, fullCrop, ASPECT]);
 
     const handleSave = async () => {
         if (!img || !crop) return;
@@ -570,15 +603,17 @@ export default function ImageSaveForWebModal({
         }
     };
 
-    const cropBox =
-        img && crop && fit
-            ? {
-                  left: fit.left + crop.x * fit.width,
-                  top: fit.top + crop.y * fit.height,
-                  width: crop.w * fit.width,
-                  height: crop.h * fit.height,
-              }
-            : null;
+    // The photo moves under the fixed frame: frame px per source px.
+    const imgBox = (() => {
+        if (!img || !crop || !frame) return null;
+        const scale = frame.width / (crop.w * img.naturalWidth);
+        return {
+            left: frame.left - crop.x * img.naturalWidth * scale,
+            top: frame.top - crop.y * img.naturalHeight * scale,
+            width: img.naturalWidth * scale,
+            height: img.naturalHeight * scale,
+        };
+    })();
 
     const budgetPct =
         estimateBytes != null
@@ -608,90 +643,49 @@ export default function ImageSaveForWebModal({
                     className="fixed top-1/2 left-1/2 z-1300 flex max-h-[min(94dvh,780px)] w-[calc(100%-2rem)] max-w-4xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line bg-elev text-body shadow-2xl outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 lg:flex-row"
                 >
                     {/* Clip: the crop box's 9999px dimming shadow must not cover the side panel. */}
-                    <div className="relative min-h-65 flex-1 overflow-hidden bg-[#0a0a0a] lg:min-h-125">
+                    <div className="relative min-h-[min(22rem,48dvh)] flex-1 overflow-hidden bg-[#0a0a0a] lg:min-h-125">
                         <div
                             ref={stageRef}
-                            className={`absolute inset-3 bottom-11 touch-none ${
+                            className={`absolute inset-0 bottom-9 cursor-grab touch-none active:cursor-grabbing ${
                                 mode === "preview" ? "invisible" : ""
                             }`}
+                            onPointerDown={onPointerDown}
                             onPointerMove={onPointerMove}
-                            onPointerUp={endDrag}
-                            onPointerCancel={endDrag}
+                            onPointerUp={endPointer}
+                            onPointerCancel={endPointer}
                         >
-                            {objectUrl && fit ? (
+                            {objectUrl && imgBox ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img
                                     src={objectUrl}
                                     alt=""
                                     draggable={false}
-                                    className="absolute select-none"
+                                    className="pointer-events-none absolute max-w-none select-none"
                                     style={{
-                                        left: fit.left,
-                                        top: fit.top,
-                                        width: fit.width,
-                                        height: fit.height,
+                                        left: imgBox.left,
+                                        top: imgBox.top,
+                                        width: imgBox.width,
+                                        height: imgBox.height,
                                     }}
                                 />
                             ) : null}
 
-                            {cropBox && mode === "crop" ? (
-                                <>
-                                    <div
-                                        className="absolute cursor-move border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.55)]"
-                                        style={{
-                                            left: cropBox.left,
-                                            top: cropBox.top,
-                                            width: cropBox.width,
-                                            height: cropBox.height,
-                                        }}
-                                        onPointerDown={onMoveDown}
-                                    />
-                                    {(
-                                        [
-                                            [
-                                                "nw",
-                                                cropBox.left,
-                                                cropBox.top,
-                                                "cursor-nwse-resize",
-                                            ],
-                                            [
-                                                "ne",
-                                                cropBox.left + cropBox.width,
-                                                cropBox.top,
-                                                "cursor-nesw-resize",
-                                            ],
-                                            [
-                                                "sw",
-                                                cropBox.left,
-                                                cropBox.top + cropBox.height,
-                                                "cursor-nesw-resize",
-                                            ],
-                                            [
-                                                "se",
-                                                cropBox.left + cropBox.width,
-                                                cropBox.top + cropBox.height,
-                                                "cursor-nwse-resize",
-                                            ],
-                                        ] as const
-                                    ).map(([corner, x, y, cursor]) => (
-                                        <button
-                                            key={corner}
-                                            type="button"
-                                            aria-label={`Resize crop ${corner}`}
-                                            className={`absolute z-10 h-4 w-4 rounded-sm border-2 border-white bg-brand-500 shadow ${cursor}`}
-                                            style={{
-                                                left: x,
-                                                top: y,
-                                                transform:
-                                                    "translate(-50%, -50%)",
-                                            }}
-                                            onPointerDown={onResizeDown(corner)}
-                                            onPointerMove={onPointerMove}
-                                            onPointerUp={endDrag}
-                                            onPointerCancel={endDrag}
-                                        />
-                                    ))}
-                                </>
+                            {frame && mode === "crop" ? (
+                                <div
+                                    aria-hidden
+                                    className="pointer-events-none absolute border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.6)]"
+                                    style={{
+                                        left: frame.left,
+                                        top: frame.top,
+                                        width: frame.width,
+                                        height: frame.height,
+                                    }}
+                                >
+                                    <div className="absolute inset-y-0 left-1/3 w-px bg-white/35" />
+                                    <div className="absolute inset-y-0 left-2/3 w-px bg-white/35" />
+                                    <div className="absolute inset-x-0 top-1/3 h-px bg-white/35" />
+                                    <div className="absolute inset-x-0 top-2/3 h-px bg-white/35" />
+                                </div>
                             ) : null}
                         </div>
 
@@ -735,7 +729,7 @@ export default function ImageSaveForWebModal({
                         </div>
                     </div>
 
-                    <div className="flex max-h-[60vh] min-h-0 w-full shrink-0 flex-col border-t border-line lg:max-h-none lg:w-88 lg:border-t-0 lg:border-l">
+                    <div className="flex max-h-[46dvh] min-h-0 w-full shrink-0 flex-col border-t border-line lg:max-h-none lg:w-88 lg:border-t-0 lg:border-l">
                         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
                             <div className="flex items-start justify-between gap-3">
                                 <div className="min-w-0">
@@ -764,33 +758,73 @@ export default function ImageSaveForWebModal({
                                     <span className="text-brand-ink">
                                         <Icon d={ICONS.move} size={15} />
                                     </span>
-                                    Drag the white box to choose what shows
+                                    Drag the photo to position it in the frame
                                 </li>
                                 <li className="flex items-center gap-2">
                                     <span className="text-brand-ink">
-                                        <Icon d={ICONS.corner} size={15} />
+                                        <Icon d={ICONS.zoomIn} size={15} />
                                     </span>
-                                    Drag a blue corner to resize it
+                                    Pinch, scroll or use the slider to zoom
                                 </li>
                             </ul>
 
                             {mode === "crop" ? (
                                 <div className="space-y-2">
-                                    <SectionLabel>Crop zoom</SectionLabel>
-                                    <div className="grid grid-cols-2 gap-2">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <SectionLabel>Zoom</SectionLabel>
+                                        <span className="rounded-md bg-surface px-2 py-0.5 font-mono text-xs font-semibold text-body">
+                                            {zoom.toFixed(1)}×
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
                                         <ControlButton
-                                            onClick={() => zoomCrop(0.1)}
-                                            disabled={saving || !img}
+                                            onClick={() =>
+                                                zoomAround(zoom / ZOOM_STEP)
+                                            }
+                                            disabled={
+                                                saving || !img || zoom <= 1.001
+                                            }
                                             label="Zoom out — show more of the photo"
+                                            className="h-10 w-10 shrink-0 px-0!"
                                         >
-                                            <Icon d={ICONS.zoomOut} /> Zoom out
+                                            <Icon d={ICONS.zoomOut} />
+                                        </ControlButton>
+                                        <input
+                                            type="range"
+                                            min={1}
+                                            max={maxZoom}
+                                            step={0.01}
+                                            value={zoom}
+                                            disabled={saving || !img || maxZoom <= 1}
+                                            aria-label="Zoom"
+                                            onChange={(e) =>
+                                                zoomAround(Number(e.target.value))
+                                            }
+                                            className="min-w-0 flex-1 accent-brand-500"
+                                        />
+                                        <ControlButton
+                                            onClick={() =>
+                                                zoomAround(zoom * ZOOM_STEP)
+                                            }
+                                            disabled={
+                                                saving ||
+                                                !img ||
+                                                zoom >= maxZoom - 0.001
+                                            }
+                                            label="Zoom in — tighter crop"
+                                            className="h-10 w-10 shrink-0 px-0!"
+                                        >
+                                            <Icon d={ICONS.zoomIn} />
                                         </ControlButton>
                                         <ControlButton
-                                            onClick={() => zoomCrop(-0.1)}
-                                            disabled={saving || !img}
-                                            label="Zoom in — tighter crop"
+                                            onClick={() =>
+                                                fullCrop && setCrop(fullCrop)
+                                            }
+                                            disabled={saving || !fullCrop}
+                                            label="Reset — fit the whole photo"
+                                            className="h-10 w-10 shrink-0 px-0!"
                                         >
-                                            <Icon d={ICONS.zoomIn} /> Zoom in
+                                            <Icon d={ICONS.reset} />
                                         </ControlButton>
                                     </div>
                                 </div>
