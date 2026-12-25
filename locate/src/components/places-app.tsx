@@ -20,6 +20,7 @@ import { Sheet } from "./sheet";
 import { SiteFooter } from "./site-footer";
 import { PlacesTopAd, WithFeedAds } from "./places-ads";
 import { useInboxUnseen } from "./use-inbox-unseen";
+import { NOTICE_NAVIGATE_EVENT } from "./NotificationBell";
 import {
   deletePlace,
   listPlaces,
@@ -784,6 +785,24 @@ export function PlacesApp() {
   const sheetPlace = sheet
     ? (places?.find((p) => p.id === sheet.id) ?? null)
     : null;
+
+  useEffect(() => {
+    const wantsShared = (href: string) => {
+      const url = new URL(href, window.location.origin);
+      return url.pathname === "/places" && url.searchParams.get("tab") === "shared";
+    };
+    const first = window.setTimeout(() => {
+      if (wantsShared(window.location.href)) setTab("shared");
+    }, 0);
+    const onNotice = (e: Event) => {
+      if (wantsShared((e as CustomEvent<string>).detail)) setTab("shared");
+    };
+    window.addEventListener(NOTICE_NAVIGATE_EVENT, onNotice);
+    return () => {
+      window.clearTimeout(first);
+      window.removeEventListener(NOTICE_NAVIGATE_EVENT, onNotice);
+    };
+  }, []);
 
   const load = useCallback(async () => {
     try {

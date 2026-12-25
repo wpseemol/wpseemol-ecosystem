@@ -116,7 +116,6 @@ function AccountInner() {
     );
   }
 
-  const isAdmin = user.role === "admin";
   const photo = avatarSrc(user);
 
   const showStatus = (msg: string | null, tone: "ok" | "err" = "ok") => {
@@ -286,21 +285,7 @@ function AccountInner() {
 
           {tab === "overview" ? (
             <>
-              <div
-                className={`grid gap-4 ${
-                  isAdmin ? "sm:grid-cols-3" : "sm:grid-cols-2"
-                }`}
-              >
-                {isAdmin ? (
-                  <div className="rounded-2xl border border-line bg-elev p-4">
-                    <p className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
-                      Role
-                    </p>
-                    <p className="mt-2 font-display text-xl font-semibold capitalize">
-                      {user.role}
-                    </p>
-                  </div>
-                ) : null}
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div className="rounded-2xl border border-line bg-elev p-4">
                   <p className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
                     Username
@@ -596,21 +581,11 @@ function AccountInner() {
                   Tic-Tac-Toe sign-in is Google-only. End your session anytime.
                 </p>
               </div>
-              <dl
-                className={`grid gap-3 text-sm ${
-                  isAdmin ? "sm:grid-cols-2" : ""
-                }`}
-              >
+              <dl className="grid gap-3 text-sm">
                 <div className="rounded-xl border border-line bg-surface px-4 py-3">
                   <dt className="text-muted">Sign-in method</dt>
                   <dd className="mt-1 font-medium">Google OAuth</dd>
                 </div>
-                {isAdmin ? (
-                  <div className="rounded-xl border border-line bg-surface px-4 py-3">
-                    <dt className="text-muted">Role</dt>
-                    <dd className="mt-1 font-medium capitalize">{user.role}</dd>
-                  </div>
-                ) : null}
               </dl>
               <FlairButton
                 type="button"

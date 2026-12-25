@@ -20,6 +20,9 @@ type Notice = {
   href?: string;
 };
 
+/** Fired with the target href when a notice is opened — pages already on that route switch tabs in place. */
+export const NOTICE_NAVIGATE_EVENT = 'wpseemol:notice-navigate';
+
 const READ_KEY = 'wpseemol_account_notices_read';
 const PHONE_QUERY = '(max-width: 639px)';
 
@@ -93,15 +96,9 @@ export function buildAccountNotices(user: AuthUser): Notice[] {
 type Props = {
   user: AuthUser;
   className?: string;
-  /** Called when a notice navigates (e.g. switch account tab). */
-  onNavigate?: (href: string) => void;
 };
 
-export default function NotificationBell({
-  user,
-  className = '',
-  onNavigate,
-}: Props) {
+export default function NotificationBell({ user, className = '' }: Props) {
   const router = useRouter();
   const panelId = useId();
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -165,11 +162,10 @@ export default function NotificationBell({
     markRead(n.id);
     setOpen(false);
     if (!n.href) return;
-    if (onNavigate) {
-      onNavigate(n.href);
-      return;
-    }
     router.push(n.href);
+    window.dispatchEvent(
+      new CustomEvent<string>(NOTICE_NAVIGATE_EVENT, { detail: n.href }),
+    );
   };
 
   const header = (

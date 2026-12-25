@@ -17,6 +17,7 @@ import {
     encodeWithinBudget,
     formatBytes,
     loadImageFromFile,
+    outputSizeFor,
     type CropRect,
 } from "@/lib/image-save-for-web";
 import type {
@@ -109,9 +110,10 @@ function frameFor(stageW: number, stageH: number, aspect: number): Frame {
     };
 }
 
-/** Deepest zoom still leaves ~96 source px across the frame. */
-function maxZoomFor(img: HTMLImageElement, full: CropRect) {
-    return Math.max(1, Math.min(8, (full.w * img.naturalWidth) / 96));
+/** Deepest zoom that still leaves `minEdge` source px across the frame (no upscaling). */
+function maxZoomFor(img: HTMLImageElement, full: CropRect, minEdge: number) {
+    const fullPx = full.w * img.naturalWidth;
+    return Math.max(1, Math.min(8, fullPx / Math.max(96, minEdge)));
 }
 
 /** `crop` at zoom `z` (1 = whole photo fits), keeping frame point (fx, fy) still. */
@@ -122,8 +124,9 @@ function zoomedCrop(
     z: number,
     fx: number,
     fy: number,
+    minEdge: number,
 ): CropRect {
-    const next = Math.min(maxZoomFor(img, full), Math.max(1, z));
+    const next = Math.min(maxZoomFor(img, full, minEdge), Math.max(1, z));
     const w = full.w / next;
     const h = full.h / next;
     return clampCrop(img, {
@@ -432,12 +435,18 @@ export default function ImageSaveForWebModal({
         () => (img ? centeredAspectCrop(img, ASPECT) : null),
         [img, ASPECT],
     );
-    const maxZoom = img && fullCrop ? maxZoomFor(img, fullCrop) : 1;
+    const maxZoom = img && fullCrop ? maxZoomFor(img, fullCrop, MIN_EDGE) : 1;
     const zoom = crop && fullCrop ? fullCrop.w / crop.w : 1;
+    const outSize =
+        img && crop
+            ? outputSizeFor(img, crop, outW)
+            : { width: outW, height: outH };
 
     const zoomAround = (z: number, fx = 0.5, fy = 0.5) => {
         if (!img || !fullCrop) return;
-        setCrop((c) => (c ? zoomedCrop(img, fullCrop, c, z, fx, fy) : c));
+        setCrop((c) =>
+            c ? zoomedCrop(img, fullCrop, c, z, fx, fy, MIN_EDGE) : c,
+        );
     };
 
     const frameFraction = (clientX: number, clientY: number) => {
@@ -529,13 +538,21 @@ export default function ImageSaveForWebModal({
             const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
             setCrop((c) =>
                 c
-                    ? zoomedCrop(img, fullCrop, c, (fullCrop.w / c.w) * factor, fx, fy)
+                    ? zoomedCrop(
+                          img,
+                          fullCrop,
+                          c,
+                          (fullCrop.w / c.w) * factor,
+                          fx,
+                          fy,
+                          MIN_EDGE,
+                      )
                     : c,
             );
         };
         stage.addEventListener("wheel", onWheel, { passive: false });
         return () => stage.removeEventListener("wheel", onWheel);
-    }, [img, fullCrop, ASPECT]);
+    }, [img, fullCrop, ASPECT, MIN_EDGE]);
 
     const handleSave = async () => {
         if (!img || !crop) return;
@@ -714,7 +731,7 @@ export default function ImageSaveForWebModal({
                                 {mode === "preview"
                                     ? "JPG preview"
                                     : `${preset.aspectLabel} crop`}{" "}
-                                · {outW}×{outH}
+                                · {outSize.width}×{outSize.height}
                             </span>
                             {estimateBytes != null ? (
                                 <span className="rounded bg-black/80 px-2 py-1">
@@ -848,7 +865,8 @@ export default function ImageSaveForWebModal({
                                                 : "Adjust size & quality"}
                                         </span>
                                         <span className="block text-xs text-body/70">
-                                            {outW}×{outH} · quality {qualityPct}
+                                            {outSize.width}×{outSize.height} ·
+                                            quality {qualityPct}
                                             %
                                             {estimateBytes != null
                                                 ? ` · ${formatBytes(estimateBytes)}`

@@ -12,17 +12,30 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { AuthUser } from "@/lib/auth";
+import {
+  INBOX_CHANGED_EVENT,
+  listInbox,
+  markInboxSeen,
+  type InboxShare,
+} from "@/lib/place-friends";
 
 type Notice = {
   id: string;
   title: string;
   body: string;
-  /** Account tab deep link, e.g. /account?tab=profile */
+  /** Deep link, e.g. /account?tab=profile or /places?tab=shared */
   href?: string;
+  /** Read state lives on the server (shared places), not in localStorage. */
+  unread?: boolean;
 };
+
+/** Fired with the target href when a notice is opened — pages already on that route switch tabs in place. */
+export const NOTICE_NAVIGATE_EVENT = "locate:notice-navigate";
 
 const READ_KEY = "locate_account_notices_read";
 const PHONE_QUERY = "(max-width: 639px)";
+const INBOX_POLL_MS = 90_000;
+const MAX_SHARES = 8;
 
 function subscribePhone(cb: () => void) {
   const mq = window.matchMedia(PHONE_QUERY);
@@ -80,15 +93,49 @@ export function buildAccountNotices(user: AuthUser): Notice[] {
     body: "Manage profile, photo, and session from this page.",
     href: "/account",
   });
-  if (user.role === "admin") {
-    list.push({
-      id: "admin-role",
-      title: "Admin access",
-      body: "Your account has the admin role on this site.",
-      href: "/account",
-    });
-  }
   return list;
+}
+
+function shareNotice(s: InboxShare): Notice {
+  const who = s.from.name || s.from.username || "A friend";
+  return {
+    id: `share:${s.shareId}`,
+    title: `${who} shared a location with you`,
+    body: s.note ? `${s.place.name} · “${s.note}”` : s.place.name,
+    href: "/places?tab=shared",
+    unread: !s.seenAt,
+  };
+}
+
+/** Places friends sent me — refreshed like the Saved tab badge. */
+function useInboxShares(userId: string): InboxShare[] {
+  const [state, setState] = useState<{ userId: string; shares: InboxShare[] }>({
+    userId,
+    shares: [],
+  });
+
+  useEffect(() => {
+    let alive = true;
+    const refresh = () => {
+      if (document.visibilityState === "hidden") return;
+      listInbox()
+        .then((data) => alive && setState({ userId, shares: data.shares }))
+        .catch(() => {});
+    };
+    const first = window.setTimeout(refresh, 0);
+    const timer = window.setInterval(refresh, INBOX_POLL_MS);
+    window.addEventListener(INBOX_CHANGED_EVENT, refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      alive = false;
+      window.clearTimeout(first);
+      window.clearInterval(timer);
+      window.removeEventListener(INBOX_CHANGED_EVENT, refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [userId]);
+
+  return state.userId === userId ? state.shares : [];
 }
 
 function BellIcon({ width = 18, height = 18 }: { width?: number; height?: number }) {
@@ -113,15 +160,9 @@ function BellIcon({ width = 18, height = 18 }: { width?: number; height?: number
 type Props = {
   user: AuthUser;
   className?: string;
-  /** Called when a notice navigates (e.g. switch account tab). */
-  onNavigate?: (href: string) => void;
 };
 
-export default function NotificationBell({
-  user,
-  className = "",
-  onNavigate,
-}: Props) {
+export default function NotificationBell({ user, className = "" }: Props) {
   const router = useRouter();
   const panelId = useId();
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -135,9 +176,14 @@ export default function NotificationBell({
     setReadIds(loadReadIds());
   }
 
-  const notices = buildAccountNotices(user);
-  const unread = notices.filter((n) => !readIds.has(n.id));
-  const unreadCount = unread.length;
+  const shares = useInboxShares(user.id);
+  const accountNotices = buildAccountNotices(user);
+  const notices = [
+    ...shares.slice(0, MAX_SHARES).map(shareNotice),
+    ...accountNotices,
+  ];
+  const isUnread = (n: Notice) => n.unread ?? !readIds.has(n.id);
+  const unreadCount = notices.filter(isUnread).length;
 
   useEffect(() => {
     if (!open || phone) return;
@@ -160,9 +206,10 @@ export default function NotificationBell({
 
   const markAllRead = () => {
     const next = new Set(readIds);
-    for (const n of notices) next.add(n.id);
+    for (const n of accountNotices) next.add(n.id);
     setReadIds(next);
     saveReadIds(next);
+    if (shares.some((s) => !s.seenAt)) void markInboxSeen().catch(() => {});
   };
 
   const markRead = (id: string) => {
@@ -173,14 +220,13 @@ export default function NotificationBell({
   };
 
   const handleNotice = (n: Notice) => {
-    markRead(n.id);
+    if (n.unread === undefined) markRead(n.id);
     setOpen(false);
     if (!n.href) return;
-    if (onNavigate) {
-      onNavigate(n.href);
-      return;
-    }
     router.push(n.href);
+    window.dispatchEvent(
+      new CustomEvent<string>(NOTICE_NAVIGATE_EVENT, { detail: n.href }),
+    );
   };
 
   const markAllButton =
@@ -195,7 +241,7 @@ export default function NotificationBell({
     ) : null;
 
   const items = notices.map((n) => {
-    const unreadItem = !readIds.has(n.id);
+    const unreadItem = isUnread(n);
     return (
       <li key={n.id} className="border-b border-line last:border-b-0">
         <button

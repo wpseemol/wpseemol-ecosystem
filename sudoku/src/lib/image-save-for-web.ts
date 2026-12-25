@@ -118,6 +118,22 @@ export function resizeCropToAspect(
   });
 }
 
+/**
+ * Real output size for a crop: never upscales past the crop's source pixels,
+ * and the height always follows the crop's own aspect.
+ */
+export function outputSizeFor(
+  img: HTMLImageElement,
+  crop: CropRect,
+  outputWidth: number,
+): { width: number; height: number } {
+  const c = clampCrop(img, crop);
+  const sw = c.w * img.naturalWidth;
+  const sh = c.h * img.naturalHeight;
+  const width = Math.max(32, Math.min(Math.round(outputWidth), Math.round(sw)));
+  return { width, height: Math.max(32, Math.round((width * sh) / sw)) };
+}
+
 export function encodeCroppedJpeg(
   img: HTMLImageElement,
   opts: EncodeOptions,
@@ -128,13 +144,10 @@ export function encodeCroppedJpeg(
   const sw = crop.w * img.naturalWidth;
   const sh = crop.h * img.naturalHeight;
 
-  const outW = Math.max(
-    32,
-    Math.min(opts.outputWidth, Math.round(sw)),
-  );
-  const outH = Math.max(
-    32,
-    Math.min(opts.outputHeight, Math.round(sh)),
+  const { width: outW, height: outH } = outputSizeFor(
+    img,
+    crop,
+    opts.outputWidth,
   );
 
   const canvas = document.createElement("canvas");
@@ -170,10 +183,8 @@ export async function encodeWithinBudget(
   img: HTMLImageElement,
   opts: EncodeOptions & { maxBytes: number },
 ): Promise<{ blob: Blob; quality: number; outputWidth: number; outputHeight: number }> {
-  let width = opts.outputWidth;
-  let height = opts.outputHeight;
+  let { width, height } = outputSizeFor(img, opts.crop, opts.outputWidth);
   let quality = opts.quality;
-  const ratio = opts.outputHeight / opts.outputWidth;
 
   for (let round = 0; round < 8; round++) {
     const blob = await encodeCroppedJpeg(img, {
@@ -190,8 +201,11 @@ export async function encodeWithinBudget(
       continue;
     }
     if (width > 256) {
-      width = Math.max(256, Math.round(width * 0.85));
-      height = Math.round(width * ratio);
+      ({ width, height } = outputSizeFor(
+        img,
+        opts.crop,
+        Math.max(256, Math.round(width * 0.85)),
+      ));
       quality = Math.min(quality + 0.08, 0.72);
       continue;
     }

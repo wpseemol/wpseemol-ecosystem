@@ -17,8 +17,9 @@ import ImageSaveForWebModal, {
   type ImageUploadContext,
   type SavedImageMeta,
 } from "@/components/ImageSaveForWebModal";
-import NotificationBell, {
+import {
   buildAccountNotices,
+  NOTICE_NAVIGATE_EVENT,
 } from "@/components/NotificationBell";
 import { ThemeToggle } from "@/components/theme-toggle";
 import UserAvatar from "@/components/UserAvatar";
@@ -91,6 +92,16 @@ export default function AccountPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    const onNotice = (e: Event) => {
+      const url = new URL((e as CustomEvent<string>).detail, window.location.origin);
+      if (url.pathname !== "/account") return;
+      setTab(parseTabParam(url.searchParams.get("tab")) ?? "overview");
+    };
+    window.addEventListener(NOTICE_NAVIGATE_EVENT, onNotice);
+    return () => window.removeEventListener(NOTICE_NAVIGATE_EVENT, onNotice);
+  }, []);
+
+  useEffect(() => {
     if (loading) return;
     if (!user) {
       const next = `${window.location.pathname}${window.location.search}`;
@@ -126,7 +137,6 @@ export default function AccountPage() {
     );
   }
 
-  const isAdmin = user.role === "admin";
   const tipCount = buildAccountNotices(user).filter(
     (n) => n.id === "set-username" || n.id === "upload-photo",
   ).length;
@@ -137,18 +147,6 @@ export default function AccountPage() {
     if (next === "overview") url.searchParams.delete("tab");
     else url.searchParams.set("tab", next);
     window.history.replaceState({}, "", url.pathname + url.search);
-  };
-
-  const onNoticeNavigate = (href: string) => {
-    try {
-      const next = parseTabParam(
-        new URL(href, window.location.origin).searchParams.get("tab"),
-      );
-      if (next) goTab(next);
-      else goTab("overview");
-    } catch {
-      goTab("overview");
-    }
   };
 
   const onSubmit = async (e: FormEvent) => {
@@ -249,7 +247,6 @@ export default function AccountPage() {
 
         <div className="flex shrink-0 items-center gap-2">
           <ThemeToggle />
-          <NotificationBell user={user} onNavigate={onNoticeNavigate} />
           <UserAvatar
             src={user.image}
             name={user.name || displayName(user)}
@@ -308,21 +305,7 @@ export default function AccountPage() {
 
           {tab === "overview" ? (
             <>
-              <div
-                className={`grid gap-4 ${
-                  isAdmin ? "sm:grid-cols-3" : "sm:grid-cols-2"
-                }`}
-              >
-                {isAdmin ? (
-                  <div className="rounded-2xl border border-line bg-elev p-4">
-                    <p className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
-                      Role
-                    </p>
-                    <p className="mt-2 font-display text-xl font-semibold capitalize">
-                      {user.role}
-                    </p>
-                  </div>
-                ) : null}
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div className="rounded-2xl border border-line bg-elev p-4">
                   <p className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
                     Username
@@ -618,21 +601,11 @@ export default function AccountPage() {
                   Locate sign-in is Google-only. End your session anytime.
                 </p>
               </div>
-              <dl
-                className={`grid gap-3 text-sm ${
-                  isAdmin ? "sm:grid-cols-2" : ""
-                }`}
-              >
+              <dl className="grid gap-3 text-sm">
                 <div className="rounded-xl border border-line bg-surface px-4 py-3">
                   <dt className="text-muted">Sign-in method</dt>
                   <dd className="mt-1 font-medium">Google OAuth</dd>
                 </div>
-                {isAdmin ? (
-                  <div className="rounded-xl border border-line bg-surface px-4 py-3">
-                    <dt className="text-muted">Role</dt>
-                    <dd className="mt-1 font-medium capitalize">{user.role}</dd>
-                  </div>
-                ) : null}
               </dl>
               <FlairButton
                 type="button"

@@ -16,8 +16,9 @@ import ImageSaveForWebModal, {
   type ImageUploadContext,
   type SavedImageMeta,
 } from '@/components/ImageSaveForWebModal';
-import NotificationBell, {
+import {
   buildAccountNotices,
+  NOTICE_NAVIGATE_EVENT,
 } from '@/components/NotificationBell';
 import ThemeToggle from '@/components/ThemeToggle';
 import UserAvatar from '@/components/UserAvatar';
@@ -178,6 +179,13 @@ export default function AccountPage() {
       new URLSearchParams(window.location.search).get('tab'),
     );
     if (fromUrl) setTab(fromUrl);
+    const onNotice = (e: Event) => {
+      const url = new URL((e as CustomEvent<string>).detail, window.location.origin);
+      if (url.pathname !== '/account') return;
+      setTab(parseTabParam(url.searchParams.get('tab')) ?? 'overview');
+    };
+    window.addEventListener(NOTICE_NAVIGATE_EVENT, onNotice);
+    return () => window.removeEventListener(NOTICE_NAVIGATE_EVENT, onNotice);
   }, []);
 
   if (loading || !user) {
@@ -199,16 +207,6 @@ export default function AccountPage() {
     if (next === 'overview') url.searchParams.delete('tab');
     else url.searchParams.set('tab', next);
     window.history.replaceState({}, '', url.pathname + url.search);
-  };
-
-  const onNoticeNavigate = (href: string) => {
-    try {
-      const next = parseTabParam(new URL(href, window.location.origin).searchParams.get('tab'));
-      if (next) goTab(next);
-      else goTab('overview');
-    } catch {
-      goTab('overview');
-    }
   };
 
   const onSubmit = async (e: FormEvent) => {
@@ -309,10 +307,6 @@ export default function AccountPage() {
 
         <div className="flex shrink-0 items-center gap-2">
           <ThemeToggle className="h-11! w-11!" />
-          <NotificationBell
-            user={user}
-            onNavigate={onNoticeNavigate}
-          />
           <UserAvatar
             src={user.image}
             name={user.name || displayName(user)}
