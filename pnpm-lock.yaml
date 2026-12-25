@@ -107,6 +107,9 @@ importers:
       '@types/node':
         specifier: ^26.6.5
         version: 26.6.12
+      '@types/web-push':
+        specifier: ^3.6.4
+        version: 3.6.4
       cors:
         specifier: ^2.8.5
         version: 2.8.6
@@ -135,9 +138,6 @@ importers:
         specifier: ^3.25.76
         version: 3.25.76
     devDependencies:
-      '@types/web-push':
-        specifier: ^3.6.4
-        version: 3.6.4
       tsx:
         specifier: ^4.20.6
         version: 4.23.16
