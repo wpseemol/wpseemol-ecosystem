@@ -1,7 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type { AuthUser } from "@/lib/auth";
 
 type Notice = {
@@ -13,6 +22,21 @@ type Notice = {
 };
 
 const READ_KEY = "locate_account_notices_read";
+const PHONE_QUERY = "(max-width: 639px)";
+
+function subscribePhone(cb: () => void) {
+  const mq = window.matchMedia(PHONE_QUERY);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+
+function usePhone() {
+  return useSyncExternalStore(
+    subscribePhone,
+    () => window.matchMedia(PHONE_QUERY).matches,
+    () => false,
+  );
+}
 
 function loadReadIds(): Set<string> {
   if (typeof window === "undefined") return new Set();
@@ -103,6 +127,7 @@ export default function NotificationBell({
   const btnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const phone = usePhone();
   const [readIds, setReadIds] = useState<Set<string>>(loadReadIds);
   const [readFor, setReadFor] = useState(user.id);
   if (readFor !== user.id) {
@@ -115,7 +140,7 @@ export default function NotificationBell({
   const unreadCount = unread.length;
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || phone) return;
     const onDoc = (e: MouseEvent) => {
       const t = e.target as Node;
       if (panelRef.current?.contains(t)) return;
@@ -131,7 +156,7 @@ export default function NotificationBell({
       document.removeEventListener("mousedown", onDoc);
       window.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, phone]);
 
   const markAllRead = () => {
     const next = new Set(readIds);
@@ -158,6 +183,51 @@ export default function NotificationBell({
     router.push(n.href);
   };
 
+  const markAllButton =
+    unreadCount > 0 ? (
+      <button
+        type="button"
+        className="rounded-lg border border-line px-2.5 py-1 font-mono text-2xs text-brand-ink transition-colors hover:bg-surface"
+        onClick={markAllRead}
+      >
+        Mark all read
+      </button>
+    ) : null;
+
+  const items = notices.map((n) => {
+    const unreadItem = !readIds.has(n.id);
+    return (
+      <li key={n.id} className="border-b border-line last:border-b-0">
+        <button
+          type="button"
+          className={`block w-full px-4 py-3 text-left transition-colors hover:bg-surface max-sm:px-5 max-sm:py-4 ${
+            unreadItem ? "bg-brand-500/5" : ""
+          }`}
+          onClick={() => handleNotice(n)}
+        >
+          <span className="flex items-start gap-2.5">
+            {unreadItem ? (
+              <span
+                className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand-500"
+                aria-hidden
+              />
+            ) : (
+              <span className="mt-1.5 h-2 w-2 shrink-0" />
+            )}
+            <span className="min-w-0">
+              <span className="block text-sm font-medium max-sm:text-[15px]">
+                {n.title}
+              </span>
+              <span className="mt-0.5 block text-xs text-body/75 max-sm:text-[13px]">
+                {n.body}
+              </span>
+            </span>
+          </span>
+        </button>
+      </li>
+    );
+  });
+
   return (
     <div className={`relative ${className}`}>
       <button
@@ -181,63 +251,43 @@ export default function NotificationBell({
         ) : null}
       </button>
 
-      {open ? (
+      {open && !phone ? (
         <div
           ref={panelRef}
           id={panelId}
           role="region"
           aria-label="Notifications"
-          className="absolute top-[calc(100%+0.5rem)] right-0 z-50 w-[min(100vw-2rem,22rem)] overflow-hidden rounded-2xl border border-line bg-elev shadow-xl"
+          className="absolute top-[calc(100%+0.5rem)] right-0 z-50 w-88 overflow-hidden rounded-2xl border border-line bg-elev shadow-xl"
         >
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <p className="text-sm font-semibold">Notifications</p>
-            {unreadCount > 0 ? (
-              <button
-                type="button"
-                className="font-mono text-2xs text-brand-ink hover:underline"
-                onClick={markAllRead}
-              >
-                Mark all read
-              </button>
-            ) : null}
+            {markAllButton}
           </div>
-          <ul className="max-h-80 overflow-y-auto">
-            {notices.map((n) => {
-              const unreadItem = !readIds.has(n.id);
-              return (
-                <li key={n.id} className="border-b border-line last:border-b-0">
-                  <button
-                    type="button"
-                    className={`block w-full px-4 py-3 text-left transition-colors hover:bg-surface ${
-                      unreadItem ? "bg-brand-500/5" : ""
-                    }`}
-                    onClick={() => handleNotice(n)}
-                  >
-                    <span className="flex items-start gap-2">
-                      {unreadItem ? (
-                        <span
-                          className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500"
-                          aria-hidden
-                        />
-                      ) : (
-                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0" />
-                      )}
-                      <span className="min-w-0">
-                        <span className="block text-sm font-medium">
-                          {n.title}
-                        </span>
-                        <span className="mt-0.5 block text-xs text-muted">
-                          {n.body}
-                        </span>
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <ul className="max-h-80 overflow-y-auto">{items}</ul>
         </div>
       ) : null}
+
+      <Dialog open={open && phone} onOpenChange={setOpen}>
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader className="flex-row items-center justify-between gap-3">
+            <DialogTitle>Notifications</DialogTitle>
+            {markAllButton}
+          </DialogHeader>
+          <DialogBody className="px-0 pb-0 sm:px-0">
+            <ul className="border-t border-line">{items}</ul>
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose asChild>
+              <button
+                type="button"
+                className="h-12 w-full rounded-2xl border border-line bg-surface text-[15px] font-medium text-body"
+              >
+                Close
+              </button>
+            </DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

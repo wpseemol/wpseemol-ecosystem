@@ -3,8 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Popover } from "radix-ui";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   fetchSudokuNotifications,
   markSudokuNotificationsRead,
@@ -16,6 +25,21 @@ import { cn } from "@/lib/utils";
 const POLL_MS = 30_000;
 const LOCAL_READ_KEY = "sudoku_account_notices_read";
 export const SUDOKU_NOTIFICATIONS_EVENT = "sudoku:notifications";
+const PHONE_QUERY = "(max-width: 639px)";
+
+function subscribePhone(cb: () => void) {
+  const mq = window.matchMedia(PHONE_QUERY);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+
+function usePhone() {
+  return useSyncExternalStore(
+    subscribePhone,
+    () => window.matchMedia(PHONE_QUERY).matches,
+    () => false,
+  );
+}
 
 type LocalNotice = {
   id: string;
@@ -118,6 +142,7 @@ export function NotificationBell({ onNavigate }: { onNavigate?: (href: string) =
   const { user } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const phone = usePhone();
   const [serverItems, setServerItems] = useState<SudokuNotification[]>([]);
   const [serverUnread, setServerUnread] = useState(0);
   const [localRead, setLocalRead] = useState<Set<string>>(() => loadLocalRead());
@@ -187,154 +212,187 @@ export function NotificationBell({ onNavigate }: { onNavigate?: (href: string) =
     else router.push(href);
   };
 
-  return (
-    <Popover.Root
-      open={open}
-      onOpenChange={(v) => {
-        setOpen(v);
-        if (v) {
-          void load();
-          if (serverUnread > 0) {
-            window.setTimeout(() => {
-              setServerUnread(0);
-              setServerItems((prev) =>
-                prev.map((n) => (n.readAt ? n : { ...n, readAt: new Date().toISOString() })),
-              );
-              void markSudokuNotificationsRead().catch(() => {});
-            }, 1000);
-          }
-        }
-      }}
-    >
-      <Popover.Trigger asChild>
+  const headerActions = (
+    <div className="flex items-center gap-2">
+      {totalUnread > 0 ? (
         <button
           type="button"
-          className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-elev text-body transition-colors hover:bg-surface"
-          aria-label={totalUnread ? `Notifications — ${totalUnread} unread` : "Notifications"}
+          onClick={() => void markAll()}
+          className="font-mono text-2xs text-brand-ink hover:underline"
         >
-          <svg
-            viewBox="0 0 24 24"
-            className={cn("size-4.5", totalUnread > 0 && "bell-ring")}
-            fill="none"
-            aria-hidden
-          >
-            <path
-              d="M6 9.5a6 6 0 1 1 12 0c0 4.5 1.8 6 1.8 6H4.2S6 14 6 9.5Z"
-              stroke="currentColor"
-              strokeWidth="1.75"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M10 19a2.2 2.2 0 0 0 4 0"
-              stroke="currentColor"
-              strokeWidth="1.75"
-              strokeLinecap="round"
-            />
-          </svg>
-          {totalUnread > 0 ? (
-            <span className="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1 font-mono text-[10px] font-bold text-white ring-2 ring-ink">
-              {totalUnread > 9 ? "9+" : totalUnread}
-            </span>
-          ) : null}
+          Mark all read
         </button>
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          align="end"
-          sideOffset={8}
-          collisionPadding={12}
-          className="z-1100 w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden rounded-card border border-line bg-elev shadow-[0_24px_60px_-24px_rgb(0_0_0/0.6)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
-        >
-          <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-            <p className="font-display text-base font-bold text-body">Notifications</p>
-            <div className="flex items-center gap-2">
-              {totalUnread > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => void markAll()}
-                  className="font-mono text-2xs text-brand-ink hover:underline"
-                >
-                  Mark all read
-                </button>
+      ) : null}
+      <Link
+        href="/account"
+        onClick={() => setOpen(false)}
+        className="rounded-lg border border-line px-2.5 py-1 font-mono text-2xs tracking-widest text-body uppercase transition-colors hover:text-brand-ink"
+      >
+        Account
+      </Link>
+    </div>
+  );
+
+  const list = (
+    <>
+      {serverItems.map((n) => {
+        const copy = serverNoticeCopy(n.type);
+        const isUnread = !n.readAt;
+        return (
+          <li
+            key={n.id}
+            className={cn(
+              "border-b border-line last:border-0",
+              isUnread && "bg-brand-500/8",
+            )}
+          >
+            <button
+              type="button"
+              onClick={() => openHref(copy.href)}
+              className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface"
+            >
+              <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl bg-brand/15 font-mono text-xs font-bold text-brand-ink">
+                9×9
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-body">{copy.title}</span>
+                <span className="mt-0.5 block text-xs text-muted">{copy.body}</span>
+                <span className="mt-1 block font-mono text-2xs text-muted">
+                  {timeAgo(n.createdAt)}
+                </span>
+              </span>
+              {isUnread ? (
+                <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-400" />
               ) : null}
-              <Link
-                href="/account"
-                onClick={() => setOpen(false)}
-                className="rounded-lg border border-line px-2.5 py-1 font-mono text-2xs tracking-widest text-body uppercase transition-colors hover:text-brand-ink"
-              >
-                Account
-              </Link>
-            </div>
-          </div>
+            </button>
+          </li>
+        );
+      })}
 
-          <ul className="max-h-[min(26rem,70vh)] overflow-y-auto scrollbar-none">
-            {serverItems.map((n) => {
-              const copy = serverNoticeCopy(n.type);
-              const isUnread = !n.readAt;
-              return (
-                <li
-                  key={n.id}
-                  className={cn(
-                    "border-b border-line last:border-0",
-                    isUnread && "bg-brand-500/8",
-                  )}
-                >
-                  <button
-                    type="button"
-                    onClick={() => openHref(copy.href)}
-                    className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface"
-                  >
-                    <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl bg-brand/15 font-mono text-xs font-bold text-brand-ink">
-                      9×9
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold text-body">{copy.title}</span>
-                      <span className="mt-0.5 block text-xs text-muted">{copy.body}</span>
-                      <span className="mt-1 block font-mono text-2xs text-muted">
-                        {timeAgo(n.createdAt)}
-                      </span>
-                    </span>
-                    {isUnread ? (
-                      <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-400" />
-                    ) : null}
-                  </button>
-                </li>
-              );
-            })}
+      {accountTips.map((tip) => {
+        const isUnread = !localRead.has(tip.id);
+        return (
+          <li
+            key={tip.id}
+            className={cn(
+              "border-b border-line last:border-0",
+              isUnread && "bg-brand-500/5",
+            )}
+          >
+            <button
+              type="button"
+              onClick={() => openHref(tip.href, tip.id)}
+              className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface"
+            >
+              <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-500" style={{ opacity: isUnread ? 1 : 0.2 }} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-body">{tip.title}</span>
+                <span className="mt-0.5 block text-xs text-muted">{tip.body}</span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
 
-            {accountTips.map((tip) => {
-              const isUnread = !localRead.has(tip.id);
-              return (
-                <li
-                  key={tip.id}
-                  className={cn(
-                    "border-b border-line last:border-0",
-                    isUnread && "bg-brand-500/5",
-                  )}
-                >
-                  <button
-                    type="button"
-                    onClick={() => openHref(tip.href, tip.id)}
-                    className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface"
-                  >
-                    <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-500" style={{ opacity: isUnread ? 1 : 0.2 }} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold text-body">{tip.title}</span>
-                      <span className="mt-0.5 block text-xs text-muted">{tip.body}</span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
+      {serverItems.length === 0 && accountTips.length === 0 ? (
+        <li className="px-4 py-10 text-center text-sm text-muted">
+          All caught up! Championship wins, pattern claims, and Winner Ad updates appear here.
+        </li>
+      ) : null}
+    </>
+  );
 
-            {serverItems.length === 0 && accountTips.length === 0 ? (
-              <li className="px-4 py-10 text-center text-sm text-muted">
-                All caught up! Championship wins, pattern claims, and Winner Ad updates appear here.
-              </li>
+  return (
+    <>
+      <Popover.Root
+        open={open}
+        onOpenChange={(v) => {
+          setOpen(v);
+          if (v) {
+            void load();
+            if (serverUnread > 0) {
+              window.setTimeout(() => {
+                setServerUnread(0);
+                setServerItems((prev) =>
+                  prev.map((n) => (n.readAt ? n : { ...n, readAt: new Date().toISOString() })),
+                );
+                void markSudokuNotificationsRead().catch(() => {});
+              }, 1000);
+            }
+          }
+        }}
+      >
+        <Popover.Trigger asChild>
+          <button
+            type="button"
+            className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-elev text-body transition-colors hover:bg-surface"
+            aria-label={totalUnread ? `Notifications — ${totalUnread} unread` : "Notifications"}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className={cn("size-4.5", totalUnread > 0 && "bell-ring")}
+              fill="none"
+              aria-hidden
+            >
+              <path
+                d="M6 9.5a6 6 0 1 1 12 0c0 4.5 1.8 6 1.8 6H4.2S6 14 6 9.5Z"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M10 19a2.2 2.2 0 0 0 4 0"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+              />
+            </svg>
+            {totalUnread > 0 ? (
+              <span className="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1 font-mono text-[10px] font-bold text-white ring-2 ring-ink">
+                {totalUnread > 9 ? "9+" : totalUnread}
+              </span>
             ) : null}
-          </ul>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+          </button>
+        </Popover.Trigger>
+        {phone ? null : (
+          <Popover.Portal>
+            <Popover.Content
+              align="end"
+              sideOffset={8}
+              collisionPadding={12}
+              className="z-1100 w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden rounded-card border border-line bg-elev shadow-[0_24px_60px_-24px_rgb(0_0_0/0.6)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+                <p className="font-display text-base font-bold text-body">Notifications</p>
+                {headerActions}
+              </div>
+              <ul className="max-h-[min(26rem,70vh)] overflow-y-auto scrollbar-none">{list}</ul>
+            </Popover.Content>
+          </Popover.Portal>
+        )}
+      </Popover.Root>
+
+      <Dialog open={open && phone} onOpenChange={setOpen}>
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader className="flex-row items-center justify-between gap-3">
+            <DialogTitle>Notifications</DialogTitle>
+            {headerActions}
+          </DialogHeader>
+          <DialogBody className="px-0 pb-0 sm:px-0">
+            <ul className="border-t border-line">{list}</ul>
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose asChild>
+              <button
+                type="button"
+                className="h-12 w-full rounded-2xl border border-line bg-surface text-[15px] font-medium text-body"
+              >
+                Close
+              </button>
+            </DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

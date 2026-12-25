@@ -9,7 +9,15 @@ import UserAvatar from "@/components/UserAvatar";
 import { headerFirstName } from "@/lib/auth";
 import { requestLocate, useLocateBusy } from "@/lib/locate-bus";
 import { wpseemolSiteUrl } from "@/lib/site";
-import { WpseemolMark } from "./wpseemol-mark";
+
+function HomeIcon() {
+    return (
+        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M3 10.5 12 3l9 7.5" />
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" />
+        </svg>
+    );
+}
 
 function ToolsIcon() {
     return (
@@ -54,7 +62,7 @@ const TAB =
     "flex flex-1 flex-col items-center justify-center gap-1 pt-2 pb-1.5 text-2xs font-medium transition-colors";
 
 /**
- * App-style bottom navigation for phones: Home · Locate (raised action) · Account.
+ * App-style bottom navigation for phones: Home · Tools · Locate (raised action) · Saved · Account.
  * Sets --gads-bottom-offset so the shared ad banner sits above it.
  */
 export function MobileTabBar() {
@@ -127,16 +135,14 @@ export function MobileTabBar() {
             }`}
         >
             <div className="mx-auto flex max-w-md items-end px-1">
-                <a
-                    href={wpseemolSiteUrl()}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Open wpseemol.site"
-                    className={`${TAB} text-muted`}
+                <Link
+                    href="/"
+                    className={`${TAB} ${pathname === "/" ? "text-brand-ink" : "text-muted"}`}
+                    aria-current={pathname === "/" ? "page" : undefined}
                 >
-                    <WpseemolMark />
-                    wpseemol
-                </a>
+                    <HomeIcon />
+                    Home
+                </Link>
                 <a
                     href={`${wpseemolSiteUrl()}/tools`}
                     target="_blank"
