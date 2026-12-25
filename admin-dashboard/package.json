@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.15.0",
   "description": "wpseemol admin-dashboard — users, contacts, social moderation",
   "scripts": {
     "dev": "vite --port 3003",

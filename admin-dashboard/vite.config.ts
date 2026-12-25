@@ -58,5 +58,8 @@ export default defineConfig({
     "import.meta.env.VITE_API_PUBLIC_KEY": JSON.stringify(
       fileEnv.VITE_API_PUBLIC_KEY || process.env.VITE_API_PUBLIC_KEY || "",
     ),
+    "import.meta.env.VITE_SITE_URL": JSON.stringify(
+      fileEnv.VITE_SITE_URL || process.env.VITE_SITE_URL || "",
+    ),
   },
 });

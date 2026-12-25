@@ -1,8 +1,7 @@
 node_modules
 .next
-.env
-.env.dev
-.env.pro
+.env*
+!.env*.example
 *.db
 *.db-journal
 prisma/dev.db
