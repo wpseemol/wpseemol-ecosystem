@@ -1633,7 +1633,7 @@ describe("locate saved places keep checkout copy and postcode", () => {
   test("401 without login, 403 from another app, 404 for unknown id", async () => {
     assert.equal((await loc("")).status, 401);
     assert.equal(
-      (await loc("", { token: tokens[P1.id], level: "tictactoe" })).status,
+      (await call("/v1/locate/places", { token: tokens[P1.id], level: "tictactoe" })).status,
       403,
     );
     assert.equal(
