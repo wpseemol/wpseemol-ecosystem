@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -56,13 +57,9 @@ const CONTENT_AD_SLOTS = [
   "end",
 ] as const;
 
-export function LocateApp({
-  faq,
-  autoLocate = false,
-}: {
-  faq?: ReactNode;
-  autoLocate?: boolean;
-}) {
+export function LocateApp({ faq }: { faq?: ReactNode }) {
+  const searchParams = useSearchParams();
+  const autoLocate = searchParams.get("go") === "1";
   const [state, setState] = useState<LocateState>({
     status: "idle",
     coords: null,

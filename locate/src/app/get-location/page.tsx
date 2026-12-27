@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { LocateApp } from "@/components/locate-app";
 
 export const metadata: Metadata = {
@@ -13,11 +14,10 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function GetLocationPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ go?: string }>;
-}) {
-  const sp = await searchParams;
-  return <LocateApp autoLocate={sp.go === "1"} />;
+export default function GetLocationPage() {
+  return (
+    <Suspense fallback={null}>
+      <LocateApp />
+    </Suspense>
+  );
 }
