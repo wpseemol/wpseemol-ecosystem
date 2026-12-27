@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { PhotoGallery } from "./photo-gallery";
+import { LocationDetailsSheet } from "./location-details-sheet";
 import { WithFeedAds } from "./places-ads";
 import UserAvatar from "./UserAvatar";
 import {
@@ -13,7 +12,8 @@ import {
     type InboxShare,
 } from "@/lib/place-friends";
 import { createPlace } from "@/lib/places";
-import { directionsUrl, locatePinUrl } from "@/lib/share";
+import { fullShareAddress } from "@/lib/place-copy";
+import { directionsUrl } from "@/lib/share";
 
 function timeAgo(iso: string) {
     const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
@@ -34,10 +34,9 @@ function InboxCard({
     const p = share.place;
     const [busy, setBusy] = useState(false);
     const [savedCopy, setSavedCopy] = useState(false);
+    const [detailsOpen, setDetailsOpen] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const pinHref = p.shareSlug
-        ? `/p/${p.shareSlug}`
-        : locatePinUrl({ lat: p.lat, lng: p.lng, address: p.address, name: p.name, landmark: p.landmark });
+    const fullAddress = fullShareAddress(p.address);
 
     async function run(fn: () => Promise<void>) {
         setBusy(true);
@@ -73,35 +72,41 @@ function InboxCard({
             ) : null}
 
             {p.photos.length ? (
-                <div className="mt-3">
-                    <PhotoGallery photos={p.photos} title={p.name} />
-                </div>
+                <button
+                    type="button"
+                    onClick={() => setDetailsOpen(true)}
+                    aria-label={`Open details for ${p.name}`}
+                    className="relative mt-3 block aspect-2/1 w-full overflow-hidden rounded-xl border border-line bg-surface"
+                >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                        src={p.photos[0].url}
+                        alt=""
+                        className="h-full w-full object-cover"
+                    />
+                </button>
             ) : null}
 
-            <h2 className="mt-3 font-display text-lg leading-tight text-body">{p.name}</h2>
-            {p.landmark ? <p className="mt-0.5 text-[14px] text-body">{p.landmark}</p> : null}
-            {p.postcode ? (
-                <p className="mt-0.5 font-mono text-[13px] font-semibold text-brand-ink">
-                    Postcode {p.postcode}
-                </p>
-            ) : null}
-            {p.address ? <p className="mt-0.5 line-clamp-2 text-[13px] text-muted whitespace-pre-wrap">{p.address}</p> : null}
+            <button
+                type="button"
+                onClick={() => setDetailsOpen(true)}
+                className="mt-3 w-full text-left"
+            >
+                <h2 className="font-display text-lg leading-tight text-body">{p.name}</h2>
+                {fullAddress ? (
+                    <p className="mt-0.5 line-clamp-2 text-[13px] text-muted">{fullAddress}</p>
+                ) : null}
+            </button>
 
-            <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="mt-3">
                 <a
                     href={directionsUrl(p.lat, p.lng)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-10 items-center justify-center rounded-xl bg-brand-600 text-sm font-semibold text-white"
+                    className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-brand-600 text-sm font-semibold text-white"
                 >
                     Directions
                 </a>
-                <Link
-                    href={pinHref}
-                    className="inline-flex h-10 items-center justify-center rounded-xl border border-line bg-surface text-sm text-body"
-                >
-                    Open pin
-                </Link>
             </div>
             <div className="mt-2 flex items-center gap-2">
                 <button
@@ -142,6 +147,17 @@ function InboxCard({
                 </button>
             </div>
             {error ? <p role="alert" className="mt-2 text-sm text-danger">{error}</p> : null}
+            {detailsOpen ? (
+                <LocationDetailsSheet
+                    name={p.name}
+                    address={p.address}
+                    lat={p.lat}
+                    lng={p.lng}
+                    photos={p.photos}
+                    compact
+                    onClose={() => setDetailsOpen(false)}
+                />
+            ) : null}
         </li>
     );
 }

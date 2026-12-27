@@ -9,6 +9,7 @@ import {
 } from "react";
 import {
   buildShareMessage,
+  directionsUrl,
   locatePinUrl,
   sharePhotoUrl,
   shareTitle,
@@ -283,8 +284,8 @@ export function ShareLocation({
       </a>
 
       <a
-        href={`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(
-          message.replace(`View pin: ${url}`, "").replace(/\n{3,}/g, "\n\n"),
+        href={`https://t.me/share/url?url=${encodeURIComponent(directionsUrl(coords.lat, coords.lng))}&text=${encodeURIComponent(
+          message,
         )}`}
         target="_blank"
         rel="noopener noreferrer"

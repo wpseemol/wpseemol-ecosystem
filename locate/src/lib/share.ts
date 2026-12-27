@@ -1,5 +1,5 @@
-import { formatCoord } from "./geocode";
 import { encodePin } from "./pin-code";
+import { fullShareAddress } from "./place-copy";
 import { locateSiteUrl } from "./site";
 
 export type ShareTarget = {
@@ -57,21 +57,15 @@ export function shareTitle(t: ShareTarget) {
 }
 
 /**
- * Plain text only — emoji pre-filled through wa.me turn into "�" on
- * WhatsApp Web / desktop, so the message stays ASCII-safe punctuation.
+ * Chat share text: directions, then the public photo, then the full address.
+ * Checkout fields, coordinates, and pin links stay out of the message.
  */
 export function buildShareMessage(t: ShareTarget) {
   const lines = [shareTitle(t), ""];
-  if (t.landmark?.trim()) lines.push(`Landmark: ${t.landmark.trim()}`);
-  if (t.postcode?.trim()) lines.push(`Postcode: ${t.postcode.trim()}`);
-  if (t.address?.trim()) lines.push(`Address: ${t.address.trim()}`);
-  lines.push(`Coordinates: ${formatCoord(t.lat)}, ${formatCoord(t.lng)}`);
-  lines.push("");
-  lines.push(`View pin: ${locatePinUrl(t)}`);
+  lines.push(`Directions: ${directionsUrl(t.lat, t.lng)}`);
   const photo = sharePhotoUrl(t);
   if (photo) lines.push(`Photo: ${photo}`);
-  lines.push(`Directions: ${directionsUrl(t.lat, t.lng)}`);
-  lines.push("");
-  lines.push("Shared with Locate by wpseemol");
+  const address = fullShareAddress(t.address);
+  if (address) lines.push(`Address: ${address}`);
   return lines.join("\n");
 }

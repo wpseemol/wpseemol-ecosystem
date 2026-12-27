@@ -166,10 +166,9 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
       ? `${formatCoord(coords.lat)}, ${formatCoord(coords.lng)}`
       : "";
   const locationCopy = coords
-    ? checkout.copyAll.trim() ||
-      locationCopyAll({
+    ? locationCopyAll({
         name: "Current location",
-        address: address?.formatted,
+        address: checkout.copyAll || address?.formatted,
         postcode: checkout.postcode || address?.postcode,
         lat: coords.lat,
         lng: coords.lng,

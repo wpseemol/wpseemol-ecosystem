@@ -3,6 +3,7 @@
 import { formatCoord } from "@/lib/geocode";
 import {
   checkoutCopyRows,
+  fullShareAddress,
   locationCopyAll,
   type CopyableLocation,
 } from "@/lib/place-copy";
@@ -11,14 +12,15 @@ import { CopyButton } from "./copy-button";
 import { PhotoGallery } from "./photo-gallery";
 import { Sheet } from "./sheet";
 
-const ROW =
-  "flex items-start gap-3 rounded-xl border border-line bg-surface p-3";
+const ROW = "rounded-xl border border-line bg-surface p-3";
 const LABEL =
-  "w-24 shrink-0 pt-0.5 font-mono text-2xs uppercase tracking-[0.12em] text-muted";
+  "font-mono text-2xs uppercase tracking-[0.12em] text-muted";
 
 type Props = CopyableLocation & {
   accuracyM?: number | null;
   photos?: { id: string; url: string }[];
+  /** Friend share: photo, full address, and directions only. */
+  compact?: boolean;
   onClose: () => void;
 };
 
@@ -37,15 +39,19 @@ function CopyRow({
     <div
       className={`${ROW} ${highlight ? "border-brand-500/40 bg-brand-500/10" : ""}`}
     >
-      <p className={LABEL}>{label}</p>
-      <p
-        className={`min-w-0 flex-1 whitespace-pre-wrap text-[14px] text-body ${
-          mono ? "font-mono text-[13px]" : ""
-        } ${highlight ? "font-mono text-lg font-semibold tracking-wide" : ""}`}
-      >
-        {value}
-      </p>
-      <CopyButton value={value} />
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <p className={LABEL}>{label}</p>
+          <p
+            className={`mt-1 whitespace-pre-wrap text-[14px] text-body ${
+              mono ? "font-mono text-[13px]" : ""
+            } ${highlight ? "font-mono text-lg font-semibold tracking-wide" : ""}`}
+          >
+            {value}
+          </p>
+        </div>
+        <CopyButton value={value} />
+      </div>
     </div>
   );
 }
@@ -60,18 +66,22 @@ export function LocationDetailsSheet({
   lng,
   accuracyM,
   photos = [],
+  compact = false,
   onClose,
 }: Props) {
   const title = name?.trim() || "Location details";
   const coordsText = `${formatCoord(lat)}, ${formatCoord(lng)}`;
-  const copyAll = locationCopyAll({
-    name,
-    landmark,
-    address,
-    postcode,
-    lat,
-    lng,
-  });
+  const simpleAddress = fullShareAddress(address);
+  const copyAll = compact
+    ? simpleAddress || ""
+    : locationCopyAll({
+        name,
+        landmark,
+        address,
+        postcode,
+        lat,
+        lng,
+      });
   const addressRows = address?.trim() ? checkoutCopyRows(address) : [];
   const showCheckoutRows =
     addressRows.length > 1 ||
@@ -83,7 +93,11 @@ export function LocationDetailsSheet({
   return (
     <Sheet
       title={title}
-      description="Copy any field, or copy everything at once."
+      description={
+        compact
+          ? "Directions, photo, and the full address."
+          : "Copy any field, or copy everything at once."
+      }
       size="md"
       onClose={onClose}
       footer={
@@ -114,38 +128,46 @@ export function LocationDetailsSheet({
           />
         ) : null}
 
-        {name?.trim() ? <CopyRow label="Name" value={name.trim()} /> : null}
-        {landmark?.trim() ? (
-          <CopyRow label="Landmark" value={landmark.trim()} />
-        ) : null}
-        {postcode?.trim() && !checkoutHasPostcode ? (
-          <CopyRow label="Postcode" value={postcode.trim()} highlight />
-        ) : null}
+        {compact ? (
+          simpleAddress ? (
+            <CopyRow label="Address" value={simpleAddress} />
+          ) : null
+        ) : (
+          <>
+            {name?.trim() ? <CopyRow label="Name" value={name.trim()} /> : null}
+            {landmark?.trim() ? (
+              <CopyRow label="Landmark" value={landmark.trim()} />
+            ) : null}
+            {postcode?.trim() && !checkoutHasPostcode ? (
+              <CopyRow label="Postcode" value={postcode.trim()} highlight />
+            ) : null}
 
-        {showCheckoutRows
-          ? addressRows.map((row) => (
-              <CopyRow
-                key={`${row.label}-${row.value}`}
-                label={row.label}
-                value={row.value}
-                highlight={/post(al)?\s*code|zip/i.test(row.label)}
-              />
-            ))
-          : address?.trim()
-            ? (
-                <CopyRow label="Address" value={address.trim()} />
-              )
-            : null}
+            {showCheckoutRows
+              ? addressRows.map((row) => (
+                  <CopyRow
+                    key={`${row.label}-${row.value}`}
+                    label={row.label}
+                    value={row.value}
+                    highlight={/post(al)?\s*code|zip/i.test(row.label)}
+                  />
+                ))
+              : address?.trim()
+                ? (
+                    <CopyRow label="Address" value={address.trim()} />
+                  )
+                : null}
 
-        <CopyRow
-          label="Lat / long"
-          value={
-            accuracyM != null
-              ? `${coordsText} · ±${Math.round(accuracyM)}m`
-              : coordsText
-          }
-          mono
-        />
+            <CopyRow
+              label={
+                accuracyM != null
+                  ? `Lat / long · ±${Math.round(accuracyM)}m`
+                  : "Lat / long"
+              }
+              value={coordsText}
+              mono
+            />
+          </>
+        )}
       </div>
     </Sheet>
   );

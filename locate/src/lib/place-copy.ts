@@ -22,6 +22,24 @@ export function locationCopyAll(place: CopyableLocation): string {
   return lines.join("\n");
 }
 
+/** One-line full address for chat shares — never the whole checkout dump. */
+export function fullShareAddress(address?: string | null): string | null {
+  const block = address?.trim();
+  if (!block) return null;
+  const en = block.match(/^Full address \(EN\):\s*(.+)$/m);
+  if (en?.[1]?.trim()) return en[1].trim();
+  const bn = block.match(/^Full address \(BN\):\s*(.+)$/m);
+  if (bn?.[1]?.trim()) return bn[1].trim();
+  if (!block.includes("\n")) return block;
+  const first = block
+    .split("\n")
+    .map((line) => line.trim())
+    .find(Boolean);
+  if (!first) return null;
+  const split = first.indexOf(": ");
+  return split > 0 && split < 40 ? first.slice(split + 2).trim() : first;
+}
+
 /** Split a checkout “Copy all” block into labelled rows when it uses `Label: value`. */
 export function checkoutCopyRows(
   block: string,
