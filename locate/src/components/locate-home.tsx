@@ -62,6 +62,14 @@ const FEATURES: Feature[] = [
     },
     {
         icon: CopyIcon,
+        tone: "emerald",
+        title: "Find my postcode",
+        body: "Some checkout forms only ask for a postcode. Locate finds your current one and highlights it so you can copy it in one tap.",
+        href: "/get-location?go=1#postcode",
+        badge: "New",
+    },
+    {
+        icon: CopyIcon,
         tone: "amber",
         title: "One-tap copy for checkout",
         body: "Copy one field or the whole address straight into delivery and checkout forms.",
@@ -112,6 +120,7 @@ const HERO_PILLS: { icon: IconType; label: string }[] = [
     { icon: MapPinIcon, label: "Live map pin" },
     { icon: CrosshairIcon, label: "GPS lat / long" },
     { icon: HouseIcon, label: "Street · Area · Postcode" },
+    { icon: CopyIcon, label: "Current postcode" },
     { icon: CopyIcon, label: "1-tap copy" },
 ];
 
@@ -172,13 +181,13 @@ function Hero() {
                     <h1 className="mt-4 max-w-2xl font-display text-[2rem] leading-[1.05] tracking-tight text-body sm:text-5xl xl:text-[3.5rem]">
                         Find your current location,{" "}
                         <span className="bg-linear-to-r from-brand-500 via-cyan-500 to-emerald-500 bg-clip-text text-transparent">
-                            lat / long &amp; address
+                            postcode, lat / long &amp; address
                         </span>
                     </h1>
                     <p className="mt-4 max-w-prose text-[15px] leading-relaxed text-muted sm:text-base">
                         Not sure what to type on a checkout or delivery form? Locate reads your GPS
                         position, shows it on the map, and turns it into a ready-to-copy address —
-                        in seconds.
+                        including your current postcode — in seconds.
                     </p>
 
                     <ul className="mt-5 flex flex-wrap gap-2">
@@ -197,6 +206,9 @@ function Hero() {
                         <FlairButton href="/get-location" variant="primary" className="h-12 px-6! py-0!">
                             <CrosshairIcon size={18} />
                             Get my location
+                        </FlairButton>
+                        <FlairButton href="/get-location?go=1#postcode" variant="ghost" className="h-12 px-6! py-0!">
+                            Find my postcode
                         </FlairButton>
                         <a
                             href="#how-it-works"
@@ -428,6 +440,35 @@ export function LocateHome() {
         <div className="flex min-h-full flex-1 flex-col">
             <main className="shell flex flex-1 flex-col gap-8 py-4 sm:gap-12 sm:py-8">
                 <Hero />
+
+                <section
+                    aria-labelledby="locate-postcode-heading"
+                    className="rounded-card border border-brand-500/35 bg-brand-500/10 p-4 sm:p-6"
+                >
+                    <p className="font-mono text-2xs uppercase tracking-[0.18em] text-brand-ink">
+                        Current postcode
+                    </p>
+                    <h2
+                        id="locate-postcode-heading"
+                        className="mt-2 font-display text-2xl leading-tight text-body sm:text-3xl"
+                    >
+                        Form only wants a postcode? Get yours now.
+                    </h2>
+                    <p className="mt-2 max-w-prose text-[15px] text-muted">
+                        Some checkout and delivery forms only ask for a PIN / ZIP / postcode.
+                        Tap once, allow location, and Locate highlights your current postcode
+                        with a big copy button — easy on a phone.
+                    </p>
+                    <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+                        <FlairButton
+                            href="/get-location?go=1#postcode"
+                            variant="primary"
+                            className="h-12 px-6! py-0!"
+                        >
+                            Find my postcode
+                        </FlairButton>
+                    </div>
+                </section>
 
                 <section aria-labelledby="locate-features-heading">
                     <SectionHeading

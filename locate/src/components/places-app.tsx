@@ -9,12 +9,11 @@ import {
   type FormEvent,
 } from "react";
 import { useAuth } from "./AuthProvider";
-import { CopyButton } from "./copy-button";
 import { FieldError } from "./field-error";
 import { PhotoGallery } from "./photo-gallery";
 import { PlacePhotosSheet } from "./place-photos-sheet";
+import { PlaceShareSheet } from "./place-share-sheet";
 import { SendPlaceSheet } from "./send-place-sheet";
-import { ShareLocation } from "./share-location";
 import { SharedWithMe } from "./shared-with-me";
 import { Sheet } from "./sheet";
 import { SiteFooter } from "./site-footer";
@@ -25,8 +24,6 @@ import {
   deletePlace,
   listPlaces,
   PLACE_CATEGORIES,
-  sharePlace,
-  unsharePlace,
   updatePlace,
   type PlaceCategory,
   type SavedPlace,
@@ -37,14 +34,9 @@ import {
   type PlaceFieldErrors,
 } from "@/lib/form-validation";
 import { directionsUrl } from "@/lib/share";
-import { locateSiteUrl } from "@/lib/site";
 
 const INPUT =
   "w-full rounded-xl border border-line bg-surface px-3.5 py-3 text-[15px] text-body outline-none transition-colors placeholder:text-muted/70 focus:border-brand-500";
-
-function publicLink(slug: string) {
-  return `${locateSiteUrl()}/p/${slug}`;
-}
 
 function CategoryIcon({ category }: { category: PlaceCategory }) {
   const p = {
@@ -110,13 +102,14 @@ function EditPlaceSheet({
   const [category, setCategory] = useState<PlaceCategory>(place.category);
   const [landmark, setLandmark] = useState(place.landmark ?? "");
   const [address, setAddress] = useState(place.address ?? "");
+  const [postcode, setPostcode] = useState(place.postcode ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<PlaceFieldErrors>({});
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    const checked = checkPlaceFields({ name, landmark, address });
+    const checked = checkPlaceFields({ name, landmark, address, postcode });
     setFieldErrors(checked.errors);
     if (!checked.ok) return;
     setSaving(true);
@@ -128,6 +121,7 @@ function EditPlaceSheet({
           category,
           landmark: checked.values.landmark,
           address: checked.values.address,
+          postcode: checked.values.postcode,
         }),
       );
     } catch (err) {
@@ -139,7 +133,7 @@ function EditPlaceSheet({
   return (
     <Sheet
       title="Edit place"
-      description="Change the name, type, landmark or address."
+      description="Change the name, type, landmark, address or postcode."
       size="md"
       onClose={onClose}
       footer={
@@ -229,8 +223,8 @@ function EditPlaceSheet({
                 setFieldErrors((f) => ({ ...f, address: undefined }));
               }}
               maxLength={LIMITS.address}
-              rows={3}
-              className={`${INPUT} resize-none ${fieldErrors.address ? "border-danger" : ""}`}
+              rows={6}
+              className={`${INPUT} resize-none font-mono text-[13px] ${fieldErrors.address ? "border-danger" : ""}`}
               aria-invalid={Boolean(fieldErrors.address)}
               aria-describedby={
                 fieldErrors.address ? "edit-address-error" : undefined
@@ -239,6 +233,24 @@ function EditPlaceSheet({
             <FieldError id="edit-address-error" error={fieldErrors.address} />
           </label>
         </div>
+        <label className="block">
+          <span className="mb-1.5 block text-[13px] font-medium">Postcode</span>
+          <input
+            value={postcode}
+            onChange={(e) => {
+              setPostcode(e.target.value);
+              setFieldErrors((f) => ({ ...f, postcode: undefined }));
+            }}
+            maxLength={LIMITS.postcode}
+            autoComplete="postal-code"
+            className={`${INPUT} font-mono ${fieldErrors.postcode ? "border-danger" : ""}`}
+            aria-invalid={Boolean(fieldErrors.postcode)}
+            aria-describedby={
+              fieldErrors.postcode ? "edit-postcode-error" : undefined
+            }
+          />
+          <FieldError id="edit-postcode-error" error={fieldErrors.postcode} />
+        </label>
         {error ? (
           <p role="alert" className="text-sm text-danger">
             {error}
@@ -468,6 +480,11 @@ function PlaceCard({
           {place.landmark}
         </p>
       ) : null}
+      {place.postcode ? (
+        <p className="mt-0.5 font-mono text-[13px] font-semibold tracking-wide text-brand-ink">
+          Postcode {place.postcode}
+        </p>
+      ) : null}
       <p className="mt-0.5 line-clamp-1 text-[12px] text-muted">
         {place.address || `${place.lat.toFixed(6)}, ${place.lng.toFixed(6)}`}
       </p>
@@ -495,167 +512,6 @@ function PlaceCard({
       {details}
       <div className="mt-auto">{actions}</div>
     </li>
-  );
-}
-
-/** Share apps + public link controls for one place. */
-function PlaceShareSheet({
-  place,
-  onChange,
-  onClose,
-}: {
-  place: SavedPlace;
-  onChange: (p: SavedPlace) => void;
-  onClose: () => void;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const link = place.shareSlug ? publicLink(place.shareSlug) : null;
-  const cover = place.photosPublic ? place.photos[0] : undefined;
-  const [withPhoto, setWithPhoto] = useState(Boolean(cover && link));
-  const sendPhoto = Boolean(cover && link && withPhoto);
-
-  async function run(fn: () => Promise<SavedPlace>) {
-    setBusy(true);
-    setError(null);
-    try {
-      onChange(await fn());
-      return true;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function addPhoto() {
-    if (!link && !(await run(() => sharePlace(place.id)))) return;
-    setWithPhoto(true);
-  }
-
-  return (
-    <Sheet
-      title={`Share “${place.name}”`}
-      description="Send it in a chat app, or turn on a public link."
-      onClose={onClose}
-    >
-      <div className="flex flex-col gap-4">
-        {cover ? (
-          <div className="flex items-center gap-3 rounded-xl border border-line bg-surface p-2.5">
-            {sendPhoto ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={cover.url}
-                alt=""
-                className="h-14 w-18 shrink-0 rounded-lg object-cover"
-              />
-            ) : (
-              <span className="grid h-14 w-18 shrink-0 place-items-center rounded-lg border border-dashed border-line text-muted">
-                <Icon name="photos" size={20} />
-              </span>
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="text-[14px] font-medium text-body">
-                {sendPhoto ? "Photo included" : "Photo not included"}
-              </p>
-              <p className="text-[12px] text-body/80">
-                {sendPhoto
-                  ? "Shows in the chat preview and is attached on phones."
-                  : link
-                    ? "Only the pin and address are sent."
-                    : "Adding it turns on the public link so the photo can show."}
-              </p>
-            </div>
-            {sendPhoto ? (
-              <button
-                type="button"
-                onClick={() => setWithPhoto(false)}
-                className="shrink-0 rounded-lg border border-line px-3 py-1.5 text-[13px] text-body hover:border-danger hover:text-danger"
-              >
-                Remove
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void addPhoto()}
-                className="shrink-0 rounded-lg border border-brand-500/60 px-3 py-1.5 text-[13px] font-semibold text-brand-ink disabled:opacity-60"
-              >
-                Add photo
-              </button>
-            )}
-          </div>
-        ) : null}
-
-        <div>
-          <p className="mb-2 text-[13px] font-medium text-body">Send with</p>
-          <ShareLocation
-            coords={{
-              lat: place.lat,
-              lng: place.lng,
-              accuracy: place.accuracyM ?? undefined,
-            }}
-            address={place.address}
-            place={{
-              name: place.name,
-              landmark: place.landmark,
-              // A /p link previews the cover photo, so without the photo send the short /at link.
-              shareUrl: cover && !sendPhoto ? null : link,
-              shareImage: sendPhoto,
-            }}
-          />
-        </div>
-
-        <div className="rounded-xl border border-line bg-surface p-3">
-          {link ? (
-            <>
-              <p className="text-[13px] text-body">
-                Public link — anyone with it can open this pin
-                {place.photos.length
-                  ? place.photosPublic
-                    ? " and see the photos."
-                    : ". Photos stay hidden."
-                  : "."}
-              </p>
-              <div className="mt-2 flex items-center gap-2">
-                <p className="min-w-0 flex-1 truncate font-mono text-[12px] text-body">
-                  {link}
-                </p>
-                <CopyButton value={link} />
-              </div>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void run(() => unsharePlace(place.id))}
-                className="mt-3 rounded-lg border border-danger/50 px-3 py-1.5 text-[13px] text-danger disabled:opacity-60"
-              >
-                Stop sharing link
-              </button>
-            </>
-          ) : (
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-[13px] text-body">
-                Private — only you can see it.
-              </p>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void run(() => sharePlace(place.id))}
-                className="shrink-0 rounded-lg border border-brand-500/60 px-3 py-1.5 text-[13px] font-semibold text-brand-ink disabled:opacity-60"
-              >
-                Create share link
-              </button>
-            </div>
-          )}
-        </div>
-        {error ? (
-          <p role="alert" className="text-sm text-danger">
-            {error}
-          </p>
-        ) : null}
-      </div>
-    </Sheet>
   );
 }
 

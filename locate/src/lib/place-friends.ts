@@ -13,6 +13,7 @@ export type InboxShare = {
         category: PlaceCategory;
         landmark: string | null;
         address: string | null;
+        postcode: string | null;
         lat: number;
         lng: number;
         accuracyM: number | null;

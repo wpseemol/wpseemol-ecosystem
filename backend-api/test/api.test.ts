@@ -1575,3 +1575,87 @@ describe("wpSketch cloud projects (/v1/sketch/projects)", () => {
   });
 });
 
+describe("locate saved places keep checkout copy and postcode", () => {
+  const locateTokens: Record<string, string> = {};
+
+  before(async () => {
+    locateTokens.p1 = (await createLoginSession({ userId: P1.id, level: "locate" })).token;
+    locateTokens.p2 = (await createLoginSession({ userId: P2.id, level: "locate" })).token;
+  });
+
+  const loc = (path: string, opts: Opts = {}) =>
+    call(`/v1/locate/places${path}`, { ...opts, level: "locate" });
+
+  test("save keeps checkout copy and postcode; public link shows them", async () => {
+    const copy = [
+      "Full address (EN): 12 Test Road, Khulna 9100, Bangladesh",
+      "Street / road: Test Road",
+      "Postal code: 9100",
+      "Country: Bangladesh",
+    ].join("\n");
+    const created = await loc("", {
+      token: locateTokens.p1,
+      body: {
+        name: "API test home",
+        category: "home",
+        landmark: "Blue gate",
+        address: copy,
+        postcode: "9100",
+        lat: 22.8456,
+        lng: 89.5403,
+      },
+    });
+    assert.equal(created.status, 201);
+    const place = created.json.place as {
+      id: string;
+      address: string;
+      postcode: string;
+      shareSlug: string | null;
+    };
+    assert.equal(place.postcode, "9100");
+    assert.match(place.address, /Postal code: 9100/);
+    assert.equal(place.shareSlug, null);
+
+    const shared = await loc(`/${place.id}/share`, { token: locateTokens.p1, method: "POST" });
+    assert.equal(shared.status, 200);
+    const slug = (shared.json.place as { shareSlug: string }).shareSlug;
+    assert.ok(slug);
+
+    const pub = await loc(`/shared/${slug}`);
+    assert.equal(pub.status, 200);
+    const view = pub.json.place as { postcode: string; address: string };
+    assert.equal(view.postcode, "9100");
+    assert.match(view.address, /Test Road/);
+
+    await prisma.savedPlace.deleteMany({ where: { id: place.id } });
+  });
+
+  test("401 without login, 403 from another app, 404 for unknown id", async () => {
+    assert.equal((await loc("")).status, 401);
+    assert.equal(
+      (await loc("", { token: tokens[P1.id], level: "tictactoe" })).status,
+      403,
+    );
+    assert.equal(
+      (await loc("/clxxxxxxxxxxxxxxxxxxxxxx", { token: locateTokens.p1, method: "PATCH", body: { name: "Nope" } })).status,
+      404,
+    );
+    assert.equal((await loc("/shared/not-a-real-slug")).status, 404);
+  });
+
+  test("hostile checkout copy is rejected with JSON errors", async () => {
+    const cases = [
+      { name: "<script>alert(1)</script>", lat: 22.8, lng: 89.5 },
+      { name: "Home", address: "ok", postcode: "<b>9100</b>", lat: 22.8, lng: 89.5 },
+      { name: "Home", address: "a".repeat(2001), lat: 22.8, lng: 89.5 },
+      { name: "Home", lat: "22.8", lng: 89.5 },
+    ];
+    for (const body of cases) {
+      const r = await loc("", { token: locateTokens.p1, body });
+      assert.equal(r.status, 400, JSON.stringify(body).slice(0, 80));
+      assert.equal(r.json.ok, false);
+      assert.equal(typeof r.json.error, "string");
+    }
+  });
+});
+

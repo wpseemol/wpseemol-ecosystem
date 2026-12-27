@@ -7,7 +7,8 @@
 export const LIMITS = {
   placeName: 80,
   landmark: 300,
-  address: 500,
+  address: 2000,
+  postcode: 32,
   note: 200,
   namePart: 60,
   link: 300,
@@ -52,14 +53,15 @@ export function checkText(
 }
 
 export type PlaceFieldErrors = Partial<
-  Record<"name" | "landmark" | "address", string>
+  Record<"name" | "landmark" | "address" | "postcode", string>
 >;
 
-/** Name (required) + landmark + address — Save and Edit place forms. */
+/** Name (required) + landmark + address + postcode — Save and Edit place forms. */
 export function checkPlaceFields(input: {
   name: string;
   landmark: string;
   address: string;
+  postcode?: string;
 }) {
   const name = checkText("Name", input.name, LIMITS.placeName, {
     required: true,
@@ -70,10 +72,12 @@ export function checkPlaceFields(input: {
   const address = checkText("Address", input.address, LIMITS.address, {
     multiline: true,
   });
+  const postcode = checkText("Postcode", input.postcode ?? "", LIMITS.postcode);
   const errors: PlaceFieldErrors = {};
   if (name.error) errors.name = name.error;
   if (landmark.error) errors.landmark = landmark.error;
   if (address.error) errors.address = address.error;
+  if (postcode.error) errors.postcode = postcode.error;
   return {
     ok: Object.keys(errors).length === 0,
     errors,
@@ -81,8 +85,18 @@ export function checkPlaceFields(input: {
       name: name.value ?? "",
       landmark: landmark.value,
       address: address.value,
+      postcode: postcode.value,
     },
   };
+}
+
+/** Pull a postcode out of a checkout “Copy all” block. */
+export function postcodeFromCheckout(block: string): string {
+  const line = block
+    .split("\n")
+    .map((s) => s.trim())
+    .find((s) => /^postal code:/i.test(s));
+  return line ? line.replace(/^postal code:\s*/i, "").trim() : "";
 }
 
 /** http(s) links only — blank is fine (optional field). */

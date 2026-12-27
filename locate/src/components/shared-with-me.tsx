@@ -80,7 +80,12 @@ function InboxCard({
 
             <h2 className="mt-3 font-display text-lg leading-tight text-body">{p.name}</h2>
             {p.landmark ? <p className="mt-0.5 text-[14px] text-body">{p.landmark}</p> : null}
-            {p.address ? <p className="mt-0.5 line-clamp-2 text-[13px] text-muted">{p.address}</p> : null}
+            {p.postcode ? (
+                <p className="mt-0.5 font-mono text-[13px] font-semibold text-brand-ink">
+                    Postcode {p.postcode}
+                </p>
+            ) : null}
+            {p.address ? <p className="mt-0.5 line-clamp-2 text-[13px] text-muted whitespace-pre-wrap">{p.address}</p> : null}
 
             <div className="mt-3 grid grid-cols-2 gap-2">
                 <a
@@ -109,6 +114,7 @@ function InboxCard({
                                 category: p.category,
                                 landmark: p.landmark,
                                 address: p.address,
+                                postcode: p.postcode,
                                 lat: p.lat,
                                 lng: p.lng,
                                 accuracyM: p.accuracyM,

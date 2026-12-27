@@ -365,8 +365,10 @@ model SavedPlace {
   category     String            @default("other") @db.VarChar(16)
   /// User's own directions, e.g. "Blue gate, opposite Sonadanga mosque"
   landmark     String?           @db.VarChar(300)
-  /// Geocoded / edited street address at save time
-  address      String?           @db.VarChar(500)
+  /// Checkout copy (all address fields) saved with the pin
+  address      String?           @db.VarChar(2000)
+  /// Postal / ZIP code at save time — handy when a form only asks for this
+  postcode     String?           @db.VarChar(32)
   lat          Float
   lng          Float
   accuracyM    Int?

@@ -118,12 +118,19 @@ const FIELD_DEFS: FieldDef[] = [
 
 type EditableMap = Partial<Record<FieldKey, string>>;
 
+export type CheckoutSnapshot = {
+  copyAll: string;
+  postcode: string;
+  formatted: string;
+};
+
 type Props = {
   coords: Coords | null;
   address: AddressParts | null;
   loading?: boolean;
   onReload?: () => void;
   onCopyBlockChange?: (block: string) => void;
+  onSnapshotChange?: (snapshot: CheckoutSnapshot) => void;
 };
 
 function seedFromAddress(
@@ -163,6 +170,7 @@ export function AddressFields({
   loading = false,
   onReload,
   onCopyBlockChange,
+  onSnapshotChange,
 }: Props) {
   const [values, setValues] = useState<EditableMap>({});
   const [seededFrom, setSeededFrom] = useState<{ coords: Props["coords"]; address: Props["address"] } | null>(null);
@@ -185,7 +193,12 @@ export function AddressFields({
 
   useEffect(() => {
     onCopyBlockChange?.(block);
-  }, [block, onCopyBlockChange]);
+    onSnapshotChange?.({
+      copyAll: block,
+      postcode: (values.postcode ?? "").trim(),
+      formatted: (values.formatted ?? "").trim(),
+    });
+  }, [block, values.postcode, values.formatted, onCopyBlockChange, onSnapshotChange]);
 
   const hasAddress = Boolean(
     address &&
@@ -270,6 +283,36 @@ export function AddressFields({
             </p>
           ) : null}
 
+          <div
+            id="postcode"
+            className="mb-3 rounded-2xl border border-brand-500/40 bg-brand-500/10 p-3.5 sm:mb-4 sm:p-4"
+          >
+            <p className="font-mono text-2xs uppercase tracking-[0.16em] text-brand-ink">
+              Current postcode
+            </p>
+            <p className="mt-1 text-[13px] leading-snug text-body">
+              Some forms only ask for this. Copy it in one tap.
+            </p>
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+              <input
+                type="text"
+                value={values.postcode ?? ""}
+                onChange={(e) => setField("postcode", e.target.value)}
+                placeholder="Postcode"
+                maxLength={32}
+                enterKeyHint="done"
+                autoComplete="postal-code"
+                aria-label="Current postcode"
+                className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-elev px-3 font-mono text-2xl tracking-wide text-body outline-none placeholder:text-muted/70 focus:border-brand-400"
+              />
+              <CopyButton
+                value={values.postcode ?? ""}
+                label="Copy postcode"
+                className="h-12 w-full sm:h-12 sm:w-auto"
+              />
+            </div>
+          </div>
+
           {nearby.length > 0 ? (
             <div className="mb-3 sm:mb-4">
               <p className="font-mono text-2xs uppercase tracking-[0.14em] text-muted">
@@ -299,7 +342,12 @@ export function AddressFields({
             {fields.map((field) => (
               <li
                 key={field.key}
-                className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3 sm:flex-row sm:items-center sm:gap-3"
+                id={field.key === "postcode" ? "postcode-field" : undefined}
+                className={`flex flex-col gap-2 rounded-xl border p-3 sm:flex-row sm:items-center sm:gap-3 ${
+                  field.key === "postcode"
+                    ? "border-brand-500/40 bg-brand-500/10"
+                    : "border-line bg-surface"
+                }`}
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">

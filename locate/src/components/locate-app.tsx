@@ -11,6 +11,8 @@ import {
 import { formatCoord, reverseGeocode } from "@/lib/geocode";
 import { registerLocateHandler, setLocateBusy } from "@/lib/locate-bus";
 import type { AddressParts, Coords, LocateState } from "@/lib/types";
+import type { CheckoutSnapshot } from "./address-fields";
+import type { SavedPlace } from "@/lib/places";
 import { AdColumn } from "./ad-column";
 import { ContentAd, ContentAdSlots } from "./content-ads";
 import { AddressFields } from "./address-fields";
@@ -54,7 +56,13 @@ const CONTENT_AD_SLOTS = [
   "end",
 ] as const;
 
-export function LocateApp({ faq }: { faq?: ReactNode }) {
+export function LocateApp({
+  faq,
+  autoLocate = false,
+}: {
+  faq?: ReactNode;
+  autoLocate?: boolean;
+}) {
   const [state, setState] = useState<LocateState>({
     status: "idle",
     coords: null,
@@ -62,6 +70,12 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
     error: null,
   });
   const [saveOpen, setSaveOpen] = useState(false);
+  const [checkout, setCheckout] = useState<CheckoutSnapshot>({
+    copyAll: "",
+    postcode: "",
+    formatted: "",
+  });
+  const [savedPlace, setSavedPlace] = useState<SavedPlace | null>(null);
   const requestId = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const resolveAddress = useCallback(async (coords: Coords) => {
@@ -155,6 +169,19 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
   useEffect(() => registerLocateHandler(locate), [locate]);
 
   useEffect(() => {
+    if (autoLocate) locate();
+  }, [autoLocate, locate]);
+
+  useEffect(() => {
+    if (!checkout.postcode) return;
+    if (window.location.hash !== "#postcode") return;
+    document.getElementById("postcode")?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }, [checkout.postcode]);
+
+  useEffect(() => {
     setLocateBusy(isBusy);
   }, [isBusy]);
 
@@ -221,7 +248,8 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
                     />
                     <ShareLocation
                       coords={coords}
-                      address={address?.formatted}
+                      address={checkout.copyAll || address?.formatted}
+                      postcode={checkout.postcode || address?.postcode}
                     />
                   </div>
                 ) : null}
@@ -265,11 +293,31 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
                     </span>
                     <ShareLocation
                       coords={coords}
-                      address={address?.formatted}
+                      address={checkout.copyAll || address?.formatted}
+                      postcode={checkout.postcode || address?.postcode}
                       className="w-full justify-between"
                     />
                   </div>
                 </div>
+              ) : null}
+
+              {checkout.postcode ? (
+                <a
+                  href="#postcode"
+                  className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-brand-500/40 bg-brand-500/10 px-3 py-2.5"
+                >
+                  <span>
+                    <span className="block font-mono text-2xs uppercase tracking-[0.12em] text-brand-ink">
+                      Current postcode
+                    </span>
+                    <span className="font-mono text-xl font-semibold tracking-wide text-body">
+                      {checkout.postcode}
+                    </span>
+                  </span>
+                  <span className="text-[13px] font-medium text-brand-ink">
+                    Copy
+                  </span>
+                </a>
               ) : null}
 
               {coords ? (
@@ -310,7 +358,13 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
 
             {/* Phone: map first, edge to edge. Desktop: below the hero. */}
             <div className="-mx-5 order-first sm:order-0 sm:mx-0">
-              <LocationMap coords={coords} onCoordsChange={onMapCoordsChange} />
+              <LocationMap
+                coords={coords}
+                onCoordsChange={onMapCoordsChange}
+                pinPhoto={savedPlace?.photos[0]?.url ?? null}
+                photos={savedPlace?.photos ?? []}
+                photoTitle={savedPlace?.name ?? "Saved place"}
+              />
             </div>
 
             <ContentAd slot="after-map" />
@@ -327,6 +381,7 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
                       }
                     : locate
                 }
+                onSnapshotChange={setCheckout}
               />
             </div>
 
@@ -350,8 +405,11 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
       {saveOpen && coords ? (
         <SavePlaceSheet
           coords={coords}
-          address={address?.formatted}
+          address={checkout.formatted || address?.formatted}
+          checkoutCopy={checkout.copyAll}
+          postcode={checkout.postcode || address?.postcode}
           onClose={() => setSaveOpen(false)}
+          onSaved={setSavedPlace}
         />
       ) : null}
     </div>

@@ -6,11 +6,13 @@ import { useAuth } from "./AuthProvider";
 import type { SavedImageMeta } from "./ImageSaveForWebModal";
 import { PhotoVisibilityChoice } from "./photo-visibility-choice";
 import { PlacePhotosEditor } from "./place-photos-editor";
+import { PlaceShareSheet } from "./place-share-sheet";
 import { FieldError } from "./field-error";
 import { Sheet } from "./sheet";
 import {
   checkPlaceFields,
   LIMITS,
+  postcodeFromCheckout,
   type PlaceFieldErrors,
 } from "@/lib/form-validation";
 import { uploadPlacePhoto } from "@/lib/place-photos";
@@ -32,6 +34,9 @@ type PendingPhoto = {
 type Props = {
   coords: Coords;
   address?: string | null;
+  /** Full checkout “Copy all” block — kept with the saved pin. */
+  checkoutCopy?: string | null;
+  postcode?: string | null;
   onClose: () => void;
   onSaved?: (place: SavedPlace) => void;
 };
@@ -49,16 +54,28 @@ const DEFAULT_NAME: Record<PlaceCategory, string> = {
 };
 
 /** Save the current pin with the user's own name + landmark (login required). */
-export function SavePlaceSheet({ coords, address, onClose, onSaved }: Props) {
+export function SavePlaceSheet({
+  coords,
+  address,
+  checkoutCopy,
+  postcode,
+  onClose,
+  onSaved,
+}: Props) {
   const { user, loading } = useAuth();
   const [category, setCategory] = useState<PlaceCategory>("home");
   const [name, setName] = useState("Home");
   const [landmark, setLandmark] = useState("");
-  const [addr, setAddr] = useState(address ?? "");
+  const initialCopy = (checkoutCopy || address || "").trim();
+  const [addr, setAddr] = useState(initialCopy);
+  const [pinPostcode, setPinPostcode] = useState(
+    (postcode || postcodeFromCheckout(initialCopy) || "").trim(),
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<PlaceFieldErrors>({});
   const [saved, setSaved] = useState<SavedPlace | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
   const [photos, setPhotos] = useState<PendingPhoto[]>([]);
   const [photoPct, setPhotoPct] = useState<Record<string, number>>({});
   const [photosPublic, setPhotosPublic] = useState(false);
@@ -105,7 +122,12 @@ export function SavePlaceSheet({ coords, address, onClose, onSaved }: Props) {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    const checked = checkPlaceFields({ name, landmark, address: addr });
+    const checked = checkPlaceFields({
+      name,
+      landmark,
+      address: addr,
+      postcode: pinPostcode,
+    });
     setFieldErrors(checked.errors);
     if (!checked.ok) return;
     setSaving(true);
@@ -117,6 +139,7 @@ export function SavePlaceSheet({ coords, address, onClose, onSaved }: Props) {
         category,
         landmark: checked.values.landmark,
         address: checked.values.address,
+        postcode: checked.values.postcode,
         lat: coords.lat,
         lng: coords.lng,
         accuracyM: coords.accuracy ?? null,
@@ -203,13 +226,31 @@ export function SavePlaceSheet({ coords, address, onClose, onSaved }: Props) {
     );
   }
 
+  if (saved && shareOpen) {
+    return (
+      <PlaceShareSheet
+        place={saved}
+        onChange={setSaved}
+        onClose={() => setShareOpen(false)}
+      />
+    );
+  }
+
   if (saved) {
     return (
       <Sheet title="Place saved" onClose={onClose}>
         <p className="text-[15px] text-body">
           <span className="font-semibold">{saved.name}</span> is in your saved
-          places.
+          places, with the same checkout details you just copied.
         </p>
+        {saved.postcode ? (
+          <p className="mt-2 rounded-xl border border-brand-500/40 bg-brand-500/10 px-3 py-2 text-[15px] text-body">
+            Postcode{" "}
+            <span className="font-mono text-lg font-semibold tracking-wide">
+              {saved.postcode}
+            </span>
+          </p>
+        ) : null}
         {saved.landmark ? (
           <p className="mt-1 text-sm text-muted">Landmark: {saved.landmark}</p>
         ) : null}
@@ -229,11 +270,18 @@ export function SavePlaceSheet({ coords, address, onClose, onSaved }: Props) {
         {photoError ? (
           <p className="mt-2 text-sm text-danger">{photoError}</p>
         ) : null}
-        <Link
-          href="/places"
+        <button
+          type="button"
+          onClick={() => setShareOpen(true)}
           className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-xl bg-brand-600 text-[15px] font-semibold text-white"
         >
-          View &amp; share saved places
+          Share — chat apps or public link
+        </button>
+        <Link
+          href="/places"
+          className="mt-2 inline-flex h-12 w-full items-center justify-center rounded-xl border border-line bg-surface text-[15px] font-medium text-body"
+        >
+          View saved places
         </Link>
         <button
           type="button"
@@ -249,7 +297,7 @@ export function SavePlaceSheet({ coords, address, onClose, onSaved }: Props) {
   return (
     <Sheet
       title="Save this place"
-      description="Pin, landmark and photos — share it any time."
+      description="Keeps the pin, landmark, photos and the same checkout copy."
       size="lg"
       onClose={onClose}
       footer={
@@ -348,16 +396,39 @@ export function SavePlaceSheet({ coords, address, onClose, onSaved }: Props) {
                 setFieldErrors((f) => ({ ...f, address: undefined }));
               }}
               maxLength={LIMITS.address}
-              rows={3}
-              className={`${INPUT} resize-none ${fieldErrors.address ? "border-danger" : ""}`}
+              rows={6}
+              className={`${INPUT} resize-none font-mono text-[13px] ${fieldErrors.address ? "border-danger" : ""}`}
               aria-invalid={Boolean(fieldErrors.address)}
               aria-describedby={
                 fieldErrors.address ? "save-address-error" : undefined
               }
             />
+            <p className="mt-1 text-[12px] text-muted">
+              Same details as Copy all on the checkout fields.
+            </p>
             <FieldError id="save-address-error" error={fieldErrors.address} />
           </label>
         </div>
+
+        <label className="block">
+          <span className={LABEL}>Postcode</span>
+          <input
+            value={pinPostcode}
+            onChange={(e) => {
+              setPinPostcode(e.target.value);
+              setFieldErrors((f) => ({ ...f, postcode: undefined }));
+            }}
+            maxLength={LIMITS.postcode}
+            autoComplete="postal-code"
+            placeholder="e.g. 9100"
+            className={`${INPUT} font-mono ${fieldErrors.postcode ? "border-danger" : ""}`}
+            aria-invalid={Boolean(fieldErrors.postcode)}
+            aria-describedby={
+              fieldErrors.postcode ? "save-postcode-error" : undefined
+            }
+          />
+          <FieldError id="save-postcode-error" error={fieldErrors.postcode} />
+        </label>
 
         <div>
           <span className={LABEL}>

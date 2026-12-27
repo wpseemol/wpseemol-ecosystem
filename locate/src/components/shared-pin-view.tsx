@@ -4,6 +4,7 @@ import { directionsUrl, googleMapsUrl } from "@/lib/share";
 import { CopyButton } from "./copy-button";
 import { InlineAd } from "./InlineAd";
 import { PhotoGallery } from "./photo-gallery";
+import { SharedPinMap } from "./shared-pin-map";
 import { SiteFooter } from "./site-footer";
 import UserAvatar from "./UserAvatar";
 
@@ -13,19 +14,12 @@ type Props = {
     title: string;
     landmark?: string | null;
     address?: string | null;
+    postcode?: string | null;
     accuracyM?: number | null;
     sharedBy?: { name: string | null; image: string | null } | null;
     /** Only photos the owner made public. */
     photos?: { id: string; url: string }[];
 };
-
-function osmEmbedUrl(lat: number, lng: number) {
-    const d = 0.004;
-    const bbox = [lng - d, lat - d * 0.6, lng + d, lat + d * 0.6]
-        .map((n) => n.toFixed(6))
-        .join(",");
-    return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat.toFixed(6)},${lng.toFixed(6)}`;
-}
 
 const ROW = "flex items-start gap-3 border-b border-line py-3 last:border-0";
 const LABEL = "w-24 shrink-0 font-mono text-2xs uppercase tracking-[0.12em] text-muted pt-0.5";
@@ -37,6 +31,7 @@ export function SharedPinView({
     title,
     landmark,
     address,
+    postcode,
     accuracyM,
     sharedBy,
     photos = [],
@@ -46,13 +41,12 @@ export function SharedPinView({
     return (
         <div className="flex min-h-full flex-1 flex-col">
             <main className="shell flex flex-1 flex-col gap-3 pb-4 sm:gap-5 sm:py-6">
-                <div className="-mx-5 overflow-hidden border-y border-line bg-surface sm:mx-0 sm:rounded-card sm:border-x">
-                    <iframe
-                        title={`Map of ${title}`}
-                        src={osmEmbedUrl(lat, lng)}
-                        className="block h-[46vh] min-h-64 w-full sm:h-96"
-                        loading="lazy"
-                        referrerPolicy="no-referrer-when-downgrade"
+                <div className="-mx-5 sm:mx-0">
+                    <SharedPinMap
+                        lat={lat}
+                        lng={lng}
+                        title={title}
+                        photos={photos}
                     />
                 </div>
 
@@ -99,12 +93,22 @@ export function SharedPinView({
                                 </dd>
                             </div>
                         ) : null}
+                        {postcode ? (
+                            <div className={`${ROW} items-center`}>
+                                <dt className={LABEL}>Postcode</dt>
+                                <dd className="min-w-0 flex-1 font-mono text-lg font-semibold tracking-wide text-body">
+                                    {postcode}
+                                </dd>
+                                <CopyButton value={postcode} label="Copy" />
+                            </div>
+                        ) : null}
                         {address ? (
                             <div className={ROW}>
                                 <dt className={LABEL}>Address</dt>
-                                <dd className="min-w-0 flex-1 text-body">
+                                <dd className="min-w-0 flex-1 whitespace-pre-wrap text-body">
                                     {address}
                                 </dd>
+                                <CopyButton value={address} label="Copy all" />
                             </div>
                         ) : null}
                         <div className={`${ROW} items-center`}>

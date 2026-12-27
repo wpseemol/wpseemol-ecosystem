@@ -40,6 +40,7 @@ export type SavedPlace = {
     category: PlaceCategory;
     landmark: string | null;
     address: string | null;
+    postcode: string | null;
     lat: number;
     lng: number;
     accuracyM: number | null;
@@ -57,6 +58,7 @@ export type SharedPlace = {
     category: PlaceCategory;
     landmark: string | null;
     address: string | null;
+    postcode: string | null;
     lat: number;
     lng: number;
     accuracyM: number | null;
@@ -71,6 +73,7 @@ export type NewPlace = {
     category: PlaceCategory;
     landmark?: string | null;
     address?: string | null;
+    postcode?: string | null;
     lat: number;
     lng: number;
     accuracyM?: number | null;

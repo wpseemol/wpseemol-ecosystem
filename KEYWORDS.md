@@ -199,7 +199,7 @@ Purpose: Location finder and GPS-coordinate tools.
 
 **Primary keywords:** Locate · My Location · Find My Location · Current Location · Location Finder · GPS Location · Online Location Finder
 
-**Related and long-tail keywords:** Find My Current Location · My Current GPS Location · Latitude and Longitude Finder · Get Current Coordinates · GPS Coordinates Finder · Find Latitude and Longitude · IP Location Finder · My Location on Map · Current Location Online · GPS Location Finder Online · Location Finder Bangladesh
+**Related and long-tail keywords:** Find My Current Location · My Current GPS Location · Latitude and Longitude Finder · Get Current Coordinates · GPS Coordinates Finder · Find Latitude and Longitude · IP Location Finder · My Location on Map · Current Location Online · GPS Location Finder Online · Location Finder Bangladesh · Find My Postcode · Current Location Postcode · My Postcode · ZIP Code Finder · Postal Code Finder
 
 ### Tic Tac Toe project — `tictactoe.wpseemol.site`
 

@@ -37,6 +37,11 @@ export const KEYWORDS = [
   "lat long finder",
   "coordinates to address",
   "delivery address finder",
+  "find my postcode",
+  "current location postcode",
+  "my postcode",
+  "ZIP code finder",
+  "postal code finder",
   "locate.wpseemol.site",
   ...BRAND_KEYWORDS,
 ];
@@ -49,6 +54,10 @@ export const FAQ = [
   {
     q: "How do I find my current location?",
     a: "Open Get location, tap “Use my location” and allow location access. Locate shows your spot on the map with GPS latitude and longitude, then fills in your road, area, city, postcode and country.",
+  },
+  {
+    q: "How do I find my current postcode?",
+    a: "Open Locate, tap “Find my postcode” or “Use my location”, and allow location access. Your current postcode is highlighted at the top of the checkout fields with a copy button — useful when a form only asks for PIN, ZIP or postcode.",
   },
   {
     q: "How do I get my address for a checkout or delivery form?",

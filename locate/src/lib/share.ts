@@ -6,6 +6,7 @@ export type ShareTarget = {
   lat: number;
   lng: number;
   address?: string | null;
+  postcode?: string | null;
   /** Saved place: "Home", "My school"… */
   name?: string | null;
   landmark?: string | null;
@@ -50,6 +51,7 @@ export function shareTitle(t: ShareTarget) {
 export function buildShareMessage(t: ShareTarget) {
   const lines = [shareTitle(t), ""];
   if (t.landmark?.trim()) lines.push(`Landmark: ${t.landmark.trim()}`);
+  if (t.postcode?.trim()) lines.push(`Postcode: ${t.postcode.trim()}`);
   if (t.address?.trim()) lines.push(`Address: ${t.address.trim()}`);
   lines.push(`Coordinates: ${formatCoord(t.lat)}, ${formatCoord(t.lng)}`);
   lines.push("");

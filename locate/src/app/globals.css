@@ -277,6 +277,50 @@
   background-color: transparent !important;
 }
 
+.map-photo-pin {
+  display: flex;
+  width: 52px;
+  height: 64px;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.map-photo-pin img {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  object-fit: cover;
+  border: 3px solid #fff;
+  box-shadow: 0 8px 18px rgb(0 0 0 / 0.35);
+  background: var(--c-elev);
+}
+
+.map-photo-pin-stem {
+  width: 0;
+  height: 0;
+  margin-top: -1px;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-top: 10px solid #fff;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.25));
+}
+
+@media (max-width: 640px) {
+  .map-photo-pin {
+    width: 56px;
+    height: 68px;
+  }
+
+  .map-photo-pin img {
+    width: 52px;
+    height: 52px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

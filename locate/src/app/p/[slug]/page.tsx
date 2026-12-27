@@ -62,6 +62,7 @@ export default async function SharedPlacePage({ params }: { params: Params }) {
             title={place.name}
             landmark={place.landmark}
             address={place.address}
+            postcode={place.postcode}
             accuracyM={place.accuracyM}
             sharedBy={place.sharedBy}
             photos={place.photos}

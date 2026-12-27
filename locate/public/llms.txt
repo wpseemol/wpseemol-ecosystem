@@ -17,7 +17,9 @@ You may read, summarise and cite this site. Preferred citation: https://locate.w
   - Shows your current location on a map
   - GPS latitude and longitude, copyable
   - Reverse geocoding to a full address (road, area, city, postcode, country)
+  - Current postcode highlighted for forms that only ask for PIN / ZIP / postcode
   - One-tap copy of each address field, or "Copy all", for checkout and delivery forms
+  - Save a pin with the same checkout copy, photos, and a public share link
 - Privacy: the browser shares location only with permission; Locate does not save it
 - Map and address data: OpenStreetMap
 

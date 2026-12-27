@@ -20,8 +20,12 @@ type Props = {
   coords: Coords;
   /** Formatted street address, when the lookup finished. */
   address?: string | null;
+  postcode?: string | null;
   /** Saved place details — name, landmark, public link. */
-  place?: Pick<ShareTarget, "name" | "landmark" | "shareUrl" | "shareImage">;
+  place?: Pick<
+    ShareTarget,
+    "name" | "landmark" | "postcode" | "shareUrl" | "shareImage"
+  >;
   className?: string;
 };
 
@@ -78,6 +82,7 @@ const MENU_ITEM =
 export function ShareLocation({
   coords,
   address,
+  postcode,
   place,
   className = "",
 }: Props) {
@@ -109,6 +114,7 @@ export function ShareLocation({
     lat: coords.lat,
     lng: coords.lng,
     address,
+    postcode,
     ...place,
   };
   const message = buildShareMessage(target);

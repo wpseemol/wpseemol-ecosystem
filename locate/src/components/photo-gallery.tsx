@@ -16,7 +16,7 @@ type Props = {
   className?: string;
 };
 
-function Lightbox({
+export function PhotoLightbox({
   photos,
   index,
   title,
@@ -151,15 +151,19 @@ export function PhotoGallery({
       type="button"
       onClick={() => setOpen(i)}
       aria-label={`Open photo ${i + 1} of ${photos.length}`}
-      className={`relative overflow-hidden rounded-xl border border-line bg-surface ${className}`}
+      className={`group relative overflow-hidden rounded-xl border border-line bg-surface ${className}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={p.url}
         alt=""
         loading="lazy"
-        className="h-full w-full object-cover"
+        className="h-full w-full object-cover transition-transform duration-300 ease-(--ease-fluid) group-hover:scale-105 group-active:scale-100 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
       />
+      <span className="pointer-events-none absolute inset-0 hidden bg-black/0 transition-colors group-hover:bg-black/15 sm:block" />
+      <span className="pointer-events-none absolute right-2 bottom-2 hidden rounded-md bg-black/70 px-2 py-1 text-[11px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 sm:block">
+        Click to view
+      </span>
     </button>
   );
 
@@ -176,13 +180,25 @@ export function PhotoGallery({
         </div>
       ) : variant === "hero" ? (
         <div className="flex flex-col gap-2">
-          <div className="relative">
+          <div className="group relative">
             {tile(photos[0], 0, "block aspect-4/3 w-full")}
+            <div className="pointer-events-none absolute inset-x-0 bottom-full z-10 mb-2 hidden origin-bottom scale-95 opacity-0 transition duration-200 group-hover:scale-100 group-hover:opacity-100 sm:block">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={photos[0].url}
+                alt=""
+                className="mx-auto max-h-72 w-auto rounded-xl border border-line bg-elev object-contain shadow-2xl"
+              />
+            </div>
             {photos.length > 1 ? (
               <span className="pointer-events-none absolute right-2 bottom-2 rounded-md bg-black/70 px-2 py-1 text-[12px] font-medium text-white">
                 1 / {photos.length} · tap to view
               </span>
-            ) : null}
+            ) : (
+              <span className="pointer-events-none absolute right-2 bottom-2 hidden rounded-md bg-black/70 px-2 py-1 text-[12px] font-medium text-white sm:block">
+                Hover to enlarge · click to view
+              </span>
+            )}
           </div>
           {photos.length > 1 ? (
             <div className="grid grid-cols-5 gap-2">
@@ -198,7 +214,7 @@ export function PhotoGallery({
         </div>
       )}
       {open != null ? (
-        <Lightbox
+        <PhotoLightbox
           photos={photos}
           index={open}
           title={title}

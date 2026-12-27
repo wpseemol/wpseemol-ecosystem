@@ -1,17 +1,27 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type {
   Map as MapLibreMap,
   Marker,
   StyleSpecification,
 } from "maplibre-gl";
 import type { Coords } from "@/lib/types";
+import { PhotoLightbox } from "./photo-gallery";
+
+type Photo = { id: string; url: string };
 
 type Props = {
   coords: Coords | null;
   className?: string;
   onCoordsChange?: (coords: Coords) => void;
+  /** Shared / generated pin: no drag, no tap-to-move. */
+  readOnly?: boolean;
+  /** Small cover photo shown on the map pin. */
+  pinPhoto?: string | null;
+  photos?: Photo[];
+  photoTitle?: string;
 };
 
 type MapView = "map" | "satellite" | "hybrid" | "terrain";
@@ -148,17 +158,70 @@ function styleForView(view: MapView): StyleSpecification {
   }
 }
 
-export function LocationMap({ coords, className = "", onCoordsChange }: Props) {
+function photoMarkerEl(url: string) {
+  const wrap = document.createElement("button");
+  wrap.type = "button";
+  wrap.className = "map-photo-pin";
+  wrap.setAttribute("aria-label", "View place photo");
+  const img = document.createElement("img");
+  img.src = url;
+  img.alt = "";
+  img.draggable = false;
+  wrap.appendChild(img);
+  const stem = document.createElement("span");
+  stem.className = "map-photo-pin-stem";
+  stem.setAttribute("aria-hidden", "true");
+  wrap.appendChild(stem);
+  return wrap;
+}
+
+export function LocationMap({
+  coords,
+  className = "",
+  onCoordsChange,
+  readOnly = false,
+  pinPhoto = null,
+  photos = [],
+  photoTitle = "Place",
+}: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markerRef = useRef<Marker | null>(null);
   const onChangeRef = useRef(onCoordsChange);
+  const readOnlyRef = useRef(readOnly);
+  const pinPhotoRef = useRef(pinPhoto);
   const applyingView = useRef(false);
   const lastViewRef = useRef<MapView | null>(null);
+  const [preview, setPreview] = useState<{
+    url: string;
+    x: number;
+    y: number;
+  } | null>(null);
+  const [lightbox, setLightbox] = useState<number | null>(null);
+  const photosRef = useRef(photos);
+  const openPhotosRef = useRef(() => {});
 
   useEffect(() => {
     onChangeRef.current = onCoordsChange;
   }, [onCoordsChange]);
+
+  useEffect(() => {
+    readOnlyRef.current = readOnly;
+  }, [readOnly]);
+
+  useEffect(() => {
+    pinPhotoRef.current = pinPhoto;
+  }, [pinPhoto]);
+
+  useEffect(() => {
+    photosRef.current = photos;
+  }, [photos]);
+
+  useEffect(() => {
+    openPhotosRef.current = () => {
+      if (photosRef.current.length) setLightbox(0);
+    };
+  }, []);
 
   const [view, setView] = useState<MapView>("map");
   const [is3d, setIs3d] = useState(false);
@@ -184,22 +247,60 @@ export function LocationMap({ coords, className = "", onCoordsChange }: Props) {
     const map = mapRef.current;
     if (!map) return;
 
-    if (markerRef.current) {
-      markerRef.current.setLngLat([lng, lat]);
+    const photo = pinPhotoRef.current;
+    const existing = markerRef.current;
+    const existingPhoto = existing?.getElement().classList.contains("map-photo-pin");
+    if (existing && Boolean(photo) === Boolean(existingPhoto)) {
+      existing.setLngLat([lng, lat]);
+      if (photo) {
+        const img = existing.getElement().querySelector("img");
+        if (img && img.src !== photo) img.src = photo;
+      }
       return;
     }
+    existing?.remove();
+    markerRef.current = null;
 
-    const marker = new maplibre.Marker({
-      color: "#1b63ff",
-      draggable: true,
-    })
-      .setLngLat([lng, lat])
-      .addTo(map);
+    const marker = photo
+      ? new maplibre.Marker({
+          element: photoMarkerEl(photo),
+          anchor: "bottom",
+          draggable: !readOnlyRef.current,
+        })
+      : new maplibre.Marker({
+          color: "#22c55e",
+          draggable: !readOnlyRef.current,
+        });
 
-    marker.on("dragend", () => {
-      const ll = marker.getLngLat();
-      onChangeRef.current?.({ lat: ll.lat, lng: ll.lng });
-    });
+    marker.setLngLat([lng, lat]).addTo(map);
+
+    if (!readOnlyRef.current) {
+      marker.on("dragend", () => {
+        const ll = marker.getLngLat();
+        onChangeRef.current?.({ lat: ll.lat, lng: ll.lng });
+      });
+    }
+
+    if (photo) {
+      const el = marker.getElement();
+      const showPreview = () => {
+        if (!window.matchMedia("(pointer: fine)").matches) return;
+        const box = el.getBoundingClientRect();
+        setPreview({
+          url: pinPhotoRef.current || photo,
+          x: box.left + box.width / 2,
+          y: box.top,
+        });
+      };
+      el.addEventListener("mouseenter", showPreview);
+      el.addEventListener("mouseleave", () => setPreview(null));
+      el.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setPreview(null);
+        openPhotosRef.current();
+      });
+    }
 
     markerRef.current = marker;
   }, []);
@@ -237,6 +338,7 @@ export function LocationMap({ coords, className = "", onCoordsChange }: Props) {
       );
 
       map.on("click", (e) => {
+        if (readOnlyRef.current) return;
         const { lat, lng } = e.lngLat;
         void placeMarker(lat, lng);
         onChangeRef.current?.({ lat, lng });
@@ -279,6 +381,15 @@ export function LocationMap({ coords, className = "", onCoordsChange }: Props) {
       duration: 600,
     });
   }, [coords, ready, placeMarker]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const pos = markerRef.current?.getLngLat();
+    if (!map || !ready || !pos) return;
+    markerRef.current?.remove();
+    markerRef.current = null;
+    void placeMarker(pos.lat, pos.lng);
+  }, [pinPhoto, readOnly, ready, placeMarker]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -474,14 +585,58 @@ export function LocationMap({ coords, className = "", onCoordsChange }: Props) {
 
           {!isFull ? (
             <p className="pointer-events-none absolute bottom-11 left-2 right-2 z-10 sm:bottom-2 rounded-lg bg-elev/90 px-2 py-1 text-center font-mono text-2xs uppercase tracking-widest text-muted backdrop-blur-sm">
-              <span className="sm:hidden">Tap map or drag pin</span>
-              <span className="hidden sm:inline">
-                Drag pin or tap map · right-drag to rotate in 3D
-              </span>
+              {pinPhoto ? (
+                <>
+                  <span className="sm:hidden">Tap the photo to view it</span>
+                  <span className="hidden sm:inline">
+                    Hover the photo to enlarge · click for full view
+                  </span>
+                </>
+              ) : readOnly ? (
+                <span>Pin shows this saved location</span>
+              ) : (
+                <>
+                  <span className="sm:hidden">Tap map or drag pin</span>
+                  <span className="hidden sm:inline">
+                    Drag pin or tap map · right-drag to rotate in 3D
+                  </span>
+                </>
+              )}
             </p>
           ) : null}
         </div>
       </div>
+
+      {preview
+        ? createPortal(
+            <div
+              className="pointer-events-none fixed z-1300 hidden sm:block"
+              style={{
+                left: preview.x,
+                top: preview.y,
+                transform: "translate(-50%, calc(-100% - 10px))",
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={preview.url}
+                alt=""
+                className="max-h-56 max-w-72 rounded-xl border border-line bg-elev object-cover shadow-2xl"
+              />
+            </div>,
+            document.body,
+          )
+        : null}
+
+      {lightbox != null && photos.length ? (
+        <PhotoLightbox
+          photos={photos}
+          index={lightbox}
+          title={photoTitle}
+          onIndex={setLightbox}
+          onClose={() => setLightbox(null)}
+        />
+      ) : null}
     </>
   );
 }
