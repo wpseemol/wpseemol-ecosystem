@@ -268,7 +268,7 @@ export function LocationMap({
           draggable: !readOnlyRef.current,
         })
       : new maplibre.Marker({
-          color: "#22c55e",
+          color: readOnlyRef.current ? "#22c55e" : "#1b63ff",
           draggable: !readOnlyRef.current,
         });
 
