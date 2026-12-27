@@ -190,6 +190,7 @@ export function createApp(): Express {
         places: "GET|POST /v1/locate/places · PATCH|DELETE /v1/locate/places/:id",
         placeShare: "POST|DELETE /v1/locate/places/:id/share",
         placeShared: "GET /v1/locate/places/shared/:slug (public)",
+        placePhoto: "GET /v1/locate/places/photo/:photoId (public, photosPublic)",
         placePhotos:
           "POST /v1/locate/places/:id/photos (multipart file, width, height) · PUT /v1/locate/places/:id/photos/order · DELETE /v1/locate/places/:id/photos/:photoId",
         placeSend:

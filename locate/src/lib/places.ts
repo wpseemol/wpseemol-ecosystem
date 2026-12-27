@@ -45,7 +45,7 @@ export type SavedPlace = {
     lng: number;
     accuracyM: number | null;
     shareSlug: string | null;
-    /** Photos show on the public link. */
+    /** Photos can be sent in chats and shown on a public link. */
     photosPublic: boolean;
     photos: PlacePhoto[];
     sharedWith: PlaceRecipient[];

@@ -4,7 +4,12 @@ import { useState } from "react";
 import { CopyButton } from "./copy-button";
 import { ShareLocation } from "./share-location";
 import { Sheet } from "./sheet";
-import { sharePlace, unsharePlace, type SavedPlace } from "@/lib/places";
+import {
+  sharePlace,
+  unsharePlace,
+  updatePlace,
+  type SavedPlace,
+} from "@/lib/places";
 import { locateSiteUrl } from "@/lib/site";
 
 function publicLink(slug: string) {
@@ -24,9 +29,11 @@ export function PlaceShareSheet({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const link = place.shareSlug ? publicLink(place.shareSlug) : null;
-  const cover = place.photosPublic ? place.photos[0] : undefined;
-  const [withPhoto, setWithPhoto] = useState(Boolean(cover && link));
-  const sendPhoto = Boolean(cover && link && withPhoto);
+  const cover = place.photos[0];
+  const photosPublic = place.photosPublic;
+  const canSendPhoto = Boolean(cover && photosPublic);
+  const [withPhoto, setWithPhoto] = useState(canSendPhoto);
+  const sendPhoto = Boolean(canSendPhoto && withPhoto);
 
   async function run(fn: () => Promise<SavedPlace>) {
     setBusy(true);
@@ -43,14 +50,17 @@ export function PlaceShareSheet({
   }
 
   async function addPhoto() {
-    if (!link && !(await run(() => sharePlace(place.id)))) return;
+    if (!photosPublic) {
+      const ok = await run(() => updatePlace(place.id, { photosPublic: true }));
+      if (!ok) return;
+    }
     setWithPhoto(true);
   }
 
   return (
     <Sheet
       title={`Share “${place.name}”`}
-      description="Send it in a chat app, or turn on a public link anyone can open."
+      description="Send it in a chat app. A public link is optional."
       onClose={onClose}
     >
       <div className="flex flex-col gap-4">
@@ -74,10 +84,10 @@ export function PlaceShareSheet({
               </p>
               <p className="text-[12px] text-body/80">
                 {sendPhoto
-                  ? "Shows in the chat preview and is attached on phones."
-                  : link
+                  ? "Sent with WhatsApp, Messenger, and other chats."
+                  : photosPublic
                     ? "Only the pin and address are sent."
-                    : "Adding it turns on the public link so the photo can show."}
+                    : "Photos are private. Make them public to send the image — a place link is not required."}
               </p>
             </div>
             {sendPhoto ? (
@@ -95,7 +105,7 @@ export function PlaceShareSheet({
                 onClick={() => void addPhoto()}
                 className="shrink-0 rounded-lg border border-brand-500/60 px-3 py-1.5 text-[13px] font-semibold text-brand-ink disabled:opacity-60"
               >
-                Add photo
+                {photosPublic ? "Add photo" : "Make public"}
               </button>
             )}
           </div>
@@ -108,7 +118,7 @@ export function PlaceShareSheet({
               <p className="mt-1 text-[13px] leading-snug text-body">
                 Anyone with this link can open the pin
                 {place.photos.length
-                  ? place.photosPublic
+                  ? photosPublic
                     ? " and see the photos."
                     : ". Photos stay hidden."
                   : " and get directions."}
@@ -141,8 +151,9 @@ export function PlaceShareSheet({
           ) : (
             <>
               <p className="mt-1 text-[13px] leading-snug text-body">
-                This place is private. Create a link when you want someone to
-                open it without logging in.
+                This place is private. Create a link only when you want someone
+                to open the pin without logging in. Photos can still be sent
+                without it.
               </p>
               <button
                 type="button"
@@ -169,8 +180,9 @@ export function PlaceShareSheet({
               name: place.name,
               landmark: place.landmark,
               postcode: place.postcode,
-              shareUrl: cover && !sendPhoto ? null : link,
+              shareUrl: link,
               shareImage: sendPhoto,
+              sharePhotoId: sendPhoto && cover ? cover.id : null,
             }}
           />
         </div>

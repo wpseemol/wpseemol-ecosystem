@@ -14,6 +14,8 @@ export type ShareTarget = {
   shareUrl?: string | null;
   /** Send the public cover photo: a Photo link in the text + the file on native share. */
   shareImage?: boolean;
+  /** Public cover photo id — used when the place itself has no public link. */
+  sharePhotoId?: string | null;
 };
 
 export function googleMapsUrl(lat: number, lng: number) {
@@ -34,10 +36,20 @@ export function locatePinUrl(t: ShareTarget) {
   return new URL(`/at/${encodePin(t.lat, t.lng)}`, locateSiteUrl()).toString();
 }
 
-/** Absolute URL of the shared place's public cover photo (`/p/<slug>/photo`). */
+const PHOTO_ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
+
+/**
+ * Absolute URL of the public cover photo. Prefers `/i/<photoId>` so the image
+ * can be sent even when the place has no public link; falls back to
+ * `/p/<slug>/photo` when only the share link is known.
+ */
 export function sharePhotoUrl(t: ShareTarget): string | null {
-  if (!t.shareUrl || !t.shareImage) return null;
-  return `${t.shareUrl.replace(/\/$/, "")}/photo`;
+  if (!t.shareImage) return null;
+  if (t.sharePhotoId && PHOTO_ID_RE.test(t.sharePhotoId)) {
+    return new URL(`/i/${t.sharePhotoId}`, locateSiteUrl()).toString();
+  }
+  if (t.shareUrl) return `${t.shareUrl.replace(/\/$/, "")}/photo`;
+  return null;
 }
 
 export function shareTitle(t: ShareTarget) {

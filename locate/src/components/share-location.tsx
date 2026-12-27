@@ -24,7 +24,12 @@ type Props = {
   /** Saved place details — name, landmark, public link. */
   place?: Pick<
     ShareTarget,
-    "name" | "landmark" | "postcode" | "shareUrl" | "shareImage"
+    | "name"
+    | "landmark"
+    | "postcode"
+    | "shareUrl"
+    | "shareImage"
+    | "sharePhotoId"
   >;
   className?: string;
 };

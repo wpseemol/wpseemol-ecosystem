@@ -7,6 +7,7 @@ import {
   loadOwnerView,
   ownerInclude,
   ownerView,
+  photoView,
   publicInclude,
   sharedView,
   validationError,
@@ -54,6 +55,7 @@ function newShareSlug(): string {
 
 const placesRouter: Router = Router();
 placesRouter.param("id", rejectBadId);
+placesRouter.param("photoId", rejectBadId);
 
 /** GET /v1/locate/places/shared/:slug — public view of a place its owner chose to share. */
 placesRouter.get("/shared/:slug", async (req, res) => {
@@ -75,6 +77,39 @@ placesRouter.get("/shared/:slug", async (req, res) => {
   } catch (err) {
     console.error("[places/shared]", err);
     res.status(500).json({ ok: false, error: "Could not load place." });
+  }
+});
+
+/**
+ * GET /v1/locate/places/photo/:photoId — public cover/photo when the owner
+ * marked photos public. Does not require a place public link; the cuid is
+ * unguessable and private photos 404.
+ */
+placesRouter.get("/photo/:photoId", async (req, res) => {
+  try {
+    const photo = await prisma.savedPlacePhoto.findUnique({
+      where: { id: String(req.params.photoId) },
+      include: {
+        place: {
+          select: {
+            photosPublic: true,
+            user: { select: { disabledAt: true } },
+          },
+        },
+      },
+    });
+    if (
+      !photo ||
+      !photo.place.photosPublic ||
+      photo.place.user.disabledAt
+    ) {
+      res.status(404).json({ ok: false, error: "Photo not found." });
+      return;
+    }
+    res.json({ ok: true, photo: photoView(photo) });
+  } catch (err) {
+    console.error("[places/photo]", err);
+    res.status(500).json({ ok: false, error: "Could not load photo." });
   }
 });
 

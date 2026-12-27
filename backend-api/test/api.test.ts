@@ -1641,6 +1641,60 @@ describe("locate saved places keep checkout copy and postcode", () => {
       404,
     );
     assert.equal((await loc("/shared/not-a-real-slug")).status, 404);
+    assert.equal((await loc("/photo/clxxxxxxxxxxxxxxxxxxxxxx")).status, 404);
+    assert.equal((await loc("/photo/bad.id")).status, 404);
+  });
+
+  test("public photo is readable without a place link only when photos are public", async () => {
+    const created = await loc("", {
+      token: locateTokens.p1,
+      body: {
+        name: "API test photo home",
+        category: "home",
+        lat: 22.8456,
+        lng: 89.5403,
+        photosPublic: false,
+      },
+    });
+    assert.equal(created.status, 201);
+    const place = created.json.place as { id: string; shareSlug: string | null };
+    assert.equal(place.shareSlug, null);
+
+    const photo = await prisma.savedPlacePhoto.create({
+      data: {
+        placeId: place.id,
+        key: "place-images/apitest-photo.jpg",
+        url: "http://localhost:9000/place-images/apitest-photo.jpg",
+        width: 640,
+        height: 480,
+        bytes: 12000,
+      },
+    });
+
+    assert.equal((await loc(`/photo/${photo.id}`)).status, 404);
+
+    const madePublic = await loc(`/${place.id}`, {
+      token: locateTokens.p1,
+      method: "PATCH",
+      body: { photosPublic: true },
+    });
+    assert.equal(madePublic.status, 200);
+
+    const pub = await loc(`/photo/${photo.id}`);
+    assert.equal(pub.status, 200);
+    assert.equal((pub.json.photo as { id: string }).id, photo.id);
+    assert.equal(
+      (pub.json.photo as { url: string }).url,
+      "http://localhost:9000/place-images/apitest-photo.jpg",
+    );
+    assert.equal("place" in (pub.json.photo as object), false);
+
+    assert.equal(
+      (await call(`/v1/locate/places/photo/${photo.id}`, { level: "tictactoe" })).status,
+      403,
+    );
+
+    await prisma.savedPlace.deleteMany({ where: { id: place.id } });
   });
 
   test("hostile checkout copy is rejected with JSON errors", async () => {

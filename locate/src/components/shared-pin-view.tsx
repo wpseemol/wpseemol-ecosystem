@@ -78,50 +78,55 @@ export function SharedPinView({
                         {title}
                     </h1>
 
-                    {photos.length ? (
-                        <div className="mt-3">
-                            <PhotoGallery photos={photos} title={title} variant="hero" />
-                        </div>
-                    ) : null}
+                    <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start">
+                        {photos.length ? (
+                            <PhotoGallery
+                                photos={photos}
+                                title={title}
+                                variant="compact"
+                                className="w-full sm:w-52 sm:shrink-0"
+                            />
+                        ) : null}
 
-                    <dl className="mt-3 text-[14px]">
-                        {landmark ? (
-                            <div className={ROW}>
-                                <dt className={LABEL}>Landmark</dt>
-                                <dd className="min-w-0 flex-1 font-medium text-body">
-                                    {landmark}
-                                </dd>
-                            </div>
-                        ) : null}
-                        {postcode ? (
+                        <dl className="min-w-0 flex-1 text-[14px]">
+                            {landmark ? (
+                                <div className={ROW}>
+                                    <dt className={LABEL}>Landmark</dt>
+                                    <dd className="min-w-0 flex-1 font-medium text-body">
+                                        {landmark}
+                                    </dd>
+                                </div>
+                            ) : null}
+                            {postcode ? (
+                                <div className={`${ROW} items-center`}>
+                                    <dt className={LABEL}>Postcode</dt>
+                                    <dd className="min-w-0 flex-1 font-mono text-lg font-semibold tracking-wide text-body">
+                                        {postcode}
+                                    </dd>
+                                    <CopyButton value={postcode} label="Copy" />
+                                </div>
+                            ) : null}
+                            {address ? (
+                                <div className={ROW}>
+                                    <dt className={LABEL}>Address</dt>
+                                    <dd className="min-w-0 flex-1 whitespace-pre-wrap text-body">
+                                        {address}
+                                    </dd>
+                                    <CopyButton value={address} label="Copy all" />
+                                </div>
+                            ) : null}
                             <div className={`${ROW} items-center`}>
-                                <dt className={LABEL}>Postcode</dt>
-                                <dd className="min-w-0 flex-1 font-mono text-lg font-semibold tracking-wide text-body">
-                                    {postcode}
+                                <dt className={LABEL}>Lat / long</dt>
+                                <dd className="min-w-0 flex-1 truncate font-mono text-[13px] text-body">
+                                    {coordsText}
+                                    {accuracyM != null ? (
+                                        <span className="text-muted"> · ±{accuracyM}m</span>
+                                    ) : null}
                                 </dd>
-                                <CopyButton value={postcode} label="Copy" />
+                                <CopyButton value={coordsText} />
                             </div>
-                        ) : null}
-                        {address ? (
-                            <div className={ROW}>
-                                <dt className={LABEL}>Address</dt>
-                                <dd className="min-w-0 flex-1 whitespace-pre-wrap text-body">
-                                    {address}
-                                </dd>
-                                <CopyButton value={address} label="Copy all" />
-                            </div>
-                        ) : null}
-                        <div className={`${ROW} items-center`}>
-                            <dt className={LABEL}>Lat / long</dt>
-                            <dd className="min-w-0 flex-1 truncate font-mono text-[13px] text-body">
-                                {coordsText}
-                                {accuracyM != null ? (
-                                    <span className="text-muted"> · ±{accuracyM}m</span>
-                                ) : null}
-                            </dd>
-                            <CopyButton value={coordsText} />
-                        </div>
-                    </dl>
+                        </dl>
+                    </div>
 
                     <div className="mt-4 grid gap-2 sm:grid-cols-2">
                         <a

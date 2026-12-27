@@ -10,9 +10,10 @@ type Props = {
   title: string;
   /**
    * "strip": swipeable row. "hero": big first photo + thumbnails.
+   * "compact": short cover for shared-place pages.
    * "cover": first photo only with a count badge, filling `className`.
    */
-  variant?: "strip" | "hero" | "cover";
+  variant?: "strip" | "hero" | "cover" | "compact";
   className?: string;
 };
 
@@ -176,6 +177,34 @@ export function PhotoGallery({
             <span className="pointer-events-none absolute right-1.5 bottom-1.5 rounded-md bg-black/70 px-1.5 py-0.5 text-2xs font-medium text-white">
               1 / {photos.length}
             </span>
+          ) : null}
+        </div>
+      ) : variant === "compact" ? (
+        <div className={`flex flex-col gap-2 ${className}`}>
+          <div className="group relative">
+            {tile(photos[0], 0, "block h-40 w-full sm:h-44")}
+            <div className="pointer-events-none absolute bottom-full left-0 z-10 mb-2 hidden w-72 origin-bottom scale-95 opacity-0 transition duration-200 group-hover:scale-100 group-hover:opacity-100 sm:block">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={photos[0].url}
+                alt=""
+                className="max-h-72 w-full rounded-xl border border-line bg-elev object-contain shadow-2xl"
+              />
+            </div>
+            {photos.length > 1 ? (
+              <span className="pointer-events-none absolute right-2 bottom-2 rounded-md bg-black/70 px-2 py-1 text-[12px] font-medium text-white">
+                1 / {photos.length} · tap to view
+              </span>
+            ) : (
+              <span className="pointer-events-none absolute right-2 bottom-2 hidden rounded-md bg-black/70 px-2 py-1 text-[12px] font-medium text-white sm:block">
+                Hover to enlarge · click to view
+              </span>
+            )}
+          </div>
+          {photos.length > 1 ? (
+            <div className="grid grid-cols-4 gap-1.5">
+              {photos.slice(1).map((p, i) => tile(p, i + 1, "aspect-4/3"))}
+            </div>
           ) : null}
         </div>
       ) : variant === "hero" ? (

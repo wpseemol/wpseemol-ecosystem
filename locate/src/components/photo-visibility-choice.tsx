@@ -1,7 +1,7 @@
 "use client";
 
 type Props = {
-    /** true = public (photos show on shared links / previews). */
+    /** true = public (photos can be sent in chats and shown on a public link). */
     isPublic: boolean;
     onChange: (isPublic: boolean) => void;
     disabled?: boolean;
@@ -11,12 +11,12 @@ const OPTIONS = [
     {
         value: false,
         title: "Private",
-        hint: "Shared link, Gmail & Messenger preview show the pin and address only — no photos.",
+        hint: "Photos stay with you. They are not sent in chats or shown on a public link.",
     },
     {
         value: true,
         title: "Public",
-        hint: "Anyone with the link sees the photos, and they appear in the link preview.",
+        hint: "Photos can be sent in WhatsApp, Messenger, and other chats. They also show if you create a public link.",
     },
 ] as const;
 

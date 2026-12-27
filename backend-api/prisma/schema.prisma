@@ -374,7 +374,7 @@ model SavedPlace {
   accuracyM    Int?
   /// Set while the owner shares a public link (/p/<shareSlug>); null = private
   shareSlug    String?           @unique @db.VarChar(24)
-  /// Show photos on the public link (/p/<shareSlug>)
+  /// Photos can be sent in chats and shown on a public link
   photosPublic Boolean           @default(false)
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt
