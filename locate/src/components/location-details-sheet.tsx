@@ -9,8 +9,10 @@ import {
 } from "@/lib/place-copy";
 import { directionsUrl } from "@/lib/share";
 import { CopyButton } from "./copy-button";
+import { PlacePublicLink } from "./place-public-link";
 import { PhotoGallery } from "./photo-gallery";
 import { Sheet } from "./sheet";
+import type { SavedPlace } from "@/lib/places";
 
 const ROW = "rounded-xl border border-line bg-surface p-3";
 const LABEL =
@@ -21,6 +23,9 @@ type Props = CopyableLocation & {
   photos?: { id: string; url: string }[];
   /** Friend share: photo, full address, and directions only. */
   compact?: boolean;
+  /** Owner saved place — show create / turn off public link. */
+  ownerPlace?: SavedPlace;
+  onOwnerPlaceChange?: (p: SavedPlace) => void;
   onClose: () => void;
 };
 
@@ -67,6 +72,8 @@ export function LocationDetailsSheet({
   accuracyM,
   photos = [],
   compact = false,
+  ownerPlace,
+  onOwnerPlaceChange,
   onClose,
 }: Props) {
   const title = name?.trim() || "Location details";
@@ -126,6 +133,10 @@ export function LocationDetailsSheet({
             variant="compact"
             className="w-full"
           />
+        ) : null}
+
+        {ownerPlace && onOwnerPlaceChange ? (
+          <PlacePublicLink place={ownerPlace} onChange={onOwnerPlaceChange} />
         ) : null}
 
         {compact ? (

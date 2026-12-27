@@ -865,6 +865,8 @@ export function PlacesApp() {
           lng={sheetPlace.lng}
           accuracyM={sheetPlace.accuracyM}
           photos={sheetPlace.photos}
+          ownerPlace={sheetPlace}
+          onOwnerPlaceChange={replace}
           onClose={() => setSheet(null)}
         />
       ) : null}
