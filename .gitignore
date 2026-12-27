@@ -17,6 +17,7 @@ dist
 !.env.example
 
 .vercel
+deploy.txt
 next-env.d.ts
 *.tsbuildinfo
 npm-debug.log*
