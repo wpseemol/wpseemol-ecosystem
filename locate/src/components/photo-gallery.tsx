@@ -161,7 +161,7 @@ export function PhotoGallery({
         className="h-full w-full object-cover transition-transform duration-300 ease-(--ease-fluid) group-hover:scale-105 group-active:scale-100 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
       />
       <span className="pointer-events-none absolute inset-0 hidden bg-black/0 transition-colors group-hover:bg-black/15 sm:block" />
-      <span className="pointer-events-none absolute right-2 bottom-2 hidden rounded-md bg-black/70 px-2 py-1 text-[11px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 sm:block">
+        <span className="pointer-events-none absolute right-2 bottom-2 hidden rounded-md bg-black/70 px-2 py-1 text-2xs font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 sm:block">
         Click to view
       </span>
     </button>
