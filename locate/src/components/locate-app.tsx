@@ -13,6 +13,7 @@ import { formatCoord, reverseGeocode } from "@/lib/geocode";
 import { registerLocateHandler, setLocateBusy } from "@/lib/locate-bus";
 import type { AddressParts, Coords, LocateState } from "@/lib/types";
 import type { CheckoutSnapshot } from "./address-fields";
+import { locationCopyAll } from "@/lib/place-copy";
 import type { SavedPlace } from "@/lib/places";
 import { AdColumn } from "./ad-column";
 import { ContentAd, ContentAdSlots } from "./content-ads";
@@ -20,6 +21,7 @@ import { AddressFields } from "./address-fields";
 import { BrandPanel } from "./brand-panel";
 import { CopyButton } from "./copy-button";
 import { FlairButton } from "./flair-button";
+import { LocationDetailsSheet } from "./location-details-sheet";
 import { SavePlaceSheet } from "./save-place-sheet";
 import { ShareLocation } from "./share-location";
 import { SiteFooter } from "./site-footer";
@@ -67,6 +69,7 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
     error: null,
   });
   const [saveOpen, setSaveOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [checkout, setCheckout] = useState<CheckoutSnapshot>({
     copyAll: "",
     postcode: "",
@@ -162,6 +165,16 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
     coords != null
       ? `${formatCoord(coords.lat)}, ${formatCoord(coords.lng)}`
       : "";
+  const locationCopy = coords
+    ? checkout.copyAll.trim() ||
+      locationCopyAll({
+        name: "Current location",
+        address: address?.formatted,
+        postcode: checkout.postcode || address?.postcode,
+        lat: coords.lat,
+        lng: coords.lng,
+      })
+    : "";
 
   useEffect(() => registerLocateHandler(locate), [locate]);
 
@@ -198,16 +211,36 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
                   <p className="font-mono text-2xs uppercase tracking-[0.16em] text-muted">
                     Current location
                   </p>
-                  <h1 className="mt-1 font-display text-[1.35rem] leading-[1.1] text-body sm:text-3xl">
-                    Lat, long &amp; checkout address
-                  </h1>
-                  <p className="mt-1.5 hidden text-[15px] text-muted sm:block sm:max-w-prose">
-                    Unsure what to type on checkout? Pull your GPS spot, then
-                    copy the fields below.
-                  </p>
-                  <p className="mt-1 text-[13px] leading-snug text-muted sm:hidden">
-                    Tap locate → copy fields into checkout.
-                  </p>
+                  {coords ? (
+                    <button
+                      type="button"
+                      onClick={() => setDetailsOpen(true)}
+                      className="mt-1 text-left"
+                    >
+                      <h1 className="font-display text-[1.35rem] leading-[1.1] text-body sm:text-3xl">
+                        Lat, long &amp; checkout address
+                      </h1>
+                      <p className="mt-1.5 hidden text-[15px] text-muted sm:block sm:max-w-prose">
+                        Tap for details and copy any field.
+                      </p>
+                      <p className="mt-1 text-[13px] leading-snug text-muted sm:hidden">
+                        Tap for details and copy.
+                      </p>
+                    </button>
+                  ) : (
+                    <>
+                      <h1 className="mt-1 font-display text-[1.35rem] leading-[1.1] text-body sm:text-3xl">
+                        Lat, long &amp; checkout address
+                      </h1>
+                      <p className="mt-1.5 hidden text-[15px] text-muted sm:block sm:max-w-prose">
+                        Unsure what to type on checkout? Pull your GPS spot, then
+                        copy the fields below.
+                      </p>
+                      <p className="mt-1 text-[13px] leading-snug text-muted sm:hidden">
+                        Tap locate → copy fields into checkout.
+                      </p>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -224,7 +257,11 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
 
                 {coords ? (
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-surface px-3 py-2">
-                    <div className="min-w-0 flex-1">
+                    <button
+                      type="button"
+                      onClick={() => setDetailsOpen(true)}
+                      className="min-w-0 flex-1 text-left"
+                    >
                       <p className="font-mono text-2xs uppercase tracking-[0.12em] text-muted">
                         Lat / long
                         {coords.accuracy != null && (
@@ -237,7 +274,8 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
                       <p className="truncate font-mono text-sm text-body">
                         {latLngText}
                       </p>
-                    </div>
+                    </button>
+                    <CopyButton value={locationCopy} label="Copy all" />
                     <CopyButton value={latLngText} />
                     <span
                       aria-hidden
@@ -269,7 +307,11 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
 
               {coords ? (
                 <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2.5 sm:hidden">
-                  <div className="min-w-0 flex-1">
+                  <button
+                    type="button"
+                    onClick={() => setDetailsOpen(true)}
+                    className="min-w-0 flex-1 text-left"
+                  >
                     <p className="font-mono text-2xs uppercase tracking-[0.12em] text-muted">
                       Lat / long
                       {coords.accuracy != null && (
@@ -282,7 +324,8 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
                     <p className="truncate font-mono text-[13px] text-body">
                       {latLngText}
                     </p>
-                  </div>
+                  </button>
+                  <CopyButton value={locationCopy} label="Copy all" />
                   <CopyButton value={latLngText} />
                   <div className="flex w-full min-w-0 flex-col gap-2 border-t border-line pt-2.5">
                     <span className="font-mono text-2xs uppercase tracking-[0.12em] text-muted">
@@ -398,6 +441,19 @@ export function LocateApp({ faq }: { faq?: ReactNode }) {
       {faq}
 
       <SiteFooter />
+
+      {detailsOpen && coords ? (
+        <LocationDetailsSheet
+          name="Current location"
+          address={checkout.copyAll || address?.formatted}
+          postcode={checkout.postcode || address?.postcode}
+          lat={coords.lat}
+          lng={coords.lng}
+          accuracyM={coords.accuracy ?? null}
+          photos={savedPlace?.photos ?? []}
+          onClose={() => setDetailsOpen(false)}
+        />
+      ) : null}
 
       {saveOpen && coords ? (
         <SavePlaceSheet

@@ -10,7 +10,7 @@ import {
 } from "react";
 import { useAuth } from "./AuthProvider";
 import { FieldError } from "./field-error";
-import { PhotoGallery } from "./photo-gallery";
+import { LocationDetailsSheet } from "./location-details-sheet";
 import { PlacePhotosSheet } from "./place-photos-sheet";
 import { PlaceShareSheet } from "./place-share-sheet";
 import { SendPlaceSheet } from "./send-place-sheet";
@@ -262,7 +262,7 @@ function EditPlaceSheet({
 }
 
 type PlaceSheet = {
-  kind: "edit" | "photos" | "send" | "share" | "delete";
+  kind: "details" | "edit" | "photos" | "send" | "share" | "delete";
   id: string;
 };
 type PlacesView = "grid" | "list";
@@ -404,12 +404,24 @@ function PlaceCard({
     ? "h-16 w-20 shrink-0 sm:h-18 sm:w-24"
     : "aspect-2/1 w-full";
   const cover = place.photos.length ? (
-    <PhotoGallery
-      photos={place.photos}
-      title={place.name}
-      variant="cover"
-      className={coverSize}
-    />
+    <button
+      type="button"
+      onClick={() => onOpen("details")}
+      aria-label={`Open details for ${place.name}`}
+      className={`relative overflow-hidden rounded-xl border border-line bg-surface ${coverSize}`}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={place.photos[0].url}
+        alt=""
+        className="h-full w-full object-cover"
+      />
+      {place.photos.length > 1 ? (
+        <span className="pointer-events-none absolute right-1.5 bottom-1.5 rounded-md bg-black/70 px-1.5 py-0.5 text-2xs font-medium text-white">
+          1 / {place.photos.length}
+        </span>
+      ) : null}
+    </button>
   ) : (
     <button
       type="button"
@@ -466,7 +478,11 @@ function PlaceCard({
   );
 
   const details = (
-    <div className="min-w-0 flex-1">
+    <button
+      type="button"
+      onClick={() => onOpen("details")}
+      className="min-w-0 flex-1 text-left"
+    >
       <div className="flex items-center gap-2">
         <span className="shrink-0 text-brand-ink">
           <CategoryIcon category={place.category} />
@@ -491,7 +507,7 @@ function PlaceCard({
       <div className="mt-1.5">
         <VisibilityBadge place={place} />
       </div>
-    </div>
+    </button>
   );
 
   if (list) {
@@ -839,6 +855,19 @@ export function PlacesApp() {
       </main>
       <SiteFooter />
 
+      {sheet?.kind === "details" && sheetPlace ? (
+        <LocationDetailsSheet
+          name={sheetPlace.name}
+          landmark={sheetPlace.landmark}
+          address={sheetPlace.address}
+          postcode={sheetPlace.postcode}
+          lat={sheetPlace.lat}
+          lng={sheetPlace.lng}
+          accuracyM={sheetPlace.accuracyM}
+          photos={sheetPlace.photos}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
       {sheet?.kind === "edit" && sheetPlace ? (
         <EditPlaceSheet
           place={sheetPlace}
