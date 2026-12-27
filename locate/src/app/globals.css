@@ -118,6 +118,18 @@
     outline: 2px solid var(--brand-500);
     outline-offset: 2px;
   }
+
+  button:enabled,
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="radio"]:not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
 }
 
 @layer components {

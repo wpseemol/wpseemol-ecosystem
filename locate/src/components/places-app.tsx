@@ -357,7 +357,7 @@ function IconAction({
       onClick={onClick}
       aria-label={label}
       title={label}
-      className={`relative grid h-9 w-8 shrink-0 place-items-center min-[360px]:w-9 rounded-lg border border-line bg-surface transition-colors hover:border-brand-500 ${
+      className={`relative grid h-9 w-8 shrink-0 cursor-pointer place-items-center min-[360px]:w-9 rounded-lg border border-line bg-surface transition-colors hover:border-brand-500 ${
         danger ? "text-danger hover:border-danger" : "text-body"
       }`}
     >
@@ -408,7 +408,7 @@ function PlaceCard({
       type="button"
       onClick={() => onOpen("details")}
       aria-label={`Open details for ${place.name}`}
-      className={`relative overflow-hidden rounded-xl border border-line bg-surface ${coverSize}`}
+      className={`relative cursor-pointer overflow-hidden rounded-xl border border-line bg-surface ${coverSize}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -427,7 +427,7 @@ function PlaceCard({
       type="button"
       onClick={() => onOpen("photos")}
       aria-label="Add a photo"
-      className={`flex flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line bg-brand-500/5 text-brand-ink transition-colors hover:border-brand-500 ${coverSize}`}
+      className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line bg-brand-500/5 text-brand-ink transition-colors hover:border-brand-500 ${coverSize}`}
     >
       <CategoryIcon category={place.category} />
       {list ? null : (
@@ -481,7 +481,7 @@ function PlaceCard({
     <button
       type="button"
       onClick={() => onOpen("details")}
-      className="min-w-0 flex-1 text-left"
+      className="min-w-0 flex-1 cursor-pointer text-left"
     >
       <div className="flex items-center gap-2">
         <span className="shrink-0 text-brand-ink">

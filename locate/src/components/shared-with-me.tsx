@@ -76,7 +76,7 @@ function InboxCard({
                     type="button"
                     onClick={() => setDetailsOpen(true)}
                     aria-label={`Open details for ${p.name}`}
-                    className="relative mt-3 block aspect-2/1 w-full overflow-hidden rounded-xl border border-line bg-surface"
+                    className="relative mt-3 block aspect-2/1 w-full cursor-pointer overflow-hidden rounded-xl border border-line bg-surface"
                 >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
@@ -90,7 +90,7 @@ function InboxCard({
             <button
                 type="button"
                 onClick={() => setDetailsOpen(true)}
-                className="mt-3 w-full text-left"
+                className="mt-3 w-full cursor-pointer text-left"
             >
                 <h2 className="font-display text-lg leading-tight text-body">{p.name}</h2>
                 {fullAddress ? (
