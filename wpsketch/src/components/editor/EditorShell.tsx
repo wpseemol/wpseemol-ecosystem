@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { useEditorShortcuts } from "@/hooks/useEditorShortcuts";
-import { takePendingDoc } from "@/lib/pending-doc";
+import { useLocalSession } from "@/hooks/useLocalSession";
 import { readToolPrefs } from "@/lib/tool-prefs";
 import { setSelectionMaskNotify } from "@/engine/selectionMask";
 import { useEditorStore } from "@/store/useEditorStore";
@@ -27,6 +27,7 @@ export function EditorShell() {
   const menuOnly = useEditorStore((s) => s.view.screenMode === "menubar");
   const { user, loading } = useAuth();
   useEditorShortcuts();
+  useLocalSession(!loading, !!user);
 
   useEffect(() => {
     const prefs = readToolPrefs();
@@ -44,22 +45,6 @@ export function EditorShell() {
     setSelectionMaskNotify(() => useEditorStore.getState().bump());
     return () => setSelectionMaskNotify(null);
   }, []);
-
-  // After the Google sign-in redirect: bring back the canvas that was open, then offer to save it.
-  useEffect(() => {
-    if (loading) return;
-    let cancelled = false;
-    void (async () => {
-      const text = await takePendingDoc();
-      if (!text || cancelled) return;
-      const store = useEditorStore.getState();
-      await store.openProjectText(text);
-      if (user) store.setCloudDialog("save");
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [loading, user]);
 
   return (
     <div className="flex h-dvh overflow-hidden bg-pp-app text-body">

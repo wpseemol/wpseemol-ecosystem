@@ -126,5 +126,13 @@ export async function signInKeepingWork(doc: EditorDocument | null): Promise<voi
       // Signing in still works; the canvas just won't come back.
     }
   }
+  try {
+    const { useEditorStore } = await import("@/store/useEditorStore");
+    const { saveLocalSession } = await import("@/lib/local-session");
+    const s = useEditorStore.getState();
+    await saveLocalSession(s.documents, s.activeDocumentId);
+  } catch {
+    /* pending doc still covers the open canvas */
+  }
   window.location.href = googleLoginUrl();
 }

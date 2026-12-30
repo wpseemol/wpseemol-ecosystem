@@ -17,6 +17,7 @@ import {
 import { getLayerCanvas } from "@/engine/layerCanvas";
 import { canvasFromSelection, pointInSelection, rememberMask } from "@/engine/selectionMask";
 import { useEditorStore } from "@/store/useEditorStore";
+import { LocalSaveNote } from "./LocalSaveNote";
 import { useMoveTool } from "./canvas/useMoveTool";
 import type { EditorDocument, Guide, ViewportState } from "@/types/editor";
 
@@ -1049,6 +1050,7 @@ export function CanvasViewport() {
           <div className="pointer-events-none absolute bottom-0 left-0 bg-pp-app/90 px-2 py-0.5 text-[12px] text-pp-text">
             {Math.round(viewport.zoom * 100)}% · {doc.width}×{doc.height}
             {view.patternPreview ? " · Pattern" : ""}
+            <LocalSaveNote />
           </div>
         </div>
       </div>
