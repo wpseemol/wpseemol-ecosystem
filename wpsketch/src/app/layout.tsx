@@ -3,6 +3,7 @@ import { SiteTracker } from "@/components/SiteTracker";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono, Manrope } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
+import { StoreProvider } from "@/components/StoreProvider";
 import { ThemeBootScript } from "@/components/ThemeBootScript";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { BRAND_KEYWORDS, CREATOR_NAME, PORTFOLIO_URL, appJsonLd } from "@/lib/brand-seo";
@@ -87,12 +88,14 @@ export default function RootLayout({
         <ThemeBootScript code={themeBoot} />
       </head>
       <body className="h-full overflow-hidden bg-ink font-sans text-body">
-        <ThemeProvider>
-          <AuthProvider>
-            <RouteTransition className="h-full">{children}</RouteTransition>
-            <SiteTracker app="photoshop" level="wpseemol" />
-          </AuthProvider>
-        </ThemeProvider>
+        <StoreProvider>
+          <ThemeProvider>
+            <AuthProvider>
+              <RouteTransition className="h-full">{children}</RouteTransition>
+              <SiteTracker app="photoshop" level="wpseemol" />
+            </AuthProvider>
+          </ThemeProvider>
+        </StoreProvider>
       </body>
     </html>
   );

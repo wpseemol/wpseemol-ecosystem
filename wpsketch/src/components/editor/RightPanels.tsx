@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useAppSelector } from "@/store/hooks";
 import { useEditorStore } from "@/store/useEditorStore";
 import type { BlendMode, LayerEffect } from "@/types/editor";
 import { IconBtn, RangeDrop } from "./controls";
@@ -207,8 +208,8 @@ function useActiveDoc() {
 }
 
 export function HistoryList() {
-  const history = useEditorStore((s) => s.history);
-  const historyIndex = useEditorStore((s) => s.historyIndex);
+  const history = useAppSelector((s) => s.editor.history);
+  const historyIndex = useAppSelector((s) => s.editor.historyIndex);
   const jumpHistory = useEditorStore((s) => s.jumpHistory);
 
   if (!history.length) return <p className="px-2 py-1.5 text-pp-dim">No history yet</p>;

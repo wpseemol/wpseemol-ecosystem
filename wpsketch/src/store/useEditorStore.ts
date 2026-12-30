@@ -1,6 +1,8 @@
 "use client";
 
-import { create } from "zustand";
+import { useSyncExternalStore } from "react";
+import { editorPatched, store } from "@/store";
+import type { EditorData } from "@/store/editor-initial";
 import { drawLayer, flattenDocument } from "@/engine/canvasRenderer";
 import {
   cloneLayerCanvas,
@@ -418,7 +420,11 @@ function patchActive(
   };
 }
 
-export const useEditorStore = create<EditorState>((set, get) => ({
+type EditorPatch = Partial<EditorData>;
+type SetEditor = (partial: EditorPatch | ((state: EditorState) => EditorPatch)) => void;
+
+function createEditorModel(set: SetEditor, get: () => EditorState): EditorState {
+  return {
   screen: "hub",
   hubNav: "home",
   documents: [],
@@ -2066,7 +2072,56 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   renameDocument: (name) =>
     set((s) => patchActive(s, (d) => ({ ...d, name, dirty: true }))),
-}));
+  };
+}
+
+function dataOnly(patch: Partial<EditorState>): EditorPatch {
+  const next: EditorPatch = {};
+  for (const key of Object.keys(patch) as (keyof EditorState)[]) {
+    const value = patch[key];
+    if (typeof value !== "function") (next as Record<string, unknown>)[key] = value;
+  }
+  return next;
+}
+
+function getEditor(): EditorState {
+  return { ...store.getState().editor, ...editorActions };
+}
+
+function setEditor(partial: EditorPatch | ((state: EditorState) => EditorPatch)) {
+  const patch = typeof partial === "function" ? partial(getEditor()) : partial;
+  store.dispatch(editorPatched(dataOnly(patch)));
+}
+
+const editorModel = createEditorModel(setEditor, getEditor);
+const editorActions = Object.fromEntries(
+  Object.entries(editorModel).filter(([, value]) => typeof value === "function"),
+) as Omit<EditorState, keyof EditorData>;
+
+function subscribeEditor(onStoreChange: () => void) {
+  return store.subscribe(onStoreChange);
+}
+
+function useEditorStoreHook<T>(selector: (state: EditorState) => T): T {
+  return useSyncExternalStore(
+    subscribeEditor,
+    () => selector(getEditor()),
+    () => selector(getEditor()),
+  );
+}
+
+export const useEditorStore = Object.assign(useEditorStoreHook, {
+  getState: getEditor,
+  setState: setEditor,
+  subscribe(listener: (state: EditorState, prev: EditorState) => void) {
+    let prev = getEditor();
+    return store.subscribe(() => {
+      const next = getEditor();
+      listener(next, prev);
+      prev = next;
+    });
+  },
+});
 
 function computeFitZoom(
   w: number,
@@ -2094,6 +2149,10 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 // Layer content boxes (Move tool) are cached until the document changes.
-useEditorStore.subscribe((s, prev) => {
-  if (s.renderTick !== prev.renderTick) setBoundsTick(s.renderTick);
+let boundsTick = store.getState().editor.renderTick;
+store.subscribe(() => {
+  const tick = store.getState().editor.renderTick;
+  if (tick === boundsTick) return;
+  boundsTick = tick;
+  setBoundsTick(tick);
 });
