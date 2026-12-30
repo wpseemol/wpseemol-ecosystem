@@ -109,7 +109,6 @@ export function OptionsBar() {
               <IconBtn icon="selAdd" title="Unite" active={opts.selectionMode === "add"} onClick={() => setOpts({ selectionMode: "add" })} />
               <IconBtn icon="selSub" title="Subtract" active={opts.selectionMode === "subtract"} onClick={() => setOpts({ selectionMode: "subtract" })} />
               <IconBtn icon="selIsect" title="Intersect" active={opts.selectionMode === "intersect"} onClick={() => setOpts({ selectionMode: "intersect" })} />
-              <IconBtn icon="selExclude" title="Exclude" active={opts.selectionMode === "exclude"} onClick={() => setOpts({ selectionMode: "exclude" })} />
             </span>
             <label className="flex items-center gap-1 whitespace-nowrap">
               Feather:

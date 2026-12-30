@@ -115,28 +115,30 @@ const paths = {
   shapeEllipse: <ellipse cx="10" cy="10" rx="7.5" ry="6" />,
   line: <path d="M3.5 16 16.5 4" />,
   star: <path d="m10 2.4 2.2 5.3 5.8.5-4.4 3.8 1.3 5.6L10 14.6 5.1 17.6l1.3-5.6L2 8.2l5.8-.5z" />,
-  selNew: <rect x="3.5" y="4.5" width="13" height="11" strokeDasharray="2.2 1.8" />,
+  selNew: (
+    <>
+      <circle cx="7.5" cy="12.3" r="6.5" fill="currentColor" stroke="none" />
+      <circle cx="13.35" cy="6.45" r="5.2" fill="none" stroke="currentColor" strokeWidth={1.25} />
+    </>
+  ),
   selAdd: (
     <>
-      <circle cx="7.4" cy="10" r="5.1" fill="currentColor" stroke="none" />
-      <circle cx="12.6" cy="10" r="5.1" fill="currentColor" stroke="none" />
+      <circle cx="7.5" cy="12.3" r="6.5" fill="currentColor" stroke="none" />
+      <circle cx="13.35" cy="6.45" r="5.2" fill="currentColor" stroke="none" />
     </>
   ),
   selSub: (
     <>
-      <mask id="wps-sel-sub">
-        <rect width="20" height="20" fill="white" />
-        <circle cx="12.8" cy="10" r="5.1" fill="black" />
-      </mask>
-      <circle cx="7.4" cy="10" r="5.1" fill="currentColor" stroke="none" mask="url(#wps-sel-sub)" />
+      <path fill="currentColor" stroke="none" d="M13.96 11.61A5.2 5.2 0 1 0 8.19 5.84A6.5 6.5 0 0 1 13.96 11.61Z" />
+      <circle cx="7.5" cy="12.3" r="6.5" fill="none" stroke="currentColor" strokeWidth={1.25} />
+      <circle cx="13.35" cy="6.45" r="5.2" fill="none" stroke="currentColor" strokeWidth={1.25} />
     </>
   ),
   selIsect: (
     <>
-      <clipPath id="wps-sel-isect">
-        <circle cx="7.4" cy="10" r="5.1" />
-      </clipPath>
-      <circle cx="12.6" cy="10" r="5.1" fill="currentColor" stroke="none" clipPath="url(#wps-sel-isect)" />
+      <path fill="currentColor" stroke="none" d="M13.96 11.61A6.5 6.5 0 0 0 8.19 5.84A5.2 5.2 0 0 0 13.96 11.61Z" />
+      <circle cx="7.5" cy="12.3" r="6.5" fill="none" stroke="currentColor" strokeWidth={1.25} />
+      <circle cx="13.35" cy="6.45" r="5.2" fill="none" stroke="currentColor" strokeWidth={1.25} />
     </>
   ),
   selExclude: (
@@ -144,7 +146,7 @@ const paths = {
       fill="currentColor"
       stroke="none"
       fillRule="evenodd"
-      d="M7.4 4.9a5.1 5.1 0 1 0 0 10.2a5.1 5.1 0 1 0 0-10.2M12.6 4.9a5.1 5.1 0 1 0 0 10.2a5.1 5.1 0 1 0 0-10.2"
+      d="M7.5 5.8a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M13.35 1.25a5.2 5.2 0 1 0 0 10.4a5.2 5.2 0 1 0 0-10.4"
     />
   ),
   hand: (

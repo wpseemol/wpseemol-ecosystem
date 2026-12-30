@@ -47,8 +47,7 @@ export function readToolPrefs(): ToolPrefs {
       selectionMode:
         parsed.selectionMode === "add" ||
         parsed.selectionMode === "subtract" ||
-        parsed.selectionMode === "intersect" ||
-        parsed.selectionMode === "exclude"
+        parsed.selectionMode === "intersect"
           ? parsed.selectionMode
           : "new",
       marqueeWidth: Math.max(1, Number(parsed.marqueeWidth) || 64),
