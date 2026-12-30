@@ -152,12 +152,12 @@ export function OptionsBar() {
                   W:
                   <input
                     type="number"
-                    min={1}
+                    min={opts.marqueeStyle === "free" ? 0 : 1}
                     value={
                       opts.marqueeStyle === "free" && selectionDraft
                         ? Math.round(selectionDraft.w)
-                        : opts.marqueeStyle === "free" && activeDoc?.selection.bounds
-                          ? Math.round(activeDoc.selection.bounds.w)
+                        : opts.marqueeStyle === "free"
+                          ? Math.round(activeDoc?.selection.bounds?.w ?? 0)
                           : opts.marqueeWidth
                     }
                     disabled={opts.marqueeStyle === "free"}
@@ -170,12 +170,12 @@ export function OptionsBar() {
                   H:
                   <input
                     type="number"
-                    min={1}
+                    min={opts.marqueeStyle === "free" ? 0 : 1}
                     value={
                       opts.marqueeStyle === "free" && selectionDraft
                         ? Math.round(selectionDraft.h)
-                        : opts.marqueeStyle === "free" && activeDoc?.selection.bounds
-                          ? Math.round(activeDoc.selection.bounds.h)
+                        : opts.marqueeStyle === "free"
+                          ? Math.round(activeDoc?.selection.bounds?.h ?? 0)
                           : opts.marqueeHeight
                     }
                     disabled={opts.marqueeStyle === "free"}
