@@ -304,6 +304,6 @@ export type TemplateCard = {
   height: number;
   withPhotos: boolean;
   withShapes: boolean;
-  thumbnail: string;
+  preview: string;
   layers: Omit<Layer, "id">[];
 };

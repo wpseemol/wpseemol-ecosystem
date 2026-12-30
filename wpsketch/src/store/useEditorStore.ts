@@ -742,6 +742,13 @@ function createEditorModel(set: SetEditor, get: () => EditorState): EditorState 
         effects: l.effects ?? {},
       })),
     ];
+    for (const layer of layers) {
+      if (layer.kind === "raster" && layer.imageDataUrl) {
+        void hydrateLayerFromDataUrl(layer.id, layer.imageDataUrl, layer.width, layer.height).then(() => {
+          get().bump();
+        });
+      }
+    }
     const doc: EditorDocument = {
       id: uid("doc"),
       name: tpl.title,

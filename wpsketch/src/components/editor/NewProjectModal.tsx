@@ -86,13 +86,15 @@ export function NewProjectModal() {
   );
 
   const templates = useMemo(() => {
+    const q = keyword.trim().toLowerCase();
     return TEMPLATES.filter((t) => {
-      if (keyword && !t.title.toLowerCase().includes(keyword.toLowerCase())) return false;
+      if (category !== "Popular" && t.category !== category) return false;
+      if (q && !`${t.title} ${t.category}`.toLowerCase().includes(q)) return false;
       if (withPhotos && !t.withPhotos) return false;
       if (withShapes && !t.withShapes) return false;
       return true;
     });
-  }, [keyword, withPhotos, withShapes]);
+  }, [category, keyword, withPhotos, withShapes]);
 
   if (!open) return null;
 
@@ -147,52 +149,53 @@ export function NewProjectModal() {
         className="flex h-[92dvh] w-full max-w-6xl flex-col overflow-y-auto rounded-t-3xl border border-line bg-elev shadow-2xl md:h-[min(720px,90vh)] md:flex-row md:overflow-hidden md:rounded-2xl"
       >
         {/* Templates */}
-        <div className="hidden w-70 shrink-0 flex-col border-r border-line bg-surface md:flex">
+        <div className="flex max-h-72 w-full shrink-0 flex-col border-b border-line bg-surface md:max-h-none md:w-72 md:border-r md:border-b-0">
           <div className="border-b border-line p-3">
             <p className="mb-2 font-display text-sm font-semibold">Templates</p>
             <input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               placeholder="Keywords"
+              aria-label="Search templates"
               className="mb-2 w-full rounded-md border border-line bg-elev px-2 py-1.5 text-xs outline-none focus:border-brand"
             />
-            <label className="mr-3 inline-flex items-center gap-1.5 text-xs text-muted">
-              <input
-                type="checkbox"
-                checked={withPhotos}
-                onChange={(e) => setWithPhotos(e.target.checked)}
-              />
-              With Photos
-            </label>
-            <label className="inline-flex items-center gap-1.5 text-xs text-muted">
+            <label className="mr-3 inline-flex items-center gap-1.5 text-xs text-body">
               <input
                 type="checkbox"
                 checked={withShapes}
                 onChange={(e) => setWithShapes(e.target.checked)}
               />
-              With Shapes
+              With Symbols
+            </label>
+            <label className="inline-flex items-center gap-1.5 text-xs text-body">
+              <input
+                type="checkbox"
+                checked={withPhotos}
+                onChange={(e) => setWithPhotos(e.target.checked)}
+              />
+              With Photo
             </label>
           </div>
-          <div className="flex-1 space-y-2 overflow-y-auto p-3">
+          <div className="grid flex-1 grid-cols-2 content-start gap-2 overflow-y-auto p-3">
             {templates.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => openTemplate(t)}
-                className="w-full overflow-hidden rounded-xl border border-line bg-elev text-left transition hover:border-brand"
+                className="overflow-hidden rounded-lg border border-line bg-elev text-left transition hover:border-brand"
               >
-                <div
-                  className="h-20 w-full"
-                  style={{ background: t.thumbnail }}
-                />
-                <div className="px-2.5 py-2">
-                  <p className="text-xs font-semibold text-body">{t.title}</p>
+                <img src={t.preview} alt="" className="aspect-3/4 w-full object-cover" />
+                <div className="px-2 py-1.5">
+                  <p className="truncate text-xs font-semibold text-body">{t.title}</p>
                   <p className="text-2xs text-muted">
                     {t.width} × {t.height}
                   </p>
                 </div>
               </button>
             ))}
+            {templates.length === 0 && (
+              <p className="col-span-2 px-1 py-6 text-center text-xs text-muted">No templates match.</p>
+            )}
           </div>
         </div>
 
@@ -215,7 +218,7 @@ export function NewProjectModal() {
             ))}
             <button
               type="button"
-              className="sticky right-0 ml-auto rounded-md bg-elev px-2 py-1 text-lg text-muted shadow-[-12px_0_12px_var(--c-elev)] hover:bg-surface"
+              className="sticky right-0 ml-auto grid h-7 w-7 shrink-0 place-items-center rounded-md bg-elev text-lg text-muted hover:bg-surface"
               onClick={() => setOpen(false)}
               aria-label="Close"
             >
