@@ -734,13 +734,14 @@ function createEditorModel(set: SetEditor, get: () => EditorState): EditorState 
       color: "#ffffff",
     };
     const bgLayer = makeBackgroundLayer(tpl.width, tpl.height, bg);
+    // Template layers are listed bottom-to-top. The editor stores the top layer first.
     const layers: Layer[] = [
-      bgLayer,
-      ...tpl.layers.map((l) => ({
+      ...[...tpl.layers].reverse().map((l) => ({
         ...l,
         id: uid("layer"),
         effects: l.effects ?? {},
       })),
+      bgLayer,
     ];
     for (const layer of layers) {
       if (layer.kind === "raster" && layer.imageDataUrl) {
@@ -758,7 +759,7 @@ function createEditorModel(set: SetEditor, get: () => EditorState): EditorState 
       colorMode: "RGB",
       background: bg,
       layers,
-      activeLayerId: layers[layers.length - 1]?.id ?? bgLayer.id,
+      activeLayerId: layers[0]?.id ?? bgLayer.id,
       selection: emptySelection(),
       guides: [],
       slices: [],
