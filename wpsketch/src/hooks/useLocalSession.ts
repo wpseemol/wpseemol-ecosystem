@@ -67,7 +67,7 @@ export function useLocalSession(signedIn: boolean) {
     const unsub = useEditorStore.subscribe((s, prev) => {
       if (
         s.documents !== prev.documents ||
-        s.renderTick !== prev.renderTick ||
+        s.historyIndex !== prev.historyIndex ||
         s.activeDocumentId !== prev.activeDocumentId
       ) {
         schedule();
