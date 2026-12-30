@@ -15,7 +15,8 @@ import {
 import { signInKeepingWork } from "@/lib/sketch-cloud";
 import { useEditorStore } from "@/store/useEditorStore";
 import { Icon, type IconName } from "./icons";
-import { TOOLS } from "./LeftToolbar";
+import { TOOL_GROUPS } from "@/lib/tool-groups";
+import { ToolSlotButton } from "./ToolFlyout";
 import { OptionsBar } from "./OptionsBar";
 import {
   AdjustPanel,
@@ -211,8 +212,6 @@ const SHEET_TABS: { id: SheetTab; label: string; icon: IconName }[] = [
 
 /** Phone bottom dock: tool settings strip, tool row, colors + panels button. */
 export function MobileToolDock() {
-  const tool = useEditorStore((s) => s.tool);
-  const setTool = useEditorStore((s) => s.setTool);
   const foreground = useEditorStore((s) => s.foreground);
   const background = useEditorStore((s) => s.background);
   const swapColors = useEditorStore((s) => s.swapColors);
@@ -224,23 +223,9 @@ export function MobileToolDock() {
       <OptionsBar />
       <div className="flex h-15 items-center">
         <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-2 scrollbar-none">
-          {TOOLS.map((t) => {
-            const active = tool === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                aria-label={t.label}
-                aria-pressed={active}
-                onClick={() => setTool(t.id)}
-                className={`grid size-11 shrink-0 place-items-center rounded-xl ${
-                  active ? "bg-brand-600 text-white shadow-md shadow-brand/30" : "active:bg-pp-raise"
-                }`}
-              >
-                <Icon name={t.icon} size={22} />
-              </button>
-            );
-          })}
+          {TOOL_GROUPS.map((group) => (
+            <ToolSlotButton key={group.id} group={group} compact />
+          ))}
         </div>
         <div className="flex shrink-0 items-center gap-1 border-l border-line px-2">
           <button

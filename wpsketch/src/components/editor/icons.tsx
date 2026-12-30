@@ -112,6 +112,28 @@ const paths = {
     </>
   ),
   shape: <rect x="3" y="5" width="14" height="10" rx="0.5" />,
+  shapeEllipse: <ellipse cx="10" cy="10" rx="7.5" ry="6" />,
+  line: <path d="M3.5 16 16.5 4" />,
+  star: <path d="m10 2.4 2.2 5.3 5.8.5-4.4 3.8 1.3 5.6L10 14.6 5.1 17.6l1.3-5.6L2 8.2l5.8-.5z" />,
+  selNew: <rect x="3.5" y="4.5" width="13" height="11" strokeDasharray="2.2 1.8" />,
+  selAdd: (
+    <>
+      <rect x="2.5" y="3.5" width="10" height="9" strokeDasharray="2 1.6" />
+      <path d="M13 11.5h5M15.5 9v5" />
+    </>
+  ),
+  selSub: (
+    <>
+      <rect x="2.5" y="3.5" width="10" height="9" strokeDasharray="2 1.6" />
+      <path d="M13 12h5" />
+    </>
+  ),
+  selIsect: (
+    <>
+      <rect x="2.5" y="3" width="10" height="9" strokeDasharray="2 1.6" />
+      <rect x="7.5" y="8" width="10" height="9" strokeDasharray="2 1.6" />
+    </>
+  ),
   hand: (
     <>
       <path d="M7 10V4.5a1.2 1.2 0 0 1 2.4 0V9" />

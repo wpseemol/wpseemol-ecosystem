@@ -3,7 +3,7 @@
 import { useEditorStore } from "@/store/useEditorStore";
 import { Check, IconBtn, RangeDrop, Sep } from "./controls";
 import { Icon, type IconName } from "./icons";
-import { TOOL_ICON } from "./LeftToolbar";
+import { activeToolIcon } from "./LeftToolbar";
 
 const ALIGN: { edge: "left" | "center" | "right" | "top" | "middle" | "bottom"; icon: IconName; title: string }[] = [
   { edge: "left", icon: "alignLeft", title: "Align Left Edges" },
@@ -23,6 +23,7 @@ export function OptionsBar() {
   const setMarqueeMode = useEditorStore((s) => s.setMarqueeMode);
   const lassoMode = useEditorStore((s) => s.lassoMode);
   const setLassoMode = useEditorStore((s) => s.setLassoMode);
+  const setDialog = useEditorStore((s) => s.setActiveDialog);
 
   const painting =
     tool === "brush" || tool === "eraser" || tool === "heal" || tool === "clone" || tool === "blur" || tool === "sharpen";
@@ -30,7 +31,7 @@ export function OptionsBar() {
   return (
     <div className="flex h-8 shrink-0 items-center border-b border-line bg-pp-app text-[13px] text-pp-text">
       <div className="grid h-full w-11 shrink-0 place-items-center">
-        <Icon name={TOOL_ICON[tool]} />
+        <Icon name={activeToolIcon(tool, marqueeMode, lassoMode, opts.shapeType)} />
       </div>
 
       <div className="flex min-w-0 flex-1 items-center gap-4 overflow-x-auto pr-2 scrollbar-none">
@@ -58,6 +59,75 @@ export function OptionsBar() {
                 <IconBtn key={a.edge} icon={a.icon} title={a.title} onClick={() => align(a.edge)} />
               ))}
             </span>
+          </>
+        )}
+
+        {(tool === "marquee" || tool === "lasso" || tool === "wand") && (
+          <>
+            <span className="flex items-center gap-1">
+              <IconBtn icon="selNew" title="New selection" active={opts.selectionMode === "new"} onClick={() => setOpts({ selectionMode: "new" })} />
+              <IconBtn icon="selAdd" title="Add to selection" active={opts.selectionMode === "add"} onClick={() => setOpts({ selectionMode: "add" })} />
+              <IconBtn icon="selSub" title="Subtract from selection" active={opts.selectionMode === "subtract"} onClick={() => setOpts({ selectionMode: "subtract" })} />
+              <IconBtn icon="selIsect" title="Intersect selection" active={opts.selectionMode === "intersect"} onClick={() => setOpts({ selectionMode: "intersect" })} />
+            </span>
+            <label className="flex items-center gap-1 whitespace-nowrap">
+              Feather:
+              <input
+                type="number"
+                min={0}
+                max={250}
+                value={opts.feather}
+                onChange={(e) => setOpts({ feather: Math.max(0, Math.min(250, Number(e.target.value) || 0)) })}
+                className="pp-field w-14"
+                aria-label="Feather"
+              />
+              px
+            </label>
+            <button
+              type="button"
+              onClick={() => setDialog({ kind: "refineEdge" })}
+              className="h-6 border border-line bg-pp-raise px-2 hover:bg-brand-600 hover:text-white"
+            >
+              Refine Edge
+            </button>
+            {tool === "marquee" && (
+              <>
+                <select
+                  value={opts.marqueeStyle}
+                  onChange={(e) => setOpts({ marqueeStyle: e.target.value as typeof opts.marqueeStyle })}
+                  className="pp-field w-24"
+                  aria-label="Marquee style"
+                >
+                  <option value="free">Free</option>
+                  <option value="ratio">Fixed Ratio</option>
+                  <option value="fixed">Fixed Size</option>
+                </select>
+                <label className="flex items-center gap-1">
+                  W:
+                  <input
+                    type="number"
+                    min={1}
+                    value={opts.marqueeWidth}
+                    disabled={opts.marqueeStyle === "free"}
+                    onChange={(e) => setOpts({ marqueeWidth: Math.max(1, Number(e.target.value) || 1) })}
+                    className="pp-field w-14 disabled:opacity-50"
+                    aria-label="Selection width"
+                  />
+                </label>
+                <label className="flex items-center gap-1">
+                  H:
+                  <input
+                    type="number"
+                    min={1}
+                    value={opts.marqueeHeight}
+                    disabled={opts.marqueeStyle === "free"}
+                    onChange={(e) => setOpts({ marqueeHeight: Math.max(1, Number(e.target.value) || 1) })}
+                    className="pp-field w-14 disabled:opacity-50"
+                    aria-label="Selection height"
+                  />
+                </label>
+              </>
+            )}
           </>
         )}
 

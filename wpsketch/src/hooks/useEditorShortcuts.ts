@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import * as ops from "@/lib/editor-ops";
+import { applyToolPick, currentPick } from "@/components/editor/ToolFlyout";
+import { groupForTool } from "@/lib/tool-groups";
 import { useEditorStore } from "@/store/useEditorStore";
 import type { ToolId } from "@/types/editor";
 
@@ -173,7 +175,15 @@ export function useEditorShortcuts() {
       const tool = TOOL_KEYS[key];
       if (tool) {
         e.preventDefault();
-        s.setTool(tool);
+        const group = groupForTool(tool);
+        const sameGroup = group.picks.some((p) => p.tool === s.tool);
+        if (group.picks.length > 1 && (e.shiftKey || sameGroup)) {
+          const cur = currentPick(group);
+          const i = Math.max(0, group.picks.findIndex((p) => p.id === cur.id));
+          applyToolPick(group.picks[(i + 1) % group.picks.length]);
+        } else {
+          applyToolPick(currentPick(group));
+        }
       }
     };
     const onKeyUp = (e: KeyboardEvent) => {

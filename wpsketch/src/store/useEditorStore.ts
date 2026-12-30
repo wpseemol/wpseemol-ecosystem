@@ -14,6 +14,7 @@ import {
 } from "@/engine/layerCanvas";
 import * as filters from "@/engine/filters";
 import { setBoundsTick } from "@/engine/move/contentBounds";
+import { applyFeather, canvasFromSelection, combineSelections } from "@/engine/selectionMask";
 import {
   blockEnd,
   blockIds,
@@ -77,6 +78,11 @@ const defaultTools: ToolOptions = {
   fillTolerance: 32,
   wandTolerance: 32,
   cropAspect: "free",
+  selectionMode: "new",
+  feather: 0,
+  marqueeStyle: "free",
+  marqueeWidth: 1,
+  marqueeHeight: 1,
 };
 
 const defaultView: ViewSettings = {
@@ -169,17 +175,33 @@ function createBlankDocument(input: {
   };
 }
 
-async function snapshotDocument(doc: EditorDocument): Promise<string> {
-  const layers = await Promise.all(
-    doc.layers.map(async (layer) => {
-      if (layer.kind === "raster" || layer.kind === "adjustment") {
-        const dataUrl = layerToDataUrl(layer.id);
-        return { ...layer, imageDataUrl: dataUrl };
-      }
-      return { ...layer, imageDataUrl: null };
-    }),
-  );
+/** Pixel buffers are copied immediately so a later undo cannot snapshot the wrong frame. */
+function snapshotDocument(doc: EditorDocument): string {
+  const layers = doc.layers.map((layer) => {
+    if (layer.kind === "raster" || layer.kind === "adjustment") {
+      return { ...layer, imageDataUrl: layerToDataUrl(layer.id) };
+    }
+    return { ...layer, imageDataUrl: null };
+  });
   return JSON.stringify({ ...doc, layers });
+}
+
+/** Undo / redo / push share one queue so a fast Ctrl+Z cannot land before the step it should reverse. */
+let historyEpoch = 0;
+let historyChain: Promise<void> = Promise.resolve();
+
+function bumpHistoryEpoch() {
+  historyEpoch += 1;
+}
+
+function enqueueHistory(task: (epoch: number) => Promise<void>): Promise<void> {
+  const epoch = historyEpoch;
+  const run = historyChain.then(() => task(epoch));
+  historyChain = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
 }
 
 async function restoreSnapshot(raw: string): Promise<EditorDocument> {
@@ -360,6 +382,8 @@ type EditorState = {
   trimTransparentPixels: () => void;
 
   setSelection: (sel: SelectionState) => void;
+  commitSelection: (sel: SelectionState) => void;
+  refineSelection: (opts: { feather?: number; expand?: number }) => void;
   selectAll: () => void;
   clearSelection: () => void;
   reselect: () => void;
@@ -627,6 +651,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   createDocument: (input) => {
     const doc = createBlankDocument(input);
+    bumpHistoryEpoch();
     set((s) => ({
       documents: [...s.documents, doc],
       activeDocumentId: doc.id,
@@ -669,6 +694,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       slices: [],
       dirty: false,
     };
+    bumpHistoryEpoch();
     set((s) => ({
       documents: [...s.documents, doc],
       activeDocumentId: doc.id,
@@ -721,6 +747,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         slices: [],
         dirty: false,
       };
+      bumpHistoryEpoch();
       set((s) => ({
         documents: [...s.documents, doc],
         activeDocumentId: doc.id,
@@ -792,6 +819,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     doc.id = uid("doc");
     doc.name = parsed.name || opts.name || "Untitled";
     doc.cloudId = opts.cloudId === undefined ? (parsed.cloudId ?? null) : opts.cloudId;
+    bumpHistoryEpoch();
     set((s) => ({
       documents: [...s.documents, doc],
       activeDocumentId: doc.id,
@@ -818,6 +846,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       state.activeDocumentId === id
         ? documents[documents.length - 1]?.id ?? null
         : state.activeDocumentId;
+    bumpHistoryEpoch();
     set({
       documents,
       activeDocumentId,
@@ -831,6 +860,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   closeAllDocuments: () => {
     const state = get();
     state.documents.forEach((doc) => doc.layers.forEach((l) => deleteLayerCanvas(l.id)));
+    bumpHistoryEpoch();
     set({
       documents: [],
       activeDocumentId: null,
@@ -841,64 +871,79 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     });
   },
 
-  setActiveDocument: (id) =>
+  setActiveDocument: (id) => {
+    bumpHistoryEpoch();
     set((s) => ({
       activeDocumentId: id,
       history: [],
       historyIndex: -1,
       renderTick: s.renderTick + 1,
-    })),
+    }));
+  },
 
   updateActiveDocument: (fn) => set((s) => patchActive(s, fn)),
 
-  pushHistory: async (label) => {
+  pushHistory: (label) => {
     const doc = getActive(get());
-    if (!doc) return;
-    const snap = await snapshotDocument(doc);
-    set((s) => {
-      const trimmed = s.history.slice(0, s.historyIndex + 1);
-      const entry: HistoryEntry = {
-        id: uid("hist"),
-        label,
-        at: Date.now(),
-        snapshot: snap,
-      };
-      const history = [...trimmed, entry].slice(-MAX_HISTORY);
-      return { history, historyIndex: history.length - 1 };
+    if (!doc) return Promise.resolve();
+    const snap = snapshotDocument(doc);
+    const docId = doc.id;
+    return enqueueHistory(async (epoch) => {
+      if (epoch !== historyEpoch || get().activeDocumentId !== docId) return;
+      set((s) => {
+        const trimmed = s.history.slice(0, s.historyIndex + 1);
+        const entry: HistoryEntry = {
+          id: uid("hist"),
+          label,
+          at: Date.now(),
+          snapshot: snap,
+        };
+        const history = [...trimmed, entry].slice(-MAX_HISTORY);
+        return { history, historyIndex: history.length - 1 };
+      });
     });
   },
 
-  undo: async () => {
-    const { history, historyIndex } = get();
-    if (historyIndex <= 0) return;
-    const next = historyIndex - 1;
-    const doc = await restoreSnapshot(history[next].snapshot);
-    set((s) => ({
-      ...patchActive(s, () => doc),
-      historyIndex: next,
-    }));
-  },
+  undo: () =>
+    enqueueHistory(async (epoch) => {
+      if (epoch !== historyEpoch) return;
+      const { history, historyIndex } = get();
+      if (historyIndex <= 0) return;
+      const next = historyIndex - 1;
+      const doc = await restoreSnapshot(history[next].snapshot);
+      if (epoch !== historyEpoch) return;
+      set((s) => ({
+        ...patchActive(s, () => doc),
+        historyIndex: next,
+      }));
+    }),
 
-  redo: async () => {
-    const { history, historyIndex } = get();
-    if (historyIndex >= history.length - 1) return;
-    const next = historyIndex + 1;
-    const doc = await restoreSnapshot(history[next].snapshot);
-    set((s) => ({
-      ...patchActive(s, () => doc),
-      historyIndex: next,
-    }));
-  },
+  redo: () =>
+    enqueueHistory(async (epoch) => {
+      if (epoch !== historyEpoch) return;
+      const { history, historyIndex } = get();
+      if (historyIndex >= history.length - 1) return;
+      const next = historyIndex + 1;
+      const doc = await restoreSnapshot(history[next].snapshot);
+      if (epoch !== historyEpoch) return;
+      set((s) => ({
+        ...patchActive(s, () => doc),
+        historyIndex: next,
+      }));
+    }),
 
-  jumpHistory: async (index) => {
-    const { history } = get();
-    if (index < 0 || index >= history.length) return;
-    const doc = await restoreSnapshot(history[index].snapshot);
-    set((s) => ({
-      ...patchActive(s, () => doc),
-      historyIndex: index,
-    }));
-  },
+  jumpHistory: (index) =>
+    enqueueHistory(async (epoch) => {
+      if (epoch !== historyEpoch) return;
+      const { history } = get();
+      if (index < 0 || index >= history.length) return;
+      const doc = await restoreSnapshot(history[index].snapshot);
+      if (epoch !== historyEpoch) return;
+      set((s) => ({
+        ...patchActive(s, () => doc),
+        historyIndex: index,
+      }));
+    }),
 
   addGuide: (axis, pos) => {
     const rounded = Math.round(pos);
@@ -1500,15 +1545,19 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     ctx.save();
     ctx.fillStyle = color;
     if (doc.selection.kind !== "none" && doc.selection.bounds) {
-      const b = doc.selection.bounds;
-      const lx = b.x - layer.x;
-      const ly = b.y - layer.y;
-      if (doc.selection.kind === "ellipse") {
-        ctx.beginPath();
-        ctx.ellipse(lx + b.w / 2, ly + b.h / 2, Math.abs(b.w) / 2, Math.abs(b.h) / 2, 0, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.fillRect(lx, ly, b.w, b.h);
+      const mask = canvasFromSelection(doc, doc.selection);
+      if (mask) {
+        const filled = document.createElement("canvas");
+        filled.width = layer.width;
+        filled.height = layer.height;
+        const fctx = filled.getContext("2d");
+        if (fctx) {
+          fctx.fillStyle = color;
+          fctx.fillRect(0, 0, layer.width, layer.height);
+          fctx.globalCompositeOperation = "destination-in";
+          fctx.drawImage(mask, -layer.x, -layer.y);
+          ctx.drawImage(filled, 0, 0);
+        }
       }
     } else {
       ctx.fillRect(0, 0, layer.width, layer.height);
@@ -1761,6 +1810,28 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   setSelection: (selection) =>
     set((s) => patchActive(s, (d) => ({ ...d, selection }))),
 
+  commitSelection: (incoming) => {
+    const doc = getActive(get());
+    if (!doc) return;
+    const { selectionMode, feather } = get().toolOptions;
+    if (incoming.kind === "none") {
+      get().setSelection(incoming);
+      return;
+    }
+    let next = combineSelections(doc, doc.selection, { ...incoming, feather: 0 }, selectionMode);
+    if (feather > 0 && next.kind !== "none") next = applyFeather(doc, next, feather);
+    get().setSelection(next);
+  },
+
+  refineSelection: ({ feather, expand }) => {
+    const doc = getActive(get());
+    if (!doc || doc.selection.kind === "none") return;
+    if (expand) get().modifySelection(expand);
+    const current = getActive(get())?.selection;
+    if (!current || current.kind === "none") return;
+    if (feather && feather > 0) get().setSelection(applyFeather(doc, current, feather));
+  },
+
   selectAll: () => {
     const doc = getActive(get());
     if (!doc) return;
@@ -1827,7 +1898,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const ly = b.y - layer.y;
     ctx.save();
     ctx.globalCompositeOperation = "destination-out";
-    if (doc.selection.kind === "ellipse") {
+    const mask = canvasFromSelection(doc, doc.selection);
+    if (mask) ctx.drawImage(mask, -layer.x, -layer.y);
+    else if (doc.selection.kind === "ellipse") {
       ctx.beginPath();
       ctx.ellipse(lx + b.w / 2, ly + b.h / 2, Math.abs(b.w) / 2, Math.abs(b.h) / 2, 0, 0, Math.PI * 2);
       ctx.fill();

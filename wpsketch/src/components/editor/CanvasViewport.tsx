@@ -14,6 +14,8 @@ import {
   paintGradient,
   sampleColor,
 } from "@/engine/rasterTools";
+import { getLayerCanvas } from "@/engine/layerCanvas";
+import { canvasFromSelection, clipLayerToSelection } from "@/engine/selectionMask";
 import { useEditorStore } from "@/store/useEditorStore";
 import { useMoveTool } from "./canvas/useMoveTool";
 import type { EditorDocument, Guide, ViewportState } from "@/types/editor";
@@ -191,6 +193,8 @@ export function CanvasViewport() {
   const guides = useRef<{ x?: number; y?: number }[]>([]);
   const draftPath = useRef<{ x: number; y: number }[] | null>(null);
   const polyLasso = useRef<{ x: number; y: number }[]>([]);
+  const selectionBefore = useRef<EditorDocument["selection"] | null>(null);
+  const strokeBase = useRef<HTMLCanvasElement | null>(null);
   const touches = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ dist: number; midX: number; midY: number; zoom: number; panX: number; panY: number } | null>(null);
   const [hoverGuideAxis, setHoverGuideAxis] = useState<"x" | "y" | null>(null);
@@ -290,6 +294,39 @@ export function CanvasViewport() {
   const activeLayer = () => {
     if (!doc?.activeLayerId) return null;
     return doc.layers.find((l) => l.id === doc.activeLayerId) ?? null;
+  };
+
+  const restoreOutsideSelection = (layerId: string, layerX: number, layerY: number) => {
+    const current = useEditorStore.getState().activeDocument();
+    const canvas = getLayerCanvas(layerId);
+    const base = strokeBase.current;
+    if (!current || !canvas || !base || current.selection.kind === "none") return;
+    const mask = canvasFromSelection(current, current.selection);
+    if (!mask) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const painted = document.createElement("canvas");
+    painted.width = canvas.width;
+    painted.height = canvas.height;
+    painted.getContext("2d")?.drawImage(canvas, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(base, 0, 0);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, canvas.width, canvas.height);
+    ctx.clip();
+    const clipped = document.createElement("canvas");
+    clipped.width = canvas.width;
+    clipped.height = canvas.height;
+    const cctx = clipped.getContext("2d");
+    if (cctx) {
+      cctx.drawImage(painted, 0, 0);
+      cctx.globalCompositeOperation = "destination-in";
+      cctx.drawImage(mask, -layerX, -layerY);
+      ctx.drawImage(clipped, 0, 0);
+    }
+    ctx.restore();
+    void clipLayerToSelection;
   };
 
   const findGuideNear = (pt: { x: number; y: number }): Guide | null => {
@@ -411,7 +448,7 @@ export function CanvasViewport() {
           toolOptions.wandTolerance,
         );
         if (bounds) {
-          useEditorStore.getState().setSelection({
+          useEditorStore.getState().commitSelection({
             kind: "wand",
             bounds,
             path: null,
@@ -473,6 +510,14 @@ export function CanvasViewport() {
       dragMode.current = "brush";
       const layer = activeLayer();
       if (layer?.kind === "raster" && !layer.locked) {
+        const src = getLayerCanvas(layer.id);
+        if (src) {
+          const copy = document.createElement("canvas");
+          copy.width = src.width;
+          copy.height = src.height;
+          copy.getContext("2d")?.drawImage(src, 0, 0);
+          strokeBase.current = copy;
+        }
         paintBrushStroke(layer.id, layer.x, layer.y, [pt], {
           size: toolOptions.brushSize,
           hardness: toolOptions.brushHardness,
@@ -481,6 +526,7 @@ export function CanvasViewport() {
           color: foreground,
           erase: tool === "eraser",
         });
+        restoreOutsideSelection(layer.id, layer.x, layer.y);
         useEditorStore.getState().bump();
       }
       return;
@@ -497,11 +543,24 @@ export function CanvasViewport() {
     }
 
     if (tool === "marquee") {
+      selectionBefore.current = doc.selection;
+      const opts = useEditorStore.getState().toolOptions;
+      if (opts.marqueeStyle === "fixed") {
+        const w = Math.max(1, opts.marqueeWidth);
+        const h = Math.max(1, opts.marqueeHeight);
+        useEditorStore.getState().setSelection({
+          kind: marqueeMode === "ellipse" ? "ellipse" : "rect",
+          bounds: { x: Math.round(pt.x), y: Math.round(pt.y), w, h },
+          path: null,
+          maskDataUrl: null,
+        });
+      }
       dragMode.current = "marquee";
       return;
     }
 
     if (tool === "lasso") {
+      selectionBefore.current = doc.selection;
       if (lassoMode === "polygon") {
         polyLasso.current = [...polyLasso.current, pt];
         draftPath.current = [...polyLasso.current];
@@ -603,6 +662,7 @@ export function CanvasViewport() {
           color: foreground,
           erase: tool === "eraser",
         });
+        if (layer) restoreOutsideSelection(layer.id, layer.x, layer.y);
         useEditorStore.getState().bump();
       }
       return;
@@ -645,13 +705,35 @@ export function CanvasViewport() {
     }
 
     if (dragMode.current === "marquee" && dragStart.current) {
-      const x = Math.min(dragStart.current.x, pt.x);
-      const y = Math.min(dragStart.current.y, pt.y);
-      const w = Math.abs(pt.x - dragStart.current.x);
-      const h = Math.abs(pt.y - dragStart.current.y);
+      const opts = useEditorStore.getState().toolOptions;
+      if (opts.marqueeStyle === "fixed") {
+        useEditorStore.getState().setSelection({
+          kind: marqueeMode === "ellipse" ? "ellipse" : "rect",
+          bounds: {
+            x: Math.round(pt.x),
+            y: Math.round(pt.y),
+            w: Math.max(1, opts.marqueeWidth),
+            h: Math.max(1, opts.marqueeHeight),
+          },
+          path: null,
+          maskDataUrl: null,
+        });
+        return;
+      }
+      let w = pt.x - dragStart.current.x;
+      let h = pt.y - dragStart.current.y;
+      if (opts.marqueeStyle === "ratio") {
+        const rw = Math.max(1, opts.marqueeWidth);
+        const rh = Math.max(1, opts.marqueeHeight);
+        const scale = Math.max(Math.abs(w) / rw, Math.abs(h) / rh);
+        w = Math.sign(w || 1) * rw * scale;
+        h = Math.sign(h || 1) * rh * scale;
+      }
+      const x = w >= 0 ? dragStart.current.x : dragStart.current.x + w;
+      const y = h >= 0 ? dragStart.current.y : dragStart.current.y + h;
       useEditorStore.getState().setSelection({
         kind: marqueeMode === "ellipse" ? "ellipse" : "rect",
-        bounds: { x, y, w, h },
+        bounds: { x, y, w: Math.abs(w), h: Math.abs(h) },
         path: null,
         maskDataUrl: null,
       });
@@ -727,16 +809,30 @@ export function CanvasViewport() {
     }
     if (mode === "move") moveTool.end();
     if (mode === "brush" || mode === "clone" || mode === "heal" || mode === "blur") {
+      const layer = activeLayer();
+      if (layer) restoreOutsideSelection(layer.id, layer.x, layer.y);
+      strokeBase.current = null;
       void useEditorStore.getState().pushHistory(
         mode === "brush" ? (tool === "eraser" ? "Erase" : "Brush") : mode,
       );
+    }
+    if (mode === "marquee") {
+      const sel = useEditorStore.getState().activeDocument()?.selection;
+      const prev = selectionBefore.current;
+      if (sel && sel.kind !== "none" && sel.bounds && (sel.bounds.w > 0 || sel.bounds.h > 0)) {
+        if (prev) useEditorStore.getState().setSelection(prev);
+        useEditorStore.getState().commitSelection(sel);
+      } else if (prev) {
+        useEditorStore.getState().setSelection(prev);
+      }
+      selectionBefore.current = null;
     }
     if (mode === "lasso" && draftPath.current && draftPath.current.length > 2) {
       const path = draftPath.current;
       const xs = path.map((p) => p.x);
       const ys = path.map((p) => p.y);
-      useEditorStore.getState().setSelection({
-        kind: "lasso",
+      const incoming = {
+        kind: "lasso" as const,
         bounds: {
           x: Math.min(...xs),
           y: Math.min(...ys),
@@ -745,7 +841,11 @@ export function CanvasViewport() {
         },
         path,
         maskDataUrl: null,
-      });
+      };
+      const prev = selectionBefore.current;
+      if (prev) useEditorStore.getState().setSelection(prev);
+      useEditorStore.getState().commitSelection(incoming);
+      selectionBefore.current = null;
     }
     if (mode === "pen" && draftPath.current && draftPath.current.length > 1) {
       const path = draftPath.current;
@@ -798,8 +898,8 @@ export function CanvasViewport() {
       const path = [...polyLasso.current];
       const xs = path.map((p) => p.x);
       const ys = path.map((p) => p.y);
-      useEditorStore.getState().setSelection({
-        kind: "lasso",
+      const incoming = {
+        kind: "lasso" as const,
         bounds: {
           x: Math.min(...xs),
           y: Math.min(...ys),
@@ -808,7 +908,11 @@ export function CanvasViewport() {
         },
         path,
         maskDataUrl: null,
-      });
+      };
+      const prev = selectionBefore.current;
+      if (prev) useEditorStore.getState().setSelection(prev);
+      useEditorStore.getState().commitSelection(incoming);
+      selectionBefore.current = null;
       polyLasso.current = [];
       draftPath.current = null;
       paint();

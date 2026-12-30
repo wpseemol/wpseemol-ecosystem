@@ -1,5 +1,6 @@
-import type { Layer, SelectionState } from "@/types/editor";
+import type { EditorDocument, Layer, SelectionState } from "@/types/editor";
 import { getLayerCanvas } from "../layerCanvas";
+import { canvasFromSelection, translateMask } from "../selectionMask";
 import { pointInPolygon, pointInRect, type Pt } from "./geometry";
 
 /**
@@ -18,6 +19,7 @@ export type PixelMove = {
   sel: SelectionState;
   /** Document -> canvas offset */
   off: Pt;
+  mask: HTMLCanvasElement | null;
 };
 
 /** Only unscaled, unrotated raster layers can be edited pixel for pixel. */
@@ -30,6 +32,10 @@ export function canPixelMove(layer: Layer | null | undefined): layer is Layer {
 export function pointInSelection(sel: SelectionState, pt: Pt): boolean {
   const b = sel.bounds;
   if (!b) return false;
+  if (sel.maskDataUrl) {
+    // Combined / feathered selections keep a document mask; bounds are only the outer box.
+    return pointInRect(pt, b);
+  }
   if (sel.path && sel.path.length > 2) return pointInPolygon(pt, sel.path);
   if (!pointInRect(pt, b)) return false;
   if (sel.kind === "ellipse") {
@@ -56,7 +62,7 @@ function trace(ctx: CanvasRenderingContext2D, sel: SelectionState, off: Pt) {
   }
 }
 
-export function beginPixelMove(layer: Layer, sel: SelectionState): PixelMove | null {
+export function beginPixelMove(layer: Layer, sel: SelectionState, doc?: EditorDocument | null): PixelMove | null {
   const canvas = getLayerCanvas(layer.id);
   const b = sel.bounds;
   if (!canvas || !b) return null;
@@ -78,14 +84,21 @@ export function beginPixelMove(layer: Layer, sel: SelectionState): PixelMove | n
   floating.height = y1 - y0;
   const fctx = floating.getContext("2d");
   if (!fctx) return null;
+  const mask = doc && sel.maskDataUrl ? canvasFromSelection(doc, sel) : null;
   fctx.save();
   fctx.translate(-x0, -y0);
-  trace(fctx, sel, off);
-  fctx.clip();
-  fctx.drawImage(snapshot, 0, 0);
+  if (mask) {
+    fctx.drawImage(snapshot, 0, 0);
+    fctx.globalCompositeOperation = "destination-in";
+    fctx.drawImage(mask, off.x, off.y);
+  } else {
+    trace(fctx, sel, off);
+    fctx.clip();
+    fctx.drawImage(snapshot, 0, 0);
+  }
   fctx.restore();
 
-  return { canvas, snapshot, floating, at: { x: x0, y: y0 }, sel, off };
+  return { canvas, snapshot, floating, at: { x: x0, y: y0 }, sel, off, mask };
 }
 
 /** Redraws the layer with the selected pixels shifted by (dx, dy) whole pixels. */
@@ -98,17 +111,23 @@ export function updatePixelMove(pm: PixelMove, dx: number, dy: number, copy: boo
   if (!copy) {
     ctx.save();
     ctx.globalCompositeOperation = "destination-out";
-    trace(ctx, pm.sel, pm.off);
-    ctx.fill();
+    if (pm.mask) {
+      ctx.drawImage(pm.mask, pm.off.x, pm.off.y);
+    } else {
+      trace(ctx, pm.sel, pm.off);
+      ctx.fill();
+    }
     ctx.restore();
   }
   ctx.drawImage(pm.floating, pm.at.x + dx, pm.at.y + dy);
 }
 
-export function movedSelection(sel: SelectionState, dx: number, dy: number): SelectionState {
-  return {
+export function movedSelection(sel: SelectionState, dx: number, dy: number, doc?: EditorDocument | null): SelectionState {
+  const next = {
     ...sel,
     bounds: sel.bounds && { ...sel.bounds, x: sel.bounds.x + dx, y: sel.bounds.y + dy },
     path: sel.path && sel.path.map((p) => ({ x: p.x + dx, y: p.y + dy })),
   };
+  if (doc && sel.maskDataUrl) return { ...translateMask(doc, sel, dx, dy), path: next.path };
+  return next;
 }

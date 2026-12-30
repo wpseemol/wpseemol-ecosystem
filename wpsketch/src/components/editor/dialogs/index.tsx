@@ -6,6 +6,7 @@ import { AddGuidesDialog } from "./AddGuidesDialog";
 import { CanvasSizeDialog } from "./CanvasSizeDialog";
 import { FileInfoDialog } from "./FileInfoDialog";
 import { FillDialog } from "./FillDialog";
+import { RefineEdgeDialog } from "./RefineEdgeDialog";
 import { ImageSizeDialog } from "./ImageSizeDialog";
 import { PreferencesDialog } from "./PreferencesDialog";
 import { RenameLayerDialog } from "./RenameLayerDialog";
@@ -29,6 +30,8 @@ export function EditorDialogs() {
       return <PreferencesDialog onClose={close} />;
     case "about":
       return <AboutDialog onClose={close} />;
+    case "refineEdge":
+      return <RefineEdgeDialog onClose={close} />;
   }
 
   if (!doc) return null;

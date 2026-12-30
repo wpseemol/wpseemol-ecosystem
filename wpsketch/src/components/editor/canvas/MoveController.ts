@@ -7,10 +7,10 @@ import {
   beginPixelMove,
   canPixelMove,
   movedSelection,
-  pointInSelection,
   updatePixelMove,
   type PixelMove,
 } from "@/engine/move/pixelMove";
+import { pointInSelection } from "@/engine/selectionMask";
 import { snapBounds } from "@/engine/move/snap";
 import {
   angleAround,
@@ -92,9 +92,9 @@ export class MoveController {
       doc.selection.kind !== "none" &&
       doc.selection.bounds &&
       canPixelMove(active) &&
-      pointInSelection(doc.selection, pt)
+      pointInSelection(doc, doc.selection, pt)
     ) {
-      const pm = beginPixelMove(active, doc.selection);
+      const pm = beginPixelMove(active, doc.selection, doc);
       if (pm) {
         freezeBounds(true);
         this.session = { kind: "pixels", pm, start: pt, dx: 0, dy: 0, copy: e.altKey };
@@ -201,7 +201,7 @@ export class MoveController {
     ss.dx = Math.round(d.x);
     ss.dy = Math.round(d.y);
     updatePixelMove(ss.pm, ss.dx, ss.dy, ss.copy);
-    const moved = movedSelection(ss.pm.sel, ss.dx, ss.dy);
+    const moved = movedSelection(ss.pm.sel, ss.dx, ss.dy, s.activeDocument());
     s.updateActiveDocument((doc) => ({ ...doc, selection: moved }));
     this.deps.paint();
   }
@@ -229,7 +229,7 @@ export class MoveController {
     }
 
     if (ss.dx || ss.dy) {
-      s.setSelection(movedSelection(ss.pm.sel, ss.dx, ss.dy));
+      s.setSelection(movedSelection(ss.pm.sel, ss.dx, ss.dy, s.activeDocument()));
       s.bump();
       void s.pushHistory(ss.copy ? "Copy selection" : "Move selection");
     }
@@ -247,7 +247,7 @@ export class MoveController {
       const handle = hitHandle(active, pt, s.viewport.zoom, e.pointerType !== "mouse");
       if (handle) return handleCursor(handle, active.rotation);
     }
-    if (active && doc.selection.bounds && canPixelMove(active) && pointInSelection(doc.selection, pt)) return "move";
+    if (active && doc.selection.bounds && canPixelMove(active) && pointInSelection(doc, doc.selection, pt)) return "move";
     if (opts.autoSelect !== (e.ctrlKey || e.metaKey)) return pickLayerAt(doc, pt) ? "move" : "default";
     return active && !isLayerLocked(doc.layers, active) ? "move" : "default";
   }

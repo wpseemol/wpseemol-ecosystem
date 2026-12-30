@@ -288,10 +288,10 @@ export function nudge(dx: number, dy: number) {
   const active = doc.layers.find((l) => l.id === doc.activeLayerId);
 
   if (doc.selection.kind !== "none" && doc.selection.bounds && canPixelMove(active)) {
-    const pm = beginPixelMove(active, doc.selection);
+    const pm = beginPixelMove(active, doc.selection, doc);
     if (!pm) return;
     updatePixelMove(pm, dx, dy, false);
-    s.updateActiveDocument((d) => ({ ...d, selection: movedSelection(doc.selection, dx, dy) }));
+    s.updateActiveDocument((d) => ({ ...d, selection: movedSelection(doc.selection, dx, dy, doc) }));
     s.bump();
   } else {
     const movers = moversFor(doc);

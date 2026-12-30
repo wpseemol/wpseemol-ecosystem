@@ -100,7 +100,10 @@ export type Layer = {
   imageDataUrl?: string | null;
 };
 
-export type SelectionKind = "rect" | "ellipse" | "lasso" | "wand" | "none";
+export type SelectionKind = "rect" | "ellipse" | "lasso" | "wand" | "mask" | "none";
+
+export type SelectionMode = "new" | "add" | "subtract" | "intersect";
+export type MarqueeStyle = "free" | "ratio" | "fixed";
 
 export type SelectionState = {
   kind: SelectionKind;
@@ -108,6 +111,8 @@ export type SelectionState = {
   bounds: { x: number; y: number; w: number; h: number } | null;
   path: { x: number; y: number }[] | null;
   maskDataUrl: string | null;
+  /** Soft edge in document pixels; 0 is a hard edge */
+  feather?: number;
 };
 
 export type DocumentBackground = {
@@ -174,6 +179,7 @@ export type ActiveDialog =
   | { kind: "stroke" }
   | { kind: "preferences" }
   | { kind: "about" }
+  | { kind: "refineEdge" }
   | { kind: "textPrompt"; x: number; y: number; layerId?: string; initial?: string };
 
 export type FilterName =
@@ -262,6 +268,11 @@ export type ToolOptions = {
   fillTolerance: number;
   wandTolerance: number;
   cropAspect: "free" | "1:1" | "16:9" | "4:3" | "original";
+  selectionMode: SelectionMode;
+  feather: number;
+  marqueeStyle: MarqueeStyle;
+  marqueeWidth: number;
+  marqueeHeight: number;
 };
 
 export type EditorScreen = "hub" | "editor";

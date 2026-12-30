@@ -1,32 +1,30 @@
 "use client";
 
+import { TOOL_GROUPS } from "@/lib/tool-groups";
 import { useEditorStore } from "@/store/useEditorStore";
 import type { ToolId } from "@/types/editor";
 import { Icon, type IconName } from "./icons";
+import { ToolSlotButton } from "./ToolFlyout";
+import { ALL_TOOL_PICKS, pickMatches } from "@/lib/tool-groups";
 
-export const TOOLS: { id: ToolId; label: string; key: string; icon: IconName }[] = [
-  { id: "move", label: "Move Tool", key: "V", icon: "move" },
-  { id: "marquee", label: "Rectangle Select", key: "M", icon: "marquee" },
-  { id: "lasso", label: "Lasso Select", key: "L", icon: "lasso" },
-  { id: "wand", label: "Magic Wand", key: "W", icon: "wand" },
-  { id: "crop", label: "Crop Tool", key: "C", icon: "crop" },
-  { id: "eyedropper", label: "Eyedropper", key: "I", icon: "eyedropper" },
-  { id: "heal", label: "Spot Healing Brush", key: "J", icon: "heal" },
-  { id: "brush", label: "Brush Tool", key: "B", icon: "brush" },
-  { id: "clone", label: "Clone Stamp", key: "S", icon: "clone" },
-  { id: "eraser", label: "Eraser Tool", key: "E", icon: "eraser" },
-  { id: "gradient", label: "Gradient Tool", key: "G", icon: "gradient" },
-  { id: "bucket", label: "Paint Bucket", key: "G", icon: "bucket" },
-  { id: "blur", label: "Blur Tool", key: "R", icon: "blur" },
-  { id: "sharpen", label: "Sharpen Tool", key: "R", icon: "sharpen" },
-  { id: "text", label: "Type Tool", key: "T", icon: "text" },
-  { id: "pen", label: "Pen", key: "P", icon: "pen" },
-  { id: "shape", label: "Rectangle", key: "U", icon: "shape" },
-  { id: "hand", label: "Hand Tool", key: "H", icon: "hand" },
-  { id: "zoom", label: "Zoom Tool", key: "Z", icon: "zoom" },
-];
+export const TOOLS: { id: ToolId; label: string; key: string; icon: IconName }[] = ALL_TOOL_PICKS.map((p) => ({
+  id: p.tool,
+  label: p.label,
+  key: p.key,
+  icon: p.icon,
+}));
 
-export const TOOL_ICON = Object.fromEntries(TOOLS.map((t) => [t.id, t.icon])) as Record<ToolId, IconName>;
+export const TOOL_ICON = Object.fromEntries(ALL_TOOL_PICKS.map((t) => [t.tool, t.icon])) as Record<ToolId, IconName>;
+
+export function activeToolIcon(
+  tool: ToolId,
+  marqueeMode: "rect" | "ellipse",
+  lassoMode: "free" | "polygon",
+  shapeType: string,
+): IconName {
+  const pick = ALL_TOOL_PICKS.find((p) => pickMatches(p, tool, marqueeMode, lassoMode, shapeType as never));
+  return pick?.icon ?? TOOL_ICON[tool];
+}
 
 function pickColor(value: string, onPick: (v: string) => void) {
   const input = document.createElement("input");
@@ -37,8 +35,6 @@ function pickColor(value: string, onPick: (v: string) => void) {
 }
 
 export function LeftToolbar() {
-  const tool = useEditorStore((s) => s.tool);
-  const setTool = useEditorStore((s) => s.setTool);
   const foreground = useEditorStore((s) => s.foreground);
   const background = useEditorStore((s) => s.background);
   const setForeground = useEditorStore((s) => s.setForeground);
@@ -48,26 +44,9 @@ export function LeftToolbar() {
 
   return (
     <div className="flex w-9.5 shrink-0 flex-col overflow-y-auto border-r border-line bg-pp-app pt-1 scrollbar-none">
-      {TOOLS.map((t) => {
-        const active = tool === t.id;
-        return (
-          <button
-            key={t.id}
-            type="button"
-            title={`${t.label} (${t.key})`}
-            aria-label={t.label}
-            aria-pressed={active}
-            onClick={() => setTool(t.id)}
-            className={`mb-0.5 grid h-7.25 shrink-0 place-items-center ${
-              active
-                ? "ml-0 w-8.75 bg-brand-600 text-white"
-                : "ml-0.75 w-8 text-pp-text hover:bg-pp-raise"
-            }`}
-          >
-            <Icon name={t.icon} />
-          </button>
-        );
-      })}
+      {TOOL_GROUPS.map((group) => (
+        <ToolSlotButton key={group.id} group={group} />
+      ))}
 
       <div className="relative mx-auto mt-1.5 size-8.5 shrink-0">
         <button

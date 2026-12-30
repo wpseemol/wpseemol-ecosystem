@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import { useEditorStore } from "@/store/useEditorStore";
 import { Icon } from "../icons";
-import { TOOLS } from "../LeftToolbar";
+import { applyToolPick } from "../ToolFlyout";
+import { ALL_TOOL_PICKS } from "@/lib/tool-groups";
 import { flattenMenus, type EditorMenu, type MenuCommand } from "../menu";
 
 /** Search box in the menu bar: finds any menu command or tool. */
@@ -13,14 +14,13 @@ export function CommandSearch({ menus, open, onOpen, onClose }: { menus: EditorM
   const hits = useMemo<MenuCommand[]>(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
-    const tools: MenuCommand[] = TOOLS.filter((t) => t.label.toLowerCase().includes(q)).map((t) => ({
+    const tools: MenuCommand[] = ALL_TOOL_PICKS.filter((t) => t.label.toLowerCase().includes(q)).map((t) => ({
       id: `tool:${t.id}`,
       path: "Tool",
       label: t.label,
       run: () => {
-        const s = useEditorStore.getState();
-        s.ensureEditorOpen();
-        s.setTool(t.id);
+        useEditorStore.getState().ensureEditorOpen();
+        applyToolPick(t);
       },
     }));
     const cmds = flattenMenus(menus).filter((c) => `${c.path} ${c.label}`.toLowerCase().includes(q));
