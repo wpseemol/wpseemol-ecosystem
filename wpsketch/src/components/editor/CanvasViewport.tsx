@@ -20,7 +20,7 @@ import { pickShapeAt } from "@/engine/move/hitTest";
 import { useEditorStore } from "@/store/useEditorStore";
 import { LocalSaveNote } from "./LocalSaveNote";
 import { useMoveTool } from "./canvas/useMoveTool";
-import type { EditorDocument, Guide, Layer, ViewportState } from "@/types/editor";
+import type { EditorDocument, Guide, Layer, SelectionMode, ViewportState } from "@/types/editor";
 
 function shapeBox(start: { x: number; y: number }, end: { x: number; y: number }, square: boolean) {
   let x2 = end.x;
@@ -87,6 +87,13 @@ type DragMode =
   | "blur"
   | "pen"
   | "guide";
+
+function combineModeFromEvent(e: { shiftKey: boolean; altKey: boolean }): SelectionMode {
+  if (e.shiftKey && e.altKey) return "intersect";
+  if (e.shiftKey) return "add";
+  if (e.altKey) return "subtract";
+  return useEditorStore.getState().toolOptions.selectionMode;
+}
 
 const RULER_STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
 
@@ -246,6 +253,7 @@ export function CanvasViewport() {
   const draftPath = useRef<{ x: number; y: number }[] | null>(null);
   const polyLasso = useRef<{ x: number; y: number }[]>([]);
   const selectionBefore = useRef<EditorDocument["selection"] | null>(null);
+  const selectionCombine = useRef<SelectionMode>("new");
   const strokeBase = useRef<HTMLCanvasElement | null>(null);
   const touches = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ dist: number; midX: number; midY: number; zoom: number; panX: number; panY: number } | null>(null);
@@ -282,6 +290,13 @@ export function CanvasViewport() {
     }
   }, []);
 
+  const selectionBasePreview = () => {
+    const prev = selectionBefore.current;
+    if (dragMode.current !== "marquee" || !prev || prev.kind === "none") return null;
+    if (selectionCombine.current === "new") return null;
+    return prev;
+  };
+
   // Read the live document. Pointer-up commits a shape and repaints in the same turn,
   // before React has re-rendered with that layer, and a stale document made the shape blink away.
   const paint = useCallback(() => {
@@ -299,6 +314,7 @@ export function CanvasViewport() {
       cropBox: s.cropBox,
       draftPath: dragMode.current === "shape" ? null : draftPath.current,
       draftShape: shapePreview(draftPath.current, dragMode.current),
+      baseSelection: selectionBasePreview(),
       showTransform: s.tool === "move" && s.toolOptions.showTransform && (!extras || s.view.show.targetPath),
       showGrid: extras && s.view.show.grid,
       showLayerEdges: extras && s.view.show.layerEdges,
@@ -525,12 +541,15 @@ export function CanvasViewport() {
             { kind: "mask", bounds: hit.bounds, path: null, maskDataUrl: null },
             mask,
           );
-          useEditorStore.getState().commitSelection({
-            kind: "mask",
-            bounds: hit.bounds,
-            path: null,
-            maskDataUrl,
-          });
+          useEditorStore.getState().commitSelection(
+            {
+              kind: "mask",
+              bounds: hit.bounds,
+              path: null,
+              maskDataUrl,
+            },
+            combineModeFromEvent(e),
+          );
         }
       }
       return;
@@ -622,6 +641,7 @@ export function CanvasViewport() {
 
     if (tool === "marquee") {
       selectionBefore.current = doc.selection;
+      selectionCombine.current = combineModeFromEvent(e);
       const opts = useEditorStore.getState().toolOptions;
       if (opts.marqueeStyle === "fixed") {
         const w = Math.max(1, opts.marqueeWidth);
@@ -639,6 +659,7 @@ export function CanvasViewport() {
 
     if (tool === "lasso") {
       selectionBefore.current = doc.selection;
+      selectionCombine.current = combineModeFromEvent(e);
       if (lassoMode === "polygon") {
         polyLasso.current = [...polyLasso.current, pt];
         draftPath.current = [...polyLasso.current];
@@ -796,6 +817,7 @@ export function CanvasViewport() {
 
     if (dragMode.current === "marquee" && dragStart.current) {
       const opts = useEditorStore.getState().toolOptions;
+      selectionCombine.current = combineModeFromEvent(e);
       if (opts.marqueeStyle === "fixed") {
         useEditorStore.getState().setSelection({
           kind: marqueeMode === "ellipse" ? "ellipse" : "rect",
@@ -808,6 +830,7 @@ export function CanvasViewport() {
           path: null,
           maskDataUrl: null,
         });
+        paint();
         return;
       }
       let w = pt.x - dragStart.current.x;
@@ -832,6 +855,7 @@ export function CanvasViewport() {
         path: null,
         maskDataUrl: null,
       });
+      paint();
       return;
     }
 
@@ -931,7 +955,7 @@ export function CanvasViewport() {
       const prev = selectionBefore.current;
       if (sel && sel.kind !== "none" && sel.bounds && (sel.bounds.w > 0 || sel.bounds.h > 0)) {
         if (prev) useEditorStore.getState().setSelection(prev);
-        useEditorStore.getState().commitSelection(sel);
+        useEditorStore.getState().commitSelection(sel, selectionCombine.current);
       } else if (prev) {
         useEditorStore.getState().setSelection(prev);
       }
@@ -954,7 +978,7 @@ export function CanvasViewport() {
       };
       const prev = selectionBefore.current;
       if (prev) useEditorStore.getState().setSelection(prev);
-      useEditorStore.getState().commitSelection(incoming);
+      useEditorStore.getState().commitSelection(incoming, selectionCombine.current);
       selectionBefore.current = null;
     }
     if (mode === "pen" && draftPath.current && draftPath.current.length > 1) {
@@ -1029,7 +1053,7 @@ export function CanvasViewport() {
       };
       const prev = selectionBefore.current;
       if (prev) useEditorStore.getState().setSelection(prev);
-      useEditorStore.getState().commitSelection(incoming);
+      useEditorStore.getState().commitSelection(incoming, selectionCombine.current);
       selectionBefore.current = null;
       polyLasso.current = [];
       draftPath.current = null;

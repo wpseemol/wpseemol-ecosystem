@@ -299,27 +299,33 @@ export function maskOutline(doc: EditorDocument, sel: SelectionState): Path2D | 
   const inside = (x: number, y: number) =>
     x >= 0 && y >= 0 && x < w && y < h && data[(y * w + x) * 4 + 3] > 128;
   const path = new Path2D();
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      if (!inside(x, y)) continue;
-      if (!inside(x, y - 1)) {
-        path.moveTo(x, y);
-        path.lineTo(x + 1, y);
-      }
-      if (!inside(x, y + 1)) {
-        path.moveTo(x, y + 1);
-        path.lineTo(x + 1, y + 1);
-      }
-      if (!inside(x - 1, y)) {
-        path.moveTo(x, y);
-        path.lineTo(x, y + 1);
-      }
-      if (!inside(x + 1, y)) {
-        path.moveTo(x + 1, y);
-        path.lineTo(x + 1, y + 1);
+  // Merge touching edge pixels into runs. One-pixel segments are shorter than the
+  // marching-ant dash, so a combined selection would otherwise look broken or blink.
+  const strokeRuns = (horizontal: boolean, shift: number, edge: (x: number, y: number) => boolean) => {
+    const outer = horizontal ? h : w;
+    const inner = horizontal ? w : h;
+    for (let a = 0; a < outer; a++) {
+      let start = -1;
+      for (let b = 0; b <= inner; b++) {
+        const on = b < inner && (horizontal ? edge(b, a) : edge(a, b));
+        if (on && start < 0) start = b;
+        if (!on && start >= 0) {
+          if (horizontal) {
+            path.moveTo(start, a + shift);
+            path.lineTo(b, a + shift);
+          } else {
+            path.moveTo(a + shift, start);
+            path.lineTo(a + shift, b);
+          }
+          start = -1;
+        }
       }
     }
-  }
+  };
+  strokeRuns(true, 0, (x, y) => inside(x, y) && !inside(x, y - 1));
+  strokeRuns(true, 1, (x, y) => inside(x, y) && !inside(x, y + 1));
+  strokeRuns(false, 0, (x, y) => inside(x, y) && !inside(x - 1, y));
+  strokeRuns(false, 1, (x, y) => inside(x, y) && !inside(x + 1, y));
   outlines.set(sel.maskDataUrl, path);
   return path;
 }

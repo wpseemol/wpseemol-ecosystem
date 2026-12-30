@@ -45,6 +45,7 @@ import type {
   Layer,
   LayerEffect,
   RightFlyout,
+  SelectionMode,
   SelectionState,
   Slice,
   SnapToOptions,
@@ -388,7 +389,7 @@ type EditorState = {
   trimTransparentPixels: () => void;
 
   setSelection: (sel: SelectionState) => void;
-  commitSelection: (sel: SelectionState) => void;
+  commitSelection: (sel: SelectionState, mode?: SelectionMode) => void;
   refineSelection: (opts: { feather?: number; expand?: number }) => void;
   selectAll: () => void;
   clearSelection: () => void;
@@ -1867,7 +1868,7 @@ function createEditorModel(set: SetEditor, get: () => EditorState): EditorState 
   setSelection: (selection) =>
     set((s) => patchActive(s, (d) => ({ ...d, selection }))),
 
-  commitSelection: (incoming) => {
+  commitSelection: (incoming, mode) => {
     const doc = getActive(get());
     if (!doc) return;
     const { selectionMode, feather } = get().toolOptions;
@@ -1875,7 +1876,7 @@ function createEditorModel(set: SetEditor, get: () => EditorState): EditorState 
       get().setSelection(incoming);
       return;
     }
-    let next = combineSelections(doc, doc.selection, { ...incoming, feather: 0 }, selectionMode);
+    let next = combineSelections(doc, doc.selection, { ...incoming, feather: 0 }, mode ?? selectionMode);
     if (feather > 0 && next.kind !== "none") next = applyFeather(doc, next, feather);
     get().setSelection(next);
   },
