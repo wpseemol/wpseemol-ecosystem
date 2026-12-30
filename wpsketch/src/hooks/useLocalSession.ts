@@ -22,7 +22,13 @@ async function restoreOpenWork() {
       }
       const docs = useEditorStore.getState().documents;
       const active = docs[Math.min(session.active, docs.length - 1)];
-      if (active) useEditorStore.getState().setActiveDocument(active.id);
+      if (active && active.id !== useEditorStore.getState().activeDocumentId) {
+        useEditorStore.getState().setActiveDocument(active.id);
+      }
+      // Opening clears history, and switching the active tab clears it again.
+      if (docs.length > 0 && useEditorStore.getState().history.length === 0) {
+        await useEditorStore.getState().pushHistory("Open project");
+      }
       return { restored: docs.length > 0, pendingLogin: !!pending };
     }
 

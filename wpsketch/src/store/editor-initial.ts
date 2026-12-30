@@ -83,6 +83,8 @@ export type EditorData = {
   background: string;
   viewport: ViewportState;
   viewportBox: { width: number; height: number };
+  /** False until the canvas reports its real size. Fit zoom waits for that. */
+  viewportMeasured: boolean;
   history: HistoryEntry[];
   historyIndex: number;
   renderTick: number;
@@ -120,6 +122,7 @@ export const initialEditorState: EditorData = {
   background: "#ffffff",
   viewport: { zoom: 1, panX: 0, panY: 0 },
   viewportBox: { width: 960, height: 640 },
+  viewportMeasured: false,
   history: [],
   historyIndex: -1,
   renderTick: 0,

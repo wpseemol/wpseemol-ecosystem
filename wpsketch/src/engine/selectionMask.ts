@@ -3,6 +3,8 @@ import { pointInPolygon, pointInRect, type Pt } from "./move/geometry";
 
 const cache = new Map<string, HTMLCanvasElement>();
 const outlines = new Map<string, Path2D>();
+/** Masks whose pixels are actually painted. An empty placeholder must not be outlined. */
+const readyMasks = new Set<string>();
 let notifyReady: (() => void) | null = null;
 
 function maskKey(sel: SelectionState) {
@@ -29,6 +31,7 @@ function hydrateMask(url: string, canvas: HTMLCanvasElement) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0);
     cache.set(url, canvas);
+    readyMasks.add(url);
     outlines.delete(url);
     notifyReady?.();
   };
@@ -61,6 +64,7 @@ export function selectionMaskCanvas(doc: EditorDocument, sel: SelectionState): H
 export function rememberMask(sel: SelectionState, canvas: HTMLCanvasElement) {
   const url = canvas.toDataURL("image/png");
   cache.set(url, canvas);
+  readyMasks.add(url);
   outlines.delete(url);
   return url;
 }
@@ -282,6 +286,11 @@ export function maskOutline(doc: EditorDocument, sel: SelectionState): Path2D | 
   if (!sel.maskDataUrl) return null;
   const hit = outlines.get(sel.maskDataUrl);
   if (hit) return hit;
+  // The data URL decodes asynchronously. Tracing the empty placeholder would cache a blank outline.
+  if (!readyMasks.has(sel.maskDataUrl)) {
+    canvasFromSelection(doc, sel);
+    return null;
+  }
   const canvas = canvasFromSelection(doc, sel);
   const ctx = canvas?.getContext("2d", { willReadFrequently: true });
   if (!canvas || !ctx) return null;

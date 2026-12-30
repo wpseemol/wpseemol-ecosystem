@@ -244,6 +244,7 @@ type EditorState = {
   background: string;
   viewport: ViewportState;
   viewportBox: { width: number; height: number };
+  viewportMeasured: boolean;
   history: HistoryEntry[];
   historyIndex: number;
   renderTick: number;
@@ -436,6 +437,7 @@ function createEditorModel(set: SetEditor, get: () => EditorState): EditorState 
   background: "#ffffff",
   viewport: { zoom: 1, panX: 0, panY: 0 },
   viewportBox: { width: 960, height: 640 },
+  viewportMeasured: false,
   history: [],
   historyIndex: -1,
   renderTick: 0,
@@ -489,7 +491,33 @@ function createEditorModel(set: SetEditor, get: () => EditorState): EditorState 
     set((s) => ({ foreground: s.background, background: s.foreground })),
   resetColors: () => set({ foreground: "#000000", background: "#ffffff" }),
   setViewport: (v) => set((s) => ({ viewport: { ...s.viewport, ...v } })),
-  setViewportBox: (viewportBox) => set({ viewportBox }),
+  setViewportBox: (viewportBox) =>
+    set((s) => {
+      if (
+        s.viewportMeasured &&
+        s.viewportBox.width === viewportBox.width &&
+        s.viewportBox.height === viewportBox.height
+      ) {
+        return {};
+      }
+      const patch: EditorPatch = { viewportBox, viewportMeasured: true };
+      const doc = s.documents.find((d) => d.id === s.activeDocumentId);
+      if (doc && s.viewport.panX === 0 && s.viewport.panY === 0) {
+        const previousFit = s.viewportMeasured
+          ? computeFitZoom(doc.width, doc.height, s.viewportBox)
+          : null;
+        // Keep a fitted view fitted when the canvas is measured or resized.
+        // A zoom the user chose stays as it is.
+        if (previousFit == null || Math.abs(s.viewport.zoom - previousFit) < 0.001) {
+          patch.viewport = {
+            zoom: computeFitZoom(doc.width, doc.height, viewportBox),
+            panX: 0,
+            panY: 0,
+          };
+        }
+      }
+      return patch;
+    }),
 
   zoomIn: () =>
     set((s) => ({
@@ -900,6 +928,7 @@ function createEditorModel(set: SetEditor, get: () => EditorState): EditorState 
   },
 
   setActiveDocument: (id) => {
+    if (get().activeDocumentId === id) return;
     bumpHistoryEpoch();
     set((s) => ({
       activeDocumentId: id,

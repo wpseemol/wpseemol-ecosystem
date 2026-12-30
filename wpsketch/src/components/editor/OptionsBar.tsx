@@ -146,7 +146,11 @@ export function OptionsBar() {
                   <input
                     type="number"
                     min={1}
-                    value={opts.marqueeWidth}
+                    value={
+                      opts.marqueeStyle === "free" && activeDoc?.selection.bounds
+                        ? Math.round(activeDoc.selection.bounds.w)
+                        : opts.marqueeWidth
+                    }
                     disabled={opts.marqueeStyle === "free"}
                     onChange={(e) => setOpts({ marqueeWidth: Math.max(1, Number(e.target.value) || 1) })}
                     className="pp-field w-14 disabled:opacity-50"
@@ -158,7 +162,11 @@ export function OptionsBar() {
                   <input
                     type="number"
                     min={1}
-                    value={opts.marqueeHeight}
+                    value={
+                      opts.marqueeStyle === "free" && activeDoc?.selection.bounds
+                        ? Math.round(activeDoc.selection.bounds.h)
+                        : opts.marqueeHeight
+                    }
                     disabled={opts.marqueeStyle === "free"}
                     onChange={(e) => setOpts({ marqueeHeight: Math.max(1, Number(e.target.value) || 1) })}
                     className="pp-field w-14 disabled:opacity-50"
