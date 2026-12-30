@@ -256,6 +256,7 @@ type EditorState = {
   topTab: "history" | "swatches";
   layerTab: "layers" | "channels" | "paths";
   panelsHidden: boolean;
+  sessionReady: boolean;
   clipboard: { kind: "layer"; layer: Layer; dataUrl: string | null } | null;
   lastSelection: SelectionState | null;
   lastFilter: { name: FilterName; value?: number } | null;
@@ -266,6 +267,7 @@ type EditorState = {
   spacePan: boolean;
 
   bump: () => void;
+  setSessionReady: (ready: boolean) => void;
   setScreen: (s: EditorScreen) => void;
   setHubNav: (n: HubNav) => void;
   setTool: (t: ToolId) => void;
@@ -447,6 +449,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   topTab: "history",
   layerTab: "layers",
   panelsHidden: false,
+  sessionReady: false,
   clipboard: null,
   lastSelection: null,
   lastFilter: null,
@@ -457,6 +460,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   spacePan: false,
 
   bump: () => set((s) => ({ renderTick: s.renderTick + 1 })),
+  setSessionReady: (sessionReady) => set({ sessionReady }),
   setScreen: (screen) => set({ screen }),
   setHubNav: (hubNav) => set({ hubNav }),
   setTool: (tool) => set({ tool }),

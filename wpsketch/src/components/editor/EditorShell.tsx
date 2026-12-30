@@ -24,10 +24,11 @@ import { TopMenuBar } from "./TopMenuBar";
 
 export function EditorShell() {
   const screen = useEditorStore((s) => s.screen);
+  const sessionReady = useEditorStore((s) => s.sessionReady);
   const menuOnly = useEditorStore((s) => s.view.screenMode === "menubar");
-  const { user, loading } = useAuth();
+  const { user } = useAuth();
   useEditorShortcuts();
-  useLocalSession(!loading, !!user);
+  useLocalSession(!!user);
 
   useEffect(() => {
     const prefs = readToolPrefs();
@@ -55,7 +56,9 @@ export function EditorShell() {
         <div className="md:hidden">
           <MobileTopBar />
         </div>
-        {screen === "hub" ? (
+        {!sessionReady ? (
+          <div className="flex flex-1 items-center justify-center text-pp-dim">Opening…</div>
+        ) : screen === "hub" ? (
           <StartHub />
         ) : (
           <>
