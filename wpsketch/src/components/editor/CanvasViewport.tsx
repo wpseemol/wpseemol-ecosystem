@@ -389,7 +389,11 @@ export function CanvasViewport() {
     if (!doc) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    canvas.setPointerCapture(e.pointerId);
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+      /* Some browsers reject capture when the pointer is already gone. */
+    }
     if (e.pointerType === "touch") {
       touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (touches.current.size === 2) {
@@ -810,7 +814,7 @@ export function CanvasViewport() {
     }
     const mode = dragMode.current;
     const start = dragStart.current;
-    const end = strokePts.current[strokePts.current.length - 1];
+    const end = e ? getDocPoint(e) : strokePts.current[strokePts.current.length - 1];
 
     if (mode === "guide" && draggingGuideId.current) {
       const canvas = canvasRef.current;
