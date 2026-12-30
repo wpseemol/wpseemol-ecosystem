@@ -4,6 +4,8 @@ import { useEffect } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { useEditorShortcuts } from "@/hooks/useEditorShortcuts";
 import { takePendingDoc } from "@/lib/pending-doc";
+import { readToolPrefs } from "@/lib/tool-prefs";
+import { setSelectionMaskNotify } from "@/engine/selectionMask";
 import { useEditorStore } from "@/store/useEditorStore";
 import { AdSidebar } from "./AdSidebar";
 import { CanvasViewport } from "./CanvasViewport";
@@ -25,6 +27,23 @@ export function EditorShell() {
   const menuOnly = useEditorStore((s) => s.view.screenMode === "menubar");
   const { user, loading } = useAuth();
   useEditorShortcuts();
+
+  useEffect(() => {
+    const prefs = readToolPrefs();
+    const store = useEditorStore.getState();
+    store.setMarqueeMode(prefs.marqueeMode);
+    store.setLassoMode(prefs.lassoMode);
+    store.setToolOptions({
+      shapeType: prefs.shapeType,
+      selectionMode: prefs.selectionMode,
+      feather: prefs.feather,
+      marqueeStyle: prefs.marqueeStyle,
+      marqueeWidth: prefs.marqueeWidth,
+      marqueeHeight: prefs.marqueeHeight,
+    });
+    setSelectionMaskNotify(() => useEditorStore.getState().bump());
+    return () => setSelectionMaskNotify(null);
+  }, []);
 
   // After the Google sign-in redirect: bring back the canvas that was open, then offer to save it.
   useEffect(() => {

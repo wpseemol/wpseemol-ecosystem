@@ -15,7 +15,7 @@ import {
   sampleColor,
 } from "@/engine/rasterTools";
 import { getLayerCanvas } from "@/engine/layerCanvas";
-import { canvasFromSelection, clipLayerToSelection } from "@/engine/selectionMask";
+import { canvasFromSelection, pointInSelection, rememberMask } from "@/engine/selectionMask";
 import { useEditorStore } from "@/store/useEditorStore";
 import { useMoveTool } from "./canvas/useMoveTool";
 import type { EditorDocument, Guide, ViewportState } from "@/types/editor";
@@ -296,6 +296,16 @@ export function CanvasViewport() {
     return doc.layers.find((l) => l.id === doc.activeLayerId) ?? null;
   };
 
+  const snapshotLayer = (layerId: string) => {
+    const src = getLayerCanvas(layerId);
+    if (!src) return null;
+    const copy = document.createElement("canvas");
+    copy.width = src.width;
+    copy.height = src.height;
+    copy.getContext("2d")?.drawImage(src, 0, 0);
+    return copy;
+  };
+
   const restoreOutsideSelection = (layerId: string, layerX: number, layerY: number) => {
     const current = useEditorStore.getState().activeDocument();
     const canvas = getLayerCanvas(layerId);
@@ -305,28 +315,19 @@ export function CanvasViewport() {
     if (!mask) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const painted = document.createElement("canvas");
-    painted.width = canvas.width;
-    painted.height = canvas.height;
-    painted.getContext("2d")?.drawImage(canvas, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(base, 0, 0);
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, canvas.width, canvas.height);
-    ctx.clip();
+    const painted = snapshotLayer(layerId);
+    if (!painted) return;
     const clipped = document.createElement("canvas");
     clipped.width = canvas.width;
     clipped.height = canvas.height;
     const cctx = clipped.getContext("2d");
-    if (cctx) {
-      cctx.drawImage(painted, 0, 0);
-      cctx.globalCompositeOperation = "destination-in";
-      cctx.drawImage(mask, -layerX, -layerY);
-      ctx.drawImage(clipped, 0, 0);
-    }
-    ctx.restore();
-    void clipLayerToSelection;
+    if (!cctx) return;
+    cctx.drawImage(painted, 0, 0);
+    cctx.globalCompositeOperation = "destination-in";
+    cctx.drawImage(mask, -layerX, -layerY);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(base, 0, 0);
+    ctx.drawImage(clipped, 0, 0);
   };
 
   const findGuideNear = (pt: { x: number; y: number }): Guide | null => {
@@ -401,11 +402,14 @@ export function CanvasViewport() {
       }
       if (touches.current.size > 2 || pinch.current) return;
     }
+    if (e.button === 2) return;
     const pt = getDocPoint(e);
     dragStart.current = pt;
     strokePts.current = [pt];
     guides.current = [];
-    draftPath.current = null;
+    if (!(tool === "lasso" && lassoMode === "polygon" && polyLasso.current.length)) {
+      draftPath.current = null;
+    }
 
     const pan = spacePan || tool === "hand" || e.button === 1;
     if (pan) {
@@ -439,7 +443,7 @@ export function CanvasViewport() {
     if (tool === "wand") {
       const layer = activeLayer();
       if (layer?.kind === "raster") {
-        const bounds = magicWandSelect(
+        const hit = magicWandSelect(
           layer.id,
           layer.x,
           layer.y,
@@ -447,12 +451,20 @@ export function CanvasViewport() {
           pt.y,
           toolOptions.wandTolerance,
         );
-        if (bounds) {
+        if (hit) {
+          const mask = document.createElement("canvas");
+          mask.width = doc.width;
+          mask.height = doc.height;
+          mask.getContext("2d")?.drawImage(hit.mask, layer.x, layer.y);
+          const maskDataUrl = rememberMask(
+            { kind: "mask", bounds: hit.bounds, path: null, maskDataUrl: null },
+            mask,
+          );
           useEditorStore.getState().commitSelection({
-            kind: "wand",
-            bounds,
+            kind: "mask",
+            bounds: hit.bounds,
             path: null,
-            maskDataUrl: null,
+            maskDataUrl,
           });
         }
       }
@@ -462,6 +474,8 @@ export function CanvasViewport() {
     if (tool === "bucket") {
       const layer = activeLayer();
       if (layer?.kind === "raster" && !layer.locked) {
+        if (doc.selection.kind !== "none" && !pointInSelection(doc, doc.selection, pt)) return;
+        strokeBase.current = snapshotLayer(layer.id);
         floodFill(
           layer.id,
           layer.width,
@@ -473,6 +487,8 @@ export function CanvasViewport() {
           foreground,
           toolOptions.fillTolerance,
         );
+        restoreOutsideSelection(layer.id, layer.x, layer.y);
+        strokeBase.current = null;
         useEditorStore.getState().bump();
         void useEditorStore.getState().pushHistory("Paint bucket");
       }
@@ -510,14 +526,7 @@ export function CanvasViewport() {
       dragMode.current = "brush";
       const layer = activeLayer();
       if (layer?.kind === "raster" && !layer.locked) {
-        const src = getLayerCanvas(layer.id);
-        if (src) {
-          const copy = document.createElement("canvas");
-          copy.width = src.width;
-          copy.height = src.height;
-          copy.getContext("2d")?.drawImage(src, 0, 0);
-          strokeBase.current = copy;
-        }
+        strokeBase.current = snapshotLayer(layer.id);
         paintBrushStroke(layer.id, layer.x, layer.y, [pt], {
           size: toolOptions.brushSize,
           hardness: toolOptions.brushHardness,
@@ -534,11 +543,15 @@ export function CanvasViewport() {
 
     if (tool === "clone" || tool === "heal") {
       dragMode.current = tool === "clone" ? "clone" : "heal";
+      const layer = activeLayer();
+      if (layer?.kind === "raster") strokeBase.current = snapshotLayer(layer.id);
       return;
     }
 
     if (tool === "blur" || tool === "sharpen") {
       dragMode.current = "blur";
+      const layer = activeLayer();
+      if (layer?.kind === "raster") strokeBase.current = snapshotLayer(layer.id);
       return;
     }
 
@@ -682,6 +695,7 @@ export function CanvasViewport() {
           toolOptions.brushSize,
           toolOptions.brushOpacity,
         );
+        if (layer) restoreOutsideSelection(layer.id, layer.x, layer.y);
         useEditorStore.getState().bump();
       }
       return;
@@ -699,6 +713,7 @@ export function CanvasViewport() {
           toolOptions.brushSize,
           tool === "sharpen" ? "sharpen" : "blur",
         );
+        restoreOutsideSelection(layer.id, layer.x, layer.y);
         useEditorStore.getState().bump();
       }
       return;
@@ -722,6 +737,11 @@ export function CanvasViewport() {
       }
       let w = pt.x - dragStart.current.x;
       let h = pt.y - dragStart.current.y;
+      if (e.shiftKey && opts.marqueeStyle === "free") {
+        const side = Math.max(Math.abs(w), Math.abs(h));
+        w = Math.sign(w || 1) * side;
+        h = Math.sign(h || 1) * side;
+      }
       if (opts.marqueeStyle === "ratio") {
         const rw = Math.max(1, opts.marqueeWidth);
         const rh = Math.max(1, opts.marqueeHeight);
@@ -867,6 +887,8 @@ export function CanvasViewport() {
     if (mode === "gradient" && start && end) {
       const layer = activeLayer();
       if (layer?.kind === "raster" && !layer.locked) {
+        const current = useEditorStore.getState().activeDocument();
+        strokeBase.current = snapshotLayer(layer.id);
         paintGradient(
           layer.id,
           layer.width,
@@ -879,6 +901,10 @@ export function CanvasViewport() {
           background,
           toolOptions.gradientMode,
         );
+        if (current && current.selection.kind !== "none") {
+          restoreOutsideSelection(layer.id, layer.x, layer.y);
+        }
+        strokeBase.current = null;
         useEditorStore.getState().bump();
         void useEditorStore.getState().pushHistory("Gradient");
       }
@@ -889,7 +915,11 @@ export function CanvasViewport() {
     strokePts.current = [];
     panOrigin.current = null;
     guides.current = [];
-    draftPath.current = null;
+    if (!(tool === "lasso" && lassoMode === "polygon" && polyLasso.current.length)) {
+      draftPath.current = null;
+    } else {
+      draftPath.current = [...polyLasso.current];
+    }
     paint();
   };
 

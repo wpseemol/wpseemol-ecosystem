@@ -29,7 +29,7 @@ export function OptionsBar() {
     tool === "brush" || tool === "eraser" || tool === "heal" || tool === "clone" || tool === "blur" || tool === "sharpen";
 
   return (
-    <div className="flex h-8 shrink-0 items-center border-b border-line bg-pp-app text-[13px] text-pp-text">
+    <div className="flex h-8 shrink-0 items-center border-b border-line bg-pp-app text-[13px] text-pp-text max-md:h-10">
       <div className="grid h-full w-11 shrink-0 place-items-center">
         <Icon name={activeToolIcon(tool, marqueeMode, lassoMode, opts.shapeType)} />
       </div>

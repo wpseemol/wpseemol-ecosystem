@@ -14,7 +14,8 @@ import {
 } from "@/engine/layerCanvas";
 import * as filters from "@/engine/filters";
 import { setBoundsTick } from "@/engine/move/contentBounds";
-import { applyFeather, canvasFromSelection, combineSelections } from "@/engine/selectionMask";
+import { applyFeather, canvasFromSelection, combineSelections, morphSelection } from "@/engine/selectionMask";
+import { writeToolPrefs } from "@/lib/tool-prefs";
 import {
   blockEnd,
   blockIds,
@@ -81,8 +82,8 @@ const defaultTools: ToolOptions = {
   selectionMode: "new",
   feather: 0,
   marqueeStyle: "free",
-  marqueeWidth: 1,
-  marqueeHeight: 1,
+  marqueeWidth: 64,
+  marqueeHeight: 64,
 };
 
 const defaultView: ViewSettings = {
@@ -460,7 +461,18 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   setHubNav: (hubNav) => set({ hubNav }),
   setTool: (tool) => set({ tool }),
   setToolOptions: (partial) =>
-    set((s) => ({ toolOptions: { ...s.toolOptions, ...partial } })),
+    set((s) => {
+      const toolOptions = { ...s.toolOptions, ...partial };
+      writeToolPrefs({
+        shapeType: toolOptions.shapeType,
+        selectionMode: toolOptions.selectionMode,
+        feather: toolOptions.feather,
+        marqueeStyle: toolOptions.marqueeStyle,
+        marqueeWidth: toolOptions.marqueeWidth,
+        marqueeHeight: toolOptions.marqueeHeight,
+      });
+      return { toolOptions };
+    }),
   setForeground: (foreground) => set({ foreground }),
   setBackground: (background) => set({ background }),
   swapColors: () =>
@@ -641,8 +653,14 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     });
   },
 
-  setMarqueeMode: (marqueeMode) => set({ marqueeMode }),
-  setLassoMode: (lassoMode) => set({ lassoMode }),
+  setMarqueeMode: (marqueeMode) => {
+    writeToolPrefs({ marqueeMode });
+    set({ marqueeMode });
+  },
+  setLassoMode: (lassoMode) => {
+    writeToolPrefs({ lassoMode });
+    set({ lassoMode });
+  },
   setSpacePan: (spacePan) => set({ spacePan }),
   setCloneSource: (cloneSource) => set({ cloneSource }),
   setCropBox: (cropBox) => set({ cropBox }),
@@ -1872,17 +1890,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   modifySelection: (delta) => {
     const doc = getActive(get());
-    if (!doc || !doc.selection.bounds) return;
-    const b = doc.selection.bounds;
-    const nx = Math.max(0, b.x - delta);
-    const ny = Math.max(0, b.y - delta);
-    const nw = Math.min(doc.width - nx, b.w + delta * 2);
-    const nh = Math.min(doc.height - ny, b.h + delta * 2);
-    if (nw < 1 || nh < 1) return;
-    get().setSelection({
-      ...doc.selection,
-      bounds: { x: nx, y: ny, w: nw, h: nh },
-    });
+    if (!doc || !doc.selection.bounds || !delta) return;
+    get().setSelection(morphSelection(doc, doc.selection, delta));
   },
 
   deleteSelectionPixels: () => {

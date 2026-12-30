@@ -10,6 +10,7 @@ import type {
 import { getLayerCanvas } from "./layerCanvas";
 import { renderStack } from "./layerTree";
 import { handlePoints, type Handle } from "./move/transformBox";
+import { maskOutline } from "./selectionMask";
 
 const BLEND_MAP: Record<BlendMode, GlobalCompositeOperation> = {
   normal: "source-over",
@@ -230,6 +231,7 @@ export function drawLayer(ctx: CanvasRenderingContext2D, layer: Layer) {
 
 function drawMarchingAnts(
   ctx: CanvasRenderingContext2D,
+  doc: EditorDocument,
   selection: SelectionState,
   phase: number,
   zoom: number,
@@ -242,6 +244,15 @@ function drawMarchingAnts(
   ctx.strokeStyle = "#fff";
   ctx.lineWidth = 1 / zoom;
   ctx.beginPath();
+  const outline = selection.kind === "mask" ? maskOutline(doc, selection) : null;
+  if (outline) {
+    ctx.stroke(outline);
+    ctx.strokeStyle = "#000";
+    ctx.lineDashOffset = (-phase + 4) / zoom;
+    ctx.stroke(outline);
+    ctx.restore();
+    return;
+  }
   if (selection.path && selection.path.length > 1) {
     selection.path.forEach((p, i) => {
       if (i === 0) ctx.moveTo(p.x, p.y);
@@ -560,7 +571,7 @@ export function renderDocument(
   }
 
   if (overlay.showSelectionEdges !== false) {
-    drawMarchingAnts(ctx, doc.selection, overlay.antsPhase ?? 0, viewport.zoom);
+    drawMarchingAnts(ctx, doc, doc.selection, overlay.antsPhase ?? 0, viewport.zoom);
   }
 
   if (overlay.cropBox) {

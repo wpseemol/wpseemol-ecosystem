@@ -143,7 +143,7 @@ export function magicWandSelect(
   docX: number,
   docY: number,
   tolerance: number,
-): { x: number; y: number; w: number; h: number } | null {
+): { bounds: { x: number; y: number; w: number; h: number }; mask: HTMLCanvasElement } | null {
   const canvas = getLayerCanvas(layerId);
   if (!canvas) return null;
   const ctx = canvas.getContext("2d");
@@ -164,6 +164,11 @@ export function magicWandSelect(
     maxY = y;
   const stack = [[x, y]];
   const seen = new Uint8Array(canvas.width * canvas.height);
+  const mask = document.createElement("canvas");
+  mask.width = canvas.width;
+  mask.height = canvas.height;
+  const mctx = mask.getContext("2d");
+  const maskImg = mctx?.createImageData(canvas.width, canvas.height);
   while (stack.length) {
     const [cx, cy] = stack.pop()!;
     const idx = cy * canvas.width + cx;
@@ -181,16 +186,26 @@ export function magicWandSelect(
     minY = Math.min(minY, cy);
     maxX = Math.max(maxX, cx);
     maxY = Math.max(maxY, cy);
+    if (maskImg) {
+      maskImg.data[i] = 255;
+      maskImg.data[i + 1] = 255;
+      maskImg.data[i + 2] = 255;
+      maskImg.data[i + 3] = 255;
+    }
     if (cx > 0) stack.push([cx - 1, cy]);
     if (cx < canvas.width - 1) stack.push([cx + 1, cy]);
     if (cy > 0) stack.push([cx, cy - 1]);
     if (cy < canvas.height - 1) stack.push([cx, cy + 1]);
   }
+  if (mctx && maskImg) mctx.putImageData(maskImg, 0, 0);
   return {
-    x: minX + layerOffsetX,
-    y: minY + layerOffsetY,
-    w: maxX - minX + 1,
-    h: maxY - minY + 1,
+    bounds: {
+      x: minX + layerOffsetX,
+      y: minY + layerOffsetY,
+      w: maxX - minX + 1,
+      h: maxY - minY + 1,
+    },
+    mask,
   };
 }
 
