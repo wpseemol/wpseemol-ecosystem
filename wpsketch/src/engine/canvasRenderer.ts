@@ -435,6 +435,8 @@ export type RenderOverlay = {
   slices?: Slice[];
   cropBox?: { x: number; y: number; w: number; h: number } | null;
   draftPath?: { x: number; y: number }[] | null;
+  /** Live shape while the Shape tool is dragged */
+  draftShape?: Layer | null;
   showTransform?: boolean;
   showGrid?: boolean;
   showLayerEdges?: boolean;
@@ -585,6 +587,8 @@ export function renderDocument(
     ctx.strokeRect(b.x, b.y, b.w, b.h);
     ctx.restore();
   }
+
+  if (overlay.draftShape) drawShapeLayer(ctx, overlay.draftShape);
 
   if (overlay.draftPath && overlay.draftPath.length > 1) {
     ctx.save();

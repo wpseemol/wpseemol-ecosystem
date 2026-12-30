@@ -19,7 +19,38 @@ import { canvasFromSelection, pointInSelection, rememberMask } from "@/engine/se
 import { useEditorStore } from "@/store/useEditorStore";
 import { LocalSaveNote } from "./LocalSaveNote";
 import { useMoveTool } from "./canvas/useMoveTool";
-import type { EditorDocument, Guide, ViewportState } from "@/types/editor";
+import type { EditorDocument, Guide, Layer, ViewportState } from "@/types/editor";
+
+function shapePreview(path: { x: number; y: number }[] | null, mode: DragMode): Layer | null {
+  if (mode !== "shape" || !path || path.length < 2) return null;
+  const start = path[0];
+  const end = path[path.length - 1];
+  const opts = useEditorStore.getState().toolOptions;
+  return {
+    id: "__draft_shape__",
+    name: "Shape",
+    kind: "shape",
+    visible: true,
+    locked: false,
+    opacity: 100,
+    blendMode: "normal",
+    x: Math.min(start.x, end.x),
+    y: Math.min(start.y, end.y),
+    width: Math.abs(end.x - start.x) || 40,
+    height: Math.abs(end.y - start.y) || 40,
+    rotation: 0,
+    parentId: null,
+    effects: {},
+    shape: {
+      shape: opts.shapeType,
+      fill: opts.shapeFill,
+      stroke: opts.shapeStroke,
+      strokeWidth: opts.shapeStrokeWidth,
+      cornerRadius: opts.shapeCornerRadius,
+      points: opts.shapeType === "star" ? 5 : 6,
+    },
+  };
+}
 
 type DragMode =
   | null
@@ -238,7 +269,8 @@ export function CanvasViewport() {
       previewGuide: rulerGuide.current,
       slices: extras && view.show.slices ? doc.slices : undefined,
       cropBox,
-      draftPath: draftPath.current,
+      draftPath: dragMode.current === "shape" ? null : draftPath.current,
+      draftShape: shapePreview(draftPath.current, dragMode.current),
       showTransform: tool === "move" && toolOptions.showTransform && (!extras || view.show.targetPath),
       showGrid: extras && view.show.grid,
       showLayerEdges: extras && view.show.layerEdges,

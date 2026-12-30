@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import { useEditorStore } from "@/store/useEditorStore";
+import type { ShapeLayerData, ShapeType } from "@/types/editor";
 import { Check, IconBtn, RangeDrop, Sep } from "./controls";
 import { Icon, type IconName } from "./icons";
 import { activeToolIcon } from "./LeftToolbar";
@@ -24,6 +26,43 @@ export function OptionsBar() {
   const lassoMode = useEditorStore((s) => s.lassoMode);
   const setLassoMode = useEditorStore((s) => s.setLassoMode);
   const setDialog = useEditorStore((s) => s.setActiveDialog);
+  const documents = useEditorStore((s) => s.documents);
+  const activeDocumentId = useEditorStore((s) => s.activeDocumentId);
+  const updateLayer = useEditorStore((s) => s.updateLayer);
+  const activeDoc = documents.find((d) => d.id === activeDocumentId);
+  const activeLayer = activeDoc?.layers.find((l) => l.id === activeDoc.activeLayerId);
+  const activeShape = activeLayer?.kind === "shape" && !activeLayer.locked ? activeLayer : null;
+
+  useEffect(() => {
+    if (!activeShape?.shape) return;
+    const shape = activeShape.shape;
+    setOpts({
+      shapeType: shape.shape,
+      shapeFill: shape.fill,
+      shapeStroke: shape.stroke,
+      shapeStrokeWidth: shape.strokeWidth,
+      shapeCornerRadius: shape.cornerRadius,
+    });
+  }, [activeShape?.id, activeShape?.shape, setOpts]);
+
+  const patchShape = (partial: Partial<ShapeLayerData>) => {
+    const nextType = partial.shape ?? opts.shapeType;
+    setOpts({
+      ...(partial.shape ? { shapeType: partial.shape } : {}),
+      ...(partial.fill ? { shapeFill: partial.fill } : {}),
+      ...(partial.stroke ? { shapeStroke: partial.stroke } : {}),
+      ...(partial.strokeWidth != null ? { shapeStrokeWidth: partial.strokeWidth } : {}),
+      ...(partial.cornerRadius != null ? { shapeCornerRadius: partial.cornerRadius } : {}),
+    });
+    if (!activeShape?.shape) return;
+    updateLayer(activeShape.id, {
+      shape: {
+        ...activeShape.shape,
+        ...partial,
+        points: nextType === "star" ? 5 : nextType === "polygon" ? 6 : activeShape.shape.points,
+      },
+    });
+  };
 
   const painting =
     tool === "brush" || tool === "eraser" || tool === "heal" || tool === "clone" || tool === "blur" || tool === "sharpen";
@@ -185,7 +224,7 @@ export function OptionsBar() {
           <>
             <select
               value={opts.shapeType}
-              onChange={(e) => setOpts({ shapeType: e.target.value as typeof opts.shapeType })}
+              onChange={(e) => patchShape({ shape: e.target.value as ShapeType })}
               className="pp-field w-28"
               aria-label="Shape"
             >
@@ -195,10 +234,10 @@ export function OptionsBar() {
               <option value="star">Star</option>
               <option value="polygon">Polygon</option>
             </select>
-            <ColorChip label="Fill" value={opts.shapeFill} onChange={(v) => setOpts({ shapeFill: v })} />
-            <ColorChip label="Stroke" value={opts.shapeStroke} onChange={(v) => setOpts({ shapeStroke: v })} />
-            <RangeDrop label="Width" unit="px" value={opts.shapeStrokeWidth} min={0} max={64} onChange={(v) => setOpts({ shapeStrokeWidth: v })} />
-            <RangeDrop label="Radius" unit="px" value={opts.shapeCornerRadius} min={0} max={200} onChange={(v) => setOpts({ shapeCornerRadius: v })} />
+            <ColorChip label="Fill" value={opts.shapeFill} onChange={(v) => patchShape({ fill: v })} />
+            <ColorChip label="Stroke" value={opts.shapeStroke} onChange={(v) => patchShape({ stroke: v })} />
+            <RangeDrop label="Width" unit="px" value={opts.shapeStrokeWidth} min={0} max={64} onChange={(v) => patchShape({ strokeWidth: v })} />
+            <RangeDrop label="Radius" unit="px" value={opts.shapeCornerRadius} min={0} max={200} onChange={(v) => patchShape({ cornerRadius: v })} />
           </>
         )}
 

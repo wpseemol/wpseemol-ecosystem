@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { getLayerCanvas } from "@/engine/layerCanvas";
+import { drawLayer } from "@/engine/canvasRenderer";
 import { useEditorStore } from "@/store/useEditorStore";
 import type { EditorDocument, Layer } from "@/types/editor";
 import { Icon } from "../icons";
@@ -34,18 +34,17 @@ export function LayerThumb({ doc, layer }: { doc: EditorDocument; layer: Layer }
         ctx.fillRect(ox + x, oy + y, Math.min(4, w - x), Math.min(4, h - y));
       }
     }
-    const src = getLayerCanvas(layer.id);
-    if (src) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(ox, oy, w, h);
-      ctx.clip();
-      ctx.drawImage(src, ox + layer.x * scale, oy + layer.y * scale, layer.width * scale, layer.height * scale);
-      ctx.restore();
-    }
-  }, [doc.width, doc.height, layer.id, layer.x, layer.y, layer.width, layer.height, tick]);
+    // Same painter as the canvas, so a shape or text layer matches the project preview.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(ox, oy, w, h);
+    ctx.clip();
+    ctx.translate(ox, oy);
+    ctx.scale(scale, scale);
+    drawLayer(ctx, { ...layer, visible: true });
+    ctx.restore();
+  }, [doc.width, doc.height, layer, tick]);
 
   if (layer.kind === "group") return <Icon name="folder" size={18} />;
-  if (layer.kind === "text") return <Icon name="text" size={18} />;
   return <canvas ref={ref} style={{ width: THUMB_W, height: THUMB_H }} className="outline outline-line" />;
 }
