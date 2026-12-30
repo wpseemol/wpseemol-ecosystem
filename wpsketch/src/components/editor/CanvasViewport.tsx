@@ -657,6 +657,12 @@ export function CanvasViewport() {
     }
 
     if (tool === "shape") {
+      const hit = pickShapeAt(doc, pt);
+      if (hit) {
+        useEditorStore.getState().setActiveLayer(hit.id);
+        if (moveTool.beginSelected(pt)) dragMode.current = "move";
+        return;
+      }
       dragMode.current = "shape";
       return;
     }
@@ -700,6 +706,10 @@ export function CanvasViewport() {
         if (nextAxis !== hoverGuideAxis) setHoverGuideAxis(nextAxis);
         const nextCursor = hit ? "default" : moveTool.cursorAt(e, pt);
         if (nextCursor !== moveCursor) setMoveCursor(nextCursor);
+      } else if (tool === "shape") {
+        const nextCursor = pickShapeAt(doc, pt) ? "move" : "crosshair";
+        if (nextCursor !== shapeCursor) setShapeCursor(nextCursor);
+        if (hoverGuideAxis !== null) setHoverGuideAxis(null);
       } else if (hoverGuideAxis !== null) {
         setHoverGuideAxis(null);
       }
@@ -835,7 +845,22 @@ export function CanvasViewport() {
     }
 
     if (dragMode.current === "shape" && dragStart.current) {
-      draftPath.current = [dragStart.current, pt];
+      const box = shapeBox(dragStart.current, pt, e.shiftKey);
+      const end = {
+        x: pt.x >= dragStart.current.x ? box.x + box.w : box.x,
+        y: pt.y >= dragStart.current.y ? box.y + box.h : box.y,
+      };
+      draftPath.current = [dragStart.current, e.shiftKey ? end : pt];
+      const canvas = canvasRef.current;
+      if (canvas) {
+        const r = canvas.getBoundingClientRect();
+        setShapeTip({
+          x: e.clientX - r.left + 14,
+          y: e.clientY - r.top + 16,
+          w: Math.round(box.w),
+          h: Math.round(box.h),
+        });
+      }
       paint();
       return;
     }
@@ -943,12 +968,10 @@ export function CanvasViewport() {
       useEditorStore.getState().addShapeLayer(x, y, w, h);
     }
     if (mode === "shape" && start && end) {
-      const x = Math.min(start.x, end.x);
-      const y = Math.min(start.y, end.y);
-      const w = Math.abs(end.x - start.x) || 40;
-      const h = Math.abs(end.y - start.y) || 40;
-      useEditorStore.getState().addShapeLayer(x, y, w, h);
+      const box = shapeBox(start, end, !!e?.shiftKey);
+      useEditorStore.getState().addShapeLayer(box.x, box.y, box.w, box.h);
     }
+    setShapeTip(null);
     if (mode === "gradient" && start && end) {
       const layer = activeLayer();
       if (layer?.kind === "raster" && !layer.locked) {
@@ -1051,6 +1074,8 @@ export function CanvasViewport() {
           ? "ns-resize"
           : tool === "move"
             ? moveCursor
+            : tool === "shape"
+              ? shapeCursor
             : tool === "zoom"
             ? "zoom-in"
             : tool === "text"
@@ -1107,6 +1132,15 @@ export function CanvasViewport() {
             }}
             onDoubleClick={onDoubleClick}
           />
+          {shapeTip && (
+            <div
+              className="pointer-events-none absolute z-10 px-1.5 py-0.5 font-mono text-xs leading-4 text-white"
+              style={{ left: shapeTip.x, top: shapeTip.y, background: "#3a3a3a" }}
+            >
+              <div>W: {shapeTip.w} px</div>
+              <div>H: {shapeTip.h} px</div>
+            </div>
+          )}
           <div className="pointer-events-none absolute bottom-0 left-0 bg-pp-app/90 px-2 py-0.5 text-[12px] text-pp-text">
             {Math.round(viewport.zoom * 100)}% · {doc.width}×{doc.height}
             {view.patternPreview ? " · Pattern" : ""}
