@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { editorPatched, store } from "@/store";
 import type { EditorData } from "@/store/editor-initial";
 import { drawLayer, flattenDocument } from "@/engine/canvasRenderer";
@@ -2150,12 +2150,35 @@ function subscribeEditor(onStoreChange: () => void) {
   return store.subscribe(onStoreChange);
 }
 
+function shallowEqual(a: unknown, b: unknown) {
+  if (Object.is(a, b)) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  const left = a as Record<string, unknown>;
+  const right = b as Record<string, unknown>;
+  const keys = Object.keys(left);
+  if (keys.length !== Object.keys(right).length) return false;
+  return keys.every((key) => Object.is(left[key], right[key]));
+}
+
 function useEditorStoreHook<T>(selector: (state: EditorState) => T): T {
-  return useSyncExternalStore(
-    subscribeEditor,
-    () => selector(getEditor()),
-    () => selector(getEditor()),
-  );
+  const selectorRef = useRef(selector);
+  selectorRef.current = selector;
+  const snapshotRef = useRef<{ editor: unknown; value: T } | null>(null);
+
+  const getSnapshot = () => {
+    const editor = store.getState().editor;
+    const cached = snapshotRef.current;
+    if (cached && cached.editor === editor) return cached.value;
+    const value = selectorRef.current(getEditor());
+    if (cached && shallowEqual(cached.value, value)) {
+      snapshotRef.current = { editor, value: cached.value };
+      return cached.value;
+    }
+    snapshotRef.current = { editor, value };
+    return value;
+  };
+
+  return useSyncExternalStore(subscribeEditor, getSnapshot, getSnapshot);
 }
 
 export const useEditorStore = Object.assign(useEditorStoreHook, {

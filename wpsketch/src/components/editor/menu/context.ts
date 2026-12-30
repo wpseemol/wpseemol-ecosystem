@@ -1,6 +1,5 @@
 "use client";
 
-import { useShallow } from "zustand/react/shallow";
 import { useTheme } from "@/components/ThemeProvider";
 import { useCanInstall } from "@/lib/pwa-install";
 import { useEditorStore } from "@/store/useEditorStore";
@@ -18,8 +17,7 @@ export const run = (fn: () => void) => () => {
 export function useMenuContext() {
   const { theme, setTheme } = useTheme();
   const canInstall = useCanInstall();
-  const state = useEditorStore(
-    useShallow((s) => {
+  const state = useEditorStore((s) => {
       const doc = s.documents.find((d) => d.id === s.activeDocumentId) ?? null;
       const layerIdx = doc ? doc.layers.findIndex((l) => l.id === doc.activeLayerId) : -1;
       return {
@@ -44,8 +42,7 @@ export function useMenuContext() {
         collapsed: s.panelsCollapsed,
         adCollapsed: s.adCollapsed,
       };
-    }),
-  );
+  });
   return {
     ...state,
     otherDocs: state.documents.filter((d) => d.id !== state.doc?.id),
