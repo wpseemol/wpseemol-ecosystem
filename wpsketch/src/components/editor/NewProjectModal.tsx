@@ -146,7 +146,7 @@ export function NewProjectModal() {
     >
       <div
         ref={panelRef}
-        className="flex h-[92dvh] w-full max-w-6xl flex-col overflow-y-auto rounded-t-3xl border border-line bg-elev shadow-2xl md:h-[min(720px,90vh)] md:flex-row md:overflow-hidden md:rounded-2xl"
+        className="flex h-[92dvh] w-full max-w-7xl flex-col overflow-y-auto rounded-t-3xl border border-line bg-elev shadow-2xl md:h-[min(760px,90vh)] md:flex-row md:overflow-hidden md:rounded-2xl"
       >
         {/* Templates */}
         <div className="flex max-h-72 w-full shrink-0 flex-col border-b border-line bg-surface md:max-h-none md:w-72 md:border-r md:border-b-0">
@@ -176,15 +176,15 @@ export function NewProjectModal() {
               With Photo
             </label>
           </div>
-          <div className="grid flex-1 grid-cols-2 content-start gap-2 overflow-y-auto p-3">
+          <div className="grid min-h-0 flex-1 auto-rows-max grid-cols-2 content-start gap-2 overflow-y-auto p-3">
             {templates.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => openTemplate(t)}
-                className="overflow-hidden rounded-lg border border-line bg-elev text-left transition hover:border-brand"
+                className="min-h-min overflow-hidden rounded-lg border border-line bg-elev text-left transition hover:border-brand"
               >
-                <img src={t.preview} alt="" className="aspect-3/4 w-full object-cover" />
+                <img src={t.preview} alt="" className="aspect-3/4 w-full bg-surface object-contain" />
                 <div className="px-2 py-1.5">
                   <p className="truncate text-xs font-semibold text-body">{t.title}</p>
                   <p className="text-2xs text-muted">
@@ -201,7 +201,7 @@ export function NewProjectModal() {
 
         {/* Presets */}
         <div className="flex min-w-0 shrink-0 flex-col md:flex-1 md:shrink">
-          <div className="sticky top-0 z-10 flex items-center gap-1 overflow-x-auto border-b border-line bg-elev px-3 py-2 md:static">
+          <div className="sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b border-line bg-elev px-3 py-2 md:static">
             {CATEGORIES.map((c) => (
               <button
                 key={c}
@@ -225,7 +225,7 @@ export function NewProjectModal() {
               ×
             </button>
           </div>
-          <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-3 md:flex-1 md:overflow-y-auto">
+          <div className="grid grid-cols-2 content-start gap-2 p-3 sm:grid-cols-3 md:flex-1 md:overflow-y-auto">
             {presets.map((p) => (
               <button
                 key={p.id}
