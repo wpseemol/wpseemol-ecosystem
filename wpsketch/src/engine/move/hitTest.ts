@@ -1,4 +1,4 @@
-import { isLayerShown } from "../layerTree";
+import { isLayerLocked, isLayerShown } from "../layerTree";
 import { getLayerCanvas } from "../layerCanvas";
 import type { EditorDocument, Layer } from "@/types/editor";
 import { layerCenter, layerFrame, pointInRect, rotatePt, type Pt } from "./geometry";
@@ -17,6 +17,31 @@ export function hitLayerPixel(layer: Layer, pt: Pt): boolean {
   if (px < 0 || py < 0 || px >= canvas.width || py >= canvas.height) return false;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   return !!ctx && ctx.getImageData(px, py, 1, 1).data[3] > 0;
+}
+
+/**
+ * Topmost unlocked shape whose boundary contains the point.
+ * The Shape tool moves that shape; a drag that starts outside every shape draws a new one.
+ */
+export function pickShapeAt(doc: EditorDocument, pt: Pt): Layer | null {
+  for (const layer of doc.layers) {
+    if (layer.kind !== "shape" || !layer.shape) continue;
+    if (!isLayerShown(doc.layers, layer) || isLayerLocked(doc.layers, layer)) continue;
+    const local = rotatePt(pt, layerCenter(layer), -layer.rotation);
+    const pad = Math.max(3, layer.shape.strokeWidth);
+    const frame = layerFrame(layer);
+    if (
+      pointInRect(local, {
+        x: frame.x - pad,
+        y: frame.y - pad,
+        w: frame.w + pad * 2,
+        h: frame.h + pad * 2,
+      })
+    ) {
+      return layer;
+    }
+  }
+  return null;
 }
 
 /** Topmost shown layer with a pixel under the point (what Auto-Select picks). */

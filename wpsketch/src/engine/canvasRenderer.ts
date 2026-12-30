@@ -515,6 +515,8 @@ export function renderDocument(
     ctx.clip();
 
     for (const layer of renderStack(doc)) drawLayer(ctx, layer);
+    // Same clip as committed layers, so a shape drawn past the canvas edge does not flash and then vanish.
+    if (overlay.draftShape) drawShapeLayer(ctx, overlay.draftShape);
     ctx.restore();
   }
 
@@ -588,7 +590,7 @@ export function renderDocument(
     ctx.restore();
   }
 
-  if (overlay.draftShape) drawShapeLayer(ctx, overlay.draftShape);
+  if (overlay.draftShape && overlay.patternPreview) drawShapeLayer(ctx, overlay.draftShape);
 
   if (overlay.draftPath && overlay.draftPath.length > 1) {
     ctx.save();

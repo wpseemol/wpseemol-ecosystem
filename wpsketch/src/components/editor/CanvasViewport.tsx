@@ -16,15 +16,35 @@ import {
 } from "@/engine/rasterTools";
 import { getLayerCanvas } from "@/engine/layerCanvas";
 import { canvasFromSelection, pointInSelection, rememberMask } from "@/engine/selectionMask";
+import { pickShapeAt } from "@/engine/move/hitTest";
 import { useEditorStore } from "@/store/useEditorStore";
 import { LocalSaveNote } from "./LocalSaveNote";
 import { useMoveTool } from "./canvas/useMoveTool";
 import type { EditorDocument, Guide, Layer, ViewportState } from "@/types/editor";
 
+function shapeBox(start: { x: number; y: number }, end: { x: number; y: number }, square: boolean) {
+  let x2 = end.x;
+  let y2 = end.y;
+  if (square) {
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    const side = Math.max(Math.abs(dx), Math.abs(dy));
+    x2 = start.x + Math.sign(dx || 1) * side;
+    y2 = start.y + Math.sign(dy || 1) * side;
+  }
+  return {
+    x: Math.min(start.x, x2),
+    y: Math.min(start.y, y2),
+    w: Math.abs(x2 - start.x) || 40,
+    h: Math.abs(y2 - start.y) || 40,
+  };
+}
+
 function shapePreview(path: { x: number; y: number }[] | null, mode: DragMode): Layer | null {
   if (mode !== "shape" || !path || path.length < 2) return null;
   const start = path[0];
   const end = path[path.length - 1];
+  const box = shapeBox(start, end, false);
   const opts = useEditorStore.getState().toolOptions;
   return {
     id: "__draft_shape__",
@@ -34,10 +54,10 @@ function shapePreview(path: { x: number; y: number }[] | null, mode: DragMode): 
     locked: false,
     opacity: 100,
     blendMode: "normal",
-    x: Math.min(start.x, end.x),
-    y: Math.min(start.y, end.y),
-    width: Math.abs(end.x - start.x) || 40,
-    height: Math.abs(end.y - start.y) || 40,
+    x: box.x,
+    y: box.y,
+    width: box.w,
+    height: box.h,
     rotation: 0,
     parentId: null,
     effects: {},
@@ -231,6 +251,8 @@ export function CanvasViewport() {
   const pinch = useRef<{ dist: number; midX: number; midY: number; zoom: number; panX: number; panY: number } | null>(null);
   const [hoverGuideAxis, setHoverGuideAxis] = useState<"x" | "y" | null>(null);
   const [moveCursor, setMoveCursor] = useState("default");
+  const [shapeCursor, setShapeCursor] = useState("crosshair");
+  const [shapeTip, setShapeTip] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
 
   const doc = useEditorStore((s) =>
     s.documents.find((d) => d.id === s.activeDocumentId) ?? null,
@@ -249,37 +271,43 @@ export function CanvasViewport() {
   const lassoMode = useEditorStore((s) => s.lassoMode);
 
   const paintRulers = useCallback(() => {
-    if (!view.rulers || !doc) return;
+    const s = useEditorStore.getState();
+    const live = s.activeDocument();
+    if (!s.view.rulers || !live) return;
     if (hRulerRef.current) {
-      paintHorizontalRuler(hRulerRef.current, doc, viewport, cursorDoc.current?.x ?? null);
+      paintHorizontalRuler(hRulerRef.current, live, s.viewport, cursorDoc.current?.x ?? null);
     }
     if (vRulerRef.current) {
-      paintVerticalRuler(vRulerRef.current, doc, viewport, cursorDoc.current?.y ?? null);
+      paintVerticalRuler(vRulerRef.current, live, s.viewport, cursorDoc.current?.y ?? null);
     }
-  }, [view.rulers, doc, viewport]);
+  }, []);
 
+  // Read the live document. Pointer-up commits a shape and repaints in the same turn,
+  // before React has re-rendered with that layer, and a stale document made the shape blink away.
   const paint = useCallback(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !doc) return;
-    const extras = view.extras;
-    renderDocument(canvas, doc, viewport, {
-      guides: extras && view.show.smartGuides ? guides.current : undefined,
-      userGuides: extras && view.show.guides ? doc.guides : undefined,
+    const s = useEditorStore.getState();
+    const live = s.activeDocument();
+    if (!canvas || !live) return;
+    const extras = s.view.extras;
+    renderDocument(canvas, live, s.viewport, {
+      guides: extras && s.view.show.smartGuides ? guides.current : undefined,
+      userGuides: extras && s.view.show.guides ? live.guides : undefined,
       activeGuideId: draggingGuideId.current,
       previewGuide: rulerGuide.current,
-      slices: extras && view.show.slices ? doc.slices : undefined,
-      cropBox,
+      slices: extras && s.view.show.slices ? live.slices : undefined,
+      cropBox: s.cropBox,
       draftPath: dragMode.current === "shape" ? null : draftPath.current,
       draftShape: shapePreview(draftPath.current, dragMode.current),
-      showTransform: tool === "move" && toolOptions.showTransform && (!extras || view.show.targetPath),
-      showGrid: extras && view.show.grid,
-      showLayerEdges: extras && view.show.layerEdges,
-      showSelectionEdges: !extras ? false : view.show.selectionEdges,
-      patternPreview: view.patternPreview,
+      showTransform: s.tool === "move" && s.toolOptions.showTransform && (!extras || s.view.show.targetPath),
+      showGrid: extras && s.view.show.grid,
+      showLayerEdges: extras && s.view.show.layerEdges,
+      showSelectionEdges: !extras ? false : s.view.show.selectionEdges,
+      patternPreview: s.view.patternPreview,
       antsPhase: antsPhase.current,
     });
     paintRulers();
-  }, [doc, viewport, view, cropBox, tool, toolOptions.showTransform, paintRulers]);
+  }, [paintRulers]);
 
   const moveTool = useMoveTool({
     paint,
@@ -290,7 +318,7 @@ export function CanvasViewport() {
 
   useEffect(() => {
     paint();
-  }, [paint, renderTick]);
+  }, [paint, renderTick, doc, viewport, view, cropBox, tool, toolOptions.showTransform]);
 
   useEffect(() => {
     const el = wrapRef.current;

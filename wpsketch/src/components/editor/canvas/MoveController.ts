@@ -73,6 +73,17 @@ export class MoveController {
     return s.toolOptions.showTransform && (!s.view.extras || s.view.show.targetPath);
   }
 
+  /** Moves the current selection without Auto-Select. Used when the Shape tool starts inside a shape. */
+  beginSelected(pt: Pt): boolean {
+    const doc = store().activeDocument();
+    if (!doc) return false;
+    const movers = moversFor(doc);
+    if (movers.length === 0) return false;
+    freezeBounds(true);
+    this.session = { kind: "layers", start: pt, movers, bounds: moversBounds(doc, movers), dx: 0, dy: 0 };
+    return true;
+  }
+
   /** Starts a drag. False when the click landed on nothing movable. */
   begin(e: Pointer, pt: Pt): boolean {
     const s = store();
