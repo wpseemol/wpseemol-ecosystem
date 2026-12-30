@@ -108,6 +108,8 @@ export type EditorData = {
   marqueeMode: "rect" | "ellipse";
   lassoMode: "free" | "polygon";
   spacePan: boolean;
+  /** Live marquee size while a selection is dragged. The committed selection is unchanged until release. */
+  selectionDraft: { w: number; h: number } | null;
 };
 
 export const initialEditorState: EditorData = {
@@ -151,4 +153,5 @@ export const initialEditorState: EditorData = {
   marqueeMode: "rect",
   lassoMode: "free",
   spacePan: false,
+  selectionDraft: null,
 };
