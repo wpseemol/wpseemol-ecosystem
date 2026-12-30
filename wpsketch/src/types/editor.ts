@@ -102,7 +102,7 @@ export type Layer = {
 
 export type SelectionKind = "rect" | "ellipse" | "lasso" | "wand" | "mask" | "none";
 
-export type SelectionMode = "new" | "add" | "subtract" | "intersect";
+export type SelectionMode = "new" | "add" | "subtract" | "intersect" | "exclude";
 export type MarqueeStyle = "free" | "ratio" | "fixed";
 
 export type SelectionState = {
@@ -270,6 +270,7 @@ export type ToolOptions = {
   cropAspect: "free" | "1:1" | "16:9" | "4:3" | "original";
   selectionMode: SelectionMode;
   feather: number;
+  antiAlias: boolean;
   marqueeStyle: MarqueeStyle;
   marqueeWidth: number;
   marqueeHeight: number;

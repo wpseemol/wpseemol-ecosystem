@@ -40,6 +40,7 @@ const defaultTools: ToolOptions = {
   cropAspect: "free",
   selectionMode: "new",
   feather: 0,
+  antiAlias: true,
   marqueeStyle: "free",
   marqueeWidth: 64,
   marqueeHeight: 64,

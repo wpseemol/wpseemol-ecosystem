@@ -16,7 +16,7 @@ import {
 } from "@/engine/layerCanvas";
 import * as filters from "@/engine/filters";
 import { setBoundsTick } from "@/engine/move/contentBounds";
-import { applyFeather, canvasFromSelection, combineSelections, morphSelection } from "@/engine/selectionMask";
+import { applyFeather, canvasFromSelection, combineSelections, hardenSelection, morphSelection } from "@/engine/selectionMask";
 import { writeToolPrefs } from "@/lib/tool-prefs";
 import {
   blockEnd,
@@ -84,6 +84,7 @@ const defaultTools: ToolOptions = {
   cropAspect: "free",
   selectionMode: "new",
   feather: 0,
+  antiAlias: true,
   marqueeStyle: "free",
   marqueeWidth: 64,
   marqueeHeight: 64,
@@ -484,6 +485,7 @@ function createEditorModel(set: SetEditor, get: () => EditorState): EditorState 
         shapeType: toolOptions.shapeType,
         selectionMode: toolOptions.selectionMode,
         feather: toolOptions.feather,
+        antiAlias: toolOptions.antiAlias,
         marqueeStyle: toolOptions.marqueeStyle,
         marqueeWidth: toolOptions.marqueeWidth,
         marqueeHeight: toolOptions.marqueeHeight,
@@ -1876,12 +1878,15 @@ function createEditorModel(set: SetEditor, get: () => EditorState): EditorState 
   commitSelection: (incoming, mode) => {
     const doc = getActive(get());
     if (!doc) return;
-    const { selectionMode, feather } = get().toolOptions;
+    const { selectionMode, feather, antiAlias } = get().toolOptions;
     if (incoming.kind === "none") {
       get().setSelection(incoming);
       return;
     }
-    let next = combineSelections(doc, doc.selection, { ...incoming, feather: 0 }, mode ?? selectionMode);
+    const shaped = !antiAlias && (incoming.kind === "ellipse" || incoming.kind === "lasso")
+      ? hardenSelection(doc, incoming)
+      : incoming;
+    let next = combineSelections(doc, doc.selection, { ...shaped, feather: 0 }, mode ?? selectionMode);
     if (feather > 0 && next.kind !== "none") next = applyFeather(doc, next, feather);
     get().setSelection(next);
   },

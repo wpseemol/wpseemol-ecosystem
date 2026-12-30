@@ -118,21 +118,34 @@ const paths = {
   selNew: <rect x="3.5" y="4.5" width="13" height="11" strokeDasharray="2.2 1.8" />,
   selAdd: (
     <>
-      <rect x="2.5" y="3.5" width="10" height="9" strokeDasharray="2 1.6" />
-      <path d="M13 11.5h5M15.5 9v5" />
+      <circle cx="7.4" cy="10" r="5.1" fill="currentColor" stroke="none" />
+      <circle cx="12.6" cy="10" r="5.1" fill="currentColor" stroke="none" />
     </>
   ),
   selSub: (
     <>
-      <rect x="2.5" y="3.5" width="10" height="9" strokeDasharray="2 1.6" />
-      <path d="M13 12h5" />
+      <mask id="wps-sel-sub">
+        <rect width="20" height="20" fill="white" />
+        <circle cx="12.8" cy="10" r="5.1" fill="black" />
+      </mask>
+      <circle cx="7.4" cy="10" r="5.1" fill="currentColor" stroke="none" mask="url(#wps-sel-sub)" />
     </>
   ),
   selIsect: (
     <>
-      <rect x="2.5" y="3" width="10" height="9" strokeDasharray="2 1.6" />
-      <rect x="7.5" y="8" width="10" height="9" strokeDasharray="2 1.6" />
+      <clipPath id="wps-sel-isect">
+        <circle cx="7.4" cy="10" r="5.1" />
+      </clipPath>
+      <circle cx="12.6" cy="10" r="5.1" fill="currentColor" stroke="none" clipPath="url(#wps-sel-isect)" />
     </>
+  ),
+  selExclude: (
+    <path
+      fill="currentColor"
+      stroke="none"
+      fillRule="evenodd"
+      d="M7.4 4.9a5.1 5.1 0 1 0 0 10.2a5.1 5.1 0 1 0 0-10.2M12.6 4.9a5.1 5.1 0 1 0 0 10.2a5.1 5.1 0 1 0 0-10.2"
+    />
   ),
   hand: (
     <>

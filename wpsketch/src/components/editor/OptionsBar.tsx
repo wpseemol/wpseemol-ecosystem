@@ -105,10 +105,11 @@ export function OptionsBar() {
         {(tool === "marquee" || tool === "lasso" || tool === "wand") && (
           <>
             <span className="flex items-center gap-1">
-              <IconBtn icon="selNew" title="New selection" active={opts.selectionMode === "new"} onClick={() => setOpts({ selectionMode: "new" })} />
-              <IconBtn icon="selAdd" title="Add to selection" active={opts.selectionMode === "add"} onClick={() => setOpts({ selectionMode: "add" })} />
-              <IconBtn icon="selSub" title="Subtract from selection" active={opts.selectionMode === "subtract"} onClick={() => setOpts({ selectionMode: "subtract" })} />
-              <IconBtn icon="selIsect" title="Intersect selection" active={opts.selectionMode === "intersect"} onClick={() => setOpts({ selectionMode: "intersect" })} />
+              <IconBtn icon="selNew" title="Replace" active={opts.selectionMode === "new"} onClick={() => setOpts({ selectionMode: "new" })} />
+              <IconBtn icon="selAdd" title="Unite" active={opts.selectionMode === "add"} onClick={() => setOpts({ selectionMode: "add" })} />
+              <IconBtn icon="selSub" title="Subtract" active={opts.selectionMode === "subtract"} onClick={() => setOpts({ selectionMode: "subtract" })} />
+              <IconBtn icon="selIsect" title="Intersect" active={opts.selectionMode === "intersect"} onClick={() => setOpts({ selectionMode: "intersect" })} />
+              <IconBtn icon="selExclude" title="Exclude" active={opts.selectionMode === "exclude"} onClick={() => setOpts({ selectionMode: "exclude" })} />
             </span>
             <label className="flex items-center gap-1 whitespace-nowrap">
               Feather:
@@ -123,6 +124,11 @@ export function OptionsBar() {
               />
               px
             </label>
+            {(tool === "lasso" || tool === "wand" || (tool === "marquee" && marqueeMode === "ellipse")) && (
+              <Check checked={opts.antiAlias} onChange={(v) => setOpts({ antiAlias: v })}>
+                Anti-alias
+              </Check>
+            )}
             <button
               type="button"
               onClick={() => setDialog({ kind: "refineEdge" })}

@@ -9,6 +9,7 @@ export type ToolPrefs = {
   shapeType: ShapeType;
   selectionMode: SelectionMode;
   feather: number;
+  antiAlias: boolean;
   marqueeStyle: MarqueeStyle;
   marqueeWidth: number;
   marqueeHeight: number;
@@ -21,6 +22,7 @@ const fallback: ToolPrefs = {
   shapeType: "rect",
   selectionMode: "new",
   feather: 0,
+  antiAlias: true,
   marqueeStyle: "free",
   marqueeWidth: 64,
   marqueeHeight: 64,
@@ -41,6 +43,14 @@ export function readToolPrefs(): ToolPrefs {
       ...parsed,
       picks: parsed.picks && typeof parsed.picks === "object" ? parsed.picks : {},
       feather: Math.max(0, Math.min(250, Number(parsed.feather) || 0)),
+      antiAlias: parsed.antiAlias !== false,
+      selectionMode:
+        parsed.selectionMode === "add" ||
+        parsed.selectionMode === "subtract" ||
+        parsed.selectionMode === "intersect" ||
+        parsed.selectionMode === "exclude"
+          ? parsed.selectionMode
+          : "new",
       marqueeWidth: Math.max(1, Number(parsed.marqueeWidth) || 64),
       marqueeHeight: Math.max(1, Number(parsed.marqueeHeight) || 64),
     };

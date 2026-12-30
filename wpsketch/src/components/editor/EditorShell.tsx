@@ -39,6 +39,7 @@ export function EditorShell() {
       shapeType: prefs.shapeType,
       selectionMode: prefs.selectionMode,
       feather: prefs.feather,
+      antiAlias: prefs.antiAlias,
       marqueeStyle: prefs.marqueeStyle,
       marqueeWidth: prefs.marqueeWidth,
       marqueeHeight: prefs.marqueeHeight,

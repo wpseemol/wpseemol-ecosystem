@@ -183,6 +183,10 @@ export function combineSelections(
     ctx.drawImage(a, 0, 0);
     ctx.globalCompositeOperation = "destination-out";
     ctx.drawImage(b, 0, 0);
+  } else if (mode === "exclude") {
+    ctx.drawImage(a, 0, 0);
+    ctx.globalCompositeOperation = "xor";
+    ctx.drawImage(b, 0, 0);
   } else {
     ctx.drawImage(a, 0, 0);
     ctx.globalCompositeOperation = "destination-in";
@@ -191,6 +195,23 @@ export function combineSelections(
   const bounds = boundsFromMask(out);
   if (!bounds) return { kind: "none", bounds: null, path: null, maskDataUrl: null };
   const maskDataUrl = rememberMask({ kind: "mask", bounds, path: null, maskDataUrl: null }, out);
+  return { kind: "mask", bounds, path: null, maskDataUrl, feather: 0 };
+}
+
+/** Drop partial edge pixels so an ellipse or lasso keeps a hard selection edge. */
+export function hardenSelection(doc: EditorDocument, sel: SelectionState): SelectionState {
+  if (sel.kind === "none" || sel.kind === "rect" || !sel.bounds) return sel;
+  const src = selectionMaskCanvas(doc, { ...sel, feather: 0 });
+  const ctx = src?.getContext("2d", { willReadFrequently: true });
+  if (!src || !ctx) return sel;
+  const canvas = copyCanvas(src);
+  const hard = canvas.getContext("2d", { willReadFrequently: true });
+  if (!hard) return sel;
+  const image = hard.getImageData(0, 0, canvas.width, canvas.height);
+  for (let i = 3; i < image.data.length; i += 4) image.data[i] = image.data[i] >= 128 ? 255 : 0;
+  hard.putImageData(image, 0, 0);
+  const bounds = boundsFromMask(canvas) ?? sel.bounds;
+  const maskDataUrl = rememberMask(sel, canvas);
   return { kind: "mask", bounds, path: null, maskDataUrl, feather: 0 };
 }
 
