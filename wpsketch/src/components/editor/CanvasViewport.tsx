@@ -15,7 +15,7 @@ import {
   sampleColor,
 } from "@/engine/rasterTools";
 import { getLayerCanvas } from "@/engine/layerCanvas";
-import { canvasFromSelection, pointInSelection, rememberMask } from "@/engine/selectionMask";
+import { canvasFromSelection, pointInSelection, rememberMask, translateSelection } from "@/engine/selectionMask";
 import { pickShapeAt } from "@/engine/move/hitTest";
 import { useEditorStore } from "@/store/useEditorStore";
 import { LocalSaveNote } from "./LocalSaveNote";
@@ -78,6 +78,7 @@ type DragMode =
   | "brush"
   | "move"
   | "marquee"
+  | "selmove"
   | "lasso"
   | "shape"
   | "gradient"
@@ -252,8 +253,10 @@ export function CanvasViewport() {
   const guides = useRef<{ x?: number; y?: number }[]>([]);
   const draftPath = useRef<{ x: number; y: number }[] | null>(null);
   const polyLasso = useRef<{ x: number; y: number }[]>([]);
-  const selectionBefore = useRef<EditorDocument["selection"] | null>(null);
+  const draftSelection = useRef<EditorDocument["selection"] | null>(null);
   const selectionCombine = useRef<SelectionMode>("new");
+  const selectionMove = useRef<{ x: number; y: number; sel: EditorDocument["selection"] } | null>(null);
+  const marqueeMoved = useRef(false);
   const strokeBase = useRef<HTMLCanvasElement | null>(null);
   const touches = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ dist: number; midX: number; midY: number; zoom: number; panX: number; panY: number } | null>(null);
@@ -290,13 +293,6 @@ export function CanvasViewport() {
     }
   }, []);
 
-  const selectionBasePreview = () => {
-    const prev = selectionBefore.current;
-    if (dragMode.current !== "marquee" || !prev || prev.kind === "none") return null;
-    if (selectionCombine.current === "new") return null;
-    return prev;
-  };
-
   // Read the live document. Pointer-up commits a shape and repaints in the same turn,
   // before React has re-rendered with that layer, and a stale document made the shape blink away.
   const paint = useCallback(() => {
@@ -305,6 +301,7 @@ export function CanvasViewport() {
     const live = s.activeDocument();
     if (!canvas || !live) return;
     const extras = s.view.extras;
+    const drafting = dragMode.current === "marquee" && !!draftSelection.current;
     renderDocument(canvas, live, s.viewport, {
       guides: extras && s.view.show.smartGuides ? guides.current : undefined,
       userGuides: extras && s.view.show.guides ? live.guides : undefined,
@@ -314,7 +311,9 @@ export function CanvasViewport() {
       cropBox: s.cropBox,
       draftPath: dragMode.current === "shape" ? null : draftPath.current,
       draftShape: shapePreview(draftPath.current, dragMode.current),
-      baseSelection: selectionBasePreview(),
+      draftSelection: drafting ? draftSelection.current : null,
+      // A new marquee replaces the current outline. Add, subtract, and intersect keep it visible.
+      hideSelection: drafting && selectionCombine.current === "new",
       showTransform: s.tool === "move" && s.toolOptions.showTransform && (!extras || s.view.show.targetPath),
       showGrid: extras && s.view.show.grid,
       showLayerEdges: extras && s.view.show.layerEdges,
@@ -355,17 +354,20 @@ export function CanvasViewport() {
     let raf = 0;
     const loop = () => {
       antsPhase.current = (antsPhase.current + 0.4) % 16;
-      if (doc?.selection.kind !== "none") paint();
+      const live = useEditorStore.getState().activeDocument();
+      if ((live && live.selection.kind !== "none") || draftSelection.current) paint();
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [doc?.selection.kind, paint]);
+  }, [paint]);
 
   const getDocPoint = (e: { clientX: number; clientY: number }) => {
     const canvas = canvasRef.current;
-    if (!canvas || !doc) return { x: 0, y: 0 };
-    return screenToDoc(e.clientX, e.clientY, canvas.getBoundingClientRect(), doc, viewport);
+    const s = useEditorStore.getState();
+    const live = s.activeDocument();
+    if (!canvas || !live) return { x: 0, y: 0 };
+    return screenToDoc(e.clientX, e.clientY, canvas.getBoundingClientRect(), live, s.viewport);
   };
 
   const activeLayer = () => {
@@ -534,8 +536,9 @@ export function CanvasViewport() {
         );
         if (hit) {
           const mask = document.createElement("canvas");
-          mask.width = doc.width;
-          mask.height = doc.height;
+          const liveDoc = useEditorStore.getState().activeDocument() ?? doc;
+          mask.width = liveDoc.width;
+          mask.height = liveDoc.height;
           mask.getContext("2d")?.drawImage(hit.mask, layer.x, layer.y);
           const maskDataUrl = rememberMask(
             { kind: "mask", bounds: hit.bounds, path: null, maskDataUrl: null },
@@ -640,26 +643,44 @@ export function CanvasViewport() {
     }
 
     if (tool === "marquee") {
-      selectionBefore.current = doc.selection;
-      selectionCombine.current = combineModeFromEvent(e);
+      const live = useEditorStore.getState().activeDocument();
+      const mode = combineModeFromEvent(e);
+      selectionCombine.current = mode;
+      marqueeMoved.current = false;
+      draftSelection.current = null;
+      // Photopea: with New selection, dragging inside the current outline moves that outline.
+      if (
+        mode === "new" &&
+        live &&
+        live.selection.kind !== "none" &&
+        pointInSelection(live, live.selection, pt)
+      ) {
+        selectionMove.current = { x: pt.x, y: pt.y, sel: live.selection };
+        dragMode.current = "selmove";
+        return;
+      }
       const opts = useEditorStore.getState().toolOptions;
       if (opts.marqueeStyle === "fixed") {
         const w = Math.max(1, opts.marqueeWidth);
         const h = Math.max(1, opts.marqueeHeight);
-        useEditorStore.getState().setSelection({
+        draftSelection.current = {
           kind: marqueeMode === "ellipse" ? "ellipse" : "rect",
           bounds: { x: Math.round(pt.x), y: Math.round(pt.y), w, h },
           path: null,
           maskDataUrl: null,
-        });
+        };
+        useEditorStore.getState().setSelectionDraft({ w, h });
+        marqueeMoved.current = true;
       }
       dragMode.current = "marquee";
+      paint();
       return;
     }
 
     if (tool === "lasso") {
-      selectionBefore.current = doc.selection;
-      selectionCombine.current = combineModeFromEvent(e);
+      if (!(lassoMode === "polygon" && polyLasso.current.length)) {
+        selectionCombine.current = combineModeFromEvent(e);
+      }
       if (lassoMode === "polygon") {
         polyLasso.current = [...polyLasso.current, pt];
         draftPath.current = [...polyLasso.current];
@@ -731,6 +752,14 @@ export function CanvasViewport() {
         const nextCursor = pickShapeAt(doc, pt) ? "move" : "crosshair";
         if (nextCursor !== shapeCursor) setShapeCursor(nextCursor);
         if (hoverGuideAxis !== null) setHoverGuideAxis(null);
+      } else if (tool === "marquee") {
+        const live = useEditorStore.getState().activeDocument();
+        const mode = useEditorStore.getState().toolOptions.selectionMode;
+        const over =
+          mode === "new" && live && live.selection.kind !== "none" && pointInSelection(live, live.selection, pt);
+        const nextCursor = over ? "move" : "crosshair";
+        if (nextCursor !== shapeCursor) setShapeCursor(nextCursor);
+        if (hoverGuideAxis !== null) setHoverGuideAxis(null);
       } else if (hoverGuideAxis !== null) {
         setHoverGuideAxis(null);
       }
@@ -755,6 +784,17 @@ export function CanvasViewport() {
 
     if (dragMode.current === "move") {
       moveTool.drag(e, pt);
+      return;
+    }
+
+    if (dragMode.current === "selmove" && selectionMove.current) {
+      const live = useEditorStore.getState().activeDocument();
+      if (!live) return;
+      const dx = Math.round(pt.x - selectionMove.current.x);
+      const dy = Math.round(pt.y - selectionMove.current.y);
+      if (dx || dy) marqueeMoved.current = true;
+      useEditorStore.getState().setSelection(translateSelection(live, selectionMove.current.sel, dx, dy));
+      paint();
       return;
     }
 
@@ -817,19 +857,17 @@ export function CanvasViewport() {
 
     if (dragMode.current === "marquee" && dragStart.current) {
       const opts = useEditorStore.getState().toolOptions;
-      selectionCombine.current = combineModeFromEvent(e);
+      marqueeMoved.current = true;
       if (opts.marqueeStyle === "fixed") {
-        useEditorStore.getState().setSelection({
+        const w = Math.max(1, opts.marqueeWidth);
+        const h = Math.max(1, opts.marqueeHeight);
+        draftSelection.current = {
           kind: marqueeMode === "ellipse" ? "ellipse" : "rect",
-          bounds: {
-            x: Math.round(pt.x),
-            y: Math.round(pt.y),
-            w: Math.max(1, opts.marqueeWidth),
-            h: Math.max(1, opts.marqueeHeight),
-          },
+          bounds: { x: Math.round(pt.x), y: Math.round(pt.y), w, h },
           path: null,
           maskDataUrl: null,
-        });
+        };
+        useEditorStore.getState().setSelectionDraft({ w, h });
         paint();
         return;
       }
@@ -849,12 +887,14 @@ export function CanvasViewport() {
       }
       const x = w >= 0 ? dragStart.current.x : dragStart.current.x + w;
       const y = h >= 0 ? dragStart.current.y : dragStart.current.y + h;
-      useEditorStore.getState().setSelection({
+      const bounds = { x, y, w: Math.abs(w), h: Math.abs(h) };
+      draftSelection.current = {
         kind: marqueeMode === "ellipse" ? "ellipse" : "rect",
-        bounds: { x, y, w: Math.abs(w), h: Math.abs(h) },
+        bounds,
         path: null,
         maskDataUrl: null,
-      });
+      };
+      useEditorStore.getState().setSelectionDraft({ w: bounds.w, h: bounds.h });
       paint();
       return;
     }
@@ -950,16 +990,21 @@ export function CanvasViewport() {
         mode === "brush" ? (tool === "eraser" ? "Erase" : "Brush") : mode,
       );
     }
+    if (mode === "selmove") {
+      selectionMove.current = null;
+    }
     if (mode === "marquee") {
-      const sel = useEditorStore.getState().activeDocument()?.selection;
-      const prev = selectionBefore.current;
-      if (sel && sel.kind !== "none" && sel.bounds && (sel.bounds.w > 0 || sel.bounds.h > 0)) {
-        if (prev) useEditorStore.getState().setSelection(prev);
+      const sel = draftSelection.current;
+      const dragged = marqueeMoved.current && sel?.bounds && (sel.bounds.w >= 1 || sel.bounds.h >= 1);
+      if (dragged && sel) {
         useEditorStore.getState().commitSelection(sel, selectionCombine.current);
-      } else if (prev) {
-        useEditorStore.getState().setSelection(prev);
+      } else if (selectionCombine.current === "new") {
+        // A click with no drag clears the selection, matching Photopea.
+        useEditorStore.getState().clearSelection();
       }
-      selectionBefore.current = null;
+      draftSelection.current = null;
+      marqueeMoved.current = false;
+      useEditorStore.getState().setSelectionDraft(null);
     }
     if (mode === "lasso" && draftPath.current && draftPath.current.length > 2) {
       const path = draftPath.current;
@@ -976,10 +1021,7 @@ export function CanvasViewport() {
         path,
         maskDataUrl: null,
       };
-      const prev = selectionBefore.current;
-      if (prev) useEditorStore.getState().setSelection(prev);
       useEditorStore.getState().commitSelection(incoming, selectionCombine.current);
-      selectionBefore.current = null;
     }
     if (mode === "pen" && draftPath.current && draftPath.current.length > 1) {
       const path = draftPath.current;
@@ -1051,10 +1093,7 @@ export function CanvasViewport() {
         path,
         maskDataUrl: null,
       };
-      const prev = selectionBefore.current;
-      if (prev) useEditorStore.getState().setSelection(prev);
       useEditorStore.getState().commitSelection(incoming, selectionCombine.current);
-      selectionBefore.current = null;
       polyLasso.current = [];
       draftPath.current = null;
       paint();
@@ -1098,7 +1137,7 @@ export function CanvasViewport() {
           ? "ns-resize"
           : tool === "move"
             ? moveCursor
-            : tool === "shape"
+            : tool === "shape" || tool === "marquee"
               ? shapeCursor
             : tool === "zoom"
             ? "zoom-in"

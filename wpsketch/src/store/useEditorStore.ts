@@ -269,6 +269,8 @@ type EditorState = {
   marqueeMode: "rect" | "ellipse";
   lassoMode: "free" | "polygon";
   spacePan: boolean;
+  /** Live marquee size while a selection is dragged. The committed selection is unchanged until release. */
+  selectionDraft: { w: number; h: number } | null;
 
   bump: () => void;
   setSessionReady: (ready: boolean) => void;
@@ -389,6 +391,7 @@ type EditorState = {
   trimTransparentPixels: () => void;
 
   setSelection: (sel: SelectionState) => void;
+  setSelectionDraft: (draft: { w: number; h: number } | null) => void;
   commitSelection: (sel: SelectionState, mode?: SelectionMode) => void;
   refineSelection: (opts: { feather?: number; expand?: number }) => void;
   selectAll: () => void;
@@ -467,6 +470,7 @@ function createEditorModel(set: SetEditor, get: () => EditorState): EditorState 
   marqueeMode: "rect",
   lassoMode: "free",
   spacePan: false,
+  selectionDraft: null,
 
   bump: () => set((s) => ({ renderTick: s.renderTick + 1 })),
   setSessionReady: (sessionReady) => set({ sessionReady }),
@@ -1867,6 +1871,7 @@ function createEditorModel(set: SetEditor, get: () => EditorState): EditorState 
 
   setSelection: (selection) =>
     set((s) => patchActive(s, (d) => ({ ...d, selection }))),
+  setSelectionDraft: (selectionDraft) => set({ selectionDraft }),
 
   commitSelection: (incoming, mode) => {
     const doc = getActive(get());

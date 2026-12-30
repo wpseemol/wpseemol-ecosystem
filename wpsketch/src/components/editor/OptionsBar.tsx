@@ -30,6 +30,7 @@ export function OptionsBar() {
   const activeDocumentId = useEditorStore((s) => s.activeDocumentId);
   const updateLayer = useEditorStore((s) => s.updateLayer);
   const activeDoc = documents.find((d) => d.id === activeDocumentId);
+  const selectionDraft = useEditorStore((s) => s.selectionDraft);
   const activeLayer = activeDoc?.layers.find((l) => l.id === activeDoc.activeLayerId);
   const activeShape = activeLayer?.kind === "shape" && !activeLayer.locked ? activeLayer : null;
 
@@ -147,9 +148,11 @@ export function OptionsBar() {
                     type="number"
                     min={1}
                     value={
-                      opts.marqueeStyle === "free" && activeDoc?.selection.bounds
-                        ? Math.round(activeDoc.selection.bounds.w)
-                        : opts.marqueeWidth
+                      opts.marqueeStyle === "free" && selectionDraft
+                        ? Math.round(selectionDraft.w)
+                        : opts.marqueeStyle === "free" && activeDoc?.selection.bounds
+                          ? Math.round(activeDoc.selection.bounds.w)
+                          : opts.marqueeWidth
                     }
                     disabled={opts.marqueeStyle === "free"}
                     onChange={(e) => setOpts({ marqueeWidth: Math.max(1, Number(e.target.value) || 1) })}
@@ -163,9 +166,11 @@ export function OptionsBar() {
                     type="number"
                     min={1}
                     value={
-                      opts.marqueeStyle === "free" && activeDoc?.selection.bounds
-                        ? Math.round(activeDoc.selection.bounds.h)
-                        : opts.marqueeHeight
+                      opts.marqueeStyle === "free" && selectionDraft
+                        ? Math.round(selectionDraft.h)
+                        : opts.marqueeStyle === "free" && activeDoc?.selection.bounds
+                          ? Math.round(activeDoc.selection.bounds.h)
+                          : opts.marqueeHeight
                     }
                     disabled={opts.marqueeStyle === "free"}
                     onChange={(e) => setOpts({ marqueeHeight: Math.max(1, Number(e.target.value) || 1) })}

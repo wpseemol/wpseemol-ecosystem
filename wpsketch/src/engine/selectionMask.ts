@@ -39,6 +39,10 @@ function hydrateMask(url: string, canvas: HTMLCanvasElement) {
 }
 
 /** Document-sized alpha mask for a selection, or null when nothing is selected. */
+export function selectionMaskReady(sel: SelectionState) {
+  return !sel.maskDataUrl || readyMasks.has(sel.maskDataUrl);
+}
+
 export function selectionMaskCanvas(doc: EditorDocument, sel: SelectionState): HTMLCanvasElement | null {
   if (sel.kind === "none" || !sel.bounds) return null;
   if (sel.maskDataUrl) {
@@ -157,9 +161,16 @@ export function combineSelections(
   mode: SelectionMode,
 ): SelectionState {
   if (mode === "new" || current.kind === "none") return applyFeather(doc, incoming);
+  // A mask restored from disk is an empty placeholder until its pixels decode.
+  // Combining against that placeholder would drop the selection already on the canvas.
+  if (!selectionMaskReady(current) || !selectionMaskReady(incoming)) {
+    canvasFromSelection(doc, current);
+    canvasFromSelection(doc, incoming);
+    return current;
+  }
   const a = canvasFromSelection(doc, current);
   const b = canvasFromSelection(doc, incoming);
-  if (!a || !b) return applyFeather(doc, incoming);
+  if (!a || !b) return current;
   const out = document.createElement("canvas");
   out.width = doc.width;
   out.height = doc.height;
@@ -299,6 +310,7 @@ export function maskOutline(doc: EditorDocument, sel: SelectionState): Path2D | 
   const inside = (x: number, y: number) =>
     x >= 0 && y >= 0 && x < w && y < h && data[(y * w + x) * 4 + 3] > 128;
   const path = new Path2D();
+  let edges = 0;
   // Merge touching edge pixels into runs. One-pixel segments are shorter than the
   // marching-ant dash, so a combined selection would otherwise look broken or blink.
   const strokeRuns = (horizontal: boolean, shift: number, edge: (x: number, y: number) => boolean) => {
@@ -317,6 +329,7 @@ export function maskOutline(doc: EditorDocument, sel: SelectionState): Path2D | 
             path.moveTo(a + shift, start);
             path.lineTo(a + shift, b);
           }
+          edges++;
           start = -1;
         }
       }
@@ -326,6 +339,24 @@ export function maskOutline(doc: EditorDocument, sel: SelectionState): Path2D | 
   strokeRuns(true, 1, (x, y) => inside(x, y) && !inside(x, y + 1));
   strokeRuns(false, 0, (x, y) => inside(x, y) && !inside(x - 1, y));
   strokeRuns(false, 1, (x, y) => inside(x, y) && !inside(x + 1, y));
+  // An empty path is still truthy, and drawing it would hide the selection until the next outline.
+  if (!edges) return null;
   outlines.set(sel.maskDataUrl, path);
   return path;
+}
+
+/** Move a selection by whole pixels, including a combined mask. */
+export function translateSelection(
+  doc: EditorDocument,
+  sel: SelectionState,
+  dx: number,
+  dy: number,
+): SelectionState {
+  if (sel.kind === "none" || (!dx && !dy)) return sel;
+  if (sel.maskDataUrl) return translateMask(doc, sel, dx, dy);
+  return {
+    ...sel,
+    bounds: sel.bounds ? { ...sel.bounds, x: sel.bounds.x + dx, y: sel.bounds.y + dy } : null,
+    path: sel.path ? sel.path.map((p) => ({ x: p.x + dx, y: p.y + dy })) : null,
+  };
 }

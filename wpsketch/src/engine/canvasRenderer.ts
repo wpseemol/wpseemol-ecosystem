@@ -437,8 +437,10 @@ export type RenderOverlay = {
   draftPath?: { x: number; y: number }[] | null;
   /** Live shape while the Shape tool is dragged */
   draftShape?: Layer | null;
-  /** Selection already on the canvas while Add / Subtract / Intersect is dragged */
-  baseSelection?: SelectionState | null;
+  /** In-progress marquee. The committed selection stays in the document while this is dragged. */
+  draftSelection?: SelectionState | null;
+  /** New-selection drags replace the outline already on the canvas. */
+  hideSelection?: boolean;
   showTransform?: boolean;
   showGrid?: boolean;
   showLayerEdges?: boolean;
@@ -577,10 +579,12 @@ export function renderDocument(
   }
 
   if (overlay.showSelectionEdges !== false) {
-    if (overlay.baseSelection && overlay.baseSelection.kind !== "none") {
-      drawMarchingAnts(ctx, doc, overlay.baseSelection, overlay.antsPhase ?? 0, viewport.zoom);
+    if (!overlay.hideSelection) {
+      drawMarchingAnts(ctx, doc, doc.selection, overlay.antsPhase ?? 0, viewport.zoom);
     }
-    drawMarchingAnts(ctx, doc, doc.selection, overlay.antsPhase ?? 0, viewport.zoom);
+    if (overlay.draftSelection && overlay.draftSelection.kind !== "none") {
+      drawMarchingAnts(ctx, doc, overlay.draftSelection, overlay.antsPhase ?? 0, viewport.zoom);
+    }
   }
 
   if (overlay.cropBox) {
