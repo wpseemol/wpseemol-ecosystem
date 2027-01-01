@@ -55,8 +55,9 @@ Log in once (`vercel login`), then from the repo root:
 
 ```bash
 bash deploy.sh        # ↑/↓ move · space toggle · a = all · enter, then confirm
-bash deploy.sh env    # same picker, uploads each selected .env.pro
-bash deploy.sh all    # every shipping project, API first, after confirm
+                      # uploads each selected .env.pro to Vercel Production, then deploys
+bash deploy.sh env    # same picker, uploads each selected .env.pro only
+bash deploy.sh all    # every shipping project: env upload + deploy, API first, after confirm
 ```
 
 Or deploy one project at a time — **API first**:

@@ -155,6 +155,9 @@ process.stderr.write(`${action}:\n`);
 for (const p of picks) {
   process.stderr.write(`  • ${p.dir}  (${p.hint})\n`);
 }
+if (mode === 'deploy') {
+  process.stderr.write('Each selected project will upload its .env.pro to Vercel Production first.\n');
+}
 if (mode === 'deploy' && picks.some((p) => p.dir === 'backend-api')) {
   process.stderr.write('API will deploy first, then the selected sites.\n');
 }

@@ -43,10 +43,7 @@ push_env() {
       if [[ "$app" == "backend-api" && ( "$key" == "API_DATABASE_URL" || "$key" == "API_DATABASE_URL_POOLED" ) ]]; then
         continue
       fi
-      while vercel env remove "$key" --environment production --confirm-name "$key" >/dev/null 2>&1; do
-        :
-      done
-      printf '%s' "$val" | vercel env add "$key" --environment production --yes >/dev/null
+      printf '%s' "$val" | vercel env add "$key" --environment production --force --yes >/dev/null
       echo "set $key"
     done < .env.pro
   )
@@ -54,6 +51,8 @@ push_env() {
 
 deploy_app() {
   local app="$1"
+  # Production deploys always refresh Vercel env from that project's .env.pro first.
+  push_env "$app"
   echo "deploy: $app"
   (cd "$ROOT/$app" && vercel --prod)
 }
@@ -64,8 +63,8 @@ Nothing was deployed.
 
 From the repo root:
 
-  bash deploy.sh              # pick projects (↑/↓, space, a = all), then confirm
-  bash deploy.sh env          # pick projects and upload .env.pro, then confirm
+  bash deploy.sh              # pick projects, upload each .env.pro, then deploy
+  bash deploy.sh env          # pick projects and upload .env.pro only
 
 Or name the projects yourself:
 
@@ -148,7 +147,7 @@ case "$cmd" in
     trap 'rm -f "$picked_file"' EXIT
     pick_projects deploy "$picked_file"
     mapfile -t picked < "$picked_file"
-    confirm_tty "Start deploy now?"
+    confirm_tty "Upload each .env.pro to Vercel Production and deploy?"
     run_selected deploy "${picked[@]}"
     ;;
   env)
@@ -184,11 +183,11 @@ case "$cmd" in
     esac
     ;;
   api)
-    confirm_tty "Deploy backend-api to production?"
+    confirm_tty "Upload backend-api/.env.pro and deploy backend-api?"
     deploy_app backend-api
     ;;
   wpseemol|locate|tic-tac-toe|wpsketch|sudoku|admin-dashboard)
-    confirm_tty "Deploy $cmd to production?"
+    confirm_tty "Upload $cmd/.env.pro and deploy $cmd?"
     deploy_app "$cmd"
     ;;
   social)
@@ -196,7 +195,7 @@ case "$cmd" in
     exit 1
     ;;
   all)
-    confirm_tty "Deploy every shipping project to production? API first."
+    confirm_tty "Upload every .env.pro and deploy every shipping project? API first."
     run_selected deploy "${SHIPPING[@]}"
     ;;
   *)
