@@ -80,16 +80,16 @@ Profile privacy: `emailPublic`, `phonePublic`, `birthDatePublic` all default **f
 
 | App | Prod URL |
 |-----|----------|
-| `wpseemol` | `https://www.wpseemol.site` |
-| `locate` | `https://locate.wpseemol.site` |
-| `tic-tac-toe` | `https://tictactoe.wpseemol.site` |
-| `admin-dashboard` | `https://admin.wpseemol.site` |
-| `social` | `https://social.wpseemol.site` |
-| `wpsketch` | `https://sketch.wpseemol.site` |
-| `sudoku` | `https://sudoku.wpseemol.site` |
-| `backend-api` | `https://api.wpseemol.site` |
+| `wpseemol` | `https://www.wpseemol.com` |
+| `locate` | `https://locate.wpseemol.com` |
+| `tic-tac-toe` | `https://tictactoe.wpseemol.com` |
+| `admin-dashboard` | `https://admin.wpseemol.com` |
+| `social` | `https://social.wpseemol.com` |
+| `wpsketch` | `https://sketch.wpseemol.com` |
+| `sudoku` | `https://sudoku.wpseemol.com` |
+| `backend-api` | `https://api.wpseemol.com` |
 
-Google redirect (prod): `https://api.wpseemol.site/v1/auth/google/callback`
+Google redirect (prod): `https://api.wpseemol.com/v1/auth/google/callback`
 
 When adding another frontend that needs login:
 

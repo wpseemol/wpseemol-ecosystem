@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { haversineM, type NominatimResponse } from "@/lib/geocode";
 import type { NearbyHint } from "@/lib/types";
 
-const UA = "wpseemol-locate/1.0 (https://wpseemol.site; locate tool)";
+const UA = "wpseemol-locate/1.0 (https://wpseemol.com; locate tool)";
 
 async function nominatimReverse(
   lat: number,

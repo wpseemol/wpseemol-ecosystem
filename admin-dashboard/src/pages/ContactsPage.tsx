@@ -26,7 +26,7 @@ export function ContactsPage() {
 
   return (
     <>
-      <PageHeader title="Contact messages" description="Latest 100 messages from the wpseemol.site contact form." />
+      <PageHeader title="Contact messages" description="Latest 100 messages from the wpseemol.com contact form." />
       <ErrorNote>{error}</ErrorNote>
 
       <Card className="py-0">

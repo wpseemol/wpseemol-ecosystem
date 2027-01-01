@@ -6,7 +6,7 @@
       "tagline": "Share a live map pin in seconds.",
       "description": "A focused location tool — drop a pin, share the link, and let people find you without the noise of a full maps app.",
       "status": "live",
-      "url": "https://locate.wpseemol.site",
+      "url": "https://locate.wpseemol.com",
       "devUrl": "http://localhost:3001",
       "stack": ["Next.js", "MapLibre", "Leaflet"],
       "highlights": [
@@ -22,7 +22,7 @@
       "tagline": "Play vs AI, friends, or the AI channel.",
       "description": "Online tic-tac-toe with Google login — challenge friends, email-invite new players, or drop into an AI-hosted table.",
       "status": "live",
-      "url": "https://tictactoe.wpseemol.site",
+      "url": "https://tictactoe.wpseemol.com",
       "devUrl": "http://localhost:3002",
       "stack": ["Next.js", "Express", "Prisma"],
       "highlights": [
@@ -38,7 +38,7 @@
       "tagline": "Posts, likes, and comments — chat later.",
       "description": "A lean social feed on the same API and Google login. Built to grow into friends, chat, and calls without a rewrite.",
       "status": "live",
-      "url": "https://social.wpseemol.site",
+      "url": "https://social.wpseemol.com",
       "devUrl": "http://localhost:3004",
       "stack": ["Next.js", "Express", "Prisma"],
       "highlights": [
@@ -54,7 +54,7 @@
       "tagline": "Free online photo editor and sketch tool.",
       "description": "wpSketch — a free online photo editor and sketch tool: layers, brushes, filters, vector shapes and export, in the wpseemol theme with shared Google login.",
       "status": "beta",
-      "url": "https://sketch.wpseemol.site",
+      "url": "https://sketch.wpseemol.com",
       "devUrl": "http://localhost:3005",
       "stack": ["Next.js", "Canvas", "Zustand"],
       "highlights": [
@@ -70,7 +70,7 @@
       "tagline": "Monthly winners, first-solver patterns.",
       "description": "Full-stack Sudoku with Easy → Medium → Hard escalation, a 3-mistake destroy rule, pattern first-solves on your profile, and a monthly winner spotlight.",
       "status": "live",
-      "url": "https://sudoku.wpseemol.site",
+      "url": "https://sudoku.wpseemol.com",
       "devUrl": "http://localhost:3006",
       "stack": ["Next.js", "Prisma", "SQLite"],
       "highlights": [

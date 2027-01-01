@@ -116,7 +116,7 @@ function patternKind(
 function envSite() {
   return (
     process.env.NEXT_PUBLIC_WPSEEMOL_URL?.replace(/\/+$/, "") ||
-    "https://www.wpseemol.site"
+    "https://www.wpseemol.com"
   );
 }
 

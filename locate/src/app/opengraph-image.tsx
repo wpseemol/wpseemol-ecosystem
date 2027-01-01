@@ -32,7 +32,7 @@ export default function OpengraphImage() {
             Your current location, GPS lat/lng and copy-ready checkout address.
           </div>
           <div style={{ fontSize: 26, color: "#5b8cff", marginTop: 36 }}>
-            by Seemol Chakroborti · locate.wpseemol.site
+            by Seemol Chakroborti · locate.wpseemol.com
           </div>
         </div>
         <div

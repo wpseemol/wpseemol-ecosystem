@@ -28,6 +28,14 @@ function lockOrigins(): string[] {
     if (v) list.push(v);
   }
   list.push(
+    "https://www.wpseemol.com",
+    "https://wpseemol.com",
+    "https://locate.wpseemol.com",
+    "https://tictactoe.wpseemol.com",
+    "https://admin.wpseemol.com",
+    "https://social.wpseemol.com",
+    "https://sketch.wpseemol.com",
+    "https://sudoku.wpseemol.com",
     "https://www.wpseemol.site",
     "https://wpseemol.site",
     "https://locate.wpseemol.site",
@@ -87,7 +95,7 @@ function requestLooksLikeSite(req: Request, allowed: string[]): boolean {
 
 /**
  * Production: only `/`, health, and OAuth callback are open in a browser.
- * All other routes need Origin/Referer from wpseemol.site or locate.wpseemol.site.
+ * All other routes need Origin/Referer from wpseemol.com / wpseemol.site (and their subdomains).
  * Development: no lock (local curl / tooling).
  */
 export function siteLock(req: Request, res: Response, next: NextFunction) {

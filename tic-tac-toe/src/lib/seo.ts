@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { BRAND_KEYWORDS, CREATOR_FACTS } from "@/lib/brand-seo";
 
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://tictactoe.wpseemol.site"
+  process.env.NEXT_PUBLIC_SITE_URL || "https://tictactoe.wpseemol.com"
 ).replace(/\/+$/, "");
 
 export { PERSON_ID, PORTFOLIO_URL } from "@/lib/brand-seo";
@@ -44,7 +44,7 @@ export const KEYWORDS = Array.from(
     "OXO game",
     "tik tak toe",
     "tic tak toe",
-    "tictactoe.wpseemol.site",
+    "tictactoe.wpseemol.com",
     ...BRAND_KEYWORDS,
   ]),
 );
@@ -72,7 +72,7 @@ export const FAQ = [
   },
   {
     q: "Who made this tic-tac-toe game?",
-    a: "Tic Tac Toe by WPSeemol was created by Seemol Chakroborti (সীমল চক্রবর্তী), known online as WPSeemol — a full-stack web developer from Khulna, Bangladesh who works remotely with clients in the US, UK and Europe. Portfolio: www.wpseemol.site.",
+    a: "Tic Tac Toe by WPSeemol was created by Seemol Chakroborti (সীমল চক্রবর্তী), known online as WPSeemol — a full-stack web developer from Khulna, Bangladesh who works remotely with clients in the US, UK and Europe. Portfolio: www.wpseemol.com.",
   },
   ...CREATOR_FACTS.slice(1),
 ];

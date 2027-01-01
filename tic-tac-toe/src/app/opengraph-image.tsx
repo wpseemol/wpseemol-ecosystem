@@ -34,7 +34,7 @@ export default function OpengraphImage() {
             Play online free — vs AI, friends, or the live AI table.
           </div>
           <div style={{ fontSize: 26, color: "#5b8cff", marginTop: 36 }}>
-            by Seemol Chakroborti · tictactoe.wpseemol.site
+            by Seemol Chakroborti · tictactoe.wpseemol.com
           </div>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", width: 390, height: 390 }}>

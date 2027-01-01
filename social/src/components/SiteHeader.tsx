@@ -6,7 +6,7 @@ import { googleLoginUrl } from "@/lib/auth";
 
 function portfolioUrl() {
   return (
-    process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.site"
+    process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.com"
   ).replace(/\/+$/, "");
 }
 

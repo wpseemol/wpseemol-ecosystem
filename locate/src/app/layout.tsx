@@ -73,7 +73,7 @@ export const metadata: Metadata = {
     google:
       (process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || "")
         .replace(/^google-site-verification\s*=\s*/i, "")
-        .trim() || "flqEC-KkJiaEi9Z4s5rN7NNIiRKo2pjtBTiMtBoqy5Y",
+        .trim() || "iiwq8sR51I1WjYnqPQHj2fUnBqw2fnLp6mAnb-Klxlc",
   },
   icons: {
     icon: [

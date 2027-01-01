@@ -272,7 +272,7 @@ export function AdsPage() {
       {confirmDialog}
       <PageHeader
         title="Ads"
-        description="Sponsored units shown across the ecosystem apps (never on wpseemol.site or here)."
+        description="Sponsored units shown across the ecosystem apps (never on wpseemol.com or here)."
         actions={
           <Button onClick={() => openCreate(form.format)} disabled={!options}>
             <Plus /> New ad

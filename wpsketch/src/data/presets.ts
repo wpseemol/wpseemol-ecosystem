@@ -337,7 +337,7 @@ export const TEMPLATES: TemplateCard[] = [
       }),
       textLayer("Name", "SEEMOL STUDIO", 70, 160, 900, 80, 52, "#ffffff", "left"),
       textLayer("Role", "Design  ·  Print  ·  Photo", 70, 260, 900, 50, 28, "#b4c4dc", "left"),
-      textLayer("Contact", "hello@wpseemol.site", 70, 400, 900, 40, 24, "#8ca0be", "left"),
+      textLayer("Contact", "hello@wpseemol.com", 70, 400, 900, 40, 24, "#8ca0be", "left"),
     ],
   },
 ];

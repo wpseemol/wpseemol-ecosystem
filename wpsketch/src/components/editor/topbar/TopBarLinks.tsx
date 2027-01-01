@@ -3,7 +3,7 @@
 import { useTheme } from "@/components/ThemeProvider";
 import { Icon } from "../icons";
 
-const site = (process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.site").replace(/\/+$/, "");
+const site = (process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.com").replace(/\/+$/, "");
 
 const LINKS = [
   { label: "About", href: `${site}/about` },

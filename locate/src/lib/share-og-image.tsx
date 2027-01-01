@@ -70,7 +70,7 @@ function photoCard(title: string, photoSrc: string) {
                             Tap to open the pin and get directions
                         </div>
                     </div>
-                    <div style={{ fontSize: 24, color: "#5b8cff" }}>locate.wpseemol.site</div>
+                    <div style={{ fontSize: 24, color: "#5b8cff" }}>locate.wpseemol.com</div>
                 </div>
                 <div style={{ flex: 1, display: "flex", alignItems: "center", paddingRight: 40 }}>
                     {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
@@ -140,7 +140,7 @@ export function renderShareOgImage(opts: { title?: string; photoSrc?: string } =
                 </div>
 
                 <div style={{ fontSize: 28, color: "#5b8cff" }}>
-                    locate.wpseemol.site · free GPS location &amp; address
+                    locate.wpseemol.com · free GPS location &amp; address
                 </div>
             </div>
         ),

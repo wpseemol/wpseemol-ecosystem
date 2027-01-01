@@ -107,7 +107,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
               ))}
             </div>
           ) : null}
-          <div style={{ fontSize: 24, color: X, marginTop: 40 }}>tictactoe.wpseemol.site</div>
+          <div style={{ fontSize: 24, color: X, marginTop: 40 }}>tictactoe.wpseemol.com</div>
         </div>
         {share?.kind === "record" ? null : <Board board={board} line={line} />}
       </div>

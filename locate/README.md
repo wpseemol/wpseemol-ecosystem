@@ -2,7 +2,7 @@
 
 Get your **current latitude / longitude** and **copy-ready checkout address fields** from GPS — so you know exactly what to paste on an order form.
 
-Mobile-first · dark & light · free tool by [wpSeemol](https://wpseemol.site).
+Mobile-first · dark & light · free tool by [wpSeemol](https://wpseemol.com).
 
 ![Locate tool preview](docs/locate-preview.png)
 
@@ -14,7 +14,7 @@ Mobile-first · dark & light · free tool by [wpSeemol](https://wpseemol.site).
 - **Copy / Copy all** — one tap paste into checkout
 - **Nearby map names** — tap a nearby place/road if the mouza name differs from the local name
 - **Editable lines** — fix local names (e.g. area) before copying
-- **Dark / light** — matches [wpseemol.site](https://wpseemol.site) theme
+- **Dark / light** — matches [wpseemol.com](https://wpseemol.com) theme
 
 ## Why
 
@@ -45,5 +45,5 @@ pnpm start
 
 ## License
 
-Personal tool by Seemol Chakroborti ([wpseemol.site](https://wpseemol.site)).  
+Personal tool by Seemol Chakroborti ([wpseemol.com](https://wpseemol.com)).  
 Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.

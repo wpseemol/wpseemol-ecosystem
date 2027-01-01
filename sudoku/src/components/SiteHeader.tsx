@@ -18,7 +18,7 @@ import { avatarSrc, headerFirstName } from "@/lib/auth";
 import { useScrollHide } from "@/lib/use-scroll-hide";
 
 const portfolioUrl = (
-  process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.site"
+  process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.com"
 ).replace(/\/+$/, "");
 
 const LOGO_FILLED = new Set([0, 4, 8]);

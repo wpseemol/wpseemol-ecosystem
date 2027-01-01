@@ -50,7 +50,7 @@ export function adProjects(): AdProject[] {
       name: "wpSeemol",
       kind: "portfolio",
       hostKey: "NEXT_PUBLIC_WPSEEMOL_URL",
-      fallbackHost: "https://www.wpseemol.site",
+      fallbackHost: "https://www.wpseemol.com",
       paths: [
         { path: "/", label: "Home" },
         { path: "/tools", label: "Tools" },
@@ -82,7 +82,7 @@ export function adProjects(): AdProject[] {
       name: "Tic-Tac-Toe Arena",
       kind: "tool",
       hostKey: "NEXT_PUBLIC_TICTACTOE_URL",
-      fallbackHost: "https://tictactoe.wpseemol.site",
+      fallbackHost: "https://tictactoe.wpseemol.com",
       paths: [
         { path: "/", label: "Arena" },
         { path: "/play/ai", label: "vs AI" },
@@ -114,7 +114,7 @@ export function adProjects(): AdProject[] {
       name: "Locate",
       kind: "tool",
       hostKey: "NEXT_PUBLIC_LOCATE_URL",
-      fallbackHost: "https://locate.wpseemol.site",
+      fallbackHost: "https://locate.wpseemol.com",
       paths: [{ path: "/", label: "Map" }],
       hooks: [
         "Drop a live map pin",
@@ -138,7 +138,7 @@ export function adProjects(): AdProject[] {
       name: "Sudoku",
       kind: "tool",
       hostKey: "NEXT_PUBLIC_SUDOKU_URL",
-      fallbackHost: "https://sudoku.wpseemol.site",
+      fallbackHost: "https://sudoku.wpseemol.com",
       paths: [
         { path: "/", label: "Play" },
         { path: "/leaderboard", label: "Winners" },
@@ -165,7 +165,7 @@ export function adProjects(): AdProject[] {
       name: "Social",
       kind: "tool",
       hostKey: "NEXT_PUBLIC_SOCIAL_URL",
-      fallbackHost: "https://social.wpseemol.site",
+      fallbackHost: "https://social.wpseemol.com",
       paths: [{ path: "/", label: "Feed" }],
       hooks: [
         "Social — posts, likes, comments",
@@ -187,7 +187,7 @@ export function adProjects(): AdProject[] {
       name: "wpSketch",
       kind: "tool",
       hostKey: "NEXT_PUBLIC_PHOTOSHOP_URL",
-      fallbackHost: "https://sketch.wpseemol.site",
+      fallbackHost: "https://sketch.wpseemol.com",
       paths: [{ path: "/", label: "Studio" }],
       hooks: [
         "wpSketch in the browser",
@@ -209,7 +209,7 @@ export function adProjects(): AdProject[] {
       name: "API Starter",
       kind: "package",
       hostKey: "NEXT_PUBLIC_API_URL",
-      fallbackHost: "https://api.wpseemol.site",
+      fallbackHost: "https://api.wpseemol.com",
       paths: [{ path: "/v1", label: "Package" }],
       hooks: [
         "API Starter — secure Express + Prisma",

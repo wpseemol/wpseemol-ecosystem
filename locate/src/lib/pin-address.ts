@@ -1,6 +1,6 @@
 import { cache } from "react";
 
-const UA = "wpseemol-locate/1.0 (https://wpseemol.site; locate tool)";
+const UA = "wpseemol-locate/1.0 (https://wpseemol.com; locate tool)";
 
 /** Server-side street address for a short pin link; null when the lookup is slow or fails. */
 export const pinAddress = cache(

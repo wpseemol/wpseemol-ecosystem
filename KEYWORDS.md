@@ -1,12 +1,12 @@
 # WPSeemol SEO Keyword Strategy
 
-Main website: https://wpseemol.site/
+Main website: https://wpseemol.com/
 
 This is the root keyword reference for the whole ecosystem. Per-app code lives in `*/src/lib/brand-seo.ts` (see `.cursor/rules/brand-seo.mdc`) and `wpseemol/data/seo.json`; when this file changes, update those too.
 
 ## Personal-name keyword strategy
 
-Use this section primarily on the root domain, `wpseemol.site`, including the homepage, About page, author profile, and relevant portfolio content.
+Use this section primarily on the root domain, `wpseemol.com`, including the homepage, About page, author profile, and relevant portfolio content.
 
 **Important:** The preferred public name is **Seemol Chakroborti** and the Bengali name is **সীমল চক্রবর্তী**. Put these preferred forms first. Use spelling variations naturally in relevant text, an FAQ about name spellings, or author metadata where appropriate. Do not create doorway pages or repeat misspellings unnaturally just to target searches.
 
@@ -185,7 +185,7 @@ Some variants may refer to other people or names. Only use a variant if it is a 
 
 Keep each project's search intent focused on its own subdomain. The root domain should remain the central personal-brand and portfolio website.
 
-### Root domain — `wpseemol.site`
+### Root domain — `wpseemol.com`
 
 Purpose: Personal brand, developer portfolio, and project hub.
 
@@ -193,7 +193,7 @@ Purpose: Personal brand, developer portfolio, and project hub.
 
 **Related keywords:** Seemol Developer · WPSeemol Developer · Seemol Web Developer · Seemol Full Stack Developer · Seemol Programmer · Seemol Portfolio · React Developer Seemol · Laravel Developer Seemol · WordPress Developer Seemol · Next.js Developer Seemol · PHP Developer Seemol · JavaScript Developer Seemol · Web Developer Bangladesh · Full Stack Developer Bangladesh · Web Development Projects · Seemol Projects · Seemol Personal Website
 
-### Location project — `locate.wpseemol.site`
+### Location project — `locate.wpseemol.com`
 
 Purpose: Location finder and GPS-coordinate tools.
 
@@ -201,7 +201,7 @@ Purpose: Location finder and GPS-coordinate tools.
 
 **Related and long-tail keywords:** Find My Current Location · My Current GPS Location · Latitude and Longitude Finder · Get Current Coordinates · GPS Coordinates Finder · Find Latitude and Longitude · IP Location Finder · My Location on Map · Current Location Online · GPS Location Finder Online · Location Finder Bangladesh · Find My Postcode · Current Location Postcode · My Postcode · ZIP Code Finder · Postal Code Finder
 
-### Tic Tac Toe project — `tictactoe.wpseemol.site`
+### Tic Tac Toe project — `tictactoe.wpseemol.com`
 
 Purpose: Free browser-based Tic Tac Toe / XO game.
 
@@ -209,7 +209,7 @@ Purpose: Free browser-based Tic Tac Toe / XO game.
 
 **Related and long-tail keywords:** Two Player Tic Tac Toe · Tic Tac Toe Multiplayer · Tic Tac Toe for Kids · Play XO Online · Classic Tic Tac Toe · Tic Tac Toe AI · Tic Tac Toe vs Computer · Tic Tac Toe Without Download · Browser Tic Tac Toe Game · Free Online XO Game
 
-### Sudoku project — `sudoku.wpseemol.site`
+### Sudoku project — `sudoku.wpseemol.com`
 
 Purpose: Online Sudoku puzzles and related puzzle tools.
 

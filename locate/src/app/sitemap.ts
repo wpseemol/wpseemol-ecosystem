@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 const site = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://locate.wpseemol.site"
+  process.env.NEXT_PUBLIC_SITE_URL || "https://locate.wpseemol.com"
 ).replace(/\/+$/, "");
 
 export default function sitemap(): MetadataRoute.Sitemap {

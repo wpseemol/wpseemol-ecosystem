@@ -3,7 +3,7 @@ export function wpseemolSiteUrl(): string {
   const fromEnv = process.env.NEXT_PUBLIC_WPSEEMOL_URL?.trim();
   if (fromEnv) return fromEnv.replace(/\/+$/, "");
   return process.env.NODE_ENV === "production"
-    ? "https://www.wpseemol.site"
+    ? "https://www.wpseemol.com"
     : "http://localhost:3000";
 }
 
@@ -11,7 +11,7 @@ export function locateSiteUrl(): string {
   const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (fromEnv) return fromEnv.replace(/\/+$/, "");
   return process.env.NODE_ENV === "production"
-    ? "https://locate.wpseemol.site"
+    ? "https://locate.wpseemol.com"
     : "http://localhost:3001";
 }
 
@@ -19,6 +19,6 @@ export function wpseemolHostLabel(): string {
   try {
     return new URL(wpseemolSiteUrl()).hostname.replace(/^www\./, "");
   } catch {
-    return "wpseemol.site";
+    return "wpseemol.com";
   }
 }

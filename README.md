@@ -1,4 +1,4 @@
-# wpseemol.site — Seemol Chakroborti Portfolio
+# wpseemol.com — Seemol Chakroborti Portfolio
 
 Developer portfolio for **Seemol Chakroborti (wpseemol)** — full-stack web developer.
 Built with Next.js 16 (App Router), TypeScript, **Tailwind CSS v4**, GSAP 3.15 and a
@@ -38,15 +38,16 @@ pnpm install
 pnpm db:up              # Postgres + Adminer
 pnpm db:generate && pnpm db:push
 pnpm dev                # pick project(s), or: pnpm dev all
+bash deploy.sh          # pick project(s) to deploy, then confirm
 ```
 
 ### URLs (dev ↔ prod)
 
 | App | Dev | Prod |
 |-----|-----|------|
-| `wpseemol` | http://localhost:3000 | https://www.wpseemol.site |
-| `locate` | http://localhost:3001 | https://locate.wpseemol.site |
-| `backend-api` | http://localhost:4000 | https://api.wpseemol.site |
+| `wpseemol` | http://localhost:3000 | https://www.wpseemol.com |
+| `locate` | http://localhost:3001 | https://locate.wpseemol.com |
+| `backend-api` | http://localhost:4000 | https://api.wpseemol.com |
 | Adminer | http://localhost:8080 | — |
 | Uploads | Docker `wpseemol-uploads-dev` → http://localhost:9000 | Cloudflare R2 |
 
@@ -59,8 +60,8 @@ Open http://localhost:3000/login. Gmail name + photo first; username / image on 
 
 | Field | Dev | Prod |
 |-------|-----|------|
-| JavaScript origins | `http://localhost:3000`, `http://localhost:3001`, `http://localhost:4000` | `https://www.wpseemol.site`, `https://wpseemol.site`, `https://locate.wpseemol.site` |
-| Redirect URIs | `http://localhost:4000/v1/auth/google/callback` | `https://api.wpseemol.site/v1/auth/google/callback` |
+| JavaScript origins | `http://localhost:3000`, `http://localhost:3001`, `http://localhost:4000` | `https://www.wpseemol.com`, `https://wpseemol.com`, `https://locate.wpseemol.com` |
+| Redirect URIs | `http://localhost:4000/v1/auth/google/callback` | `https://api.wpseemol.com/v1/auth/google/callback` |
 
 ### Adminer (Postgres GUI)
 
@@ -140,8 +141,8 @@ vercel --prod   # production deploy
 
 ### Connect the domain
 
-1. In Vercel: **Project → Settings → Domains → Add** → `wpseemol.site`.
-2. Add `www.wpseemol.site` too and set it to redirect to the apex domain.
+1. In Vercel: **Project → Settings → Domains → Add** → `wpseemol.com`.
+2. Add `www.wpseemol.com` too and set it to redirect to the apex domain.
 3. At your domain registrar, point DNS at Vercel:
     - `A` record, host `@` → `76.76.21.21`
     - `CNAME` record, host `www` → `cname.vercel-dns.com`
@@ -156,14 +157,14 @@ Set these under **Project → Settings → Environment Variables**:
 
 | Variable                               | Required    | Purpose                                                                                                |
 | -------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------ |
-| `NEXT_PUBLIC_SITE_URL`                 | Recommended | Canonical origin, e.g. `https://wpseemol.site`. Falls back to `data/seo.json`.                         |
+| `NEXT_PUBLIC_SITE_URL`                 | Recommended | Canonical origin, e.g. `https://wpseemol.com`. Falls back to `data/seo.json`.                         |
 | `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` | Optional    | Google Search Console HTML-tag verification code.                                                      |
 | `RESEND_API_KEY`                       | Optional    | Enables real contact-form delivery. Without it the form falls back to opening the visitor's email app. |
 | `CONTACT_TO_EMAIL`                     | Optional    | Where enquiries are sent. Defaults to `wpseemol@gmail.com`.                                            |
-| `CONTACT_FROM_EMAIL`                   | Optional    | Verified Resend sender, e.g. `Portfolio <hello@wpseemol.site>`.                                        |
+| `CONTACT_FROM_EMAIL`                   | Optional    | Verified Resend sender, e.g. `Portfolio <hello@wpseemol.com>`.                                        |
 
 **To turn the contact form into real email delivery:** create a free account at
-[resend.com](https://resend.com), verify `wpseemol.site` as a sending domain, create an
+[resend.com](https://resend.com), verify `wpseemol.com` as a sending domain, create an
 API key, and set `RESEND_API_KEY` + `CONTACT_FROM_EMAIL`. Nothing else needs to change.
 
 ---
@@ -243,10 +244,10 @@ Drop new files into `public/images/` using the same filenames, or update the
 
 ### After you deploy — do these four things
 
-1. **Google Search Console** → add `wpseemol.site`, verify, submit `https://wpseemol.site/sitemap.xml`.
+1. **Google Search Console** → add `wpseemol.com`, verify, submit `https://wpseemol.com/sitemap.xml`.
 2. **Bing Webmaster Tools** → same, and import from Search Console to save time.
 3. **Rich Results Test** → paste your URL, confirm Person + FAQ are detected.
-4. **Backlinks matter more than markup.** Put `wpseemol.site` in your GitHub profile,
+4. **Backlinks matter more than markup.** Put `wpseemol.com` in your GitHub profile,
    LinkedIn, Facebook, and any dev community profiles. Use the same photo everywhere —
    that consistency is a large part of how Google connects an image to a person.
 

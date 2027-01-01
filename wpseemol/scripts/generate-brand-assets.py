@@ -145,7 +145,7 @@ def make_og():
     ry = h - m - 40 * 2
     d.line([(m, ry), (w - m, ry)], fill=(255, 255, 255, 28), width=2)
     f_url = ImageFont.truetype(MONO_R, 28 * 2)
-    d.text((m, ry + 22 * 2), "wpseemol.site", font=f_url, fill=MUTED)
+    d.text((m, ry + 22 * 2), "wpseemol.com", font=f_url, fill=MUTED)
 
     right = "Open for freelance & full-time"
     tw = d.textlength(right, font=f_url)

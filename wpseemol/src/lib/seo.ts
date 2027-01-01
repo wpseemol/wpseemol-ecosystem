@@ -162,7 +162,7 @@ export function websiteSchema() {
       'Seemol Chakravorty',
       'wpseemol',
       'wpSeemol',
-      'wpseemol.site',
+      'wpseemol.com',
       'Seemol web developer',
       'Seemol Chakraborty web developer',
       'wpseemol web developer',

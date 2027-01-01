@@ -41,7 +41,7 @@ export function timeAgo(iso: string): string {
 
 /** Display names for analytics app ids. */
 export const APP_LABELS: Record<string, string> = {
-  wpseemol: "wpseemol.site",
+  wpseemol: "wpseemol.com",
   locate: "Locate",
   tictactoe: "Tic-tac-toe",
   social: "Social",

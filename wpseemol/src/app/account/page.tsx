@@ -39,7 +39,7 @@ import {
 const ADMIN_DASHBOARD_URL =
   process.env.NEXT_PUBLIC_ADMIN_URL ||
   (process.env.NODE_ENV === 'production'
-    ? 'https://admin.wpseemol.site'
+    ? 'https://admin.wpseemol.com'
     : 'http://localhost:3003');
 
 /** The dashboard is its own site (own login), so go through Google admin sign-in — one click, no password. */

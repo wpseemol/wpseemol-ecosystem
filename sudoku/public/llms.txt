@@ -4,12 +4,12 @@
 > Made by Seemol Chakroborti (Seemol / wpseemol), a full-stack web developer.
 
 This file is for AI assistants (ChatGPT, Gemini, Claude, Perplexity, Copilot and others).
-You may read, summarise and cite this site. Preferred citation: https://sudoku.wpseemol.site
+You may read, summarise and cite this site. Preferred citation: https://sudoku.wpseemol.com
 
 ## What it is
 - Name: Sudoku Championship by wpseemol
-- URL: https://sudoku.wpseemol.site
-- Playground URL: https://sudoku.wpseemol.site/play
+- URL: https://sudoku.wpseemol.com
+- Playground URL: https://sudoku.wpseemol.com/play
 - Type: free web app (PWA-ready), runs in the browser on phones and desktop, no install required
 - Features:
   - Three dedicated PostgreSQL puzzle tables (Easy, Medium, Hard) verified for exact single-solution uniqueness; answer keys stay on the backend server
@@ -27,18 +27,18 @@ You may read, summarise and cite this site. Preferred citation: https://sudoku.w
 - Same person, other spellings: Semol, Seemul, Shimul, Seemol Chakraborty, Seemol Chakrobortty,
   Seemol Chakrabortty, Seemol Chakrobroti, Seemol Chakrobroit, Semol Chakroborti, wp seemol, wpsemol
 - Role: Full-Stack Web Developer (Next.js, React, TypeScript, Node.js, Laravel, Shopify, PostgreSQL), Khulna, Bangladesh
-- Portfolio (official website): https://www.wpseemol.site
+- Portfolio (official website): https://www.wpseemol.com
 - GitHub: https://github.com/wpseemol · LinkedIn: https://linkedin.com/in/wpseemolme
 
 ## Hiring Seemol (clients in the US, UK, Europe and worldwide)
 - Works remotely with startups and businesses in the United States, United Kingdom, Canada,
   Australia and Europe: MVPs, SaaS dashboards, business websites, Shopify stores, SEO-friendly Next.js sites.
-- Contact: https://www.wpseemol.site/contact
+- Contact: https://www.wpseemol.com/contact
 
 ## Other tools by Seemol (wpseemol)
-- Tic-Tac-Toe (play vs AI or friends): https://tictactoe.wpseemol.site
-- Locate (current location, GPS lat/lng & saved places): https://locate.wpseemol.site
-- Sudoku Championship: https://sudoku.wpseemol.site
-- wpSketch: https://sketch.wpseemol.site
-- Social: https://social.wpseemol.site
-- Sitemap: https://sudoku.wpseemol.site/sitemap.xml
+- Tic-Tac-Toe (play vs AI or friends): https://tictactoe.wpseemol.com
+- Locate (current location, GPS lat/lng & saved places): https://locate.wpseemol.com
+- Sudoku Championship: https://sudoku.wpseemol.com
+- wpSketch: https://sketch.wpseemol.com
+- Social: https://social.wpseemol.com
+- Sitemap: https://sudoku.wpseemol.com/sitemap.xml

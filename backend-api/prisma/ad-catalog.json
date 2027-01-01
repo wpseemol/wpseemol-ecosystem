@@ -33,7 +33,7 @@
       "id": "wpseemol",
       "name": "wpSeemol",
       "kind": "portfolio",
-      "fallbackHost": "https://www.wpseemol.site",
+      "fallbackHost": "https://www.wpseemol.com",
       "paths": [
         {
           "path": "/",
@@ -85,7 +85,7 @@
       "id": "tictactoe",
       "name": "Tic-Tac-Toe Arena",
       "kind": "tool",
-      "fallbackHost": "https://tictactoe.wpseemol.site",
+      "fallbackHost": "https://tictactoe.wpseemol.com",
       "paths": [
         {
           "path": "/",
@@ -139,7 +139,7 @@
       "id": "locate",
       "name": "Locate",
       "kind": "tool",
-      "fallbackHost": "https://locate.wpseemol.site",
+      "fallbackHost": "https://locate.wpseemol.com",
       "paths": [
         {
           "path": "/",
@@ -174,7 +174,7 @@
       "id": "sudoku",
       "name": "Sudoku",
       "kind": "tool",
-      "fallbackHost": "https://sudoku.wpseemol.site",
+      "fallbackHost": "https://sudoku.wpseemol.com",
       "paths": [
         {
           "path": "/",
@@ -213,7 +213,7 @@
       "id": "social",
       "name": "Social",
       "kind": "tool",
-      "fallbackHost": "https://social.wpseemol.site",
+      "fallbackHost": "https://social.wpseemol.com",
       "paths": [
         {
           "path": "/",
@@ -244,7 +244,7 @@
       "id": "photoshop",
       "name": "wpSketch",
       "kind": "tool",
-      "fallbackHost": "https://sketch.wpseemol.site",
+      "fallbackHost": "https://sketch.wpseemol.com",
       "paths": [
         {
           "path": "/",
@@ -274,7 +274,7 @@
       "id": "api",
       "name": "API Starter",
       "kind": "package",
-      "fallbackHost": "https://api.wpseemol.site",
+      "fallbackHost": "https://api.wpseemol.com",
       "paths": [
         {
           "path": "/v1",

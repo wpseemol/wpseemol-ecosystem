@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Manual production deploy for the wpseemol ecosystem.
-# This file only lists the commands. Nothing here runs on its own, and writing
-# or opening this file does not deploy anything.
+# Opening or editing this file does not deploy anything.
+# `bash deploy.sh` shows a picker, then asks you to confirm before Vercel runs.
 #
 # social is still under development and is skipped on purpose.
 #
@@ -62,39 +62,116 @@ usage() {
   cat <<'EOF'
 Nothing was deployed.
 
-Copy a command, or run one of these yourself when you want to deploy:
+From the repo root:
 
-  # Upload Production env from each local .env.pro (optional, once or when env changes)
+  bash deploy.sh              # pick projects (↑/↓, space, a = all), then confirm
+  bash deploy.sh env          # pick projects and upload .env.pro, then confirm
+
+Or name the projects yourself:
+
   bash deploy.sh env backend-api
-  bash deploy.sh env wpseemol
-  bash deploy.sh env locate
-  bash deploy.sh env tic-tac-toe
-  bash deploy.sh env wpsketch
-  bash deploy.sh env sudoku
-  bash deploy.sh env admin-dashboard
-
-  # Deploy. API first, then the sites. social is not included.
   bash deploy.sh api
   bash deploy.sh wpseemol
-  bash deploy.sh locate
-  bash deploy.sh tic-tac-toe
-  bash deploy.sh wpsketch
-  bash deploy.sh sudoku
-  bash deploy.sh admin-dashboard
-
-  # Same shipping set, in order. Still only runs when you type this.
   bash deploy.sh all
 EOF
+}
+
+SHIPPING=(backend-api wpseemol locate tic-tac-toe wpsketch sudoku admin-dashboard)
+
+confirm_tty() {
+  local prompt="$1"
+  if [[ ! -t 0 ]]; then
+    return 0
+  fi
+  # Drop a leftover Enter from the project picker so it cannot auto-answer N.
+  local leftover=""
+  while IFS= read -r -t 0.05 leftover; do
+    leftover=""
+  done
+  local answer=""
+  echo
+  read -r -p "$prompt [y/N] " answer
+  if [[ ! "$answer" =~ ^[Yy]([Ee][Ss])?$ ]]; then
+    echo "Cancelled. Nothing was deployed."
+    exit 0
+  fi
+}
+
+pick_projects() {
+  local mode="$1"
+  local outfile="$2"
+  if ! node "$ROOT/scripts/deploy-select.mjs" "$mode" >"$outfile"; then
+    exit 0
+  fi
+}
+
+run_selected() {
+  local mode="$1"
+  shift
+  local apps=("$@")
+  if [[ ${#apps[@]} -eq 0 ]]; then
+    echo "Cancelled. Nothing was deployed."
+    exit 0
+  fi
+
+  if [[ "$mode" == "env" ]]; then
+    local app
+    for app in "${apps[@]}"; do
+      push_env "$app"
+    done
+    return 0
+  fi
+
+  # API first when it is in the selection, then the rest in shipping order.
+  local app
+  for app in "${SHIPPING[@]}"; do
+    local selected
+    for selected in "${apps[@]}"; do
+      if [[ "$selected" == "$app" ]]; then
+        deploy_app "$app"
+        break
+      fi
+    done
+  done
 }
 
 cmd="${1:-}"
 target="${2:-}"
 
 case "$cmd" in
+  "")
+    if [[ ! -t 0 ]]; then
+      usage
+      exit 1
+    fi
+    picked_file="$(mktemp)"
+    trap 'rm -f "$picked_file"' EXIT
+    pick_projects deploy "$picked_file"
+    mapfile -t picked < "$picked_file"
+    confirm_tty "Start deploy now?"
+    run_selected deploy "${picked[@]}"
+    ;;
   env)
     case "$target" in
+      "")
+        if [[ ! -t 0 ]]; then
+          usage
+          exit 1
+        fi
+        picked_file="$(mktemp)"
+        trap 'rm -f "$picked_file"' EXIT
+        pick_projects env "$picked_file"
+        mapfile -t picked < "$picked_file"
+        confirm_tty "Upload Production env now?"
+        run_selected env "${picked[@]}"
+        ;;
       backend-api|wpseemol|locate|tic-tac-toe|wpsketch|sudoku|admin-dashboard)
+        confirm_tty "Upload Production env for $target?"
         push_env "$target"
+        ;;
+      all)
+        confirm_tty "Upload Production env for every shipping project?"
+        run_selected env "${SHIPPING[@]}"
         ;;
       social)
         echo "social is still under development. Skipped."
@@ -107,9 +184,11 @@ case "$cmd" in
     esac
     ;;
   api)
+    confirm_tty "Deploy backend-api to production?"
     deploy_app backend-api
     ;;
   wpseemol|locate|tic-tac-toe|wpsketch|sudoku|admin-dashboard)
+    confirm_tty "Deploy $cmd to production?"
     deploy_app "$cmd"
     ;;
   social)
@@ -117,16 +196,11 @@ case "$cmd" in
     exit 1
     ;;
   all)
-    # API first, then every shipping frontend. social stays out.
-    deploy_app backend-api
-    deploy_app wpseemol
-    deploy_app locate
-    deploy_app tic-tac-toe
-    deploy_app wpsketch
-    deploy_app sudoku
-    deploy_app admin-dashboard
+    confirm_tty "Deploy every shipping project to production? API first."
+    run_selected deploy "${SHIPPING[@]}"
     ;;
   *)
     usage
+    exit 1
     ;;
 esac

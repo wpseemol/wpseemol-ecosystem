@@ -65,7 +65,7 @@ export const NAV = [
   },
 ] as const;
 
-const SITE_URL = import.meta.env.VITE_SITE_URL || "https://www.wpseemol.site";
+const SITE_URL = import.meta.env.VITE_SITE_URL || "https://www.wpseemol.com";
 
 function NavItem({ to, label, icon: Icon }: { to: string; label: string; icon: typeof Users }) {
   const iconOnly = useIconOnly();
@@ -144,7 +144,7 @@ function UserMenu({ user, onSignOut }: { user: AuthUser; onSignOut: () => void }
         <DropdownMenuItem asChild>
           <a href={SITE_URL} target="_blank" rel="noopener noreferrer">
             <ExternalLink />
-            Open wpseemol.site
+            Open wpseemol.com
           </a>
         </DropdownMenuItem>
         <DropdownMenuSeparator />

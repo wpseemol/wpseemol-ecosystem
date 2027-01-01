@@ -298,7 +298,7 @@ async function promptSelect(projects) {
         render();
         return;
       }
-      if (key === '\r' || key === '\n') {
+      if (key === '\r' || key === '\n' || key === '\r\n') {
         if (selected.size === 0) selected.add(cursor);
         const picks = [...selected]
           .sort((a, b) => a - b)

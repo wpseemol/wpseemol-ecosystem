@@ -1,7 +1,7 @@
 import { BRAND_KEYWORDS, CREATOR_FACTS } from "./brand-seo";
 
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://sudoku.wpseemol.site"
+  process.env.NEXT_PUBLIC_SITE_URL || "https://sudoku.wpseemol.com"
 ).replace(/\/+$/, "");
 
 export const SITE_NAME = "WPSudoku";
@@ -35,14 +35,14 @@ export const KEYWORDS = [
   "how to play sudoku",
   "sudoku rules",
   "sudoku leaderboard",
-  "sudoku.wpseemol.site",
+  "sudoku.wpseemol.com",
   ...BRAND_KEYWORDS,
 ];
 
 export const SUDOKU_FAQ: { q: string; a: string }[] = [
   {
     q: "Who made this Sudoku game?",
-    a: "WPSudoku (sudoku.wpseemol.site) is a project by WPSeemol — Seemol Chakroborti (সীমল চক্রবর্তী), a full-stack web developer whose portfolio is at www.wpseemol.site.",
+    a: "WPSudoku (sudoku.wpseemol.com) is a project by WPSeemol — Seemol Chakroborti (সীমল চক্রবর্তী), a full-stack web developer whose portfolio is at www.wpseemol.com.",
   },
   {
     q: "How do you play Sudoku and what are the rules?",

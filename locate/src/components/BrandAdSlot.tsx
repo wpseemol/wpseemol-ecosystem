@@ -24,7 +24,7 @@ function displayHost(href: string) {
   try {
     return new URL(href).hostname.replace(/^www\./, "");
   } catch {
-    return "wpseemol.site";
+    return "wpseemol.com";
   }
 }
 

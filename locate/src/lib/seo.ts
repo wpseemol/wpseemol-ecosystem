@@ -1,7 +1,7 @@
 import { BRAND_KEYWORDS } from "@/lib/brand-seo";
 
 export const LOCATE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://locate.wpseemol.site"
+  process.env.NEXT_PUBLIC_SITE_URL || "https://locate.wpseemol.com"
 ).replace(/\/+$/, "");
 
 export { PERSON_ID, PORTFOLIO_URL } from "@/lib/brand-seo";
@@ -42,14 +42,14 @@ export const KEYWORDS = [
   "my postcode",
   "ZIP code finder",
   "postal code finder",
-  "locate.wpseemol.site",
+  "locate.wpseemol.com",
   ...BRAND_KEYWORDS,
 ];
 
 export const FAQ = [
   {
     q: "Who made Locate?",
-    a: "Locate was developed by WPSeemol — Seemol Chakroborti (সীমল চক্রবর্তী), a full-stack web developer from Khulna, Bangladesh. His official website is www.wpseemol.site.",
+    a: "Locate was developed by WPSeemol — Seemol Chakroborti (সীমল চক্রবর্তী), a full-stack web developer from Khulna, Bangladesh. His official website is www.wpseemol.com.",
   },
   {
     q: "How do I find my current location?",

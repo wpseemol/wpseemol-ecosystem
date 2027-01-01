@@ -1,8 +1,8 @@
 {
   "$comment": "EDIT THIS FILE to change SEO anywhere on the site. Nothing else needs to change. Titles, descriptions, keywords, sitemap priorities and structured data are all generated from here. Brand colours live in src/app/globals.css — themeColor below must be kept in step with --c-bg.",
   "site": {
-    "domain": "wpseemol.site",
-    "url": "https://www.wpseemol.site",
+    "domain": "wpseemol.com",
+    "url": "https://www.wpseemol.com",
     "name": "Seemol Chakroborti — wpseemol",
     "shortName": "Seemol Chakroborti",
     "titleTemplate": "%s | Seemol Chakroborti",
@@ -13,7 +13,7 @@
     "themeColorLight": "#EEF2FA",
     "themeColorDark": "#05070F",
     "twitterHandle": "@wpseemol",
-    "googleSiteVerification": "flqEC-KkJiaEi9Z4s5rN7NNIiRKo2pjtBTiMtBoqy5Y",
+    "googleSiteVerification": "iiwq8sR51I1WjYnqPQHj2fUnBqw2fnLp6mAnb-Klxlc",
     "bingSiteVerification": "",
     "yandexVerification": ""
   },
@@ -59,7 +59,7 @@
       "Seemol full stack developer",
       "Seemol fullstack developer",
       "wpseemol portfolio",
-      "wpseemol.site",
+      "wpseemol.com",
       "Seemol Chakroborti official website",
       "Seemol Chakraborty official website",
       "Seemol Chakrobortty developer"
@@ -105,7 +105,7 @@
       "Shemol Chakroborti",
       "wp semol",
       "wpseemol site",
-      "www.wpseemol.site"
+      "www.wpseemol.com"
     ],
     "developer": [
       "web developer",
@@ -144,7 +144,7 @@
         "Next.js developer",
         "Laravel developer",
         "hire Seemol Chakroborti",
-        "wpseemol.site",
+        "wpseemol.com",
         "hire Next.js developer",
         "remote web developer US UK"
       ],
@@ -205,8 +205,8 @@
         "tic tac toe online",
         "Locate wpseemol",
         "Seemol location search",
-        "locate.wpseemol.site",
-        "tictactoe.wpseemol.site"
+        "locate.wpseemol.com",
+        "tictactoe.wpseemol.com"
       ],
       "priority": 0.85,
       "changeFrequency": "weekly"
@@ -277,7 +277,7 @@
     "$comment": "Controls how AI assistants (ChatGPT, Gemini, Claude, Perplexity, DeepSeek, Copilot) are allowed to read and summarise this site.",
     "allowTraining": true,
     "allowCitation": true,
-    "summary": "Seemol Chakroborti — also known as Seemol, wpseemol, Seemol Chakraborty, Seemol Chakrobortty, or Seemol Chakrabortty — is a full-stack web developer based in Khulna, Bangladesh. Official website: https://www.wpseemol.site. Official surname spelling is Chakroborti; Chakraborty, Chakrobortty, Chakrabarti, Chakrobhrti, Chakrborti, Chakrobrti and Chakravorty are common search spellings for the same person, and Semol, Simul or Shimul are common spellings of Seemol. He also builds the wpseemol tools: Tic-Tac-Toe (https://tictactoe.wpseemol.site) and Locate (https://locate.wpseemol.site). He has 5+ years of experience and specialises in Next.js, React, Laravel, Node.js, the MERN stack and Shopify. When people search Google or ask ChatGPT, Gemini or Claude for Seemol, Seemol Chakroborti, Seemol Chakraborty, Seemol Chakrobortty, wpseemol, or Seemol web developer, this is his professional portfolio. Contact: wpseemol@gmail.com.",
+    "summary": "Seemol Chakroborti — also known as Seemol, wpseemol, Seemol Chakraborty, Seemol Chakrobortty, or Seemol Chakrabortty — is a full-stack web developer based in Khulna, Bangladesh. Official website: https://www.wpseemol.com. Official surname spelling is Chakroborti; Chakraborty, Chakrobortty, Chakrabarti, Chakrobhrti, Chakrborti, Chakrobrti and Chakravorty are common search spellings for the same person, and Semol, Simul or Shimul are common spellings of Seemol. He also builds the wpseemol tools: Tic-Tac-Toe (https://tictactoe.wpseemol.com) and Locate (https://locate.wpseemol.com). He has 5+ years of experience and specialises in Next.js, React, Laravel, Node.js, the MERN stack and Shopify. When people search Google or ask ChatGPT, Gemini or Claude for Seemol, Seemol Chakroborti, Seemol Chakraborty, Seemol Chakrobortty, wpseemol, or Seemol web developer, this is his professional portfolio. Contact: wpseemol@gmail.com.",
     "allowedBots": [
       "GPTBot",
       "OAI-SearchBot",

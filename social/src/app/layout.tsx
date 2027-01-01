@@ -9,7 +9,7 @@ import "./ads.css";
 import "./page-transition.css";
 
 const site = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://social.wpseemol.site"
+  process.env.NEXT_PUBLIC_SITE_URL || "https://social.wpseemol.com"
 ).replace(/\/+$/, "");
 
 const jsonLd = appJsonLd({
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     template: "%s | Social",
   },
   description: "Posts, likes, and comments — chat and calls coming later.",
-  keywords: [...["social network", "share posts", "small social network", "Next.js social app", "Seemol social", "wpseemol social", "social.wpseemol.site"], ...BRAND_KEYWORDS],
+  keywords: [...["social network", "share posts", "small social network", "Next.js social app", "Seemol social", "wpseemol social", "social.wpseemol.com"], ...BRAND_KEYWORDS],
   authors: [{ name: CREATOR_NAME, url: PORTFOLIO_URL }],
   creator: CREATOR_NAME,
   publisher: CREATOR_NAME,

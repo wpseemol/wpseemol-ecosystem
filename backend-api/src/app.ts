@@ -44,6 +44,15 @@ function allowedOrigins(): string[] {
   }
   if (isProduction()) {
     list.push(
+      "https://www.wpseemol.com",
+      "https://wpseemol.com",
+      "https://locate.wpseemol.com",
+      "https://tictactoe.wpseemol.com",
+      "https://admin.wpseemol.com",
+      "https://social.wpseemol.com",
+      "https://sketch.wpseemol.com",
+      "https://sudoku.wpseemol.com",
+      // Keep the previous domain working until DNS + Vercel cut over.
       "https://www.wpseemol.site",
       "https://wpseemol.site",
       "https://locate.wpseemol.site",
@@ -77,6 +86,14 @@ function allowedOrigins(): string[] {
     "http://127.0.0.1:3005",
     "http://localhost:3006",
     "http://127.0.0.1:3006",
+    "https://www.wpseemol.com",
+    "https://wpseemol.com",
+    "https://locate.wpseemol.com",
+    "https://tictactoe.wpseemol.com",
+    "https://admin.wpseemol.com",
+    "https://social.wpseemol.com",
+    "https://sketch.wpseemol.com",
+    "https://sudoku.wpseemol.com",
     "https://www.wpseemol.site",
     "https://wpseemol.site",
     "https://locate.wpseemol.site",

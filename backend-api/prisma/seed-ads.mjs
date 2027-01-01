@@ -15,7 +15,7 @@ const OWN_ONLY = new Set(['question', 'urgency', 'metric', 'price', 'portrait', 
 /** Designs that show the advertiser's media when it has some. */
 const MEDIA_DESIGNS = new Set(['gif', 'split', 'night']);
 
-const WPSEEMOL_URL = 'https://www.wpseemol.site';
+const WPSEEMOL_URL = 'https://www.wpseemol.com';
 
 function mulberry32(seed) {
   let a = seed >>> 0;

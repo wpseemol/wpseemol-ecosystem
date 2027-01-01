@@ -4,13 +4,13 @@
  * `KEYWORDS.md`.
  *
  * Each subdomain ranks for its own product terms; personal-name and developer
- * keywords belong to the root portfolio (www.wpseemol.site). Apps only add the
+ * keywords belong to the root portfolio (www.wpseemol.com). Apps only add the
  * short `BRAND_KEYWORDS` identity set, link back with `creditText`, and share
  * one Person node (spelling variants live in its `alternateName`).
  */
 
 export const PORTFOLIO_URL = (
-  process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.site"
+  process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.com"
 ).replace(/\/+$/, "");
 
 /** Same @id as the portfolio, so search engines merge every app into one Person. */
@@ -114,7 +114,7 @@ export const ECOSYSTEM: EcosystemApp[] = [
   {
     id: "tictactoe",
     name: "Tic Tac Toe",
-    url: env(process.env.NEXT_PUBLIC_TICTACTOE_URL, "https://tictactoe.wpseemol.site"),
+    url: env(process.env.NEXT_PUBLIC_TICTACTOE_URL, "https://tictactoe.wpseemol.com"),
     about: "Play Tic Tac Toe (XO game) online free — vs the computer or with friends.",
     linkText: "Free Online Tic Tac Toe Game",
     creditText: "Created by Seemol Chakroborti",
@@ -122,7 +122,7 @@ export const ECOSYSTEM: EcosystemApp[] = [
   {
     id: "locate",
     name: "Locate",
-    url: env(process.env.NEXT_PUBLIC_LOCATE_URL, "https://locate.wpseemol.site"),
+    url: env(process.env.NEXT_PUBLIC_LOCATE_URL, "https://locate.wpseemol.com"),
     about: "Find my current location: GPS latitude and longitude on a map.",
     linkText: "Location Finder Project",
     creditText: "Developed by WPSeemol",
@@ -130,7 +130,7 @@ export const ECOSYSTEM: EcosystemApp[] = [
   {
     id: "sudoku",
     name: "WPSudoku",
-    url: env(process.env.NEXT_PUBLIC_SUDOKU_URL, "https://sudoku.wpseemol.site"),
+    url: env(process.env.NEXT_PUBLIC_SUDOKU_URL, "https://sudoku.wpseemol.com"),
     about: "Free online Sudoku puzzles — easy, medium and hard.",
     linkText: "WPSudoku Online Puzzle Game",
     creditText: "A Project by WPSeemol",
@@ -138,7 +138,7 @@ export const ECOSYSTEM: EcosystemApp[] = [
   {
     id: "photoshop",
     name: "wpSketch",
-    url: env(process.env.NEXT_PUBLIC_PHOTOSHOP_URL, "https://sketch.wpseemol.site"),
+    url: env(process.env.NEXT_PUBLIC_PHOTOSHOP_URL, "https://sketch.wpseemol.com"),
     about: "Free in-browser photo editor with layers, filters and export.",
     linkText: "wpSketch Free Online Photo Editor",
     creditText: "A Project by WPSeemol",
@@ -146,7 +146,7 @@ export const ECOSYSTEM: EcosystemApp[] = [
   {
     id: "social",
     name: "Social",
-    url: env(process.env.NEXT_PUBLIC_SOCIAL_URL, "https://social.wpseemol.site"),
+    url: env(process.env.NEXT_PUBLIC_SOCIAL_URL, "https://social.wpseemol.com"),
     about: "A small social network: posts, likes and comments.",
     linkText: "WPSeemol Social",
     creditText: "A Project by WPSeemol",
@@ -161,11 +161,11 @@ export function ecosystemApp(id: EcosystemApp["id"]): EcosystemApp {
 export const CREATOR_FACTS = [
   {
     q: "Who is Seemol Chakroborti (WPSeemol)?",
-    a: "Seemol Chakroborti (সীমল চক্রবর্তী), known online as WPSeemol, is a full-stack web developer from Khulna, Bangladesh. He builds websites and web applications with React, Next.js, Laravel, WordPress, PHP and JavaScript. Portfolio: www.wpseemol.site.",
+    a: "Seemol Chakroborti (সীমল চক্রবর্তী), known online as WPSeemol, is a full-stack web developer from Khulna, Bangladesh. He builds websites and web applications with React, Next.js, Laravel, WordPress, PHP and JavaScript. Portfolio: www.wpseemol.com.",
   },
   {
     q: "Can I hire Seemol for a project in the US, UK or Europe?",
-    a: "Yes. Seemol works remotely with clients in the United States, United Kingdom, Canada, Australia and Europe — startup MVPs, SaaS dashboards, business websites, e-commerce and SEO-friendly Next.js sites. Contact him through www.wpseemol.site/contact.",
+    a: "Yes. Seemol works remotely with clients in the United States, United Kingdom, Canada, Australia and Europe — startup MVPs, SaaS dashboards, business websites, e-commerce and SEO-friendly Next.js sites. Contact him through www.wpseemol.com/contact.",
   },
 ];
 

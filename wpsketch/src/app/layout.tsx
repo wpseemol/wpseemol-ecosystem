@@ -30,7 +30,7 @@ const mono = JetBrains_Mono({
 });
 
 const site = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://sketch.wpseemol.site"
+  process.env.NEXT_PUBLIC_SITE_URL || "https://sketch.wpseemol.com"
 ).replace(/\/+$/, "");
 
 const jsonLd = appJsonLd({
@@ -50,7 +50,7 @@ export const metadata: Metadata = {
   description:
     "wpSketch is a free online photo editor and sketch tool: layers, brushes, filters, vector shapes, templates and PNG / JPEG export in your browser. No install, no sign-up — a free Photoshop alternative by wpseemol.",
   applicationName: "wpSketch",
-  keywords: [...["wpSketch", "wp sketch", "wpsketch", "sketch.wpseemol.site", "free online photo editor", "online photo editor", "photo editor online", "online sketch tool", "online drawing app", "sketch online free", "online image editor", "image editor in browser", "edit photos online", "online graphic editor", "photo editor with layers", "free photoshop alternative", "online photoshop", "photopea alternative", "wpseemol photo editor"], ...BRAND_KEYWORDS],
+  keywords: [...["wpSketch", "wp sketch", "wpsketch", "sketch.wpseemol.com", "free online photo editor", "online photo editor", "photo editor online", "online sketch tool", "online drawing app", "sketch online free", "online image editor", "image editor in browser", "edit photos online", "online graphic editor", "photo editor with layers", "free photoshop alternative", "online photoshop", "photopea alternative", "wpseemol photo editor"], ...BRAND_KEYWORDS],
   authors: [{ name: CREATOR_NAME, url: PORTFOLIO_URL }],
   creator: CREATOR_NAME,
   publisher: CREATOR_NAME,

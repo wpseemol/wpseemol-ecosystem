@@ -4,7 +4,7 @@ Browser-based multi-layer **photo & graphic editor** for the wpseemol ecosystem.
 
 - **Stack:** Next.js App Router, React, TypeScript, Tailwind CSS v4, GSAP, custom canvas engine, Zustand
 - **Theme:** Shared wpseemol tokens (`THEME.md` / Signal Blue, Bricolage + Manrope + JetBrains Mono)
-- **Port:** `3005` locally · intended host `https://sketch.wpseemol.site`
+- **Port:** `3005` locally · intended host `https://sketch.wpseemol.com`
 
 ## Screens
 

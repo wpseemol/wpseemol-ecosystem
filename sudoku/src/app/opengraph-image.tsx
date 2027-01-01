@@ -66,7 +66,7 @@ export default function OpengraphImage() {
             Monthly &amp; Yearly Champions.
           </div>
           <div style={{ fontSize: 25, color: "#4f80ff", marginTop: 34 }}>
-            by Seemol Chakroborti · sudoku.wpseemol.site
+            by Seemol Chakroborti · sudoku.wpseemol.com
           </div>
         </div>
 

@@ -4,11 +4,11 @@ Four Vercel projects, one shared auth API. Link them with matching env key/value
 
 | Vercel project | Root Directory | Prod URL |
 |----------------|----------------|----------|
-| `wpseemol` | `wpseemol` | `https://www.wpseemol.site` |
-| `locate` | `locate` | `https://locate.wpseemol.site` |
-| `tic-tac-toe` | `tic-tac-toe` | `https://tictactoe.wpseemol.site` |
-| `wpsketch` | `wpsketch` | `https://sketch.wpseemol.site` |
-| `backend-api` | `backend-api` | `https://api.wpseemol.site` |
+| `wpseemol` | `wpseemol` | `https://www.wpseemol.com` |
+| `locate` | `locate` | `https://locate.wpseemol.com` |
+| `tic-tac-toe` | `tic-tac-toe` | `https://tictactoe.wpseemol.com` |
+| `wpsketch` | `wpsketch` | `https://sketch.wpseemol.com` |
+| `backend-api` | `backend-api` | `https://api.wpseemol.com` |
 
 ## Deploy order (always)
 
@@ -51,7 +51,15 @@ Never use `db:push` for a schema change you will ship — it changes the dev DB 
 
 ## Deploy commands
 
-Log in once (`vercel login`), then from the repo — **API first**:
+Log in once (`vercel login`), then from the repo root:
+
+```bash
+bash deploy.sh        # ↑/↓ move · space toggle · a = all · enter, then confirm
+bash deploy.sh env    # same picker, uploads each selected .env.pro
+bash deploy.sh all    # every shipping project, API first, after confirm
+```
+
+Or deploy one project at a time — **API first**:
 
 ```bash
 # 1) API first — build migrates + seeds the DB (from backend-api folder)
@@ -79,17 +87,17 @@ Set in each Vercel project → **Settings → Environment Variables** (Productio
 | `API_DATABASE_URL` | Already from Prisma Postgres (direct) — used by `migrate deploy` |
 | ~~`DATABASE_URL`~~ | Not required anymore (schema reads `API_*` names). Ignore “Needs Attention” or delete it. |
 | `NODE_ENV` | `production` |
-| `FRONTEND_URL` | `https://www.wpseemol.site` |
-| `FRONTEND_WPSEEMOL_URL` | `https://www.wpseemol.site` |
-| `FRONTEND_LOCATE_URL` | `https://locate.wpseemol.site` |
-| `FRONTEND_TICTACTOE_URL` | `https://tictactoe.wpseemol.site` |
-| `CORS_ORIGINS` | `https://www.wpseemol.site,https://wpseemol.site,https://locate.wpseemol.site,https://tictactoe.wpseemol.site` |
+| `FRONTEND_URL` | `https://www.wpseemol.com` |
+| `FRONTEND_WPSEEMOL_URL` | `https://www.wpseemol.com` |
+| `FRONTEND_LOCATE_URL` | `https://locate.wpseemol.com` |
+| `FRONTEND_TICTACTOE_URL` | `https://tictactoe.wpseemol.com` |
+| `CORS_ORIGINS` | `https://www.wpseemol.com,https://wpseemol.com,https://locate.wpseemol.com,https://tictactoe.wpseemol.com` |
 | `RESEND_API_KEY` | *(optional)* email invites for tic-tac-toe |
 | `INVITE_FROM_EMAIL` | *(optional)* verified Resend from-address |
 | `API_LOCK_ORIGINS` | *(optional)* same as `CORS_ORIGINS` if set; otherwise CORS list is used |
 | `GOOGLE_CLIENT_ID` | Google OAuth client id |
 | `GOOGLE_CLIENT_SECRET` | Google OAuth secret |
-| `GOOGLE_REDIRECT_URI` | `https://api.wpseemol.site/v1/auth/google/callback` |
+| `GOOGLE_REDIRECT_URI` | `https://api.wpseemol.com/v1/auth/google/callback` |
 | `AUTH_SECRET` | long random string |
 | `ADMIN_EMAILS` | comma-separated admin emails |
 | `STORAGE_DRIVER` | `s3` |
@@ -107,9 +115,9 @@ Templates: `backend-api/.env.pro.example`
 
 | Key | Example value |
 |-----|----------------|
-| `NEXT_PUBLIC_SITE_URL` | `https://www.wpseemol.site` |
-| `NEXT_PUBLIC_API_URL` | `https://api.wpseemol.site` |
-| `NEXT_PUBLIC_LOCATE_URL` | `https://locate.wpseemol.site` |
+| `NEXT_PUBLIC_SITE_URL` | `https://www.wpseemol.com` |
+| `NEXT_PUBLIC_API_URL` | `https://api.wpseemol.com` |
+| `NEXT_PUBLIC_LOCATE_URL` | `https://locate.wpseemol.com` |
 | `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` | *(optional)* |
 
 Templates: `wpseemol/.env.pro.example`
@@ -118,9 +126,9 @@ Templates: `wpseemol/.env.pro.example`
 
 | Key | Example value |
 |-----|----------------|
-| `NEXT_PUBLIC_SITE_URL` | `https://locate.wpseemol.site` |
-| `NEXT_PUBLIC_API_URL` | `https://api.wpseemol.site` |
-| `NEXT_PUBLIC_WPSEEMOL_URL` | `https://www.wpseemol.site` |
+| `NEXT_PUBLIC_SITE_URL` | `https://locate.wpseemol.com` |
+| `NEXT_PUBLIC_API_URL` | `https://api.wpseemol.com` |
+| `NEXT_PUBLIC_WPSEEMOL_URL` | `https://www.wpseemol.com` |
 
 Templates: `locate/.env.pro.example`
 
@@ -128,9 +136,9 @@ Templates: `locate/.env.pro.example`
 
 | Key | Example value |
 |-----|----------------|
-| `NEXT_PUBLIC_SITE_URL` | `https://tictactoe.wpseemol.site` |
-| `NEXT_PUBLIC_API_URL` | `https://api.wpseemol.site` |
-| `NEXT_PUBLIC_WPSEEMOL_URL` | `https://www.wpseemol.site` |
+| `NEXT_PUBLIC_SITE_URL` | `https://tictactoe.wpseemol.com` |
+| `NEXT_PUBLIC_API_URL` | `https://api.wpseemol.com` |
+| `NEXT_PUBLIC_WPSEEMOL_URL` | `https://www.wpseemol.com` |
 
 Templates: `tic-tac-toe/.env.pro.example`
 
@@ -138,7 +146,7 @@ Templates: `tic-tac-toe/.env.pro.example`
 
 Authorized redirect URI must match exactly:
 
-`https://api.wpseemol.site/v1/auth/google/callback`
+`https://api.wpseemol.com/v1/auth/google/callback`
 
 ## API lock (production)
 
@@ -149,15 +157,15 @@ Authorized redirect URI must match exactly:
 ## Smoke checks after deploy
 
 ```bash
-curl -sS https://api.wpseemol.site/v1/health
+curl -sS https://api.wpseemol.com/v1/health
 # → {"ok":true,...}
 
-curl -sS -o /dev/null -w '%{http_code}\n' https://api.wpseemol.site/v1/auth/me
+curl -sS -o /dev/null -w '%{http_code}\n' https://api.wpseemol.com/v1/auth/me
 # → 403 (no site Origin)
 
 curl -sS -o /dev/null -w '%{http_code}\n' \
-  -H 'Origin: https://www.wpseemol.site' \
-  https://api.wpseemol.site/v1/auth/me
+  -H 'Origin: https://www.wpseemol.com' \
+  https://api.wpseemol.com/v1/auth/me
 # → 401 (allowed origin, but no session)
 ```
 

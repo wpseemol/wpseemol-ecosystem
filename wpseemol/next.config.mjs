@@ -32,6 +32,7 @@ const nextConfig = {
             { protocol: "https", hostname: "opengraph.githubassets.com" },
             { protocol: "https", hostname: "lh3.googleusercontent.com" },
             { protocol: "https", hostname: "**.r2.dev" },
+            { protocol: "https", hostname: "**.wpseemol.com" },
             { protocol: "https", hostname: "**.wpseemol.site" },
         ],
     },
@@ -40,8 +41,8 @@ const nextConfig = {
         return [
             {
                 source: "/:path*",
-                has: [{ type: "host", value: "wpseemol.site" }],
-                destination: "https://www.wpseemol.site/:path*",
+                has: [{ type: "host", value: "wpseemol.com" }],
+                destination: "https://www.wpseemol.com/:path*",
                 permanent: true,
             },
         ];

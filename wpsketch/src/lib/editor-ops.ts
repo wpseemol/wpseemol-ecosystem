@@ -269,7 +269,7 @@ export function newFillLayer(kind: "solid" | "gradient" | "pattern") {
 }
 
 export function openWebsite(path = "") {
-  const site = (process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.site").replace(/\/+$/, "");
+  const site = (process.env.NEXT_PUBLIC_WPSEEMOL_URL || "https://www.wpseemol.com").replace(/\/+$/, "");
   window.open(`${site}${path}`, "_blank", "noopener,noreferrer");
 }
 

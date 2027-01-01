@@ -45,7 +45,7 @@ export function PostsPage() {
   return (
     <>
       {confirmDialog}
-      <PageHeader title="Social posts" description="Moderate posts and comments on social.wpseemol.site." />
+      <PageHeader title="Social posts" description="Moderate posts and comments on social.wpseemol.com." />
       <ErrorNote>{error}</ErrorNote>
 
       <Tabs defaultValue="posts">
