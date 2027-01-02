@@ -101,7 +101,7 @@ export const metadata: Metadata = {
       const token = raw
         .replace(/^google-site-verification\s*=\s*/i, "")
         .trim();
-      return token || undefined;
+      return token || "iiwq8sR51I1WjYnqPQHj2fUnBqw2fnLp6mAnb-Klxlc";
     })(),
     other: {
       ...(seo.site.bingSiteVerification

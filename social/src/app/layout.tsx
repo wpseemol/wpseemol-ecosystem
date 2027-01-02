@@ -32,6 +32,23 @@ export const metadata: Metadata = {
   creator: CREATOR_NAME,
   publisher: CREATOR_NAME,
   alternates: { canonical: "/" },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  verification: {
+    // Public Search Console token (the `content` value only), safe to expose.
+    google:
+      (process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || "")
+        .replace(/^google-site-verification\s*=\s*/i, "")
+        .trim() || "iiwq8sR51I1WjYnqPQHj2fUnBqw2fnLp6mAnb-Klxlc",
+  },
 };
 
 export default function RootLayout({

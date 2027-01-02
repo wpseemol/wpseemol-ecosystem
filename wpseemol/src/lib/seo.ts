@@ -153,7 +153,10 @@ export function websiteSchema() {
     alternateName: [
       seo.site.shortName,
       'Seemol',
+      'সীমল',
+      'সীমল চক্রবর্তী',
       'Seemol Chakroborti',
+      'Seemol Chakrobrti',
       'Seemol Chakraborty',
       'Seemol Chakrobortty',
       'Seemol Chakrabortty',

@@ -5,6 +5,8 @@
     "firstName": "Seemol",
     "alternateNames": [
       "Seemol",
+      "সীমল",
+      "সীমল চক্রবর্তী",
       "wpseemol",
       "wpSeemol",
       "Seemol Chakraborty",
@@ -13,6 +15,7 @@
       "Seemol Chakrabarti",
       "Seemol Chakrobhrti",
       "Seemol Chakravorty",
+      "Seemol Chakrobrti",
       "Shimul Chakroborti",
       "Seemol Chakroborti wpseemol",
       "Seemol web developer",
@@ -26,8 +29,8 @@
     "role": "Full-Stack Web Developer",
     "roleLong": "Full-Stack Developer — Laravel · MERN · Next.js",
     "tagline": "I architect enterprise backends with Laravel, high-performance frontends with Next.js, and full-stack MERN applications that scale.",
-    "shortBio": "Seemol Chakroborti — known as Seemol online (handle: wpseemol) — is a full-stack web developer building production-grade applications with React, Next.js, Laravel, Node.js and Shopify.",
-    "longBio": "I'm Seemol Chakroborti — a full-stack web developer with 5+ years of hands-on experience shipping software that real businesses depend on. I work across the whole stack: secure, well-documented Laravel and Express APIs on the backend, and fast, accessible, SEO-ready interfaces in React and Next.js on the frontend. I care about the parts users never see — query plans, cache layers, error budgets — because that's what keeps a product fast on day 400, not just day one.",
+    "shortBio": "Seemol Chakroborti (সীমল চক্রবর্তী) — known as Seemol online (handle: wpseemol) — is a full-stack web developer building production-grade applications with React, Next.js, Laravel, Node.js and Shopify.",
+    "longBio": "I'm Seemol Chakroborti (সীমল চক্রবর্তী) — a full-stack web developer with 5+ years of hands-on experience shipping software that real businesses depend on. I work across the whole stack: secure, well-documented Laravel and Express APIs on the backend, and fast, accessible, SEO-ready interfaces in React and Next.js on the frontend. I care about the parts users never see — query plans, cache layers, error budgets — because that's what keeps a product fast on day 400, not just day one.",
     "availability": "Available for freelance & remote opportunities",
     "available": true,
     "location": {
@@ -532,6 +535,10 @@
     {
       "q": "Who is Seemol Chakroborti?",
       "a": "Seemol Chakroborti — online as wpseemol, and often spelled Seemol Chakraborty, Seemol Chakrobortty or Semol — is a full-stack web developer based in Khulna, Bangladesh, with 5+ years of experience building production web apps with React, Next.js, Laravel, Node.js and Shopify for clients in the US, UK, Europe and Asia."
+    },
+    {
+      "q": "How is Seemol Chakroborti spelled in English and Bengali?",
+      "a": "The official English name is Seemol Chakroborti. In Bengali it is সীমল চক্রবর্তী, and the short form is Seemol or সীমল. The online handle is wpseemol. People also search Seemol Chakraborty and Seemol Chakrobrti for the same person. Official website: https://www.wpseemol.com."
     },
     {
       "q": "What services do you provide?",

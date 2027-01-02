@@ -186,7 +186,7 @@ export default function AboutPage() {
                                 />
                             </div>
                             <figcaption className="mt-4 text-center font-mono text-2xs uppercase tracking-[0.14em] text-muted">
-                                Seemol Chakroborti · wpseemol
+                                Seemol Chakroborti · সীমল চক্রবর্তী · wpseemol
                             </figcaption>
                         </figure>
 

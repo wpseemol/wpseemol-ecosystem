@@ -107,7 +107,7 @@ export default function Hero() {
                             className="mt-6 text-[clamp(2.6rem,7.4vw,4.6rem)] leading-[0.98]"
                         >
                             <span className="mb-4 block font-mono text-sm font-normal tracking-normal text-muted sm:text-[15px]">
-                                Seemol Chakroborti (wpseemol)
+                                Seemol Chakroborti · সীমল চক্রবর্তী (wpseemol)
                             </span>{" "}
                             <SplitReveal
                                 as="span"
@@ -148,7 +148,7 @@ export default function Hero() {
                             onLoad
                             delay={0.5}
                         >
-                            I&apos;m Seemol Chakroborti (wpseemol) — I build
+                            I&apos;m Seemol Chakroborti (সীমল চক্রবর্তী / wpseemol) — I build
                             modern websites, scalable backends, e-commerce
                             platforms, and custom web apps that help businesses
                             ship faster and stay maintainable.

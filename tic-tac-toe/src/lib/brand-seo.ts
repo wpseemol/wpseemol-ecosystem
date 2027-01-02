@@ -46,6 +46,7 @@ export const NAME_SPELLINGS = [
   "Seemol Chakrabortee",
   "Seemol Chakrobarti",
   "Seemol Chakraborti",
+  "Seemol Chakrobrti",
   "Seemol C. Chakroborti",
   "S. Chakroborti",
   "Semol",
